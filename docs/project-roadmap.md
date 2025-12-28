@@ -16,12 +16,13 @@ This document outlines the key phases, milestones, and progress for the Noi That
 |-------|-------|--------|--------------|------------|----------|
 | 01    | Project Setup | completed | 100% | 2025-12-28 | 2025-12-28 |
 | 02    | Sanity Schemas | completed | 100% | 2025-12-28 | 2025-12-28 |
-| 03    | Core Pages | pending | 0% |            |          |
-| 04    | Product Pages | pending | 0% |            |          |
+| 03    | Core Pages | completed | 100% | 2025-12-28 | 2025-12-28 |
+| 04    | Product Pages | in_progress | 0% | 2025-12-28 |          |
 | 05    | SEO Optimization | pending | 0% |            |          |
 
 ## Changelog
 
 ### 2025-12-28
+- **Phase 03: Core Pages Completed**: Homepage with 10 sections, Contact page with 3 locations and Formspree form, Blog listing and detail pages with PortableText. All pages server-rendered for Sanity content.
 - **Phase 02: Sanity Schemas Completed**: All 5 Sanity schemas (product, category, post, testimonial, siteSettings) implemented, 11 GROQ queries written, and Desk structure configured. All tests passed and code reviewed.
 - **Phase 01: Project Setup Completed**: Initial project setup with Astro 5, Sanity, Tailwind, and TypeScript.

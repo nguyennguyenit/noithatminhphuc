@@ -2,7 +2,7 @@
 phase: 03
 title: "Core Pages"
 effort: 10h
-status: pending
+status: completed
 ---
 
 # Phase 03: Core Pages

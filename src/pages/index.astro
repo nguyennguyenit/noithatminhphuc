@@ -1,7 +1,18 @@
 ---
+// Homepage with all sections
+// Server-rendered for dynamic Sanity content
+export const prerender = false;
+
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
+import AboutIntroSection from '@components/home/AboutIntroSection.astro';
+import CategoryGridSection from '@components/home/CategoryGridSection.astro';
+import FeaturedProductsSection from '@components/home/FeaturedProductsSection.astro';
+import WhyChooseUsSection from '@components/home/WhyChooseUsSection.astro';
+import TestimonialsSection from '@components/home/TestimonialsSection.astro';
+import BlogPreviewSection from '@components/home/BlogPreviewSection.astro';
+import CtaSection from '@components/home/CtaSection.astro';
 ---
 
 <BaseLayout title="Nội Thất Minh Phúc">
@@ -100,13 +111,26 @@ import Footer from '@components/layout/Footer.astro';
     </div>
   </section>
 
-  <!-- Placeholder sections - Will be implemented in Phase 03 -->
-  <section class="py-16 bg-cream-50">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 text-center">
-      <h2 class="text-2xl md:text-3xl font-bold text-charcoal-800 mb-4">Danh mục sản phẩm</h2>
-      <p class="text-charcoal-800/60">Các danh mục sẽ được tải từ Sanity CMS</p>
-    </div>
-  </section>
+  <!-- About Intro Section -->
+  <AboutIntroSection />
+
+  <!-- Category Grid Section -->
+  <CategoryGridSection />
+
+  <!-- Featured Products Section -->
+  <FeaturedProductsSection />
+
+  <!-- Why Choose Us Section -->
+  <WhyChooseUsSection />
+
+  <!-- Testimonials Section -->
+  <TestimonialsSection />
+
+  <!-- Blog Preview Section -->
+  <BlogPreviewSection />
+
+  <!-- CTA Section -->
+  <CtaSection />
 
   <Footer slot="footer" />
 </BaseLayout>

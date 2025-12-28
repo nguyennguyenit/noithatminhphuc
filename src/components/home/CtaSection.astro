@@ -1,0 +1,49 @@
+---
+// CTA Section - Full-width banner with call to action
+---
+
+<section class="py-20 bg-walnut-700 text-white relative overflow-hidden">
+  {/* Background pattern */}
+  <div class="absolute inset-0 opacity-10">
+    <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+        <path d="M 10 0 L 0 0 0 10" fill="none" stroke="currentColor" stroke-width="0.5" />
+      </pattern>
+      <rect width="100" height="100" fill="url(#grid)" />
+    </svg>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-4 md:px-6 lg:px-8 text-center relative z-10">
+    <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 leading-tight">
+      Bạn cần tư vấn<br />
+      thiết kế nội thất?
+    </h2>
+
+    <p class="text-white/80 text-lg mb-8 max-w-2xl mx-auto">
+      Đội ngũ chuyên gia của Minh Phúc sẵn sàng hỗ trợ bạn 24/7.
+      Liên hệ ngay để nhận tư vấn miễn phí!
+    </p>
+
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+      <a
+        href="/lien-he"
+        class="inline-flex items-center justify-center gap-2 bg-white text-walnut-700 hover:bg-cream-50 font-semibold px-8 py-4 rounded-lg transition-colors"
+      >
+        Liên hệ ngay
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </a>
+
+      <a
+        href="tel:0799169486"
+        class="inline-flex items-center justify-center gap-2 border-2 border-white text-white hover:bg-white/10 font-semibold px-8 py-4 rounded-lg transition-colors"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+        </svg>
+        0799 169 486
+      </a>
+    </div>
+  </div>
+</section>

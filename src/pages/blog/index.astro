@@ -1,0 +1,155 @@
+---
+// Blog listing page
+// Server-rendered for dynamic Sanity content
+export const prerender = false;
+
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import { sanityFetch, urlFor } from '@lib/sanity';
+import { ALL_POSTS } from '@lib/queries';
+
+interface Post {
+  _id: string;
+  title: string;
+  slug: { current: string };
+  excerpt?: string;
+  mainImage?: any;
+  publishedAt?: string;
+}
+
+const posts = await sanityFetch<Post[]>(ALL_POSTS);
+
+// Fallback posts for demo
+const fallbackPosts = [
+  {
+    _id: '1',
+    title: '5 xu hướng nội thất Bắc Âu hot nhất 2024',
+    slug: { current: 'xu-huong-noi-that-bac-au-2024' },
+    excerpt: 'Khám phá những xu hướng thiết kế nội thất Scandinavian được yêu thích nhất trong năm nay.',
+    publishedAt: '2024-12-20',
+  },
+  {
+    _id: '2',
+    title: 'Cách chọn gỗ tự nhiên cho nội thất',
+    slug: { current: 'cach-chon-go-tu-nhien' },
+    excerpt: 'Hướng dẫn chi tiết cách phân biệt và chọn lựa các loại gỗ tự nhiên phù hợp.',
+    publishedAt: '2024-12-15',
+  },
+  {
+    _id: '3',
+    title: 'Bí quyết trang trí phòng khách nhỏ',
+    slug: { current: 'trang-tri-phong-khach-nho' },
+    excerpt: 'Những mẹo hay giúp không gian phòng khách nhỏ trở nên rộng rãi và thoáng đãng hơn.',
+    publishedAt: '2024-12-10',
+  },
+  {
+    _id: '4',
+    title: 'Hướng dẫn bảo quản nội thất gỗ',
+    slug: { current: 'bao-quan-noi-that-go' },
+    excerpt: 'Cách bảo quản đồ nội thất gỗ tự nhiên để giữ độ bền đẹp theo thời gian.',
+    publishedAt: '2024-12-05',
+  },
+  {
+    _id: '5',
+    title: 'Phối màu nội thất theo phong thủy',
+    slug: { current: 'phoi-mau-phong-thuy' },
+    excerpt: 'Chia sẻ cách phối màu nội thất theo phong thủy để mang lại may mắn.',
+    publishedAt: '2024-12-01',
+  },
+  {
+    _id: '6',
+    title: 'Thiết kế phòng ngủ tối giản',
+    slug: { current: 'thiet-ke-phong-ngu-toi-gian' },
+    excerpt: 'Gợi ý thiết kế phòng ngủ theo phong cách minimalist Bắc Âu.',
+    publishedAt: '2024-11-28',
+  },
+];
+
+const displayPosts = posts.length > 0 ? posts : fallbackPosts;
+
+function formatDate(dateString: string): string {
+  return new Date(dateString).toLocaleDateString('vi-VN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+---
+
+<BaseLayout
+  title="Blog"
+  description="Tin tức, mẹo hay và xu hướng nội thất mới nhất từ Nội Thất Minh Phúc"
+>
+  <Header slot="header" />
+
+  <!-- Hero Section -->
+  <section class="bg-cream-50 py-16">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 text-center">
+      <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
+        Blog
+      </span>
+      <h1 class="text-4xl md:text-5xl font-bold text-charcoal-800 mb-4">
+        Tin tức & Mẹo hay
+      </h1>
+      <p class="text-charcoal-800/70 max-w-2xl mx-auto">
+        Cập nhật xu hướng nội thất mới nhất, mẹo trang trí và kiến thức bảo quản đồ gỗ từ chuyên gia
+      </p>
+    </div>
+  </section>
+
+  <!-- Posts Grid -->
+  <section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {displayPosts.map((post: any) => (
+          <a
+            href={`/blog/${post.slug?.current || post.slug}`}
+            class="group bg-cream-50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300"
+          >
+            {/* Post Image */}
+            <div class="aspect-[16/10] relative overflow-hidden bg-sand-100">
+              {post.mainImage ? (
+                <img
+                  src={urlFor(post.mainImage).width(600).height(375).url()}
+                  alt={post.title}
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  width="600"
+                  height="375"
+                  loading="lazy"
+                />
+              ) : (
+                <div class="w-full h-full flex items-center justify-center text-charcoal-800/30">
+                  <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            {/* Post Info */}
+            <div class="p-6">
+              {post.publishedAt && (
+                <span class="text-xs text-charcoal-800/50">{formatDate(post.publishedAt)}</span>
+              )}
+              <h2 class="font-semibold text-lg text-charcoal-800 group-hover:text-walnut-700 transition-colors mt-2 line-clamp-2">
+                {post.title}
+              </h2>
+              {post.excerpt && (
+                <p class="text-charcoal-800/60 text-sm mt-2 line-clamp-2">{post.excerpt}</p>
+              )}
+              <span class="inline-flex items-center gap-1 text-walnut-700 text-sm font-medium mt-4 group-hover:gap-2 transition-all">
+                Đọc tiếp
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>

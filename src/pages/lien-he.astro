@@ -1,0 +1,222 @@
+---
+// Contact page with 3 locations and Formspree form
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import { MapPin, Phone, Mail, Clock } from 'lucide-astro';
+
+const locations = [
+  {
+    title: 'Văn phòng',
+    address: '69 đường 39 Van Phuc City, Hiệp Bình Phước, Thủ Đức, TP.HCM',
+    type: 'office',
+  },
+  {
+    title: 'Kho miền Nam',
+    address: 'Vĩnh Lộc B, Bình Chánh, TP.HCM',
+    type: 'warehouse',
+  },
+  {
+    title: 'Kho miền Bắc',
+    address: 'Liên Hà, Đông Anh, Hà Nội',
+    type: 'warehouse',
+  },
+];
+
+const contactInfo = {
+  hotline: '0799 169 486',
+  email: 'noithatminhphuc.nc@gmail.com',
+  workingHours: '8:00 - 21:00 (T2 - CN)',
+};
+---
+
+<BaseLayout
+  title="Liên hệ"
+  description="Liên hệ với Nội Thất Minh Phúc - Hotline: 0799 169 486"
+>
+  <Header slot="header" />
+
+  <!-- Hero Section -->
+  <section class="bg-cream-50 py-16">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 text-center">
+      <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
+        Liên hệ
+      </span>
+      <h1 class="text-4xl md:text-5xl font-bold text-charcoal-800 mb-4">
+        Chúng tôi sẵn sàng<br />
+        <span class="text-walnut-700">hỗ trợ bạn</span>
+      </h1>
+      <p class="text-charcoal-800/70 max-w-2xl mx-auto">
+        Liên hệ ngay với Nội Thất Minh Phúc để được tư vấn miễn phí về thiết kế nội thất phù hợp với không gian của bạn.
+      </p>
+    </div>
+  </section>
+
+  <!-- Quick Contact Bar -->
+  <section class="bg-walnut-700 text-white py-6">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left">
+        <a href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`} class="flex items-center justify-center md:justify-start gap-3 hover:opacity-80 transition-opacity">
+          <Phone class="w-5 h-5" />
+          <span class="font-medium">{contactInfo.hotline}</span>
+        </a>
+        <a href={`mailto:${contactInfo.email}`} class="flex items-center justify-center md:justify-start gap-3 hover:opacity-80 transition-opacity">
+          <Mail class="w-5 h-5" />
+          <span>{contactInfo.email}</span>
+        </a>
+        <div class="flex items-center justify-center md:justify-start gap-3">
+          <Clock class="w-5 h-5" />
+          <span>{contactInfo.workingHours}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+        <!-- Contact Form -->
+        <div>
+          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Gửi tin nhắn</h2>
+          <form
+            action="https://formspree.io/f/placeholder"
+            method="POST"
+            class="space-y-6"
+            id="contact-form"
+          >
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label for="name" class="block text-sm font-medium text-charcoal-800 mb-2">
+                  Họ tên <span class="text-terra-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  required
+                  class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
+                  placeholder="Nguyễn Văn A"
+                />
+              </div>
+              <div>
+                <label for="phone" class="block text-sm font-medium text-charcoal-800 mb-2">
+                  Số điện thoại <span class="text-terra-500">*</span>
+                </label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  required
+                  class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
+                  placeholder="0912 345 678"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="email" class="block text-sm font-medium text-charcoal-800 mb-2">
+                Email
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
+                placeholder="email@example.com"
+              />
+            </div>
+
+            <div>
+              <label for="subject" class="block text-sm font-medium text-charcoal-800 mb-2">
+                Chủ đề
+              </label>
+              <select
+                id="subject"
+                name="subject"
+                class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
+              >
+                <option value="">Chọn chủ đề</option>
+                <option value="tu-van">Tư vấn sản phẩm</option>
+                <option value="bao-gia">Báo giá</option>
+                <option value="bao-hanh">Bảo hành</option>
+                <option value="khac">Khác</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="message" class="block text-sm font-medium text-charcoal-800 mb-2">
+                Nội dung <span class="text-terra-500">*</span>
+              </label>
+              <textarea
+                id="message"
+                name="message"
+                required
+                rows="5"
+                class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors resize-none"
+                placeholder="Mô tả yêu cầu của bạn..."
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-4 rounded-lg transition-colors cursor-pointer"
+            >
+              Gửi tin nhắn
+            </button>
+          </form>
+        </div>
+
+        <!-- Locations -->
+        <div>
+          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Địa chỉ</h2>
+          <div class="space-y-6">
+            {locations.map((location) => (
+              <div class="bg-cream-50 rounded-2xl p-6">
+                <div class="flex items-start gap-4">
+                  <div class="w-12 h-12 bg-walnut-700 rounded-xl flex items-center justify-center shrink-0">
+                    <MapPin class="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 class="font-semibold text-charcoal-800 mb-1">{location.title}</h3>
+                    <p class="text-charcoal-800/70 text-sm">{location.address}</p>
+                    {location.type === 'office' && (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 text-walnut-700 hover:text-walnut-800 text-sm font-medium mt-2 transition-colors"
+                      >
+                        Xem bản đồ
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <!-- CTA Card -->
+          <div class="mt-8 bg-charcoal-800 text-white rounded-2xl p-8 text-center">
+            <h3 class="text-xl font-bold mb-2">Cần tư vấn ngay?</h3>
+            <p class="text-white/70 mb-6">
+              Gọi hotline để được hỗ trợ nhanh nhất
+            </p>
+            <a
+              href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`}
+              class="inline-flex items-center gap-2 bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-3 rounded-lg transition-colors"
+            >
+              <Phone class="w-5 h-5" />
+              {contactInfo.hotline}
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>
