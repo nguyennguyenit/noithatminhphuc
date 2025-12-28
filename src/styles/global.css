@@ -1,0 +1,69 @@
+/* Tailwind CSS 4 - CSS-first configuration */
+@import "tailwindcss";
+
+/* Custom theme configuration */
+@theme {
+  /* Colors - Scandinavian Warm palette */
+  --color-walnut-700: #5D4037;
+  --color-walnut-800: #4E342E;
+  --color-oak-200: #D7CCC8;
+  --color-cream-50: #FAF8F5;
+  --color-charcoal-800: #3E3E3E;
+  --color-sage-500: #8BA888;
+  --color-terra-500: #C67B5C;
+  --color-sand-100: #E8E0D5;
+
+  /* Semantic colors */
+  --color-success: #8BA888;
+  --color-warning: #C67B5C;
+  --color-error: #C75050;
+  --color-info: #6B9AC4;
+
+  /* Font family */
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+
+  /* Animation durations */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+
+  /* Custom easing */
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Base styles */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-cream-50 text-charcoal-800 font-sans antialiased;
+  }
+
+  /* Focus styles for accessibility */
+  :focus-visible {
+    @apply outline-none ring-2 ring-walnut-700/20 ring-offset-2;
+  }
+
+  /* Reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Custom utilities */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .transition-smooth {
+    transition-timing-function: var(--ease-smooth);
+    transition-duration: var(--duration-normal);
+  }
+}

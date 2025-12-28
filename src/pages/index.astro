@@ -1,0 +1,112 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+---
+
+<BaseLayout title="Nội Thất Minh Phúc">
+  <Header slot="header" />
+
+  <!-- Hero Section -->
+  <section class="bg-cream-50 min-h-[80vh] flex items-center py-16">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+        <!-- Text Content -->
+        <div class="order-2 lg:order-1 space-y-6">
+          <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full">
+            Phong cách Bắc Âu
+          </span>
+
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold text-charcoal-800 leading-tight">
+            Nội thất đẹp,<br />
+            <span class="text-walnut-700">giá tốt</span>
+          </h1>
+
+          <p class="text-lg text-charcoal-800/70 max-w-lg">
+            Thiết kế Bắc Âu, chất lượng Việt Nam. Gỗ thật 100%, bảo hành 5 năm,
+            giao hàng miễn phí toàn quốc.
+          </p>
+
+          <div class="flex flex-wrap gap-4">
+            <a
+              href="/san-pham"
+              class="inline-flex items-center gap-2 bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-3 rounded-lg transition-colors"
+            >
+              Xem sản phẩm
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </a>
+            <a
+              href="/lien-he"
+              class="inline-flex items-center gap-2 border-2 border-walnut-700 text-walnut-700 hover:bg-oak-200 font-medium px-6 py-3 rounded-lg transition-colors"
+            >
+              Liên hệ tư vấn
+            </a>
+          </div>
+        </div>
+
+        <!-- Hero Image -->
+        <div class="order-1 lg:order-2">
+          <div class="aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl bg-oak-200">
+            <img
+              src="/images/hero-living-room.jpg"
+              alt="Phòng khách phong cách Bắc Âu"
+              class="w-full h-full object-cover"
+              width="800"
+              height="600"
+              loading="eager"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- USP Section -->
+  <section class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="text-center space-y-3">
+          <div class="w-16 h-16 mx-auto bg-sage-500/10 rounded-full flex items-center justify-center">
+            <svg class="w-8 h-8 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-charcoal-800">Gỗ thật 100%</h3>
+          <p class="text-charcoal-800/60 text-sm">Chất liệu gỗ tự nhiên cao cấp, không ván công nghiệp</p>
+        </div>
+
+        <div class="text-center space-y-3">
+          <div class="w-16 h-16 mx-auto bg-sage-500/10 rounded-full flex items-center justify-center">
+            <svg class="w-8 h-8 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-charcoal-800">Bảo hành 5 năm</h3>
+          <p class="text-charcoal-800/60 text-sm">Cam kết bảo hành dài hạn, hỗ trợ bảo trì trọn đời</p>
+        </div>
+
+        <div class="text-center space-y-3">
+          <div class="w-16 h-16 mx-auto bg-sage-500/10 rounded-full flex items-center justify-center">
+            <svg class="w-8 h-8 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-semibold text-charcoal-800">Giao hàng miễn phí</h3>
+          <p class="text-charcoal-800/60 text-sm">Miễn phí vận chuyển toàn quốc, lắp đặt tận nơi</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Placeholder sections - Will be implemented in Phase 03 -->
+  <section class="py-16 bg-cream-50">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 text-center">
+      <h2 class="text-2xl md:text-3xl font-bold text-charcoal-800 mb-4">Danh mục sản phẩm</h2>
+      <p class="text-charcoal-800/60">Các danh mục sẽ được tải từ Sanity CMS</p>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>

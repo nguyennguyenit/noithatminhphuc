@@ -1,0 +1,35 @@
+# Tạo website noithatminhphuc.com bán bàn ghế cà phê ngoài trời và trong nhà sử dụng Astro + Santiny + Formspree:
+## Trang chủ: 
+  - Thanh menu toàn website, phía trên cùng có thanh đặt thông báo + địa chỉ và số điện thoại bên góc phải.
+  - Hero Banner: Slider/Video background với headline + CTA "Xem sản phẩm" / "Liên hệ tư vấn"
+  - Giới thiệu ngắn: 2-3 câu về Nội Thất Minh Phúc + USP (Unique Selling Points)
+  - Danh mục nổi bật: Grid 4-6 category cards (Bàn ghế ngoài trời, Bàn ghế trong nhà, Phụ kiện...)
+  - Sản phẩm nổi bật: Grid 8 sản phẩm có flag isFeatured
+  - Tại sao chọn Minh Phúc: 4 icons + text (Chất lượng, Giá tốt, Bảo hành, Giao hàng)
+  - Khách hàng nói gì: Testimonials
+  - Trang blog
+  - CTA Section: "Bạn cần tư vấn?" + Form liên hệ nhanh hoặc nút Zalo
+  - Footer: Logo, slogan, thông tin doanh nghiệp + Các trang thông tin. Copyright cuối cùngcùng
+## Trang danh mục sản phẩm
+   - Có bộ lọc sản phẩm
+    
+## Trang sản phẩm chi tiết
+   - Hình ảnh sản phẩm bên trái
+   - Bên phải: Tên sản phẩm H1
+   - Thông tin chi tiết (giá cả, phân loại,..)
+   - Nút Liên hệ báo giá
+   - Badget (Miễn phí vận chuyển, Hỗ trợ nhanh chóng, Giao hàng tận nơi)
+   - Thông tin sản phẩm ở dưới
+   - Review sản phẩm
+   - Chỉnh sửa sản phẩm thông qua Santiny
+## Trang liên hệ: 
+    - Địa chỉ văn phòng: 69 đường 39 Vạn Phúc City, phường Hiệp Bình Phước, thành phố Thủ Đức, thành phố Hồ Chí Minh.
+    - Địa chỉ kho/xưởng:   
+      - Miền Nam: Vĩnh Lộc B, huyện Bình Chánh, thành phố Hồ Chí Minh.
+      - Miền Bắc: Xã Liên Hà, huyện Đông Anh, thành phố Hà Nội
+    - Hotline/Zalo: 0799 169 486
+    - Email: noithatminhphuc.nc@gmail.com
+
+*** Yêu cầu***: 
+-  Chuẩn cấu trúc SEO (Meta tags, Sitemap XML, Robots.txt, Schema/Structured Data, Canonical URL, 301 Redirect, Open Graph / Twitter Cards, Breadcrumbs, 404 monitoring,...)
+-  Có phần viết bài quản lý qua Santiny
