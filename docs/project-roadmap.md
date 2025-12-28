@@ -1,0 +1,27 @@
+---
+title: "Project Roadmap"
+description: "High-level overview of project phases and milestones."
+status: in_progress
+---
+
+# Project Roadmap: Noi That Minh Phuc E-commerce Website
+
+## Overview
+
+This document outlines the key phases, milestones, and progress for the Noi That Minh Phuc e-commerce website development.
+
+## Phases
+
+| Phase | Title | Status | Completion % | Start Date | End Date |
+|-------|-------|--------|--------------|------------|----------|
+| 01    | Project Setup | completed | 100% | 2025-12-28 | 2025-12-28 |
+| 02    | Sanity Schemas | completed | 100% | 2025-12-28 | 2025-12-28 |
+| 03    | Core Pages | pending | 0% |            |          |
+| 04    | Product Pages | pending | 0% |            |          |
+| 05    | SEO Optimization | pending | 0% |            |          |
+
+## Changelog
+
+### 2025-12-28
+- **Phase 02: Sanity Schemas Completed**: All 5 Sanity schemas (product, category, post, testimonial, siteSettings) implemented, 11 GROQ queries written, and Desk structure configured. All tests passed and code reviewed.
+- **Phase 01: Project Setup Completed**: Initial project setup with Astro 5, Sanity, Tailwind, and TypeScript.

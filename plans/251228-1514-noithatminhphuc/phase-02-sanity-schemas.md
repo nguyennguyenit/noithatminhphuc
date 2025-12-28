@@ -2,7 +2,7 @@
 phase: 02
 title: "Sanity Schemas"
 effort: 4h
-status: pending
+status: completed
 ---
 
 # Phase 02: Sanity Schemas

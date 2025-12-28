@@ -30,7 +30,7 @@ Build a furniture e-commerce website for Vietnamese market using Astro 5.x + San
 | Phase | Title | Effort | Status |
 |-------|-------|--------|--------|
 | 01 | [Project Setup](./phase-01-setup.md) | 4h | completed |
-| 02 | [Sanity Schemas](./phase-02-sanity-schemas.md) | 4h | pending |
+| 02 | [Sanity Schemas](./phase-02-sanity-schemas.md) | 4h | completed |
 | 03 | [Core Pages](./phase-03-core-pages.md) | 10h | pending |
 | 04 | [Product Pages](./phase-04-product-pages.md) | 8h | pending |
 | 05 | [SEO Optimization](./phase-05-seo-optimization.md) | 6h | pending |
