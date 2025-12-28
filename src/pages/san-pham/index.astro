@@ -1,0 +1,97 @@
+---
+// All products listing page
+export const prerender = false;
+
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import ProductCard from '@components/product/ProductCard.astro';
+import { sanityFetch } from '@lib/sanity';
+import { ALL_PRODUCTS, ALL_CATEGORIES } from '@lib/queries';
+
+interface Category {
+  _id: string;
+  name: string;
+  slug: { current: string };
+}
+
+interface Product {
+  _id: string;
+  name: string;
+  slug: { current: string };
+  category?: string;
+  categorySlug?: string;
+  images?: any[];
+  price: number;
+  originalPrice?: number;
+  badges?: string[];
+  isNew?: boolean;
+}
+
+const [products, categories] = await Promise.all([
+  sanityFetch<Product[]>(ALL_PRODUCTS),
+  sanityFetch<Category[]>(ALL_CATEGORIES),
+]);
+
+const breadcrumbItems = [{ label: 'Sản phẩm' }];
+---
+
+<BaseLayout title="Sản phẩm | Nội Thất Minh Phúc">
+  <Header slot="header" />
+
+  <main class="min-h-screen bg-white py-8 lg:py-12">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+      <!-- Breadcrumb -->
+      <Breadcrumb items={breadcrumbItems} />
+
+      <!-- Page Header -->
+      <div class="mb-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">Tất cả sản phẩm</h1>
+        <p class="text-charcoal-800/60">
+          Khám phá bộ sưu tập nội thất phong cách Bắc Âu của chúng tôi
+        </p>
+      </div>
+
+      <!-- Category Tabs -->
+      {categories.length > 0 && (
+        <div class="flex flex-wrap gap-3 mb-8">
+          <a
+            href="/san-pham"
+            class="px-4 py-2 bg-walnut-700 text-white rounded-full font-medium"
+          >
+            Tất cả
+          </a>
+          {categories.map((cat) => (
+            <a
+              href={`/san-pham/${cat.slug.current}`}
+              class="px-4 py-2 bg-cream-50 hover:bg-oak-200 text-charcoal-800 rounded-full transition-colors"
+            >
+              {cat.name}
+            </a>
+          ))}
+        </div>
+      )}
+
+      <!-- Products Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        {products.map((product) => (
+          <ProductCard product={product} />
+        ))}
+      </div>
+
+      <!-- Empty State -->
+      {products.length === 0 && (
+        <div class="text-center py-16">
+          <svg class="w-16 h-16 mx-auto text-charcoal-800/20 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+          </svg>
+          <h3 class="text-lg font-medium text-charcoal-800 mb-2">Chưa có sản phẩm</h3>
+          <p class="text-charcoal-800/60">Sản phẩm sẽ được cập nhật sớm</p>
+        </div>
+      )}
+    </div>
+  </main>
+
+  <Footer slot="footer" />
+</BaseLayout>

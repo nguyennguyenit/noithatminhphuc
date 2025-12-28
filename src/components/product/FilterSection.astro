@@ -1,0 +1,47 @@
+---
+// Filter section component for product category pages
+interface Props {
+  title: string;
+  isOpen?: boolean;
+}
+
+const { title, isOpen = true } = Astro.props;
+---
+
+<div class="border-b border-sand-200 py-4" data-filter-section>
+  <button
+    type="button"
+    class="w-full flex items-center justify-between text-left font-medium text-charcoal-800"
+    data-filter-toggle
+    aria-expanded={isOpen}
+  >
+    {title}
+    <svg
+      class:list={["w-5 h-5 transition-transform", { "rotate-180": isOpen }]}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      data-filter-icon
+    >
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+    </svg>
+  </button>
+  <div class:list={["mt-4", { hidden: !isOpen }]} data-filter-content>
+    <slot />
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-filter-section]').forEach((section) => {
+    const toggle = section.querySelector('[data-filter-toggle]');
+    const content = section.querySelector('[data-filter-content]');
+    const icon = section.querySelector('[data-filter-icon]');
+
+    toggle?.addEventListener('click', () => {
+      const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!isExpanded));
+      content?.classList.toggle('hidden');
+      icon?.classList.toggle('rotate-180');
+    });
+  });
+</script>

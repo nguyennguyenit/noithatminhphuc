@@ -48,3 +48,11 @@ export function truncate(text: string, length: number): string {
 export function cn(...classes: (string | boolean | undefined)[]): string {
   return classes.filter(Boolean).join(' ');
 }
+
+/**
+ * Calculate discount percentage
+ */
+export function getDiscountPercentage(price: number, originalPrice: number): number {
+  if (!originalPrice || originalPrice <= 0 || price < 0 || originalPrice <= price) return 0;
+  return Math.round(((originalPrice - price) / originalPrice) * 100);
+}

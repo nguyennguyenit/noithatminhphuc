@@ -59,6 +59,22 @@ export const PRODUCTS_BY_CATEGORY_SLUG = `*[_type == "product" && category->slug
   _id,
   name,
   slug,
+  "category": category->name,
+  "categorySlug": category->slug.current,
+  images,
+  price,
+  originalPrice,
+  material,
+  badges,
+  isNew
+}`;
+
+export const RELATED_PRODUCTS = `*[_type == "product" && category->slug.current == $categorySlug && _id != $currentId][0...4] {
+  _id,
+  name,
+  slug,
+  "category": category->name,
+  "categorySlug": category->slug.current,
   images,
   price,
   originalPrice,

@@ -1,10 +1,30 @@
 # Codebase Summary
 
-This document provides a summary of the codebase for the "Noi That Minh Phuc" Vietnamese furniture e-commerce site, with a focus on the Sanity.io content management system schemas.
+This document provides a high-level overview of the Noithatminhphuc codebase, summarizing its key components, technologies, and structure.
 
 ## Project Overview
 
 "Noi That Minh Phuc" is an e-commerce platform specializing in Vietnamese furniture. The project utilizes Astro for the frontend, Tailwind CSS for styling, TypeScript for type safety, and Sanity.io as the headless CMS for managing product data, categories, blog posts, testimonials, and site settings.
+
+## Core Technologies:
+- **Astro**: Main framework for building the website.
+- **Sanity.io**: Headless CMS for content management.
+- **Tailwind CSS**: Utility-first CSS framework for styling.
+- **TypeScript**: For type safety and better developer experience.
+
+## Codebase Structure:
+
+The project follows a standard Astro project structure with a focus on modularity and reusability.
+
+- `src/pages/`: Astro pages defining the main routes of the application.
+- `src/components/`: Reusable UI components.
+    - `src/components/home/`: Components specific to the homepage.
+    - `src/components/blog/`: Components specific to the blog section.
+    - `src/components/common/`: Generic, reusable components.
+- `src/layouts/`: Astro layouts for consistent page structure.
+- `src/lib/`: Utility functions, API clients, and helper modules.
+- `src/styles/`: Global styles and Tailwind CSS configuration.
+- `src/assets/`: Static assets like images.
 
 ## Sanity Schemas (Phase 02 Completion)
 
@@ -26,4 +46,41 @@ GROQ (Graph-Relational Object Queries) queries are used to fetch data from Sanit
 -   **`src/sanity/desk-structure.ts`**: This file customizes the navigation structure of the Sanity Studio. It organizes the document types into a user-friendly interface, making content management intuitive.
 -   **`sanity.config.ts`**: The main configuration file for Sanity Studio. It registers all the defined schemas and sets up the desk structure, ensuring that the content models are recognized and usable within the CMS.
 
-These schema implementations and associated configurations provide a robust content management foundation for the "Noi That Minh Phuc" e-commerce platform.
+## Core Pages and Components (Phase 03 - Core Pages Update):
+
+### Pages:
+- `/index.astro`: The main homepage of the application.
+- `/lien-he.astro`: Contact page for user inquiries.
+- `/blog/index.astro`: Listing page for all blog posts.
+- `/blog/[slug].astro`: Dynamic page for individual blog posts.
+
+### Components:
+- `src/components/home/AboutIntroSection.astro`: Introduces the company or brand on the homepage.
+- `src/components/home/CategoryGridSection.astro`: Displays a grid of product categories on the homepage.
+- `src/components/home/FeaturedProductsSection.astro`: Showcases featured products on the homepage.
+- `src/components/home/WhyChooseUsSection.astro`: Highlights reasons to choose the company's services/products.
+- `src/components/home/TestimonialsSection.astro`: Displays customer testimonials on the homepage.
+- `src/components/home/BlogPreviewSection.astro`: Shows a preview of recent blog posts on the homepage.
+- `src/components/home/CtaSection.astro`: A call-to-action section on the homepage.
+
+This summary will be updated as the project evolves, reflecting changes in codebase structure, new features, and technical decisions.
+
+## Product Pages and Components (Phase 04 - Product Pages Implementation):
+
+### Pages:
+- `/san-pham/index.astro`: The main listing page for all products.
+- `/san-pham/[category].astro`: Dynamic page for product categories, including filtering capabilities.
+- `/san-pham/[category]/[slug].astro`: Dynamic page for individual product details.
+
+### Components:
+- `src/components/product/ProductCard.astro`: Reusable card component for displaying product information with badges.
+- `src/components/common/Breadcrumb.astro`: Navigation component displaying the current page's hierarchy.
+- `src/components/product/FilterSection.astro`: Collapsible section for product filters.
+- `src/components/product/ProductFilterSidebar.astro`: Comprehensive sidebar for product filtering.
+- `src/components/product/ProductImageGallery.astro`: Image gallery with lightbox functionality for product images.
+- `src/components/product/ProductSpecsTable.astro`: Table displaying detailed product specifications.
+- `src/components/product/RelatedProducts.astro`: Carousel component to display related products.
+
+### Utilities:
+- `src/lib/utils.ts`: Added `getDiscountPercentage` utility function.
+- `src/lib/queries.ts`: Added `RELATED_PRODUCTS` GROQ query.

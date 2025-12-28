@@ -2,7 +2,7 @@
 phase: 04
 title: "Product Pages"
 effort: 8h
-status: pending
+status: completed
 ---
 
 # Phase 04: Product Pages

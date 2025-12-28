@@ -1,0 +1,281 @@
+---
+// Category page - displays products filtered by category
+export const prerender = false;
+
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import ProductCard from '@components/product/ProductCard.astro';
+import ProductFilterSidebar from '@components/product/ProductFilterSidebar.astro';
+import { sanityFetch } from '@lib/sanity';
+import { CATEGORY_BY_SLUG, PRODUCTS_BY_CATEGORY_SLUG, ALL_CATEGORIES } from '@lib/queries';
+
+interface Category {
+  _id: string;
+  name: string;
+  slug: { current: string };
+  image?: any;
+  description?: string;
+}
+
+interface Product {
+  _id: string;
+  name: string;
+  slug: { current: string };
+  category?: string;
+  categorySlug?: string;
+  images?: any[];
+  price: number;
+  originalPrice?: number;
+  material?: string;
+  badges?: string[];
+  isNew?: boolean;
+}
+
+const { category: categorySlug } = Astro.params;
+
+// Fetch category and products
+const [category, products, allCategories] = await Promise.all([
+  sanityFetch<Category>(CATEGORY_BY_SLUG, { slug: categorySlug }),
+  sanityFetch<Product[]>(PRODUCTS_BY_CATEGORY_SLUG, { categorySlug }),
+  sanityFetch<Category[]>(ALL_CATEGORIES),
+]);
+
+// 404 if category not found
+if (!category) {
+  return Astro.redirect('/404');
+}
+
+// Get unique materials from products
+const materials = [...new Set(products.filter(p => p.material).map(p => p.material!))];
+
+// Breadcrumb items
+const breadcrumbItems = [
+  { label: 'Sản phẩm', href: '/san-pham' },
+  { label: category.name },
+];
+
+// Fallback products for demo
+const fallbackProducts: Product[] = [
+  { _id: '1', name: 'Ghế Eames Classic', slug: { current: 'ghe-eames-classic' }, price: 2500000, originalPrice: 3000000, category: category.name, categorySlug: categorySlug, isNew: true },
+  { _id: '2', name: 'Bàn Coffee Oak', slug: { current: 'ban-coffee-oak' }, price: 3200000, category: category.name, categorySlug: categorySlug },
+  { _id: '3', name: 'Tủ TV Nordic', slug: { current: 'tu-tv-nordic' }, price: 4500000, originalPrice: 5500000, category: category.name, categorySlug: categorySlug, badges: ['bestseller'] },
+  { _id: '4', name: 'Giường ngủ Walnut', slug: { current: 'giuong-ngu-walnut' }, price: 8900000, category: category.name, categorySlug: categorySlug },
+];
+
+const displayProducts = products.length > 0 ? products : fallbackProducts;
+---
+
+<BaseLayout title={`${category.name} | Nội Thất Minh Phúc`}>
+  <Header slot="header" />
+
+  <main class="min-h-screen bg-white py-8 lg:py-12">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
+      <!-- Breadcrumb -->
+      <Breadcrumb items={breadcrumbItems} />
+
+      <!-- Category Header -->
+      <div class="mb-8">
+        <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{category.name}</h1>
+        {category.description && (
+          <p class="text-charcoal-800/60 max-w-2xl">{category.description}</p>
+        )}
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-8">
+        <!-- Mobile Filter Toggle -->
+        <button
+          type="button"
+          class="lg:hidden flex items-center justify-center gap-2 w-full py-3 border border-sand-300 rounded-lg text-charcoal-800 font-medium"
+          data-mobile-filter-toggle
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          Bộ lọc
+        </button>
+
+        <!-- Filter Sidebar -->
+        <div class="hidden lg:block lg:w-64 flex-shrink-0" id="filter-sidebar">
+          <ProductFilterSidebar materials={materials} />
+        </div>
+
+        <!-- Product Grid -->
+        <div class="flex-1">
+          <!-- Results Count -->
+          <div class="flex items-center justify-between mb-6">
+            <p class="text-charcoal-800/60">
+              <span data-product-count>{displayProducts.length}</span> sản phẩm
+            </p>
+          </div>
+
+          <!-- Products -->
+          <div
+            class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6"
+            id="product-grid"
+            data-products={JSON.stringify(displayProducts.map(p => ({
+              id: p._id,
+              price: p.price,
+              material: p.material?.toLowerCase() || '',
+              name: p.name.toLowerCase(),
+            })))}
+          >
+            {displayProducts.map((product) => (
+              <div data-product-id={product._id}>
+                <ProductCard product={product} showCategory={false} />
+              </div>
+            ))}
+          </div>
+
+          <!-- Empty State -->
+          <div class="hidden text-center py-16" id="empty-state">
+            <svg class="w-16 h-16 mx-auto text-charcoal-800/20 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+            </svg>
+            <h3 class="text-lg font-medium text-charcoal-800 mb-2">Không tìm thấy sản phẩm</h3>
+            <p class="text-charcoal-800/60">Thử thay đổi bộ lọc để xem thêm sản phẩm</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Other Categories -->
+      {allCategories.length > 1 && (
+        <section class="mt-16 pt-12 border-t border-sand-200">
+          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Danh mục khác</h2>
+          <div class="flex flex-wrap gap-3">
+            {allCategories
+              .filter((cat) => cat.slug.current !== categorySlug)
+              .map((cat) => (
+                <a
+                  href={`/san-pham/${cat.slug.current}`}
+                  class="px-4 py-2 bg-cream-50 hover:bg-oak-200 text-charcoal-800 rounded-full transition-colors"
+                >
+                  {cat.name}
+                </a>
+              ))}
+          </div>
+        </section>
+      )}
+    </div>
+  </main>
+
+  <Footer slot="footer" />
+</BaseLayout>
+
+<script>
+  // Mobile filter toggle
+  const mobileToggle = document.querySelector('[data-mobile-filter-toggle]');
+  const sidebar = document.getElementById('filter-sidebar');
+
+  mobileToggle?.addEventListener('click', () => {
+    sidebar?.classList.toggle('hidden');
+    sidebar?.classList.toggle('fixed');
+    sidebar?.classList.toggle('inset-0');
+    sidebar?.classList.toggle('z-50');
+    sidebar?.classList.toggle('bg-white');
+    sidebar?.classList.toggle('p-4');
+    sidebar?.classList.toggle('overflow-auto');
+  });
+
+  // Client-side filtering
+  const grid = document.getElementById('product-grid');
+  const productsData = JSON.parse(grid?.dataset.products || '[]');
+  const productCount = document.querySelector('[data-product-count]');
+  const emptyState = document.getElementById('empty-state');
+  const sortSelect = document.querySelector('[data-filter-sort]') as HTMLSelectElement;
+  const priceCheckboxes = document.querySelectorAll('[data-filter-price]');
+  const materialCheckboxes = document.querySelectorAll('[data-filter-material]');
+  const clearBtn = document.querySelector('[data-clear-filters]');
+
+  function applyFilters() {
+    const selectedPrices: { min: number; max: number }[] = [];
+    priceCheckboxes.forEach((cb) => {
+      const checkbox = cb as HTMLInputElement;
+      if (checkbox.checked) {
+        selectedPrices.push({
+          min: parseInt(checkbox.dataset.min || '0'),
+          max: parseInt(checkbox.dataset.max || '999999999'),
+        });
+      }
+    });
+
+    const selectedMaterials: string[] = [];
+    materialCheckboxes.forEach((cb) => {
+      const checkbox = cb as HTMLInputElement;
+      if (checkbox.checked && checkbox.value) {
+        selectedMaterials.push(checkbox.value);
+      }
+    });
+
+    let visibleCount = 0;
+
+    productsData.forEach((product: any) => {
+      const el = document.querySelector(`[data-product-id="${product.id}"]`) as HTMLElement;
+      if (!el) return;
+
+      let show = true;
+
+      // Price filter
+      if (selectedPrices.length > 0) {
+        show = selectedPrices.some((range) => product.price >= range.min && product.price <= range.max);
+      }
+
+      // Material filter
+      if (show && selectedMaterials.length > 0) {
+        show = selectedMaterials.some((m) => product.material.includes(m));
+      }
+
+      el.style.display = show ? '' : 'none';
+      if (show) visibleCount++;
+    });
+
+    // Update count
+    if (productCount) productCount.textContent = String(visibleCount);
+
+    // Show/hide empty state
+    if (emptyState && grid) {
+      emptyState.classList.toggle('hidden', visibleCount > 0);
+      grid.classList.toggle('hidden', visibleCount === 0);
+    }
+  }
+
+  function sortProducts() {
+    const sort = sortSelect?.value || 'newest';
+    const items = Array.from(grid?.children || []) as HTMLElement[];
+
+    items.sort((a, b) => {
+      const aData = productsData.find((p: any) => p.id === a.dataset.productId);
+      const bData = productsData.find((p: any) => p.id === b.dataset.productId);
+      if (!aData || !bData) return 0;
+
+      switch (sort) {
+        case 'price-asc':
+          return aData.price - bData.price;
+        case 'price-desc':
+          return bData.price - aData.price;
+        case 'name-asc':
+          return aData.name.localeCompare(bData.name);
+        default:
+          return 0;
+      }
+    });
+
+    items.forEach((item) => grid?.appendChild(item));
+  }
+
+  // Event listeners
+  priceCheckboxes.forEach((cb) => cb.addEventListener('change', applyFilters));
+  materialCheckboxes.forEach((cb) => cb.addEventListener('change', applyFilters));
+  sortSelect?.addEventListener('change', () => {
+    sortProducts();
+    applyFilters();
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    priceCheckboxes.forEach((cb) => ((cb as HTMLInputElement).checked = false));
+    materialCheckboxes.forEach((cb) => ((cb as HTMLInputElement).checked = false));
+    if (sortSelect) sortSelect.value = 'newest';
+    applyFilters();
+  });
+</script>

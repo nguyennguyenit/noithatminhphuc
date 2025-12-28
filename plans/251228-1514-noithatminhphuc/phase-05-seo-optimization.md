@@ -2,7 +2,7 @@
 phase: 05
 title: "SEO Optimization"
 effort: 6h
-status: pending
+status: in_progress
 ---
 
 # Phase 05: SEO Optimization
