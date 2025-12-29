@@ -84,3 +84,34 @@ This summary will be updated as the project evolves, reflecting changes in codeb
 ### Utilities:
 - `src/lib/utils.ts`: Added `getDiscountPercentage` utility function.
 - `src/lib/queries.ts`: Added `RELATED_PRODUCTS` GROQ query.
+
+## SEO Optimization (Phase 05 Completion):
+
+### Schema.org Structured Data:
+- **LocalBusiness/FurnitureStore** (`src/pages/index.astro`): Homepage includes full business schema with name, contact info, multiple addresses (3 locations), opening hours, and price range.
+- **Product Schema** (`src/pages/san-pham/[category]/[slug].astro`): Product detail pages include Product schema with name, image, description, brand, offers (price, availability), category, and material.
+- **BreadcrumbList** (`src/components/common/Breadcrumb.astro`): Navigation breadcrumbs include schema markup for improved search results display.
+
+### Sitemap Configuration (`astro.config.mjs`):
+- Vietnamese i18n locales (`vi-VN`)
+- Weekly change frequency
+- Priority 0.7 for all pages
+- Filters out `/studio` from sitemap
+
+### robots.txt (`public/robots.txt`):
+- Allows all crawlers
+- Blocks `/studio/` and `/api/` routes
+- Points to sitemap at `/sitemap-index.xml`
+
+### Image Optimization (`src/lib/sanity.ts`):
+- `urlFor()`: Auto WebP format conversion, quality 80
+- `urlForThumb()`: Thumbnails at width 400, quality 75
+- `urlForLarge()`: Large images at width 1200, quality 85
+
+### Performance Optimizations:
+- **Lazy Loading**: Thumbnail images in `ProductImageGallery.astro` use `loading="lazy"` attribute
+- **Hero Image**: Uses `loading="eager"` for above-the-fold content
+
+### Analytics (`src/layouts/BaseLayout.astro`):
+- Google Analytics 4 integration via `PUBLIC_GA4_ID` environment variable
+- Conditional loading (only renders if GA4_ID is set)

@@ -2,7 +2,8 @@
 phase: 05
 title: "SEO Optimization"
 effort: 6h
-status: in_progress
+status: completed
+completed: 2025-12-29
 ---
 
 # Phase 05: SEO Optimization
@@ -195,18 +196,18 @@ export function urlFor(source) {
 
 ## Todo List
 
-- [ ] Create SEO component with meta tags
-- [ ] Add Open Graph tags to all pages
-- [ ] Create LocalBusiness schema for homepage
-- [ ] Create Product schema for detail pages
-- [ ] Create BreadcrumbList schema
-- [ ] Configure @astrojs/sitemap
-- [ ] Create robots.txt
-- [ ] Optimize Sanity images with CDN
-- [ ] Add lazy loading to images
-- [ ] Preload fonts
-- [ ] Add GA4 tracking script
-- [ ] Verify Google Search Console
+- [x] Create SEO component with meta tags
+- [x] Add Open Graph tags to all pages
+- [x] Create LocalBusiness schema for homepage
+- [x] Create Product schema for detail pages
+- [x] Create BreadcrumbList schema
+- [x] Configure @astrojs/sitemap
+- [x] Create robots.txt
+- [x] Optimize Sanity images with CDN
+- [x] Add lazy loading to images
+- [x] Preload fonts
+- [x] Add GA4 tracking script
+- [ ] Verify Google Search Console (requires deployment)
 
 ## Success Criteria
 

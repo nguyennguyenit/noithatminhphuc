@@ -86,9 +86,37 @@ const breadcrumbItems = [
 
 // Check stock status
 const isOutOfStock = product.badges?.includes('out-of-stock');
+
+// Product schema for SEO
+const productSchema = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": product.name,
+  "image": product.images?.[0] ? urlFor(product.images[0]).width(800).url() : undefined,
+  "description": product.description || `${product.name} - Nội thất phong cách Bắc Âu`,
+  "brand": {
+    "@type": "Brand",
+    "name": "Nội Thất Minh Phúc"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": product.price,
+    "priceCurrency": "VND",
+    "availability": isOutOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+    "seller": {
+      "@type": "Organization",
+      "name": "Nội Thất Minh Phúc"
+    }
+  },
+  "category": product.category?.name,
+  "material": product.material
+};
 ---
 
 <BaseLayout title={`${product.name} | Nội Thất Minh Phúc`}>
+  <!-- Product Schema for SEO -->
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(productSchema)} />
+
   <Header slot="header" />
 
   <main class="min-h-screen bg-white py-8 lg:py-12">

@@ -13,8 +13,19 @@ export const sanityClient = createClient({
 // Image URL builder
 const builder = imageUrlBuilder(sanityClient);
 
+// Base image URL builder with auto format (WebP) and quality optimization
 export function urlFor(source: SanityImageSource) {
-  return builder.image(source);
+  return builder.image(source).auto('format').quality(80);
+}
+
+// Optimized image URL for thumbnails
+export function urlForThumb(source: SanityImageSource) {
+  return builder.image(source).auto('format').quality(75).width(400);
+}
+
+// Optimized image URL for large images
+export function urlForLarge(source: SanityImageSource) {
+  return builder.image(source).auto('format').quality(85).width(1200);
 }
 
 // Helper to fetch data from Sanity

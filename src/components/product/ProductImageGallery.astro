@@ -46,6 +46,7 @@ const { images, productName } = Astro.props;
             src={urlFor(image).width(150).height(150).url()}
             alt={`${productName} - Hình ${index + 1}`}
             class="w-full h-full object-cover"
+            loading="lazy"
           />
         </button>
       ))}

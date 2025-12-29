@@ -13,7 +13,17 @@ export default defineConfig({
     webAnalytics: { enabled: true },
   }),
   integrations: [
-    sitemap(),
+    sitemap({
+      changefreq: 'weekly',
+      priority: 0.7,
+      i18n: {
+        defaultLocale: 'vi',
+        locales: {
+          vi: 'vi-VN',
+        },
+      },
+      filter: (page) => !page.includes('/studio'),
+    }),
     sanity({
       projectId: import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'placeholder',
       dataset: import.meta.env.PUBLIC_SANITY_DATASET || 'production',

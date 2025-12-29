@@ -1,5 +1,5 @@
 ---
-// Breadcrumb navigation component
+// Breadcrumb navigation component with Schema.org markup
 interface BreadcrumbItem {
   label: string;
   href?: string;
@@ -10,7 +10,25 @@ interface Props {
 }
 
 const { items } = Astro.props;
+
+// Generate breadcrumb schema
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://noithatminhphuc.vn/" },
+    ...items.map((item, index) => ({
+      "@type": "ListItem",
+      "position": index + 2,
+      "name": item.label,
+      ...(item.href ? { "item": `https://noithatminhphuc.vn${item.href}` } : {})
+    }))
+  ]
+};
 ---
+
+<!-- Breadcrumb Schema -->
+<script is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
 
 <nav aria-label="Breadcrumb" class="mb-6">
   <ol class="flex flex-wrap items-center gap-2 text-sm">

@@ -18,6 +18,9 @@ const {
 const siteTitle = 'Nội Thất Minh Phúc';
 const fullTitle = title === siteTitle ? title : `${title} | ${siteTitle}`;
 const canonicalUrl = canonical || Astro.url.href;
+
+// GA4 Measurement ID - replace with actual ID or use env var
+const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
 ---
 
 <!doctype html>
@@ -62,6 +65,19 @@ const canonicalUrl = canonical || Astro.url.href;
 
     <!-- Slot for additional head content -->
     <slot name="head" />
+
+    <!-- Google Analytics 4 -->
+    {GA4_ID && (
+      <>
+        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}></script>
+        <script is:inline define:vars={{ GA4_ID }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', GA4_ID);
+        </script>
+      </>
+    )}
   </head>
   <body class="min-h-screen flex flex-col">
     <slot name="header" />

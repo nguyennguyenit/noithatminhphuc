@@ -16,6 +16,51 @@ import CtaSection from '@components/home/CtaSection.astro';
 ---
 
 <BaseLayout title="Nội Thất Minh Phúc">
+  <!-- LocalBusiness Schema for SEO -->
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FurnitureStore",
+    "name": "Nội Thất Minh Phúc",
+    "image": "https://noithatminhphuc.vn/images/logo.png",
+    "url": "https://noithatminhphuc.vn",
+    "telephone": "+84799169486",
+    "email": "noithatminhphuc.nc@gmail.com",
+    "description": "Nội thất phong cách Bắc Âu - Chất lượng cao, giá tốt. Gỗ thật 100%, bảo hành 5 năm, giao hàng miễn phí toàn quốc.",
+    "address": [
+      {
+        "@type": "PostalAddress",
+        "streetAddress": "69 đường 39 Van Phuc City, Hiệp Bình Phước",
+        "addressLocality": "Thủ Đức",
+        "addressRegion": "Hồ Chí Minh",
+        "postalCode": "700000",
+        "addressCountry": "VN"
+      },
+      {
+        "@type": "PostalAddress",
+        "streetAddress": "Vĩnh Lộc B",
+        "addressLocality": "Bình Chánh",
+        "addressRegion": "Hồ Chí Minh",
+        "postalCode": "700000",
+        "addressCountry": "VN"
+      },
+      {
+        "@type": "PostalAddress",
+        "streetAddress": "Liên Hà",
+        "addressLocality": "Đông Anh",
+        "addressRegion": "Hà Nội",
+        "postalCode": "100000",
+        "addressCountry": "VN"
+      }
+    ],
+    "openingHoursSpecification": {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      "opens": "08:00",
+      "closes": "18:00"
+    },
+    "priceRange": "$$"
+  })} />
+
   <Header slot="header" />
 
   <!-- Hero Section -->
