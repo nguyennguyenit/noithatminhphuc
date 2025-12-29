@@ -6,8 +6,8 @@ import { deskStructure } from './src/sanity/desk-structure';
 export default defineConfig({
   name: 'noithatminhphuc',
   title: 'Nội Thất Minh Phúc',
-  projectId: import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'placeholder',
-  dataset: import.meta.env.PUBLIC_SANITY_DATASET || 'production',
+  projectId: 'pwmuz9sx',
+  dataset: 'production',
   plugins: [
     structureTool({
       structure: deskStructure,

@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import sanity from '@sanity/astro';
 import vercel from '@astrojs/vercel';
+import react from '@astrojs/react';
 
 // https://astro.build/config
 export default defineConfig({
@@ -13,6 +14,7 @@ export default defineConfig({
     webAnalytics: { enabled: true },
   }),
   integrations: [
+    react(),
     sitemap({
       changefreq: 'weekly',
       priority: 0.7,
@@ -25,8 +27,8 @@ export default defineConfig({
       filter: (page) => !page.includes('/studio'),
     }),
     sanity({
-      projectId: import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'placeholder',
-      dataset: import.meta.env.PUBLIC_SANITY_DATASET || 'production',
+      projectId: 'pwmuz9sx',
+      dataset: 'production',
       useCdn: true,
       apiVersion: '2024-01-01',
       studioBasePath: '/studio',
