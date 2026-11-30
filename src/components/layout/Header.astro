@@ -1,6 +1,6 @@
 ---
 // Floating navigation bar with Scandinavian warm styling
-import { Phone, ShoppingCart, Search, Menu, X } from 'lucide-astro';
+import { Phone, Search, Menu, X } from 'lucide-astro';
 
 const navLinks = [
   { href: '/san-pham', label: 'Sản phẩm', hasDropdown: true },
@@ -86,18 +86,6 @@ const productCategories = [
         >
           <Search class="w-5 h-5" />
         </button>
-
-        <!-- Cart -->
-        <a
-          href="/gio-hang"
-          class="relative p-2 text-charcoal-800 hover:text-walnut-700 hover:bg-sand-100 rounded-lg transition-colors"
-          aria-label="Giỏ hàng"
-        >
-          <ShoppingCart class="w-5 h-5" />
-          <span class="absolute -top-1 -right-1 bg-terra-500 text-white text-xs font-medium w-5 h-5 rounded-full flex items-center justify-center">
-            0
-          </span>
-        </a>
 
         <!-- Mobile Menu Toggle -->
         <button
