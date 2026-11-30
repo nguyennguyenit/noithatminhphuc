@@ -1,9 +1,0 @@
-{
-  "name": "verify-noithatminhphuc-helpers",
-  "private": true,
-  "type": "module",
-  "description": "Verification-only Playwright driver. Not part of the storefront.",
-  "dependencies": {
-    "playwright": "^1.56.1"
-  }
-}

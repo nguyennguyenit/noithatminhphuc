@@ -1,3 +1,0 @@
-VERIFY_READY url=http://127.0.0.1:4321 pid=5045 mock=http://127.0.0.1:53479 run=20261130T192153Z-prove-5007
-VERIFY_STATE=/tmp/verify-noithatminhphuc/20261130T192153Z-prove-5007/state.env
-VERIFY_EVIDENCE_DIR=/workspace/.cursor/skills/verify-noithatminhphuc/evidence/20261130T192153Z-prove-5007

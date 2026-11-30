@@ -1,164 +1,139 @@
 ---
 name: verify-noithatminhphuc
-description: "Verify the Nội Thất Minh Phúc Astro storefront in a real browser: launch a loopback-only dev server, doctor that it is this run's instance, drive home/nav and the contact form like a user, and keep screenshots plus logs. Use when proving UI behavior, checking internal-link 404s, or submitting fake leads without touching Formspree, Pancake CRM, Vercel, or real secrets."
+description: "Drive the Nội Thất Minh Phúc storefront (Astro + Sanity, web UI) the way a shopper does and capture proof: launch astro dev on 127.0.0.1:4377 with a local mock lead endpoint, run Playwright journeys for home/navigation, the contact and newsletter lead forms, and the product catalog, and collect screenshots, ARIA snapshots, HTTP/console logs, and the requests the mock received. Use when you must prove a page, link, or form in this repo works (or find out that it doesn't), before or after changing src/, or when asked to verify noithatminhphuc."
 ---
 
-# Verify Nội Thất Minh Phúc
+# verify-noithatminhphuc
 
-This skill is for a later agent that has never seen the app. The user-facing surface is the **Astro storefront** at `src/pages/` (Vietnamese furniture site, Sanity CMS, Vercel in production). Sanity Studio is mounted at `/studio` but is not the primary surface. There is no Playwright/Cypress harness in the app; verification ships its own helpers under this skill.
+Primary surface: the public website (Astro 5 `astro dev`, server-rendered pages fetching the public Sanity dataset `pwmuz9sx/production`). Other surfaces: Sanity Studio at `/studio`, which is admin-only, needs a login, and is not driven. There is no CLI or API.
 
-Do not modify application code. Do not deploy. Do not touch Vercel settings or real env vars/secrets. Do not submit leads to Formspree, Pancake CRM, or any live inbox. Fake data only.
+The harness is a Node CLI with its own package (Playwright 1.59.1 ↔ chromium-1217). It is not an app dependency. Set this from the repo root:
 
-## Interview (what this repo actually is)
+```bash
+V=.cursor/skills/verify-noithatminhphuc
+```
 
-- **Surface:** public website. Primary routes: `/`, `/san-pham`, `/san-pham/[category]`, `/san-pham/[category]/[slug]`, `/blog`, `/blog/[slug]`, `/lien-he`. Header also links `/bo-suu-tap` and `/gio-hang`, which have no `src/pages` files.
-- **Run:** `pnpm install` then `pnpm dev` (Astro 5, default `localhost:4321`). Homepage, product, and blog pages set `prerender = false` and fetch Sanity at request time.
-- **Env:** `.env.example` lists `PUBLIC_SANITY_PROJECT_ID`, `PUBLIC_SANITY_DATASET`, `PUBLIC_SANITY_API_VERSION`, `FORMSPREE_ENDPOINT`, `PUBLIC_SITE_URL`. Runtime Sanity config is **hardcoded** to project `pwmuz9sx` / dataset `production` in `astro.config.mjs` and `src/lib/sanity.ts`. The contact form action is **hardcoded** to `https://formspree.io/f/placeholder` in `src/pages/lien-he.astro`; `FORMSPREE_ENDPOINT` is unused. There is **no Pancake CRM client** in this repo.
-- **Drive:** `helpers/drive.mjs` (Playwright). Prefer system Chrome (`channel: "chrome"`), fall back to Playwright Chromium.
-- **Observe:** HTTP status, HTML brand text, screenshots, console/page errors, mock lead JSONL, helper exit codes.
-- **Isolate:** bind `127.0.0.1` and pick a free port if `4321` is taken. Never attach to a server this run did not start. Two runs may share a machine if they use different ports.
+One command proves everything (launch → doctor → drive all features → `pnpm run check` → cleanup):
+
+```bash
+VERIFY_EVIDENCE_DIR=/abs/path/for/evidence node $V/bin/verify.mjs prove
+# exit 0 = all features pass · 1 = harness ran fully and the app failed checks · 2 = harness/launch error · 3 = refused (port busy)
+```
+
+The feature map in `$V/features/README.md` is the source of truth for what each drive covers. Read it before adding or changing a journey.
 
 ## Launch
 
-From the repo root:
-
 ```bash
-chmod +x .cursor/skills/verify-noithatminhphuc/helpers/*.sh
-.cursor/skills/verify-noithatminhphuc/helpers/launch.sh
+node $V/bin/verify.mjs launch
 ```
 
-`launch.sh` does all of the following. Do not skip ahead to `pnpm dev` on a shared `:4321`.
+- Installs missing dependencies first. A missing `node_modules/.bin/astro` triggers `pnpm install --frozen-lockfile` (the repo's documented install). A missing `$V/node_modules/playwright` triggers `npm ci` in `$V`.
+- Starts the mock lead server, `node $V/lib/mock-lead-server.mjs --port 4378 --log <run>/mock/requests.jsonl`.
+- Starts the site with `pnpm exec astro dev --host 127.0.0.1 --port 4377` (the repo's `dev` script). It runs with `FORMSPREE_ENDPOINT=http://127.0.0.1:4378/f/verify`, `ASTRO_TELEMETRY_DISABLED=1`, and `BROWSER=none`.
+- No `.env` is needed. The Sanity project/dataset are hardcoded in `astro.config.mjs` and `src/lib/sanity.ts`, and `FORMSPREE_ENDPOINT` is never read by the source.
+- Ready means all of these hold:
+  - the log `<run>/logs/astro-dev.log` contains `watching for file changes`;
+  - the listener on 4377 is a descendant of the PID we spawned;
+  - the mock answers `/__health`;
+  - `GET /` returns 200 with `<title>Nội Thất Minh Phúc</title>`, which proves the Sanity fetch rendered.
 
-1. Creates `/tmp/verify-noithatminhphuc/<run-id>/` for process state and `.cursor/skills/verify-noithatminhphuc/evidence/<run-id>/` for proof.
-2. Installs storefront deps with `pnpm install --frozen-lockfile` if `node_modules/` is missing, and helper deps in `helpers/` if needed.
-3. Exports placeholders only: `PUBLIC_SITE_URL=http://127.0.0.1:<port>`, `PUBLIC_SANITY_PROJECT_ID=pwmuz9sx`, `PUBLIC_SANITY_DATASET=production`, `FORMSPREE_ENDPOINT=http://127.0.0.1:<mock>/leads`. It unsets `SANITY_TOKEN`, `FORMSPREE_API_KEY`, `PANCAKE_*`. It never copies a production `.env`.
-4. Starts `helpers/mock-leads.mjs` on loopback (this is the only outbound-lead stand-in).
-5. Starts `pnpm exec astro dev --host 127.0.0.1 --port <port> --strictPort` (not `pnpm run dev -- …`, which leaves an extra `--` that Astro ignores).
-6. Waits until `GET /` is HTTP 200 **and** the HTML contains `Minh Phúc` (allow up to 20s per request; Sanity-backed pages often take 2–8s). A listening port without that body is not ready.
-
-Ready line (must appear):
-
-```text
-VERIFY_READY url=http://127.0.0.1:<port> pid=<pid> mock=http://127.0.0.1:<mock> run=<run-id>
-VERIFY_STATE=/tmp/verify-noithatminhphuc/<run-id>/state.env
-```
-
-Export `VERIFY_STATE` from that output. Every later command takes that file. If launch fails, run Cleanup before retrying.
-
-Usable vs merely up: homepage sections call `sanityFetch` without try/catch. If Sanity throws, `/` can 500 even though Astro started. Doctor will refuse that instance.
+  The timeout is 120s; ready is typically about 7s.
+- Records PIDs, ports, git SHA, and the evidence dir in `$V/.state/instance-4377.json`. Later commands read this file.
+- Refuses (exit 3) when 4377/4378 already has a listener or a recorded instance is still alive. Override with `VERIFY_PORT=<p> VERIFY_MOCK_PORT=<p>` to run a second, isolated instance. Two instances can run side by side on different ports because each keeps its own state file. Nothing is written to the app's data, because the site is read-only against Sanity.
+- There is no seed step. Content is the live public dataset. At map time it held 1 category, 1 product, 0 posts, and 0 testimonials, and several sections render hardcoded demo items.
 
 ## Doctor
 
 ```bash
-.cursor/skills/verify-noithatminhphuc/helpers/doctor.sh "$VERIFY_STATE"
+node $V/bin/verify.mjs doctor   # read-only; exit 0 = worth driving, 2 = do not drive
 ```
 
-Exit `0` means drive. Exit `1` means unusable — do not click around a foreign or broken server.
+Doctor checks that:
 
-Doctor confirms, read-only:
+- the state file exists and the astro and mock PIDs are alive;
+- ports 4377/4378 are owned by our process trees;
+- `/` renders the site title and the mock health check reports `verify-noithatminhphuc-mock-lead`;
+- `git rev-parse HEAD` equals the SHA at launch;
+- the Astro version is installed and the Playwright chromium binary exists.
 
-- The saved `VERIFY_DEV_PID` is alive and its command line is this run's `pnpm dev`.
-- TCP `<port>` is owned by that pid or a child. If another process holds the port, fail.
-- Lead mock pid is alive and `GET <mock>/health` contains `verify-lead-mock`.
-- `GET /` is 200 with brand text `Minh Phúc`.
-- `GET /lien-he` is 200.
-- Sanity `https://pwmuz9sx.api.sanity.io/v2024-01-01/data/query/production` is probed. Unreachable Sanity is a **warning** (homepage has in-file fallbacks) unless `/` itself failed.
-- Warns if `.env` / `.env.local` exists so Astro might load extra values. Drive still rewrites the form to the mock and blocks Formspree/Pancake hosts.
-
-Write-up lands at `$VERIFY_EVIDENCE_DIR/doctor.txt`.
+It writes `<run>/doctor.json`. Run it first whenever anything looks off. Never drive an instance that doctor rejects, and never drive a server this harness did not start.
 
 ## Drive
 
-Feature recipes live in `features/`. Read `features/README.md`, then the feature file. Start from `/` unless the feature says otherwise.
-
 ```bash
-node .cursor/skills/verify-noithatminhphuc/helpers/drive.mjs --state "$VERIFY_STATE" --feature home-and-nav
-node .cursor/skills/verify-noithatminhphuc/helpers/drive.mjs --state "$VERIFY_STATE" --feature contact-form
+node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | product-catalog | all
+node $V/bin/verify.mjs static-check               # pnpm run check (astro check), logged with exit code
 ```
 
-Stable handles (from this repo, not examples):
+Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`, `getByRole('button', { name: 'Gửi tin nhắn' })`, `header nav` links, `header` → `button "Menu"`, `footer form` → `Đăng ký`, `form#contact-form`, `#mobile-menu`, and `#product-grid`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
 
-| Handle | Where |
-| --- | --- |
-| Header logo link `a[href="/"]` with alt `Nội Thất Minh Phúc` | `src/components/layout/Header.astro` |
-| Desktop nav `Sản phẩm` `/san-pham`, `Bộ sưu tập` `/bo-suu-tap`, `Blog` `/blog`, `Liên hệ` `/lien-he` | same |
-| Category dropdown `/san-pham/ghe`, `/ban`, `/tu`, `/giuong`, `/phu-kien` | same |
-| Cart `a[href="/gio-hang"]` `aria-label="Giỏ hàng"` | same |
-| Mobile toggle `#mobile-menu-toggle` / `#mobile-menu` | same |
-| Contact form `#contact-form` | `src/pages/lien-he.astro` |
-| Fields `#name` (required), `#phone` (required), `#email` (optional), `#subject`, `#message` (required) | same |
-| Submit button text `Gửi tin nhắn` | same |
-| Footer newsletter `form[data-formspree-placeholder="true"]` (no `action`) | `src/components/layout/Footer.astro` |
+- [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and dropdown, hero CTAs, mobile menu, a depth-2 crawl, and `vercel.json` redirect targets.
+- [contact-lead-form](features/contact-lead-form.md): `/lien-he` form (empty, bad email, whitespace-only, and valid fake lead), form action target, footer newsletter, and the no-real-egress invariant.
+- [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, and home featured products.
 
-Rules:
+The egress policy (`$V/lib/browser.mjs`) applies to every browser context:
 
-- Prefer those ids, names, and visible labels. Do not use click coordinates.
-- Exercise the real form and real anchors. Do not POST via `curl` as a substitute for the contact journey.
-- Before any valid submit, `drive.mjs` rewrites `#contact-form` `action` to `$VERIFY_MOCK_URL/leads` in the live page only, and aborts requests to `formspree.io`, `pancake.vn`, and `pages.fm`.
-- Fake lead only: name `Verify Agent`, phone `0900000000`, email `verify-fake@example.invalid`, message starting with `Fake verification lead. Do not contact.`
-- Do not treat a skipped entry point as verified through a different path.
+- `127.0.0.1:4377/4378` continue.
+- Formspree, Pancake, and other lead/CRM hosts (`LEAD_HOST_PATTERNS` in `$V/lib/config.mjs`) are fetched from the mock instead, and the mock's response is returned to the page.
+- `GET` to `fonts.googleapis.com`, `fonts.gstatic.com`, and `cdn.sanity.io` continue.
+- Everything else is aborted and logged.
 
-Full loop (launch, doctor, both first features, cleanup, evidence check):
-
-```bash
-.cursor/skills/verify-noithatminhphuc/helpers/prove.sh
-```
+The dev server itself fetches the public Sanity API server-side. That is a read of public content and is not intercepted.
 
 ## Evidence
 
-Proof root: `.cursor/skills/verify-noithatminhphuc/evidence/<run-id>/`. Cleanup must not delete it.
+Everything lands in `<VERIFY_EVIDENCE_DIR or $V/runs>/<run-id>/`. It is never deleted by cleanup.
 
-| Artifact | Meaning |
+| Path | What it proves |
 | --- | --- |
-| `launch.txt` | helper stdout, includes `VERIFY_READY` |
-| `doctor.txt` | PASS/WARN/FAIL lines and `USABLE`/`UNUSABLE` |
-| `home-and-nav/01-home-desktop.png` | full-page home before nav clicks |
-| `home-and-nav/02-home-mobile-menu.png` | mobile menu open |
-| `home-and-nav/03-nav-*.png` | each primary nav target after click |
-| `home-and-nav/internal-links.json` | every in-page internal `href` and HTTP result |
-| `home-and-nav/result.json` and `summary.txt` | checks, console errors, 404s, exit-facing `passed` |
-| `contact-form/01-contact-empty.png` | form before input |
-| `contact-form/02-contact-invalid.png` | required fields empty after submit |
-| `contact-form/03-contact-invalid-email.png` | `type=email` mismatch |
-| `contact-form/04-contact-valid-result.png` | mock thank-you after valid submit |
-| `contact-form/form-info.json` | observed `action` / fields |
-| `mock-leads.jsonl` | side effect: the mock actually received the fake lead |
-| `prove-summary.txt` | helper exit codes and duration |
+| `prove.json` | Every step's command, exit code, duration, and log path, per-feature verdicts, and the evidence file count after cleanup |
+| `logs/step-N-<step>.log` | Full stdout/stderr of each step, plus `[exit code N after Xms]` |
+| `logs/astro-dev.log`, `logs/mock-server.log` | Server logs, including each SSR request and its status |
+| `launch.json`, `doctor.json`, `cleanup.json` | Lifecycle facts: PIDs, ready time, signals sent, ports free afterward, files retained |
+| `<feature>/result.json` | One entry per check: `id`, `pass`, `severity`, `expected`, `actual`, `evidence` files, and `repro` for failures |
+| `<feature>/*.png`, `*.aria.yml` | Full-page screenshot and ARIA snapshot at each action and resulting state |
+| `<feature>/console-*.json`, `network.json` | Console errors and warnings, page errors, HTTP ≥ 400, failed requests, and the egress decision for every external request |
+| `mock/requests.jsonl`, `contact-lead-form/mock-requests.json` | Every request a lead backend would have received: method, fields, original target URL |
+| `static-check.json` | `pnpm run check` exit code, which is the lint-only baseline |
 
 Proof standards:
 
-- Drive the real UI, not Sanity queries or test-only URLs.
-- Capture before and after (empty form, invalid, success), not only the last screenshot.
-- For leads, the mock JSONL is the side-effect proof. A thank-you screenshot without a new JSONL line is not enough.
-- Mocks are only for the Formspree/CRM boundary. Do not mock `/`, `/lien-he`, or Sanity just to make assertions green.
-- Helper exit codes: `0` feature passed, `1` feature assertions failed (record as product bugs), `2` harness crashed.
+- Drive the real user path: click links and buttons and submit forms through the page. Never call internal setters or post to the mock directly.
+- Capture the action and the resulting state (before and after screenshots, the document status chain), not only the final screen.
+- Verify side effects. A lead counts as delivered only when the mock recorded it with identical fields, and a link counts as working only when its redirect chain ends at 200 on a non-`/404` URL.
+- Mocks sit only at the existing production boundary, the third-party form endpoint the browser posts to. Leads are fake, tagged with the run ID, and use `@example.invalid`.
+- `FORMSPREE_ENDPOINT` is named like a safe switch, but it does nothing. The source never reads it, which `grep -rn FORMSPREE_ENDPOINT src` confirms by returning no hits. The real protection is the browser route, and `no-real-lead-egress` checks that it held.
+- A failing check with a screenshot and repro is a successful verification. Never weaken a check to make it pass. Record unmet preconditions in the feature's Gotchas.
 
 ## Cleanup
 
 ```bash
-.cursor/skills/verify-noithatminhphuc/helpers/cleanup.sh "$VERIFY_STATE"
+node $V/bin/verify.mjs cleanup
 ```
 
-Kills only `VERIFY_DEV_PID` and `VERIFY_MOCK_PID` and their child processes. Never `pkill -f astro`, `pkill node`, or anything keyed by process name. Leaves evidence on disk. After cleanup, `ls` the evidence directory and fail if `result.json` files vanished.
+- Reads the state file. Sends SIGTERM to the recorded astro PID, its descendants (pnpm → astro → workers), and the recorded listener PIDs, then does the same for the mock. Escalates to SIGKILL after 8s.
+- Verifies that 4377/4378 have no listener and removes the state file.
+- Removes `<repo>/.astro/`, the dev-generated and gitignored types dir, only when launch created it.
+- Writes `cleanup.json` with the count of evidence files retained.
+- Never kills by process name. With no state file it only reports who holds the ports and stops nothing.
+- `prove` always runs cleanup in a `finally`, including after a failed step. After any manual or interrupted run, run `cleanup` yourself.
 
 ## Helpers
 
-All paths relative to the repo root. Scripts are bash/node; `chmod +x` the `.sh` files if git dropped the bit.
-
 | Helper | Invocation |
 | --- | --- |
-| `helpers/launch.sh` | starts mock + Astro, prints `VERIFY_STATE=` |
-| `helpers/doctor.sh "$VERIFY_STATE"` | read-only usability check |
-| `helpers/drive.mjs --state "$VERIFY_STATE" --feature home-and-nav` | home + internal links |
-| `helpers/drive.mjs --state "$VERIFY_STATE" --feature contact-form` | invalid + valid fake lead |
-| `helpers/mock-leads.mjs` | started by launch; do not point a browser at Formspree |
-| `helpers/cleanup.sh "$VERIFY_STATE"` | stop this run only |
-| `helpers/prove.sh` | full generator proof loop |
+| `bin/verify.mjs` | `node $V/bin/verify.mjs <launch\|doctor\|drive <feature\|all>\|static-check\|cleanup\|prove [features...]>` |
+| `lib/mock-lead-server.mjs` | Started by launch. Standalone: `node $V/lib/mock-lead-server.mjs --port 4378 --log /tmp/req.jsonl`, then `curl 127.0.0.1:4378/__requests` |
+| Env | `VERIFY_PORT` (4377), `VERIFY_MOCK_PORT` (4378), `VERIFY_EVIDENCE_DIR` (default `$V/runs`), `VERIFY_RUN_ID`, `VERIFY_SKIP_STATIC=1` (skips `pnpm run check` in prove) |
 
-`helpers/package.json` is verification-only Playwright. It is not an app dependency.
+To add a feature, write `drives/<id>.mjs` exporting `run({ browser, dir, netlog, request, runId })`, which returns a `Checks` object. Add the ID to `FEATURES` in `bin/verify.mjs` and add `features/<id>.md` plus an index line in `features/README.md`.
 
-## Feature map
+## Stand-in limits
 
-Index: `features/README.md`. First two features are mandatory for a baseline proof. Product catalog and blog are seeded so later runs can cover them; do not claim they passed if you only drove home.
+The proof runs against `astro dev` on a Mac, not the Vercel deployment. These stay unverified until a run against a preview deployment covers them:
 
-When the app changes, keep this map honest with `/maintain-verification-skill`.
+- `vercel.json` redirects (only their destinations are checked) and response headers/CSP;
+- the static build output (`pnpm build`) and server functions;
+- a real Formspree response or thank-you page;
+- Vercel Web Analytics.

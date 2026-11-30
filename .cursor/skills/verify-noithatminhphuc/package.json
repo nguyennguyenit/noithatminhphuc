@@ -1,0 +1,9 @@
+{
+  "name": "verify-noithatminhphuc",
+  "private": true,
+  "type": "module",
+  "description": "Verification harness for noithatminhphuc. Separate from the app package; never part of the site build.",
+  "dependencies": {
+    "playwright": "1.59.1"
+  }
+}

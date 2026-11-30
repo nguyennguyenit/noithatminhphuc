@@ -1,0 +1,301 @@
+#!/usr/bin/env node
+// verify-noithatminhphuc CLI: launch | doctor | drive | static-check | cleanup | prove
+// Usage is documented in ../SKILL.md. Exit codes:
+//   0 ok · 1 checks failed (app bug found) · 2 harness/launch error · 3 refused (port busy / instance exists)
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  SKILL_DIR, REPO_DIR, HOST, PORT, MOCK_PORT, BASE_URL, MOCK_URL, STATE_DIR, STATE_FILE, SITE_TITLE,
+  newRunId, evidenceDirFor, ensureDir, writeJson, readJson,
+} from '../lib/config.mjs';
+import { alive, listenerPids, describePid, processTree, spawnDetached, killTree, sleep } from '../lib/procs.mjs';
+
+const SELF = fileURLToPath(import.meta.url);
+const FEATURES = ['home-navigation', 'contact-lead-form', 'product-catalog'];
+const log = (...a) => console.log('[verify]', ...a);
+
+const readState = () => (fs.existsSync(STATE_FILE) ? readJson(STATE_FILE) : null);
+const gitSha = () => execFileSync('git', ['-C', REPO_DIR, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+
+function runLogged(cmd, args, { cwd, logFile, env }) {
+  return new Promise((resolve) => {
+    ensureDir(path.dirname(logFile));
+    const out = fs.createWriteStream(logFile, { flags: 'a' });
+    out.write(`$ (cd ${cwd} && ${[cmd, ...args].join(' ')})\n`);
+    const t0 = Date.now();
+    const child = spawn(cmd, args, { cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout.on('data', (d) => { process.stdout.write(d); out.write(d); });
+    child.stderr.on('data', (d) => { process.stderr.write(d); out.write(d); });
+    child.on('close', (code, signal) => {
+      const ms = Date.now() - t0;
+      out.write(`\n[exit code ${code}${signal ? ` signal ${signal}` : ''} after ${ms}ms]\n`);
+      out.end(() => resolve({ code: code ?? 2, ms }));
+    });
+  });
+}
+
+async function httpGet(url, timeoutMs = 60000) {
+  try {
+    const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+    return { status: r.status, body: await r.text() };
+  } catch (e) {
+    return { status: 0, error: e.message };
+  }
+}
+
+// ---------------------------------------------------------------- launch ----
+async function launch() {
+  const existing = readState();
+  if (existing && (alive(existing.astroPid) || alive(existing.mockPid))) {
+    log(`REFUSED: an instance from run ${existing.runId} is still recorded and alive (${STATE_FILE}). Run doctor or cleanup.`);
+    return 3;
+  }
+  for (const p of [PORT, MOCK_PORT]) {
+    const owners = listenerPids(p);
+    if (owners.length) {
+      log(`REFUSED: port ${p} already has a listener we did not start: ${owners.map(describePid).join(' | ')}`);
+      log('Pick another port with VERIFY_PORT / VERIFY_MOCK_PORT; never kill a process this run did not start.');
+      return 3;
+    }
+  }
+  const runId = process.env.VERIFY_RUN_ID || newRunId();
+  const ev = ensureDir(evidenceDirFor(runId));
+  const logs = ensureDir(path.join(ev, 'logs'));
+
+  // Dependencies: app (documented `pnpm install`) and the harness's own package.
+  if (!fs.existsSync(path.join(REPO_DIR, 'node_modules/.bin/astro'))) {
+    log('app node_modules missing -> pnpm install --frozen-lockfile');
+    const r = await runLogged('pnpm', ['install', '--frozen-lockfile'], { cwd: REPO_DIR, logFile: path.join(logs, 'pnpm-install.log') });
+    if (r.code !== 0) return 2;
+  }
+  if (!fs.existsSync(path.join(SKILL_DIR, 'node_modules/playwright'))) {
+    log('harness node_modules missing -> npm ci (skill-local package)');
+    const r = await runLogged('npm', ['ci', '--no-audit', '--no-fund'], { cwd: SKILL_DIR, logFile: path.join(logs, 'harness-npm-ci.log') });
+    if (r.code !== 0) return 2;
+  }
+
+  const astroDirExisted = fs.existsSync(path.join(REPO_DIR, '.astro'));
+  const mockPid = spawnDetached(process.execPath, [path.join(SKILL_DIR, 'lib/mock-lead-server.mjs'), '--port', String(MOCK_PORT), '--log', path.join(ev, 'mock', 'requests.jsonl')], {
+    cwd: SKILL_DIR, env: process.env, logFile: path.join(logs, 'mock-server.log'),
+  });
+  // FORMSPREE_ENDPOINT is pinned to the mock so a real value from the shell or
+  // a .env can never be used by a verification instance.
+  const env = { ...process.env, FORMSPREE_ENDPOINT: `${MOCK_URL}/f/verify`, ASTRO_TELEMETRY_DISABLED: '1', BROWSER: 'none' };
+  const astroLog = path.join(logs, 'astro-dev.log');
+  const astroPid = spawnDetached('pnpm', ['exec', 'astro', 'dev', '--host', HOST, '--port', String(PORT)], { cwd: REPO_DIR, env, logFile: astroLog });
+  const state = { runId, evidenceDir: ev, astroPid, mockPid, port: PORT, mockPort: MOCK_PORT, baseUrl: BASE_URL, mockUrl: MOCK_URL, gitSha: gitSha(), astroDirExisted, startedAt: new Date().toISOString() };
+  ensureDir(STATE_DIR);
+  writeJson(STATE_FILE, state);
+  log(`spawned astro dev pid=${astroPid} (log ${astroLog}), mock pid=${mockPid}; waiting for ready...`);
+
+  // Ready = log line + listener owned by our tree + GET / renders the real page (Sanity fetch included).
+  const t0 = Date.now();
+  let ready = null;
+  while (Date.now() - t0 < 120000) {
+    if (!alive(astroPid)) break;
+    const logText = fs.existsSync(astroLog) ? fs.readFileSync(astroLog, 'utf8') : '';
+    if (logText.includes('watching for file changes')) {
+      const owned = listenerPids(PORT).filter((p) => processTree(astroPid).includes(p));
+      const mockOk = (await httpGet(`${MOCK_URL}/__health`, 3000)).status === 200;
+      if (owned.length && mockOk) {
+        const home = await httpGet(`${BASE_URL}/`);
+        if (home.status === 200 && home.body.includes(`<title>${SITE_TITLE}</title>`)) {
+          ready = { ms: Date.now() - t0, listenerPids: owned };
+          break;
+        }
+      }
+    }
+    await sleep(500);
+  }
+  if (!ready) {
+    log(`NOT READY after ${Date.now() - t0}ms. Tail of ${astroLog}:`);
+    console.log(fs.existsSync(astroLog) ? fs.readFileSync(astroLog, 'utf8').split('\n').slice(-30).join('\n') : '(no log)');
+    writeJson(path.join(ev, 'launch.json'), { ...state, ready: false });
+    return 2;
+  }
+  Object.assign(state, { readyMs: ready.ms, listenerPids: ready.listenerPids });
+  writeJson(STATE_FILE, state);
+  writeJson(path.join(ev, 'launch.json'), { ...state, ready: true });
+  log(`READY in ${ready.ms}ms at ${BASE_URL} (run ${runId}); evidence -> ${ev}`);
+  return 0;
+}
+
+// ---------------------------------------------------------------- doctor ----
+async function doctor() {
+  const s = readState();
+  const checks = [];
+  const add = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail });
+  add('state-file', s, s ? STATE_FILE : `missing ${STATE_FILE} (run launch)`);
+  if (s) {
+    add('astro-process-alive', alive(s.astroPid), describePid(s.astroPid));
+    add('mock-process-alive', alive(s.mockPid), describePid(s.mockPid));
+    const lp = listenerPids(s.port);
+    add('port-owned-by-us', lp.length && lp.every((p) => alive(s.astroPid) && processTree(s.astroPid).includes(p)), { port: s.port, listeners: lp.map(describePid) });
+    const mlp = listenerPids(s.mockPort);
+    add('mock-port-owned-by-us', mlp.length && mlp.every((p) => alive(s.mockPid) && processTree(s.mockPid).includes(p)), { port: s.mockPort, listeners: mlp });
+    const home = await httpGet(`${s.baseUrl}/`);
+    add('home-renders', home.status === 200 && home.body?.includes(`<title>${SITE_TITLE}</title>`), { status: home.status, error: home.error });
+    const mh = await httpGet(`${s.mockUrl}/__health`, 3000);
+    add('mock-health', mh.status === 200 && mh.body.includes('verify-noithatminhphuc-mock-lead'), mh.body || mh.error);
+    const sha = gitSha();
+    add('same-build-revision', sha === s.gitSha, { launched: s.gitSha, now: sha });
+  }
+  const astroPkg = readJson(path.join(REPO_DIR, 'node_modules/astro/package.json'));
+  add('astro-installed', astroPkg.version, astroPkg.version);
+  try {
+    const { chromium } = await import('playwright');
+    const exe = chromium.executablePath();
+    add('playwright-chromium', fs.existsSync(exe), exe);
+  } catch (e) {
+    add('playwright-chromium', false, e.message);
+  }
+  const ok = checks.every((c) => c.ok);
+  for (const c of checks) log(`${c.ok ? 'ok  ' : 'FAIL'} ${c.name} ${typeof c.detail === 'string' ? c.detail : JSON.stringify(c.detail)}`);
+  if (s) writeJson(path.join(s.evidenceDir, 'doctor.json'), { at: new Date().toISOString(), ok, checks });
+  log(ok ? 'doctor: instance is worth driving' : 'doctor: DO NOT DRIVE this instance');
+  return ok ? 0 : 2;
+}
+
+// ----------------------------------------------------------------- drive ----
+async function drive(names) {
+  const s = readState();
+  if (!s || !alive(s.astroPid)) {
+    log('no live instance recorded; run launch (and doctor) first');
+    return 2;
+  }
+  const list = !names.length || names.includes('all') ? FEATURES : names;
+  const unknown = list.filter((n) => !FEATURES.includes(n));
+  if (unknown.length) {
+    log(`unknown feature(s): ${unknown.join(', ')}; known: ${FEATURES.join(', ')}`);
+    return 2;
+  }
+  const { launchBrowser } = await import('../lib/browser.mjs');
+  const { request: pwRequest } = await import('playwright');
+  const browser = await launchBrowser();
+  const request = await pwRequest.newContext();
+  const results = [];
+  let harnessError = false;
+  for (const name of list) {
+    const dir = ensureDir(path.join(s.evidenceDir, name));
+    const netlog = [];
+    const mod = await import(`../drives/${name}.mjs`);
+    log(`drive ${name} -> ${dir}`);
+    const t0 = Date.now();
+    let checks;
+    try {
+      checks = await mod.run({ browser, dir, netlog, request, runId: s.runId });
+    } catch (e) {
+      harnessError = true;
+      log(`HARNESS ERROR in ${name}: ${e.stack}`);
+      writeJson(path.join(dir, 'result.json'), { feature: name, harnessError: e.stack, ms: Date.now() - t0 });
+      writeJson(path.join(dir, 'network.json'), netlog);
+      results.push({ feature: name, pass: false, harnessError: e.message });
+      continue;
+    }
+    writeJson(path.join(dir, 'network.json'), netlog);
+    const summary = { ...checks.summary(), ms: Date.now() - t0, entryBaseUrl: s.baseUrl, runId: s.runId };
+    writeJson(path.join(dir, 'result.json'), { ...summary, checks: checks.list });
+    log(`${name}: ${summary.pass ? 'PASS' : 'FAIL'} (${summary.passed}/${summary.total} passed, ${summary.failed} failed, ${summary.observations} observations)`);
+    results.push(summary);
+  }
+  await request.dispose();
+  await browser.close();
+  writeJson(path.join(s.evidenceDir, `drive-summary-${list.join('+')}.json`), results);
+  if (harnessError) return 2;
+  return results.every((r) => r.pass) ? 0 : 1;
+}
+
+// ---------------------------------------------------------- static-check ----
+async function staticCheck() {
+  const s = readState();
+  const ev = s ? s.evidenceDir : ensureDir(evidenceDirFor(process.env.VERIFY_RUN_ID || newRunId()));
+  const r = await runLogged('pnpm', ['run', 'check'], { cwd: REPO_DIR, logFile: path.join(ev, 'logs', 'static-check.log') });
+  writeJson(path.join(ev, 'static-check.json'), { command: 'pnpm run check', exitCode: r.code, ms: r.ms });
+  return r.code === 0 ? 0 : 1;
+}
+
+// --------------------------------------------------------------- cleanup ----
+async function cleanup() {
+  const s = readState();
+  if (!s) {
+    const busy = [PORT, MOCK_PORT].map((p) => ({ port: p, listeners: listenerPids(p).map(describePid) }));
+    log(`no recorded instance in ${STATE_FILE}; nothing to stop. Port status: ${JSON.stringify(busy)}`);
+    log('Listeners above (if any) were not started by this harness and are left alone.');
+    return 0;
+  }
+  const astro = await killTree(s.astroPid, s.listenerPids || []);
+  const mock = await killTree(s.mockPid);
+  const portsFree = { [s.port]: listenerPids(s.port), [s.mockPort]: listenerPids(s.mockPort) };
+  let removedAstroDir = false;
+  if (!s.astroDirExisted && fs.existsSync(path.join(REPO_DIR, '.astro'))) {
+    fs.rmSync(path.join(REPO_DIR, '.astro'), { recursive: true, force: true }); // generated by `astro dev`, gitignored
+    removedAstroDir = true;
+  }
+  fs.rmSync(STATE_FILE, { force: true });
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : files.push(p); } };
+  walk(s.evidenceDir);
+  const ok = !astro.survivors.length && !mock.survivors.length && Object.values(portsFree).every((l) => !l.length);
+  const report = { at: new Date().toISOString(), runId: s.runId, astro, mock, listenersAfter: portsFree, removedAstroDir, stateFileRemoved: !fs.existsSync(STATE_FILE), evidenceDir: s.evidenceDir, evidenceFilesRetained: files.length, ok };
+  writeJson(path.join(s.evidenceDir, 'cleanup.json'), report);
+  log(`cleanup ${ok ? 'ok' : 'INCOMPLETE'}: signalled ${[...astro.signalled, ...mock.signalled].map((x) => `${x.pid}:${x.signal}`).join(' ')}; ports free: ${JSON.stringify(portsFree)}; evidence retained: ${files.length} files in ${s.evidenceDir}`);
+  return ok ? 0 : 2;
+}
+
+// ----------------------------------------------------------------- prove ----
+async function prove(featureArgs) {
+  const runId = process.env.VERIFY_RUN_ID || newRunId();
+  const ev = ensureDir(evidenceDirFor(runId));
+  const env = { ...process.env, VERIFY_RUN_ID: runId };
+  const steps = [];
+  const t0 = Date.now();
+  const step = async (name, args) => {
+    log(`=== step ${name}: bin/verify.mjs ${args.join(' ')}`);
+    const r = await runLogged(process.execPath, [SELF, ...args], { cwd: SKILL_DIR, env, logFile: path.join(ev, 'logs', `step-${steps.length + 1}-${name}.log`) });
+    steps.push({ name, command: `node .cursor/skills/verify-noithatminhphuc/bin/verify.mjs ${args.join(' ')}`, exitCode: r.code, ms: r.ms, log: `logs/step-${steps.length + 1}-${name}.log` });
+    return r.code;
+  };
+  let launched = false;
+  try {
+    const lc = await step('launch', ['launch']);
+    launched = lc === 0 || readState()?.runId === runId;
+    if (lc === 0) {
+      const dc = await step('doctor', ['doctor']);
+      if (dc === 0) {
+        for (const f of featureArgs.length ? featureArgs : FEATURES) await step(`drive-${f}`, ['drive', f]);
+        if (process.env.VERIFY_SKIP_STATIC !== '1') await step('static-check', ['static-check']);
+      }
+    }
+  } finally {
+    if (launched || readState()) await step('cleanup', ['cleanup']);
+  }
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : files.push(path.relative(ev, p)); } };
+  walk(ev);
+  const pngs = files.filter((f) => f.endsWith('.png'));
+  const get = (n) => steps.find((x) => x.name === n);
+  const drives = steps.filter((x) => x.name.startsWith('drive-'));
+  const result = {
+    runId, evidenceDir: ev, wallClockMs: Date.now() - t0, steps,
+    harnessCompleted: get('launch')?.exitCode === 0 && get('doctor')?.exitCode === 0 && drives.every((d) => d.exitCode !== 2) && get('cleanup')?.exitCode === 0,
+    features: Object.fromEntries(drives.map((d) => [d.name.slice(6), d.exitCode === 0 ? 'pass' : d.exitCode === 1 ? 'fail (app checks failed)' : 'harness-error'])),
+    staticCheck: get('static-check') ? (get('static-check').exitCode === 0 ? 'pass' : 'fail') : 'not run',
+    evidenceSurvivedCleanup: files.length > 0 && pngs.length > 0, evidenceFiles: files.length, screenshots: pngs.length,
+  };
+  writeJson(path.join(ev, 'prove.json'), result);
+  log(`prove done in ${result.wallClockMs}ms: harnessCompleted=${result.harnessCompleted} features=${JSON.stringify(result.features)} static=${result.staticCheck} evidence=${files.length} files (${pngs.length} png) in ${ev}`);
+  if (!result.harnessCompleted || !result.evidenceSurvivedCleanup) return 2;
+  return Object.values(result.features).every((v) => v === 'pass') ? 0 : 1;
+}
+
+// ------------------------------------------------------------------ main ----
+const [cmd, ...rest] = process.argv.slice(2);
+const commands = { launch, doctor, drive: () => drive(rest), 'static-check': staticCheck, cleanup, prove: () => prove(rest) };
+if (!commands[cmd]) {
+  console.log(`usage: verify.mjs <launch|doctor|drive [${FEATURES.join('|')}|all]|static-check|cleanup|prove [features...]>
+env: VERIFY_PORT (default 4377) VERIFY_MOCK_PORT (4378) VERIFY_EVIDENCE_DIR (default ${path.join(SKILL_DIR, 'runs')}) VERIFY_SKIP_STATIC=1`);
+  process.exit(cmd ? 2 : 0);
+}
+process.exitCode = await commands[cmd]();
