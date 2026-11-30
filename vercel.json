@@ -34,12 +34,5 @@
         }
       ]
     }
-  ],
-  "redirects": [
-    {
-      "source": "/san-pham",
-      "destination": "/san-pham/tat-ca",
-      "permanent": false
-    }
   ]
 }

@@ -2,6 +2,7 @@
 // Footer with contact info, navigation, and newsletter
 import { MapPin, Phone, Mail } from 'lucide-astro';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
+import { getNavCategories } from '@lib/navigation';
 
 const contactInfo = {
   hotline: '0799 169 486',
@@ -13,13 +14,10 @@ const contactInfo = {
   ],
 };
 
-const productLinks = [
-  { href: '/san-pham/ghe', label: 'Ghế' },
-  { href: '/san-pham/ban', label: 'Bàn' },
-  { href: '/san-pham/tu', label: 'Tủ' },
-  { href: '/san-pham/giuong', label: 'Giường' },
-  { href: '/san-pham/phu-kien', label: 'Phụ kiện' },
-];
+const productLinks = (await getNavCategories(Astro.request)).map((cat) => ({
+  href: `/san-pham/${cat.slug}`,
+  label: cat.name,
+}));
 
 // TODO(cần anh cung cấp): nội dung "Câu hỏi thường gặp", "Chính sách bảo hành",
 // "Chính sách giao hàng". Có nội dung thì tạo trang và thêm lại link ở đây.

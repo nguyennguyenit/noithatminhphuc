@@ -8,6 +8,7 @@ interface Product {
   name: string;
   slug: { current: string };
   category?: string;
+  categorySlug: string;
   images?: any[];
   price: number;
   originalPrice?: number;
@@ -17,19 +18,8 @@ interface Product {
 
 const products = await sanityFetch<Product[]>(FEATURED_PRODUCTS);
 
-// Fallback products for demo
-const fallbackProducts = [
-  { _id: '1', name: 'Ghế Eames Classic', slug: { current: 'ghe-eames-classic' }, price: 2500000, originalPrice: 3000000, category: 'Ghế', isNew: true },
-  { _id: '2', name: 'Bàn Coffee Oak', slug: { current: 'ban-coffee-oak' }, price: 3200000, category: 'Bàn' },
-  { _id: '3', name: 'Tủ TV Nordic', slug: { current: 'tu-tv-nordic' }, price: 4500000, originalPrice: 5500000, category: 'Tủ', badges: ['HOT'] },
-  { _id: '4', name: 'Giường ngủ Walnut', slug: { current: 'giuong-ngu-walnut' }, price: 8900000, category: 'Giường' },
-  { _id: '5', name: 'Bàn làm việc Minimal', slug: { current: 'ban-lam-viec-minimal' }, price: 3800000, category: 'Bàn', isNew: true },
-  { _id: '6', name: 'Ghế văn phòng Ergon', slug: { current: 'ghe-van-phong-ergon' }, price: 2900000, category: 'Ghế' },
-  { _id: '7', name: 'Kệ sách Nordic', slug: { current: 'ke-sach-nordic' }, price: 1800000, originalPrice: 2200000, category: 'Phụ kiện' },
-  { _id: '8', name: 'Đèn bàn Scandi', slug: { current: 'den-ban-scandi' }, price: 890000, category: 'Phụ kiện', badges: ['SALE'] },
-];
-
-const displayProducts = products.length > 0 ? products : fallbackProducts;
+// Real CMS products only; the section is hidden when none are featured (no demo items).
+const displayProducts = products;
 
 // Format price to Vietnamese
 function formatPrice(price: number): string {
@@ -37,6 +27,7 @@ function formatPrice(price: number): string {
 }
 ---
 
+{displayProducts.length > 0 && (
 <section class="py-20 bg-white">
   <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
     <!-- Section Header -->
@@ -62,9 +53,9 @@ function formatPrice(price: number): string {
 
     <!-- Products Grid -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-      {displayProducts.map((product: any) => (
+      {displayProducts.map((product) => (
         <a
-          href={`/san-pham/${product.slug?.current || product.slug}`}
+          href={`/san-pham/${product.categorySlug}/${product.slug.current}`}
           class="group bg-cream-50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300"
         >
           {/* Product Image */}
@@ -117,3 +108,4 @@ function formatPrice(price: number): string {
     </div>
   </div>
 </section>
+)}

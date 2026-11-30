@@ -2,6 +2,7 @@
 // Category grid section - Fetches from Sanity
 import { sanityFetch, urlFor } from '@lib/sanity';
 import { ALL_CATEGORIES } from '@lib/queries';
+import { PLANNED_CATEGORIES } from '@lib/navigation';
 
 interface Category {
   _id: string;
@@ -13,14 +14,8 @@ interface Category {
 
 const categories = await sanityFetch<Category[]>(ALL_CATEGORIES);
 
-// Fallback categories if Sanity not configured
-const fallbackCategories = [
-  { name: 'Ghế', slug: 'ghe', icon: '🪑' },
-  { name: 'Bàn', slug: 'ban', icon: '🪵' },
-  { name: 'Tủ', slug: 'tu', icon: '🗄️' },
-  { name: 'Giường', slug: 'giuong', icon: '🛏️' },
-  { name: 'Phụ kiện', slug: 'phu-kien', icon: '🏠' },
-];
+// Fallback when Sanity has no categories: only the planned ones (no invented categories)
+const fallbackCategories = PLANNED_CATEGORIES;
 
 const displayCategories = categories.length > 0 ? categories : fallbackCategories;
 ---

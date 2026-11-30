@@ -10,6 +10,7 @@ import ProductCard from '@components/product/ProductCard.astro';
 import ProductFilterSidebar from '@components/product/ProductFilterSidebar.astro';
 import { sanityFetch } from '@lib/sanity';
 import { CATEGORY_BY_SLUG, PRODUCTS_BY_CATEGORY_SLUG, ALL_CATEGORIES } from '@lib/queries';
+import { PLANNED_CATEGORIES } from '@lib/navigation';
 
 interface Category {
   _id: string;
@@ -42,8 +43,11 @@ const [category, products, allCategories] = await Promise.all([
   sanityFetch<Category[]>(ALL_CATEGORIES),
 ]);
 
-// 404 if category not found
-if (!category) {
+// A category exists if Sanity has it, or it is a planned category not yet created there
+// (rendered as an empty, noindex page). Anything else is a 404.
+const planned = PLANNED_CATEGORIES.find((c) => c.slug === categorySlug);
+const categoryName = category?.name ?? planned?.name;
+if (!categoryName) {
   return Astro.redirect('/404');
 }
 
@@ -53,21 +57,14 @@ const materials = [...new Set(products.filter(p => p.material).map(p => p.materi
 // Breadcrumb items
 const breadcrumbItems = [
   { label: 'Sản phẩm', href: '/san-pham' },
-  { label: category.name },
+  { label: categoryName },
 ];
 
-// Fallback products for demo
-const fallbackProducts: Product[] = [
-  { _id: '1', name: 'Ghế Eames Classic', slug: { current: 'ghe-eames-classic' }, price: 2500000, originalPrice: 3000000, category: category.name, categorySlug: categorySlug, isNew: true },
-  { _id: '2', name: 'Bàn Coffee Oak', slug: { current: 'ban-coffee-oak' }, price: 3200000, category: category.name, categorySlug: categorySlug },
-  { _id: '3', name: 'Tủ TV Nordic', slug: { current: 'tu-tv-nordic' }, price: 4500000, originalPrice: 5500000, category: category.name, categorySlug: categorySlug, badges: ['bestseller'] },
-  { _id: '4', name: 'Giường ngủ Walnut', slug: { current: 'giuong-ngu-walnut' }, price: 8900000, category: category.name, categorySlug: categorySlug },
-];
-
-const displayProducts = products.length > 0 ? products : fallbackProducts;
+// Only real CMS products; an empty category shows an empty state, never demo items.
+const displayProducts = products;
 ---
 
-<BaseLayout title={`${category.name} | Nội Thất Minh Phúc`}>
+<BaseLayout title={`${categoryName} | Nội Thất Minh Phúc`} noindex={!category}>
   <Header slot="header" />
 
   <main class="min-h-screen bg-white py-8 lg:py-12">
@@ -77,12 +74,24 @@ const displayProducts = products.length > 0 ? products : fallbackProducts;
 
       <!-- Category Header -->
       <div class="mb-8">
-        <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{category.name}</h1>
-        {category.description && (
+        <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{categoryName}</h1>
+        {category?.description && (
           <p class="text-charcoal-800/60 max-w-2xl">{category.description}</p>
         )}
       </div>
 
+      {displayProducts.length === 0 ? (
+        <div class="text-center py-16 bg-cream-50 rounded-2xl">
+          <h2 class="text-lg font-medium text-charcoal-800 mb-2">Danh mục đang được cập nhật</h2>
+          <p class="text-charcoal-800/60 mb-6">Liên hệ để được tư vấn sản phẩm phù hợp hoặc gọi hotline 0799 169 486.</p>
+          <a
+            href="/lien-he"
+            class="inline-flex items-center gap-2 bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-3 rounded-lg transition-colors"
+          >
+            Liên hệ tư vấn
+          </a>
+        </div>
+      ) : (
       <div class="flex flex-col lg:flex-row gap-8">
         <!-- Mobile Filter Toggle -->
         <button
@@ -138,6 +147,7 @@ const displayProducts = products.length > 0 ? products : fallbackProducts;
           </div>
         </div>
       </div>
+      )}
 
       <!-- Other Categories -->
       {allCategories.length > 1 && (
