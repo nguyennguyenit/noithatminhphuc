@@ -50,6 +50,13 @@ verify_pid_alive() {
 verify_port_holder_pid() {
   local port="$1"
   local line pid
+  if command -v lsof >/dev/null 2>&1; then
+    pid="$(lsof -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | head -n 1 || true)"
+    if [[ -n "$pid" ]]; then
+      echo "$pid"
+      return 0
+    fi
+  fi
   if command -v ss >/dev/null 2>&1; then
     line="$(ss -lptn "sport = :${port}" 2>/dev/null | tail -n +2 | head -n 1 || true)"
     pid="$(sed -n 's/.*pid=\([0-9]\+\).*/\1/p' <<<"$line" | head -n 1)"
@@ -57,10 +64,6 @@ verify_port_holder_pid() {
       echo "$pid"
       return 0
     fi
-  fi
-  if command -v lsof >/dev/null 2>&1; then
-    lsof -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
-    return 0
   fi
   return 1
 }

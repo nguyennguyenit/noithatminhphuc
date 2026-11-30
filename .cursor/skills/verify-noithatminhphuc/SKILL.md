@@ -33,8 +33,8 @@ chmod +x .cursor/skills/verify-noithatminhphuc/helpers/*.sh
 2. Installs storefront deps with `pnpm install --frozen-lockfile` if `node_modules/` is missing, and helper deps in `helpers/` if needed.
 3. Exports placeholders only: `PUBLIC_SITE_URL=http://127.0.0.1:<port>`, `PUBLIC_SANITY_PROJECT_ID=pwmuz9sx`, `PUBLIC_SANITY_DATASET=production`, `FORMSPREE_ENDPOINT=http://127.0.0.1:<mock>/leads`. It unsets `SANITY_TOKEN`, `FORMSPREE_API_KEY`, `PANCAKE_*`. It never copies a production `.env`.
 4. Starts `helpers/mock-leads.mjs` on loopback (this is the only outbound-lead stand-in).
-5. Starts `pnpm dev -- --host 127.0.0.1 --port <port> --strictPort`.
-6. Waits until `GET /` is HTTP 200 **and** the HTML contains `Minh Phúc`. A listening port without that body is not ready.
+5. Starts `pnpm exec astro dev --host 127.0.0.1 --port <port> --strictPort` (not `pnpm run dev -- …`, which leaves an extra `--` that Astro ignores).
+6. Waits until `GET /` is HTTP 200 **and** the HTML contains `Minh Phúc` (allow up to 20s per request; Sanity-backed pages often take 2–8s). A listening port without that body is not ready.
 
 Ready line (must appear):
 

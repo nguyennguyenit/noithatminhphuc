@@ -160,14 +160,14 @@ async function collectInternalLinks(page) {
 
 async function statusOf(request, baseUrl, pathname) {
   const url = new URL(pathname, baseUrl).toString();
-  const response = await request.get(url, { maxRedirects: 0 });
+  const response = await request.get(url, { maxRedirects: 0, timeout: 20000 });
   const headers = response.headers();
   const location = headers.location || headers.Location || null;
   let finalStatus = response.status();
   let finalUrl = url;
   if (response.status() >= 300 && response.status() < 400 && location) {
     const next = new URL(location, url).toString();
-    const follow = await request.get(next, { maxRedirects: 5 });
+    const follow = await request.get(next, { maxRedirects: 5, timeout: 20000 });
     finalStatus = follow.status();
     finalUrl = follow.url();
   }
@@ -185,7 +185,7 @@ async function statusOf(request, baseUrl, pathname) {
 async function driveHomeAndNav(page, request, state, outDir) {
   const collectors = attachCollectors(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  const homeResponse = await page.goto(`${state.VERIFY_BASE_URL}/`, { waitUntil: 'networkidle' });
+  const homeResponse = await page.goto(`${state.VERIFY_BASE_URL}/`, { waitUntil: 'load' });
   await page.waitForTimeout(500);
 
   const title = await page.title();
@@ -211,7 +211,7 @@ async function driveHomeAndNav(page, request, state, outDir) {
   writeJson(path.join(outDir, 'internal-links.json'), { links, uniquePaths, linkResults });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${state.VERIFY_BASE_URL}/`, { waitUntil: 'networkidle' });
+  await page.goto(`${state.VERIFY_BASE_URL}/`, { waitUntil: 'load' });
   await page.locator('#mobile-menu-toggle').click();
   await page.screenshot({ path: path.join(outDir, '02-home-mobile-menu.png'), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -229,11 +229,11 @@ async function driveHomeAndNav(page, request, state, outDir) {
     const visible = await link.isVisible();
     if (visible) {
       await Promise.all([
-        page.waitForLoadState('networkidle'),
+        page.waitForLoadState('load'),
         link.click(),
       ]);
     } else {
-      await page.goto(`${state.VERIFY_BASE_URL}${item.href}`, { waitUntil: 'networkidle' });
+      await page.goto(`${state.VERIFY_BASE_URL}${item.href}`, { waitUntil: 'load' });
     }
     clickResults.push({
       name: item.name,
@@ -329,7 +329,7 @@ async function driveContactForm(page, request, state, outDir) {
   await installSafetyNets(page, state.VERIFY_MOCK_URL);
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  const contactResponse = await page.goto(`${state.VERIFY_BASE_URL}/lien-he`, { waitUntil: 'networkidle' });
+  const contactResponse = await page.goto(`${state.VERIFY_BASE_URL}/lien-he`, { waitUntil: 'load' });
   await page.screenshot({ path: path.join(outDir, '01-contact-empty.png'), fullPage: true });
 
   const formInfo = await page.evaluate(() => {
@@ -534,8 +534,7 @@ async function main() {
   const context = await browser.newContext({ locale: 'vi-VN', viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   const request = context.request;
-  page.setDefaultTimeout(15000);
-  request.setDefaultTimeout(15000);
+  page.setDefaultTimeout(20000);
 
   let result;
   try {
@@ -544,6 +543,15 @@ async function main() {
     } else {
       result = await driveContactForm(page, request, state, outDir);
     }
+  } catch (error) {
+    result = {
+      feature: args.feature,
+      passed: false,
+      harnessError: String(error?.stack || error),
+    };
+    writeJson(path.join(outDir, 'result.json'), result);
+    writeText(path.join(outDir, 'summary.txt'), `feature=${args.feature} passed=false\nHARNESS ${result.harnessError}\n`);
+    throw error;
   } finally {
     await browser.close();
   }

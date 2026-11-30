@@ -58,7 +58,7 @@ else
 fi
 
 home_file="$(mktemp)"
-home_code="$(curl -sS -o "$home_file" -w '%{http_code}' --max-time 8 "${VERIFY_BASE_URL}/" || echo '000')"
+home_code="$(curl -sS -o "$home_file" -w '%{http_code}' --max-time 25 "${VERIFY_BASE_URL}/" || echo '000')"
 if [[ "$home_code" == "200" ]] && grep -q 'Minh Phúc' "$home_file"; then
   mark_pass "GET / -> 200 and brand text is present"
 else
@@ -66,7 +66,7 @@ else
 fi
 rm -f "$home_file"
 
-contact_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 8 "${VERIFY_BASE_URL}/lien-he" || echo '000')"
+contact_code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${VERIFY_BASE_URL}/lien-he" || echo '000')"
 if [[ "$contact_code" == "200" ]]; then
   mark_pass "GET /lien-he -> ${contact_code}"
 else

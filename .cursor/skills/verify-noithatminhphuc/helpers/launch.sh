@@ -62,29 +62,32 @@ grep -q 'VERIFY_MOCK_READY' "$VERIFY_MOCK_OUT" || {
 }
 
 # Bind only to loopback. Isolated port. Never attach to an existing server.
-nohup pnpm dev -- --host 127.0.0.1 --port "$VERIFY_PORT" --strictPort \
+# Use `pnpm exec astro` so flags are not swallowed by an extra `--` from `pnpm run`.
+nohup pnpm exec astro dev --host 127.0.0.1 --port "$VERIFY_PORT" --strictPort \
   >"$VERIFY_DEV_LOG" 2>&1 &
 VERIFY_DEV_PID=$!
 
 ready=0
-for _ in $(seq 1 90); do
+deadline=$((SECONDS + 180))
+while (( SECONDS < deadline )); do
   if ! verify_pid_alive "$VERIFY_DEV_PID"; then
     verify_kill_tree "$VERIFY_MOCK_PID"
     verify_die "Astro process ${VERIFY_DEV_PID} exited during startup. See ${VERIFY_DEV_LOG}"
   fi
-  if curl -fsS --max-time 2 "${VERIFY_BASE_URL}/" -o "${RUN_DIR}/ready-home.html"; then
+  # Homepage Sanity fetches commonly take 2-8s; a 2s curl timeout false-fails a live server.
+  if curl -fsS --max-time 20 "${VERIFY_BASE_URL}/" -o "${RUN_DIR}/ready-home.html" 2>/dev/null; then
     if grep -q 'Minh Phúc' "${RUN_DIR}/ready-home.html"; then
       ready=1
       break
     fi
   fi
-  sleep 1
+  sleep 2
 done
 
 if [[ "$ready" -ne 1 ]]; then
   verify_kill_tree "$VERIFY_DEV_PID"
   verify_kill_tree "$VERIFY_MOCK_PID"
-  verify_die "Astro did not become usable on ${VERIFY_BASE_URL} within 90s (HTTP 200 with brand text). See ${VERIFY_DEV_LOG}"
+  verify_die "Astro did not become usable on ${VERIFY_BASE_URL} within 180s (HTTP 200 with brand text). See ${VERIFY_DEV_LOG}"
 fi
 
 cat >"$STATE_FILE" <<EOF
@@ -103,6 +106,8 @@ VERIFY_EVIDENCE_DIR=${EVIDENCE_DIR}
 VERIFY_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 VERIFY_GIT_HEAD=$(git -C "$VERIFY_REPO_ROOT" rev-parse HEAD)
 EOF
+
+cp "$VERIFY_DEV_LOG" "${EVIDENCE_DIR}/astro-dev-ready.txt" 2>/dev/null || true
 
 {
   echo "VERIFY_READY url=${VERIFY_BASE_URL} pid=${VERIFY_DEV_PID} mock=${VERIFY_MOCK_URL} run=${VERIFY_RUN_ID}"
