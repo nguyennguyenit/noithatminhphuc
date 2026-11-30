@@ -7,15 +7,13 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
       <!-- Image -->
       <div class="relative">
-        <div class="aspect-[4/3] rounded-2xl overflow-hidden shadow-lg">
-          <img
-            src="/images/about-workshop.jpg"
-            alt="Xưởng sản xuất Nội Thất Minh Phúc"
-            class="w-full h-full object-cover"
-            width="600"
-            height="450"
-            loading="lazy"
-          />
+        <div class="aspect-[4/3] rounded-2xl overflow-hidden shadow-lg bg-oak-200 flex items-center justify-center text-charcoal-800/30">
+          {/* TODO(cần anh cung cấp): ảnh thật public/images/about-workshop.jpg (600×450, 4:3).
+              Có file thì thay icon dưới bằng:
+              <img src="/images/about-workshop.jpg" alt="Xưởng sản xuất Nội Thất Minh Phúc" class="w-full h-full object-cover" width="600" height="450" loading="lazy" /> */}
+          <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
         </div>
         <!-- Accent decoration -->
         <div class="absolute -bottom-6 -right-6 w-32 h-32 bg-sage-500/10 rounded-2xl -z-10"></div>
