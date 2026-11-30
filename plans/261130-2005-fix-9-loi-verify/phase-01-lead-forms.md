@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Lead forms: endpoint từ env, newsletter, khoảng trắng"
-status: pending
+status: completed
 priority: P1
 effort: "1.5h"
 dependencies: []

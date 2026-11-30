@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Cổng cuối: prove sạch, build, docs"
-status: pending
+status: completed
 priority: P1
 effort: "45m"
 dependencies: [4]

@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Ảnh home 404"
-status: pending
+status: completed
 priority: P1
 effort: "20m"
 dependencies: [1]

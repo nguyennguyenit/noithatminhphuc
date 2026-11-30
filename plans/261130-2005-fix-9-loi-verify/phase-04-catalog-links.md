@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Link danh mục, sản phẩm nổi bật, redirect vercel.json"
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 dependencies: [3]

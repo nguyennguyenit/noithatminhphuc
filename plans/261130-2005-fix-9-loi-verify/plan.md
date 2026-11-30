@@ -1,7 +1,7 @@
 ---
 title: "Sửa 9 lỗi thật để site qua sạch verify-noithatminhphuc"
 description: "Lead form đọc FORMSPREE_ENDPOINT, newsletter gửi lead, hết link/ảnh 404, link sản phẩm/danh mục đúng route, bỏ redirect hỏng trong vercel.json"
-status: pending
+status: completed
 priority: P1
 effort: "4-6h"
 tags: [bugfix, astro, sanity, lead-form, navigation, tdd]
@@ -57,11 +57,11 @@ bug/precondition fail kỳ vọng: baseline 19 → P01 17 → P02 16 → P03 9 �
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | [Lead forms: endpoint từ env, newsletter, khoảng trắng](./phase-01-lead-forms.md) | Pending |
-| 2 | [Ảnh home 404](./phase-02-home-images.md) | Pending |
-| 3 | [Link điều hướng tới trang không tồn tại](./phase-03-nav-pages.md) | Pending |
-| 4 | [Link danh mục, sản phẩm nổi bật, redirect vercel.json](./phase-04-catalog-links.md) | Pending |
-| 5 | [Cổng cuối: prove sạch, build, docs](./phase-05-final-gate.md) | Pending |
+| 1 | [Lead forms: endpoint từ env, newsletter, khoảng trắng](./phase-01-lead-forms.md) | Completed |
+| 2 | [Ảnh home 404](./phase-02-home-images.md) | Completed |
+| 3 | [Link điều hướng tới trang không tồn tại](./phase-03-nav-pages.md) | Completed |
+| 4 | [Link danh mục, sản phẩm nổi bật, redirect vercel.json](./phase-04-catalog-links.md) | Completed |
+| 5 | [Cổng cuối: prove sạch, build, docs](./phase-05-final-gate.md) | Completed |
 
 Phụ thuộc: tuần tự 01→05 (01, 03, 04 cùng sửa `Footer.astro`; 03, 04 cùng sửa `Header.astro`, `CategoryGridSection.astro`). Không chạy song song.
 
@@ -168,5 +168,20 @@ Whole-plan sweep: phase 01 (SSR `/lien-he`) là tiền đề cho phase 04 (khôn
 - `features/contact-lead-form.md`, `features/home-navigation.md`, `features/product-catalog.md`, `SKILL.md` có Gotchas sẽ lỗi thời (ví dụ "`FORMSPREE_ENDPOINT` never read", "home featured cards build `/san-pham/<slug>`") → `/maintain-verification-skill` ở PR riêng.
 - Kiểm chứng trên preview deployment Vercel (env runtime, bỏ redirect, CSP) — cần quyền deploy, không làm ở đây.
 - Nội dung demo đang live, không thuộc 9 lỗi (Fable NB10): bài blog giả (`src/pages/blog/index.astro:23+`, `BlogPreviewSection.astro:17-40`); `blog/[slug].astro:29-39` trả "Bài viết mẫu" 200 cho mọi slug; câu "hơn 10 năm kinh nghiệm" (`AboutIntroSection.astro:36-38`) chưa xác minh.
+- `pnpm.onlyBuiltDependencies` (esbuild, sharp) cho pnpm 12: việc riêng, không làm trong PR này (quyết định câu hỏi 4).
+
+## Kết quả cook (2026-12-01)
+
+Quyết định: chấp nhận toàn bộ mặc định cho câu hỏi 1–7, riêng câu 4 để việc riêng. Evidence: `/Users/plateau/orca/verify-evidence/noithatminhphuc/fix-9-loi-verify/phase-NN/` (script gate: `phase-check.sh` cùng thư mục).
+
+| Phase | `pnpm run check` | build không env / có env | prove | bug/precondition fail | Gate jq |
+|---|---|---|---|---|---|
+| 01 | 0 lỗi | 0 / 0 | exit 1 | 17 | xanh; textarea chỉ khoảng trắng bị chặn (`phase-01/whitespace-textarea.json`) |
+| 02 | 0 lỗi | 0 / 0 | exit 1 | 16 | xanh |
+| 03 | 0 lỗi | 0 / 0 | exit 1 | 9 | xanh |
+| 04 | 0 lỗi | 0 / 0 | exit 0 | 0 | xanh |
+| 05 | — | — | — | — | slug lạ → 404; `/san-pham/ghe` 200 + noindex; `.cursor/` không diff; không còn `formspree.io/f/` trong `src/` (`phase-05/curl-checks.txt`) |
+
+Từ phase 04, cổng 4377/4378 bị một harness khác chiếm (`/Users/plateau/pstack-trial/noithatminhphuc`, không thuộc phiên này) nên prove chạy với `VERIFY_PORT=4387 VERIFY_MOCK_PORT=4388`, đúng hướng dẫn của harness; không kill tiến trình lạ. Lần bị REFUSED giữ ở `phase-04-refused-port-busy/`.
 
 <!-- slug: fix-9-loi-verify -->

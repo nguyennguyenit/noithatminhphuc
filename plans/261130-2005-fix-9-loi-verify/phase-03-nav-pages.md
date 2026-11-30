@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Link điều hướng tới trang không tồn tại"
-status: pending
+status: completed
 priority: P1
 effort: "1h"
 dependencies: [2]
