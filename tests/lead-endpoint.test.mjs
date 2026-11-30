@@ -1,0 +1,29 @@
+// Run: pnpm test  (node --test, no extra dependencies; Node >= 22.18 strips TS types natively)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveLeadEndpoint } from '../src/lib/lead-endpoint.ts';
+
+test('production accepts an https endpoint', () => {
+  assert.equal(resolveLeadEndpoint(' https://formspree.io/f/abc ', { isDev: false }), 'https://formspree.io/f/abc');
+});
+
+test('production rejects a plain http endpoint on a public host', () => {
+  assert.equal(resolveLeadEndpoint('http://formspree.io/f/abc', { isDev: false }), null);
+});
+
+test('production still accepts http on loopback hosts (local mock / verification harness)', () => {
+  assert.equal(resolveLeadEndpoint('http://127.0.0.1:4378/f/verify', { isDev: false }), 'http://127.0.0.1:4378/f/verify');
+  assert.equal(resolveLeadEndpoint('http://localhost:4378/f/verify', { isDev: false }), 'http://localhost:4378/f/verify');
+  assert.equal(resolveLeadEndpoint('http://[::1]:4378/f/verify', { isDev: false }), 'http://[::1]:4378/f/verify');
+});
+
+test('development accepts http on any host', () => {
+  assert.equal(resolveLeadEndpoint('http://example.test/f/abc', { isDev: true }), 'http://example.test/f/abc');
+});
+
+test('missing, scheme-less, bare id or non-http(s) values are treated as not configured', () => {
+  for (const raw of [undefined, '', '   ', 'abc123', 'formspree.io/f/abc', 'ftp://formspree.io/f/abc', 'mailto:a@b.c']) {
+    assert.equal(resolveLeadEndpoint(raw, { isDev: false }), null, String(raw));
+    assert.equal(resolveLeadEndpoint(raw, { isDev: true }), null, String(raw));
+  }
+});

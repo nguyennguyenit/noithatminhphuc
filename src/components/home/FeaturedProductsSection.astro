@@ -2,13 +2,14 @@
 // Featured products section - 8 products in 2 rows
 import { sanityFetch, urlFor } from '@lib/sanity';
 import { FEATURED_PRODUCTS } from '@lib/queries';
+import { productDetailHref } from '@lib/utils';
 
 interface Product {
   _id: string;
   name: string;
-  slug: { current: string };
+  slug?: { current?: string | null } | null;
   category?: string;
-  categorySlug: string;
+  categorySlug?: string | null;
   images?: any[];
   price: number;
   originalPrice?: number;
@@ -19,7 +20,11 @@ interface Product {
 const products = await sanityFetch<Product[]>(FEATURED_PRODUCTS);
 
 // Real CMS products only; the section is hidden when none are featured (no demo items).
-const displayProducts = products;
+// Items without a slug or category cannot link to a detail page and are skipped.
+const displayProducts = products.flatMap((product) => {
+  const href = productDetailHref(product);
+  return href ? [{ ...product, href }] : [];
+});
 
 // Format price to Vietnamese
 function formatPrice(price: number): string {
@@ -55,7 +60,7 @@ function formatPrice(price: number): string {
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
       {displayProducts.map((product) => (
         <a
-          href={`/san-pham/${product.categorySlug}/${product.slug.current}`}
+          href={product.href}
           class="group bg-cream-50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300"
         >
           {/* Product Image */}

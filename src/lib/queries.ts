@@ -1,8 +1,8 @@
 // GROQ Queries for Sanity data fetching
 
 // Products
-// Only products with a category: the detail route is /san-pham/<categorySlug>/<slug>.
-export const FEATURED_PRODUCTS = `*[_type == "product" && isFeatured == true && defined(category->slug.current)][0...8] {
+// Only products with a slug and a category: the detail route is /san-pham/<categorySlug>/<slug>.
+export const FEATURED_PRODUCTS = `*[_type == "product" && isFeatured == true && defined(slug.current) && defined(category->slug.current)][0...8] {
   _id,
   name,
   slug,
