@@ -1,0 +1,54 @@
+{
+  "present": true,
+  "action": "https://formspree.io/f/placeholder",
+  "method": "POST",
+  "fields": [
+    {
+      "tag": "input",
+      "id": "name",
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "label": "Họ tên *"
+    },
+    {
+      "tag": "input",
+      "id": "phone",
+      "name": "phone",
+      "type": "tel",
+      "required": true,
+      "label": "Số điện thoại *"
+    },
+    {
+      "tag": "input",
+      "id": "email",
+      "name": "email",
+      "type": "email",
+      "required": false,
+      "label": "Email"
+    },
+    {
+      "tag": "select",
+      "id": "subject",
+      "name": "subject",
+      "type": null,
+      "required": false,
+      "label": "Chủ đề"
+    },
+    {
+      "tag": "textarea",
+      "id": "message",
+      "name": "message",
+      "type": null,
+      "required": true,
+      "label": "Nội dung *"
+    },
+    {
+      "tag": "button",
+      "id": "",
+      "name": null,
+      "type": "submit",
+      "label": null
+    }
+  ]
+}

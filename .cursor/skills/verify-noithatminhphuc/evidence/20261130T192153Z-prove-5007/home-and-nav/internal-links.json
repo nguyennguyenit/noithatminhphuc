@@ -1,0 +1,428 @@
+{
+  "links": [
+    {
+      "href": "/",
+      "text": "Minh Phúc",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham",
+      "text": "Sản phẩm ▼",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham/ghe",
+      "text": "Ghế",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham/ban",
+      "text": "Bàn",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham/tu",
+      "text": "Tủ",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham/giuong",
+      "text": "Giường",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham/phu-kien",
+      "text": "Phụ kiện",
+      "region": "header"
+    },
+    {
+      "href": "/bo-suu-tap",
+      "text": "Bộ sưu tập",
+      "region": "header"
+    },
+    {
+      "href": "/blog",
+      "text": "Blog",
+      "region": "header"
+    },
+    {
+      "href": "/lien-he",
+      "text": "Liên hệ",
+      "region": "header"
+    },
+    {
+      "href": "tel:0799169486",
+      "text": "0799 169 486",
+      "region": "header"
+    },
+    {
+      "href": "/gio-hang",
+      "text": "0",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham",
+      "text": "Sản phẩm",
+      "region": "header"
+    },
+    {
+      "href": "/bo-suu-tap",
+      "text": "Bộ sưu tập",
+      "region": "header"
+    },
+    {
+      "href": "/blog",
+      "text": "Blog",
+      "region": "header"
+    },
+    {
+      "href": "/lien-he",
+      "text": "Liên hệ",
+      "region": "header"
+    },
+    {
+      "href": "tel:0799169486",
+      "text": "0799 169 486",
+      "region": "header"
+    },
+    {
+      "href": "/san-pham",
+      "text": "Xem sản phẩm",
+      "region": "main"
+    },
+    {
+      "href": "/lien-he",
+      "text": "Liên hệ tư vấn",
+      "region": "main"
+    },
+    {
+      "href": "/gioi-thieu",
+      "text": "Tìm hiểu thêm",
+      "region": "main"
+    },
+    {
+      "href": "/san-pham/ban-ghe-ngoai-troi",
+      "text": "📦 Bàn ghế ngoài trời",
+      "region": "main"
+    },
+    {
+      "href": "/san-pham",
+      "text": "Xem tất cả",
+      "region": "main"
+    },
+    {
+      "href": "/san-pham/ban-ghe-cnc",
+      "text": "MỚI newbestseller Bàn ghế ngoài trời Bàn ghế CNC 129.000đ 150.000đ",
+      "region": "main"
+    },
+    {
+      "href": "/blog",
+      "text": "Xem tất cả",
+      "region": "main"
+    },
+    {
+      "href": "/blog/xu-huong-noi-that-bac-au-2024",
+      "text": "20 tháng 12, 2024 5 xu hướng nội thất Bắc Âu hot nhất 2024 Khám phá những xu hướng thiết kế nội thất Scandinavian được yêu thích nhất trong năm nay.",
+      "region": "main"
+    },
+    {
+      "href": "/blog/cach-chon-go-tu-nhien",
+      "text": "15 tháng 12, 2024 Cách chọn gỗ tự nhiên cho nội thất Hướng dẫn chi tiết cách phân biệt và chọn lựa các loại gỗ tự nhiên phù hợp.",
+      "region": "main"
+    },
+    {
+      "href": "/blog/trang-tri-phong-khach-nho",
+      "text": "10 tháng 12, 2024 Bí quyết trang trí phòng khách nhỏ Những mẹo hay giúp không gian phòng khách nhỏ trở nên rộng rãi và thoáng đãng hơn.",
+      "region": "main"
+    },
+    {
+      "href": "/lien-he",
+      "text": "Liên hệ ngay",
+      "region": "main"
+    },
+    {
+      "href": "tel:0799169486",
+      "text": "0799 169 486",
+      "region": "main"
+    },
+    {
+      "href": "/",
+      "text": "Minh Phúc",
+      "region": "footer"
+    },
+    {
+      "href": "tel:0799169486",
+      "text": "0799 169 486",
+      "region": "footer"
+    },
+    {
+      "href": "mailto:noithatminhphuc.nc@gmail.com",
+      "text": "noithatminhphuc.nc@gmail.com",
+      "region": "footer"
+    },
+    {
+      "href": "/san-pham/ghe",
+      "text": "Ghế",
+      "region": "footer"
+    },
+    {
+      "href": "/san-pham/ban",
+      "text": "Bàn",
+      "region": "footer"
+    },
+    {
+      "href": "/san-pham/tu",
+      "text": "Tủ",
+      "region": "footer"
+    },
+    {
+      "href": "/san-pham/giuong",
+      "text": "Giường",
+      "region": "footer"
+    },
+    {
+      "href": "/san-pham/phu-kien",
+      "text": "Phụ kiện",
+      "region": "footer"
+    },
+    {
+      "href": "/lien-he",
+      "text": "Liên hệ",
+      "region": "footer"
+    },
+    {
+      "href": "/cau-hoi-thuong-gap",
+      "text": "Câu hỏi thường gặp",
+      "region": "footer"
+    },
+    {
+      "href": "/chinh-sach-bao-hanh",
+      "text": "Chính sách bảo hành",
+      "region": "footer"
+    },
+    {
+      "href": "/chinh-sach-giao-hang",
+      "text": "Chính sách giao hàng",
+      "region": "footer"
+    },
+    {
+      "href": "https://facebook.com",
+      "text": "",
+      "region": "footer"
+    },
+    {
+      "href": "https://zalo.me",
+      "text": "",
+      "region": "footer"
+    },
+    {
+      "href": "https://instagram.com",
+      "text": "",
+      "region": "footer"
+    }
+  ],
+  "uniquePaths": [
+    "/",
+    "/san-pham",
+    "/san-pham/ghe",
+    "/san-pham/ban",
+    "/san-pham/tu",
+    "/san-pham/giuong",
+    "/san-pham/phu-kien",
+    "/bo-suu-tap",
+    "/blog",
+    "/lien-he",
+    "/gio-hang",
+    "/gioi-thieu",
+    "/san-pham/ban-ghe-ngoai-troi",
+    "/san-pham/ban-ghe-cnc",
+    "/blog/xu-huong-noi-that-bac-au-2024",
+    "/blog/cach-chon-go-tu-nhien",
+    "/blog/trang-tri-phong-khach-nho",
+    "/cau-hoi-thuong-gap",
+    "/chinh-sach-bao-hanh",
+    "/chinh-sach-giao-hang"
+  ],
+  "linkResults": [
+    {
+      "pathname": "/",
+      "url": "http://127.0.0.1:4321/",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/",
+      "ok": true
+    },
+    {
+      "pathname": "/san-pham",
+      "url": "http://127.0.0.1:4321/san-pham",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/san-pham",
+      "ok": true
+    },
+    {
+      "pathname": "/san-pham/ghe",
+      "url": "http://127.0.0.1:4321/san-pham/ghe",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/ban",
+      "url": "http://127.0.0.1:4321/san-pham/ban",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/tu",
+      "url": "http://127.0.0.1:4321/san-pham/tu",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/giuong",
+      "url": "http://127.0.0.1:4321/san-pham/giuong",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/phu-kien",
+      "url": "http://127.0.0.1:4321/san-pham/phu-kien",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/bo-suu-tap",
+      "url": "http://127.0.0.1:4321/bo-suu-tap",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/bo-suu-tap",
+      "ok": false
+    },
+    {
+      "pathname": "/blog",
+      "url": "http://127.0.0.1:4321/blog",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/blog",
+      "ok": true
+    },
+    {
+      "pathname": "/lien-he",
+      "url": "http://127.0.0.1:4321/lien-he",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/lien-he",
+      "ok": true
+    },
+    {
+      "pathname": "/gio-hang",
+      "url": "http://127.0.0.1:4321/gio-hang",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/gio-hang",
+      "ok": false
+    },
+    {
+      "pathname": "/gioi-thieu",
+      "url": "http://127.0.0.1:4321/gioi-thieu",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/gioi-thieu",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/ban-ghe-ngoai-troi",
+      "url": "http://127.0.0.1:4321/san-pham/ban-ghe-ngoai-troi",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/san-pham/ban-ghe-ngoai-troi",
+      "ok": true
+    },
+    {
+      "pathname": "/san-pham/ban-ghe-cnc",
+      "url": "http://127.0.0.1:4321/san-pham/ban-ghe-cnc",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/blog/xu-huong-noi-that-bac-au-2024",
+      "url": "http://127.0.0.1:4321/blog/xu-huong-noi-that-bac-au-2024",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/blog/xu-huong-noi-that-bac-au-2024",
+      "ok": true
+    },
+    {
+      "pathname": "/blog/cach-chon-go-tu-nhien",
+      "url": "http://127.0.0.1:4321/blog/cach-chon-go-tu-nhien",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/blog/cach-chon-go-tu-nhien",
+      "ok": true
+    },
+    {
+      "pathname": "/blog/trang-tri-phong-khach-nho",
+      "url": "http://127.0.0.1:4321/blog/trang-tri-phong-khach-nho",
+      "status": 200,
+      "location": null,
+      "finalStatus": 200,
+      "finalUrl": "http://127.0.0.1:4321/blog/trang-tri-phong-khach-nho",
+      "ok": true
+    },
+    {
+      "pathname": "/cau-hoi-thuong-gap",
+      "url": "http://127.0.0.1:4321/cau-hoi-thuong-gap",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/cau-hoi-thuong-gap",
+      "ok": false
+    },
+    {
+      "pathname": "/chinh-sach-bao-hanh",
+      "url": "http://127.0.0.1:4321/chinh-sach-bao-hanh",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/chinh-sach-bao-hanh",
+      "ok": false
+    },
+    {
+      "pathname": "/chinh-sach-giao-hang",
+      "url": "http://127.0.0.1:4321/chinh-sach-giao-hang",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/chinh-sach-giao-hang",
+      "ok": false
+    }
+  ]
+}

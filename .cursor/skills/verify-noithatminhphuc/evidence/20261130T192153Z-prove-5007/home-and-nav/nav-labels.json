@@ -1,0 +1,74 @@
+[
+  {
+    "href": "/",
+    "text": "Minh Phúc"
+  },
+  {
+    "href": "/san-pham",
+    "text": "Sản phẩm ▼"
+  },
+  {
+    "href": "/san-pham/ghe",
+    "text": "Ghế"
+  },
+  {
+    "href": "/san-pham/ban",
+    "text": "Bàn"
+  },
+  {
+    "href": "/san-pham/tu",
+    "text": "Tủ"
+  },
+  {
+    "href": "/san-pham/giuong",
+    "text": "Giường"
+  },
+  {
+    "href": "/san-pham/phu-kien",
+    "text": "Phụ kiện"
+  },
+  {
+    "href": "/bo-suu-tap",
+    "text": "Bộ sưu tập"
+  },
+  {
+    "href": "/blog",
+    "text": "Blog"
+  },
+  {
+    "href": "/lien-he",
+    "text": "Liên hệ"
+  },
+  {
+    "href": "tel:0799169486",
+    "text": "0799 169 486"
+  },
+  {
+    "href": "/gio-hang",
+    "text": "0"
+  },
+  {
+    "href": "/san-pham",
+    "text": "Sản phẩm"
+  },
+  {
+    "href": "/bo-suu-tap",
+    "text": "Bộ sưu tập"
+  },
+  {
+    "href": "/blog",
+    "text": "Blog"
+  },
+  {
+    "href": "/lien-he",
+    "text": "Liên hệ"
+  },
+  {
+    "href": "tel:0799169486",
+    "text": "0799 169 486"
+  },
+  {
+    "href": "https://astro.build/integrations/",
+    "text": "View all"
+  }
+]

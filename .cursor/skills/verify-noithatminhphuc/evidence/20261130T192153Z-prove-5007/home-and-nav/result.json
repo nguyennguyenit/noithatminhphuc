@@ -1,0 +1,517 @@
+{
+  "feature": "home-and-nav",
+  "passed": false,
+  "title": "Nội Thất Minh Phúc",
+  "heading": "\nNội thất đẹp, giá tốt ",
+  "checks": [
+    {
+      "id": "home-status",
+      "ok": true,
+      "detail": "GET / status 200"
+    },
+    {
+      "id": "home-title",
+      "ok": true,
+      "detail": "title=Nội Thất Minh Phúc"
+    },
+    {
+      "id": "home-h1",
+      "ok": true,
+      "detail": "h1=Nội thất đẹp, giá tốt"
+    },
+    {
+      "id": "header-nav-labels",
+      "ok": true,
+      "detail": "header contains Sản phẩm, Bộ sưu tập, Blog, Liên hệ"
+    },
+    {
+      "id": "no-page-errors",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "id": "no-console-errors",
+      "ok": false,
+      "detail": "Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found) | Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "id": "no-internal-link-404s",
+      "ok": false,
+      "detail": "/san-pham/ghe -> 404, /san-pham/ban -> 404, /san-pham/tu -> 404, /san-pham/giuong -> 404, /san-pham/phu-kien -> 404, /bo-suu-tap -> 404, /gio-hang -> 404, /gioi-thieu -> 404, /san-pham/ban-ghe-cnc -> 404, /cau-hoi-thuong-gap -> 404, /chinh-sach-bao-hanh -> 404, /chinh-sach-giao-hang -> 404"
+    },
+    {
+      "id": "no-blocked-outbound",
+      "ok": true,
+      "detail": "none"
+    }
+  ],
+  "clickResults": [
+    {
+      "name": "Sản phẩm",
+      "href": "/san-pham",
+      "visibleInHeader": true,
+      "finalUrl": "http://127.0.0.1:4321/san-pham",
+      "title": "Sản phẩm | Nội Thất Minh Phúc | Nội Thất Minh Phúc"
+    },
+    {
+      "name": "Bộ sưu tập",
+      "href": "/bo-suu-tap",
+      "visibleInHeader": true,
+      "finalUrl": "http://127.0.0.1:4321/bo-suu-tap",
+      "title": "404: Not Found"
+    },
+    {
+      "name": "Blog",
+      "href": "/blog",
+      "visibleInHeader": true,
+      "finalUrl": "http://127.0.0.1:4321/blog",
+      "title": "Blog | Nội Thất Minh Phúc"
+    },
+    {
+      "name": "Liên hệ",
+      "href": "/lien-he",
+      "visibleInHeader": true,
+      "finalUrl": "http://127.0.0.1:4321/lien-he",
+      "title": "Liên hệ | Nội Thất Minh Phúc"
+    }
+  ],
+  "link404s": [
+    {
+      "pathname": "/san-pham/ghe",
+      "url": "http://127.0.0.1:4321/san-pham/ghe",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/ban",
+      "url": "http://127.0.0.1:4321/san-pham/ban",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/tu",
+      "url": "http://127.0.0.1:4321/san-pham/tu",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/giuong",
+      "url": "http://127.0.0.1:4321/san-pham/giuong",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/phu-kien",
+      "url": "http://127.0.0.1:4321/san-pham/phu-kien",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/bo-suu-tap",
+      "url": "http://127.0.0.1:4321/bo-suu-tap",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/bo-suu-tap",
+      "ok": false
+    },
+    {
+      "pathname": "/gio-hang",
+      "url": "http://127.0.0.1:4321/gio-hang",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/gio-hang",
+      "ok": false
+    },
+    {
+      "pathname": "/gioi-thieu",
+      "url": "http://127.0.0.1:4321/gioi-thieu",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/gioi-thieu",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/ban-ghe-cnc",
+      "url": "http://127.0.0.1:4321/san-pham/ban-ghe-cnc",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/cau-hoi-thuong-gap",
+      "url": "http://127.0.0.1:4321/cau-hoi-thuong-gap",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/cau-hoi-thuong-gap",
+      "ok": false
+    },
+    {
+      "pathname": "/chinh-sach-bao-hanh",
+      "url": "http://127.0.0.1:4321/chinh-sach-bao-hanh",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/chinh-sach-bao-hanh",
+      "ok": false
+    },
+    {
+      "pathname": "/chinh-sach-giao-hang",
+      "url": "http://127.0.0.1:4321/chinh-sach-giao-hang",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/chinh-sach-giao-hang",
+      "ok": false
+    }
+  ],
+  "asset404s": [
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    }
+  ],
+  "failedResponses": [
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/bo-suu-tap",
+      "request": "document"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "image"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/hero-living-room.jpg",
+      "request": "fetch"
+    },
+    {
+      "status": 404,
+      "url": "http://127.0.0.1:4321/images/about-workshop.jpg",
+      "request": "fetch"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "pageErrors": [],
+  "desktopNavBroken": [
+    {
+      "pathname": "/san-pham/ghe",
+      "url": "http://127.0.0.1:4321/san-pham/ghe",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/ban",
+      "url": "http://127.0.0.1:4321/san-pham/ban",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/tu",
+      "url": "http://127.0.0.1:4321/san-pham/tu",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/giuong",
+      "url": "http://127.0.0.1:4321/san-pham/giuong",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/phu-kien",
+      "url": "http://127.0.0.1:4321/san-pham/phu-kien",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/bo-suu-tap",
+      "url": "http://127.0.0.1:4321/bo-suu-tap",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/bo-suu-tap",
+      "ok": false
+    },
+    {
+      "pathname": "/gio-hang",
+      "url": "http://127.0.0.1:4321/gio-hang",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/gio-hang",
+      "ok": false
+    },
+    {
+      "pathname": "/gioi-thieu",
+      "url": "http://127.0.0.1:4321/gioi-thieu",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/gioi-thieu",
+      "ok": false
+    },
+    {
+      "pathname": "/san-pham/ban-ghe-cnc",
+      "url": "http://127.0.0.1:4321/san-pham/ban-ghe-cnc",
+      "status": 302,
+      "location": "/404",
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/404",
+      "ok": false
+    },
+    {
+      "pathname": "/cau-hoi-thuong-gap",
+      "url": "http://127.0.0.1:4321/cau-hoi-thuong-gap",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/cau-hoi-thuong-gap",
+      "ok": false
+    },
+    {
+      "pathname": "/chinh-sach-bao-hanh",
+      "url": "http://127.0.0.1:4321/chinh-sach-bao-hanh",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/chinh-sach-bao-hanh",
+      "ok": false
+    },
+    {
+      "pathname": "/chinh-sach-giao-hang",
+      "url": "http://127.0.0.1:4321/chinh-sach-giao-hang",
+      "status": 404,
+      "location": null,
+      "finalStatus": 404,
+      "finalUrl": "http://127.0.0.1:4321/chinh-sach-giao-hang",
+      "ok": false
+    }
+  ],
+  "durationMs": 62087
+}
