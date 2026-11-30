@@ -1,6 +1,7 @@
 ---
 // Footer with contact info, navigation, and newsletter
 import { MapPin, Phone, Mail } from 'lucide-astro';
+import { getLeadEndpoint } from '@lib/lead-endpoint';
 
 const contactInfo = {
   hotline: '0799 169 486',
@@ -28,6 +29,9 @@ const supportLinks = [
 ];
 
 const currentYear = new Date().getFullYear();
+
+// Newsletter shares the contact form's Formspree form; the `subject` field tells them apart.
+const leadEndpoint = getLeadEndpoint();
 ---
 
 <footer class="bg-charcoal-800 text-white py-16">
@@ -109,7 +113,10 @@ const currentYear = new Date().getFullYear();
         <p class="text-white/70 text-sm mb-4">
           Nhận thông tin ưu đãi và sản phẩm mới
         </p>
-        <form class="space-y-3" data-formspree-placeholder="true">
+        {leadEndpoint ? (
+        <form class="space-y-3" method="POST" action={leadEndpoint}>
+          <input type="hidden" name="subject" value="Đăng ký nhận tin (footer)" />
+          <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <input
             type="email"
             name="email"
@@ -124,6 +131,11 @@ const currentYear = new Date().getFullYear();
             Đăng ký
           </button>
         </form>
+        ) : (
+          <p class="text-white/70 text-sm">
+            Đăng ký tạm thời gián đoạn, vui lòng gọi hotline {contactInfo.hotline}.
+          </p>
+        )}
       </div>
     </div>
 
