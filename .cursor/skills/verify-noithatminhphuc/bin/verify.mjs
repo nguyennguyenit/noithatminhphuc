@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// verify-noithatminhphuc CLI: launch | doctor | drive | static-check | cleanup | prove
+// verify-noithatminhphuc CLI: launch | doctor | drive | static-check | static-build | cleanup | prove
 // Usage is documented in ../SKILL.md. Exit codes:
 //   0 ok · 1 checks failed (app bug found) · 2 harness/launch error · 3 refused (port busy / instance exists)
+// prove exits 0 only when every feature, static-check and static-build pass.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   SKILL_DIR, REPO_DIR, HOST, PORT, MOCK_PORT, BASE_URL, MOCK_URL, STATE_DIR, STATE_FILE, SITE_TITLE,
-  newRunId, newLaunchToken, evidenceDirFor, ensureDir, writeJson, readJson,
+  POS_MOCK_PATH, HARNESS_POS_KEY, newRunId, newLaunchToken, evidenceDirFor, ensureDir, writeJson, readJson,
 } from '../lib/config.mjs';
 import { alive, listenerPids, describePid, processTree, spawnDetached, killTree, sleep } from '../lib/procs.mjs';
 
@@ -81,8 +82,20 @@ async function launch() {
     cwd: SKILL_DIR, env: process.env, logFile: path.join(logs, 'mock-server.log'),
   });
   // FORMSPREE_ENDPOINT is pinned to the mock so a real value from the shell or
-  // a .env can never be used by a verification instance.
-  const env = { ...process.env, FORMSPREE_ENDPOINT: `${MOCK_URL}/f/verify`, ASTRO_TELEMETRY_DISABLED: '1', BROWSER: 'none' };
+  // a .env can never be used by a verification instance. The catalog is pinned to the
+  // committed snapshot; the POS base URL points at the mock and the key is a canary, so no
+  // verification instance can read the real POS. Production-only switches are dropped.
+  const env = {
+    ...process.env,
+    FORMSPREE_ENDPOINT: `${MOCK_URL}/f/verify`,
+    CATALOG_SOURCE: 'snapshot',
+    PANCAKE_POS_BASE_URL: `${MOCK_URL}${POS_MOCK_PATH}`,
+    PANCAKE_POS_SHOP_API_KEY: HARNESS_POS_KEY,
+    ASTRO_TELEMETRY_DISABLED: '1',
+    BROWSER: 'none',
+  };
+  delete env.VERCEL_ENV;
+  delete env.PUBLIC_SITE_URL;
   const astroLog = path.join(logs, 'astro-dev.log');
   const astroPid = spawnDetached('pnpm', ['exec', 'astro', 'dev', '--host', HOST, '--port', String(PORT)], { cwd: REPO_DIR, env, logFile: astroLog });
   const launchToken = process.env.VERIFY_LAUNCH_TOKEN || newLaunchToken();
@@ -91,7 +104,7 @@ async function launch() {
   writeJson(STATE_FILE, state);
   log(`spawned astro dev pid=${astroPid} (log ${astroLog}), mock pid=${mockPid}; waiting for ready...`);
 
-  // Ready = log line + listener owned by our tree + GET / renders the real page (Sanity fetch included).
+  // Ready = log line + listener owned by our tree + GET / renders the real page (catalog snapshot included).
   const t0 = Date.now();
   let ready = null;
   while (Date.now() - t0 < 120000) {
@@ -222,6 +235,29 @@ async function staticCheck() {
   return r.code === 0 ? 0 : 1;
 }
 
+// ---------------------------------------------------------- static-build ----
+// The production build from the committed snapshot, then the tests on its static output.
+// Env is pinned: no POS key, no VERCEL_ENV, no PUBLIC_SITE_URL from the shell.
+async function staticBuild() {
+  const s = readState();
+  const ev = s ? s.evidenceDir : ensureDir(evidenceDirFor(process.env.VERIFY_RUN_ID || newRunId()));
+  const env = { ...process.env, CATALOG_SOURCE: 'snapshot', ASTRO_TELEMETRY_DISABLED: '1' };
+  for (const k of ['PANCAKE_POS_SHOP_API_KEY', 'PANCAKE_POS_BASE_URL', 'VERCEL_ENV', 'PUBLIC_SITE_URL']) delete env[k];
+  const buildLog = path.join(ev, 'logs', 'static-build.log');
+  const testLog = path.join(ev, 'logs', 'static-test-dist.log');
+  const build = await runLogged('pnpm', ['build'], { cwd: REPO_DIR, env, logFile: buildLog });
+  const tests = build.code === 0 ? await runLogged('pnpm', ['test:dist'], { cwd: REPO_DIR, env, logFile: testLog }) : null;
+  const count = (k) => {
+    const m = tests && fs.readFileSync(testLog, 'utf8').match(new RegExp(`ℹ ${k} (\\d+)`));
+    return m ? Number(m[1]) : null;
+  };
+  writeJson(path.join(ev, 'static-build.json'), {
+    build: { command: 'pnpm build', exitCode: build.code, ms: build.ms },
+    testDist: tests ? { command: 'pnpm test:dist', exitCode: tests.code, ms: tests.ms, tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped') } : 'not run (build failed)',
+  });
+  return build.code === 0 && tests.code === 0 ? 0 : 1;
+}
+
 // --------------------------------------------------------------- cleanup ----
 async function cleanup() {
   const s = readState();
@@ -284,12 +320,17 @@ async function prove(featureArgs) {
         const dc = await step('doctor', ['doctor']);
         if (dc === 0) {
           for (const f of featureArgs.length ? featureArgs : FEATURES) await step(`drive-${f}`, ['drive', f]);
-          if (process.env.VERIFY_SKIP_STATIC !== '1') await step('static-check', ['static-check']);
-        }
       }
     }
   } finally {
     if (!refused && launchedByThisProcess && weOwnState()) await step('cleanup', ['cleanup']);
+  }
+  // Static steps run after cleanup: `astro build` must not share the project with `astro dev`.
+  if (process.env.VERIFY_SKIP_STATIC === '1') {
+    log('VERIFY_SKIP_STATIC=1: static-check and static-build not run; prove cannot pass without them');
+  } else {
+    await step('static-check', ['static-check']);
+    await step('static-build', ['static-build']);
   }
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : files.push(path.relative(ev, p)); } };
@@ -297,30 +338,30 @@ async function prove(featureArgs) {
   const pngs = files.filter((f) => f.endsWith('.png'));
   const get = (n) => steps.find((x) => x.name === n);
   const drives = steps.filter((x) => x.name.startsWith('drive-'));
+  const verdict = (n) => (get(n) ? (get(n).exitCode === 0 ? 'pass' : 'fail') : 'not run');
   const result = {
     runId, evidenceDir: ev, wallClockMs: Date.now() - t0, steps,
     harnessCompleted: get('launch')?.exitCode === 0 && get('doctor')?.exitCode === 0 && drives.every((d) => d.exitCode !== 2) && get('cleanup')?.exitCode === 0,
     features: Object.fromEntries(drives.map((d) => [d.name.slice(6), d.exitCode === 0 ? 'pass' : d.exitCode === 1 ? 'fail (app checks failed)' : 'harness-error'])),
-    staticCheck: get('static-check') ? (get('static-check').exitCode === 0 ? 'pass' : 'fail') : 'not run',
+    staticCheck: verdict('static-check'),
+    staticBuild: verdict('static-build'),
     evidenceSurvivedCleanup: files.length > 0 && pngs.length > 0, evidenceFiles: files.length, screenshots: pngs.length,
   };
   writeJson(path.join(ev, 'prove.json'), result);
-  log(`prove done in ${result.wallClockMs}ms: harnessCompleted=${result.harnessCompleted} features=${JSON.stringify(result.features)} static=${result.staticCheck} evidence=${files.length} files (${pngs.length} png) in ${ev}`);
+  log(`prove done in ${result.wallClockMs}ms: harnessCompleted=${result.harnessCompleted} features=${JSON.stringify(result.features)} static=${result.staticCheck} static-build=${result.staticBuild} evidence=${files.length} files (${pngs.length} png) in ${ev}`);
   if (refused) return 3;
   if (!result.harnessCompleted || !result.evidenceSurvivedCleanup) return 2;
   const featuresPass = Object.values(result.features).every((v) => v === 'pass');
-  // `not run` is only success when VERIFY_SKIP_STATIC=1 (or doctor never reached it).
-  // A failed `pnpm run check` is an app/tooling failure, not a green prove.
-  const staticPass = result.staticCheck === 'pass' || (result.staticCheck === 'not run' && process.env.VERIFY_SKIP_STATIC === '1');
+  const staticPass = result.staticCheck === 'pass' && result.staticBuild === 'pass';
   return featuresPass && staticPass ? 0 : 1;
 }
 
 // ------------------------------------------------------------------ main ----
 const [cmd, ...rest] = process.argv.slice(2);
-const commands = { launch, doctor, drive: () => drive(rest), 'static-check': staticCheck, cleanup, prove: () => prove(rest) };
+const commands = { launch, doctor, drive: () => drive(rest), 'static-check': staticCheck, 'static-build': staticBuild, cleanup, prove: () => prove(rest) };
 if (!commands[cmd]) {
-  console.log(`usage: verify.mjs <launch|doctor|drive [${FEATURES.join('|')}|all]|static-check|cleanup|prove [features...]>
-env: VERIFY_PORT (default 4377) VERIFY_MOCK_PORT (4378) VERIFY_STATE_DIR (default ${path.join(SKILL_DIR, '.state')}) VERIFY_EVIDENCE_DIR (default ${path.join(SKILL_DIR, 'runs')}) VERIFY_SKIP_STATIC=1`);
+  console.log(`usage: verify.mjs <launch|doctor|drive [${FEATURES.join('|')}|all]|static-check|static-build|cleanup|prove [features...]>
+env: VERIFY_PORT (default 4377) VERIFY_MOCK_PORT (4378) VERIFY_STATE_DIR (default ${path.join(SKILL_DIR, '.state')}) VERIFY_EVIDENCE_DIR (default ${path.join(SKILL_DIR, 'runs')}) VERIFY_SKIP_STATIC=1 (skips static steps; prove then exits 1)`);
   process.exit(cmd ? 2 : 0);
 }
 process.exitCode = await commands[cmd]();
