@@ -8,6 +8,10 @@
     { "source": "/san-pham/ban-ghe-ngoai-troi/:path*", "destination": "/san-pham/", "statusCode": 301 },
     { "source": "/studio/:path*", "destination": "/", "statusCode": 301 }
   ],
+  "crons": [
+    { "path": "/api/rebuild-cron", "schedule": "0 20 * * *" },
+    { "path": "/api/freshness-cron", "schedule": "0 0 * * *" }
+  ],
   "headers": [
     {
       "source": "/images/(.*)",

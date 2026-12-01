@@ -1,0 +1,115 @@
+// Rebuild batch output: /catalog-public.json and /build-info.json from a snapshot build, the three
+// on-demand API routes, and the crons declared in vercel.json. Constants are written by hand.
+// Acceptance: reports/fable-acceptance-dot3.md D9, D10, D17 (D6 crons).
+// Run: env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
+
+assertFreshBuild();
+
+const SNAPSHOT_SHA256 = '454428bdb56daee99fc8fda3a5344a5f9bd0f0bc6fcaf96499183cedc5cc8851';
+const SNAPSHOT_BYTES = 28361;
+// slug -> "từ" price, snapshot of 2026-12-01 (same constants as dist-catalog EXPECTED)
+const PRICE_FROM = {
+  'ban-cnc': 115000, 'ban-cnc-canh-vuong': 145000, 'ban-da-giac': 155000, 'ban-gia-day': 135000, 'ban-la': 115000,
+  'ban-tra-chanh': 88000, 'ghe-1-manh': 150000, 'ghe-3-manh': 155000, 'ghe-3-manh-ong-vuong': 150000,
+  'ghe-ban-luoi': 140000, 'ghe-ban-luoi-vuong-chu-thap': 155000, 'ghe-ban-nem': 150000, 'ghe-bar-90cm': 240000,
+  'ghe-camping': 155000, 'ghe-cnc': 130000, 'ghe-cnc-lo-oval': 145000, 'ghe-inox-cao-luoi': 108000,
+  'ghe-inox-cao-vai': 105000, 'ghe-inox-lung-thap-vai': 95000, 'ghe-inox-thap-luoi': 100000, 'ghe-kim-cuong': 135000,
+  'ghe-la': 115000, 'ghe-lo-xo-cao': 115000, 'ghe-lo-xo-cao-co-tay-tua': 160000, 'ghe-lo-xo-thap': 105000,
+  'ghe-sat-vai-bo': 105000, 'ghe-sport': 185000, 'luoi-ghe-lo-xo-cao': 55000, 'xe-quay-cafe': 2972000,
+};
+const API_ROUTES = ['/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cron'];
+
+const publicBytes = readFileSync(path.join(STATIC, 'catalog-public.json'));
+const info = JSON.parse(readFileSync(path.join(STATIC, 'build-info.json'), 'utf8'));
+const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+const outputConfig = JSON.parse(readFileSync(path.join(REPO, '.vercel/output/config.json'), 'utf8'));
+
+test('hand-written constants cover the 29 models', () => {
+  assert.equal(Object.keys(PRICE_FROM).length, 29);
+  assert.deepEqual(info.models.map((m) => m.slug), Object.keys(PRICE_FROM).sort());
+});
+
+test('/catalog-public.json is byte-identical to the committed snapshot (snapshot build)', () => {
+  assert.equal(publicBytes.length, SNAPSHOT_BYTES);
+  assert.equal(createHash('sha256').update(publicBytes).digest('hex'), SNAPSHOT_SHA256);
+  assert.ok(publicBytes.equals(readFileSync(path.join(REPO, 'src/data/catalog-snapshot.json'))));
+  const data = JSON.parse(publicBytes.toString('utf8'));
+  assert.deepEqual(Object.keys(data), ['schemaVersion', 'currency', 'totalEntries', 'variations']);
+  for (const v of data.variations) assert.deepEqual(Object.keys(v), ['id', 'name', 'retailPrice', 'fields', 'images']);
+});
+
+test('/catalog-public.json passes the catalog CLI check', () => {
+  const out = execFileSync(process.execPath, ['scripts/catalog.mjs', 'check', '--snapshot', path.join(STATIC, 'catalog-public.json')], {
+    cwd: REPO,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME },
+    encoding: 'utf8',
+  });
+  assert.match(out, /variations=101 on-sale=101 models=29/);
+});
+
+test('/build-info.json: exactly 7 keys with the snapshot values', () => {
+  assert.deepEqual(Object.keys(info), ['schemaVersion', 'builtAt', 'catalogSource', 'catalogFetchedAt', 'catalogHash', 'variationCount', 'models']);
+  assert.equal(info.schemaVersion, 1);
+  assert.equal(info.catalogSource, 'snapshot');
+  assert.equal(info.catalogFetchedAt, '2026-11-30T23:01:00.000Z');
+  assert.equal(info.catalogHash, SNAPSHOT_SHA256);
+  assert.equal(info.catalogHash, createHash('sha256').update(publicBytes).digest('hex'));
+  assert.equal(info.variationCount, 101);
+  assert.match(info.builtAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  const built = Date.parse(info.builtAt);
+  const configMtime = statSync(path.join(REPO, '.vercel/output/config.json')).mtimeMs;
+  assert.ok(built >= configMtime - 10 * 60 * 1000 && built <= Date.now(), info.builtAt);
+});
+
+test('/build-info.json models: sorted by slug, prices equal the hand-written constants and each page', () => {
+  const slugs = info.models.map((m) => m.slug);
+  assert.deepEqual(slugs, [...slugs].sort());
+  for (const m of info.models) {
+    assert.deepEqual(Object.keys(m), ['slug', 'priceFrom']);
+    assert.equal(m.priceFrom, PRICE_FROM[m.slug], m.slug);
+  }
+  const productPages = staticFiles().filter((f) => /^san-pham\/[^/]+\/[^/]+\/index\.html$/.test(f));
+  assert.equal(productPages.length, 29);
+  for (const f of productPages) {
+    const slug = f.split('/')[2];
+    const own = page(f).querySelectorAll('[data-price-from]').filter((el) => !el.closest('a')).map((el) => Number(el.getAttribute('data-price-from')));
+    assert.deepEqual([...new Set(own)], [info.models.find((m) => m.slug === slug)?.priceFrom], f);
+  }
+});
+
+test('no long cache rule applies to the two JSON files', () => {
+  for (const p of ['/build-info.json', '/catalog-public.json']) {
+    for (const rule of vercel.headers ?? []) {
+      const re = new RegExp(`^${rule.source.replace(/[.]/g, '\\.')}$`);
+      if (!re.test(p)) continue;
+      assert.ok(!rule.headers.some((h) => h.key.toLowerCase() === 'cache-control'), `${rule.source} sets Cache-Control on ${p}`);
+    }
+  }
+});
+
+test('the three API routes are served on demand, none as a static file', () => {
+  const routes = (outputConfig.routes ?? []).filter((r) => r.dest === '_render').map((r) => r.src);
+  for (const p of API_ROUTES) assert.ok(routes.includes(`^${p}/?$`), `${p} → _render`);
+  assert.deepEqual(staticFiles().filter((f) => f.startsWith('api/')), []);
+});
+
+test('crons: two daily entries, each pointing at an on-demand route', () => {
+  assert.deepEqual(vercel.crons, [
+    { path: '/api/rebuild-cron', schedule: '0 20 * * *' },
+    { path: '/api/freshness-cron', schedule: '0 0 * * *' },
+  ]);
+  const daily = /^(\d{1,2}) (\d{1,2}) \* \* \*$/;
+  for (const c of vercel.crons) {
+    const m = daily.exec(c.schedule);
+    assert.ok(m && Number(m[1]) <= 59 && Number(m[2]) <= 23, c.schedule);
+    assert.ok(API_ROUTES.includes(c.path), c.path);
+  }
+  assert.equal(daily.test('*/15 * * * *'), false, 'negative control');
+});

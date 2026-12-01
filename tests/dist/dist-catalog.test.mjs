@@ -178,7 +178,7 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
     assert.doesNotMatch(bytes, /\b(BQ|BTD|HL|PAK)\b/, f);
     for (const d of displayIds) assert.ok(!bytes.includes(d), `${f}: ${d}`);
   }
-  assert.ok(!files.includes('catalog-public.json') && !files.includes('build-info.json'), 'not before the rebuild batch');
+  assert.ok(files.includes('catalog-public.json') && files.includes('build-info.json'), 'both public JSON files are scanned (rebuild batch)');
 });
 
 test('no fabricated claim in what visitors or crawlers read (visible text, meta, alt, JSON-LD)', () => {

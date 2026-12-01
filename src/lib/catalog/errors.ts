@@ -41,6 +41,7 @@ export type CatalogConfigCode =
   | 'snapshot-missing'
   | 'snapshot-invalid'
   | 'baseline-missing'
+  | 'build-info-url'
   | 'usage';
 
 /** The catalog cannot be built with the current configuration (env, files). */
