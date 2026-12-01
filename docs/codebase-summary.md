@@ -50,9 +50,14 @@ GROQ (Graph-Relational Object Queries) queries are used to fetch data from Sanit
 
 ### Pages:
 - `/index.astro`: The main homepage of the application.
-- `/lien-he.astro`: Contact page for user inquiries.
+- `/lien-he.astro`: Contact page for user inquiries. Rendered on demand; the form posts to `FORMSPREE_ENDPOINT` (see `docs/deployment-guide.md`).
+- `/bo-suu-tap.astro`: Collections page listing the product categories from Sanity.
 - `/blog/index.astro`: Listing page for all blog posts.
 - `/blog/[slug].astro`: Dynamic page for individual blog posts.
+
+### Lead and navigation helpers:
+- `src/lib/lead-endpoint.ts`: `getLeadEndpoint()` reads and validates `FORMSPREE_ENDPOINT` for the contact form and the footer newsletter.
+- `src/lib/navigation.ts`: `getNavCategories()` builds the header/footer category menu (Sanity categories plus planned ones not yet in the CMS, one fetch per request); `PLANNED_CATEGORIES` also backs the empty-state category pages.
 
 ### Components:
 - `src/components/home/AboutIntroSection.astro`: Introduces the company or brand on the homepage.

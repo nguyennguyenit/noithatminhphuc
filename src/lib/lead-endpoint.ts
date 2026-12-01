@@ -1,0 +1,31 @@
+// Lead form endpoint (Formspree), read from the FORMSPREE_ENDPOINT env var at render time.
+// Never hardcode the endpoint. Only an absolute URL is accepted: a bare form id or a URL
+// without scheme would make the browser post the lead to this site and lose it.
+// Leads carry customer name, phone, email and message, so outside development the endpoint
+// must be https; plain http is allowed only on loopback (local mock, verification harness).
+// Returns null when unset or rejected; callers then disable the form instead of posting nowhere.
+
+const LOOPBACK_HOSTS: Record<string, true> = { localhost: true, '127.0.0.1': true, '[::1]': true };
+
+export function resolveLeadEndpoint(raw: string | undefined, { isDev }: { isDev: boolean }): string | null {
+  let url: URL;
+  try {
+    url = new URL((raw ?? '').trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol === 'https:') return url.href;
+  if (url.protocol === 'http:' && (isDev || Object.hasOwn(LOOPBACK_HOSTS, url.hostname))) return url.href;
+  return null;
+}
+
+let warned = false;
+
+export function getLeadEndpoint(): string | null {
+  const endpoint = resolveLeadEndpoint(import.meta.env.FORMSPREE_ENDPOINT, { isDev: import.meta.env.DEV });
+  if (!endpoint && !warned) {
+    warned = true;
+    console.error('[lead-endpoint] FORMSPREE_ENDPOINT is missing or not an https URL; lead forms are disabled.');
+  }
+  return endpoint;
+}
