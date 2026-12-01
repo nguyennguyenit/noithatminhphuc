@@ -68,9 +68,13 @@ export async function sendTelegramAlert({ token, chatId, text, apiBase, fetchImp
   } catch {
     throw new TelegramAlertError('alert-failed');
   }
+  if (res.status !== 200) {
+    await res.body?.cancel().catch(() => {});
+    throw new TelegramAlertError('alert-failed', res.status);
+  }
   let ok = false;
   try {
-    ok = res.status === 200 && (await res.json())?.ok === true;
+    ok = (await res.json())?.ok === true;
   } catch {
     ok = false;
   }
