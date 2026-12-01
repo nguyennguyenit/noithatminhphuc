@@ -1,271 +1,106 @@
 ---
-// Product detail page with gallery, specs, reviews and related products
-export const prerender = false;
-
+// Product page of one model: POS images, "Giá từ" price, options with their price, contact.
+// Stock and supplier codes are never shown.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductImageGallery from '@components/product/ProductImageGallery.astro';
-import ProductSpecsTable from '@components/product/ProductSpecsTable.astro';
 import RelatedProducts from '@components/product/RelatedProducts.astro';
-import { sanityFetch, urlFor } from '@lib/sanity';
-import { PRODUCT_BY_SLUG, RELATED_PRODUCTS, ALL_TESTIMONIALS } from '@lib/queries';
-import { formatPrice, getDiscountPercentage } from '@lib/utils';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { productPath } from '@lib/catalog/public-urls';
+import { CATEGORIES, HUB_NAME } from '@lib/catalog/taxonomy';
+import type { PublicModel } from '@lib/catalog/types';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { productJsonLd } from '@lib/seo/json-ld';
+import { formatPrice } from '@lib/utils';
 
-interface Category {
-  name: string;
-  slug: { current: string };
+export async function getStaticPaths() {
+  const { models } = await getBuiltCatalog();
+  return models.map((model) => ({ params: { category: model.category, slug: model.slug }, props: { model } }));
 }
 
-interface Product {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  category: Category;
-  images?: any[];
-  price: number;
-  originalPrice?: number;
-  description?: string;
-  material?: string;
-  dimensions?: string;
-  colors?: string[];
-  badges?: string[];
-  isNew?: boolean;
-  isFeatured?: boolean;
+interface Props {
+  model: PublicModel;
 }
 
-interface Testimonial {
-  _id: string;
-  name: string;
-  avatar?: any;
-  content: string;
-  rating: number;
-}
-
-interface RelatedProduct {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  category?: string;
-  categorySlug?: string;
-  images?: any[];
-  price: number;
-  originalPrice?: number;
-  badges?: string[];
-  isNew?: boolean;
-}
-
-const { slug } = Astro.params;
-
-// Fetch product
-const product = await sanityFetch<Product>(PRODUCT_BY_SLUG, { slug });
-
-// 404 if not found
-if (!product) {
-  return Astro.redirect('/404');
-}
-
-// Fetch related products and testimonials
-const [relatedProducts, testimonials] = await Promise.all([
-  sanityFetch<RelatedProduct[]>(RELATED_PRODUCTS, {
-    categorySlug: product.category?.slug?.current,
-    currentId: product._id,
-  }).catch(() => []),
-  sanityFetch<Testimonial[]>(ALL_TESTIMONIALS).catch(() => []),
-]);
-
-const discount = product.originalPrice ? getDiscountPercentage(product.price, product.originalPrice) : 0;
-
-// Breadcrumb items
-const breadcrumbItems = [
-  { label: 'Sản phẩm', href: '/san-pham' },
-  { label: product.category.name, href: `/san-pham/${product.category.slug.current}` },
-  { label: product.name },
-];
-
-// Check stock status
-const isOutOfStock = product.badges?.includes('out-of-stock');
-
-// Product schema for SEO
-const productSchema = {
-  "@context": "https://schema.org",
-  "@type": "Product",
-  "name": product.name,
-  "image": product.images?.[0] ? urlFor(product.images[0]).width(800).url() : undefined,
-  "description": product.description || `${product.name} - Nội thất phong cách Bắc Âu`,
-  "brand": {
-    "@type": "Brand",
-    "name": "Nội Thất Minh Phúc"
-  },
-  "offers": {
-    "@type": "Offer",
-    "price": product.price,
-    "priceCurrency": "VND",
-    "availability": isOutOfStock ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
-    "seller": {
-      "@type": "Organization",
-      "name": "Nội Thất Minh Phúc"
-    }
-  },
-  "category": product.category?.name,
-  "material": product.material
-};
+const { model } = Astro.props;
+const categoryName = CATEGORIES[model.category].name;
+const related = (await getBuiltCatalog()).byCategory[model.category].filter((m) => m.slug !== model.slug).slice(0, 4);
+const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 ---
 
-<BaseLayout title={`${product.name} | Nội Thất Minh Phúc`}>
-  <!-- Product Schema for SEO -->
-  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(productSchema)} />
+<BaseLayout title={model.title} description={schema.description as string} image={model.images[0]}>
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
 
   <Header slot="header" />
 
-  <main class="min-h-screen bg-white py-8 lg:py-12">
+  <div class="bg-white py-8 lg:py-12">
     <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <!-- Breadcrumb -->
-      <Breadcrumb items={breadcrumbItems} />
+      <Breadcrumb
+        items={[
+          { label: HUB_NAME, href: '/san-pham/' },
+          { label: categoryName, href: `/san-pham/${model.category}/` },
+          { label: model.title, href: productPath(model) },
+        ]}
+      />
 
-      <!-- Product Content -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-        <!-- Left Column: Gallery -->
         <div>
-          <ProductImageGallery images={product.images || []} productName={product.name} />
+          <ProductImageGallery images={model.images} productName={model.title} />
         </div>
 
-        <!-- Right Column: Info -->
         <div class="space-y-6">
-          <!-- Badges -->
-          <div class="flex flex-wrap gap-2">
-            {product.isNew && (
-              <span class="bg-sage-500 text-white text-sm font-medium px-3 py-1 rounded-full">Mới</span>
-            )}
-            {product.badges?.includes('bestseller') && (
-              <span class="bg-walnut-700 text-white text-sm font-medium px-3 py-1 rounded-full">Bán chạy</span>
-            )}
-            {discount > 0 && (
-              <span class="bg-terra-500 text-white text-sm font-medium px-3 py-1 rounded-full">Giảm {discount}%</span>
-            )}
-            {!isOutOfStock && (
-              <span class="bg-sage-500/10 text-sage-700 text-sm font-medium px-3 py-1 rounded-full">Còn hàng</span>
-            )}
-            {isOutOfStock && (
-              <span class="bg-charcoal-800/10 text-charcoal-800 text-sm font-medium px-3 py-1 rounded-full">Hết hàng</span>
-            )}
-          </div>
+          <h1 class="text-3xl lg:text-4xl font-bold text-charcoal-800">{model.title}</h1>
 
-          <!-- Product Name -->
-          <h1 class="text-3xl lg:text-4xl font-bold text-charcoal-800">{product.name}</h1>
+          <p class="text-lg text-charcoal-800" data-price-from={model.priceFrom}>
+            Giá từ <strong class="text-3xl font-bold text-walnut-700">{formatPrice(model.priceFrom)}</strong>
+          </p>
 
-          <!-- Price -->
-          <div class="flex items-center gap-4">
-            <span class="text-3xl font-bold text-walnut-700">{formatPrice(product.price)}</span>
-            {product.originalPrice && product.originalPrice > product.price && (
-              <span class="text-xl text-charcoal-800/40 line-through">{formatPrice(product.originalPrice)}</span>
-            )}
-          </div>
-
-          <!-- Short Description -->
-          {product.description && (
-            <p class="text-charcoal-800/70 leading-relaxed">{product.description}</p>
+          {model.options.length > 0 && (
+            <table class="w-full text-left border-collapse" data-options>
+              <caption class="text-left font-semibold text-charcoal-800 mb-2">Lựa chọn và giá</caption>
+              <tbody>
+                {model.options.map((option) => (
+                  <tr class="border-b border-sand-200" data-option>
+                    <th scope="row" class="py-2 font-normal text-charcoal-800" data-option-label>{option.label}</th>
+                    <td class="py-2 text-right font-medium text-walnut-700" data-option-price={option.priceFrom}>{formatPrice(option.priceFrom)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
 
-          <!-- Specifications Table -->
-          <ProductSpecsTable
-            material={product.material}
-            dimensions={product.dimensions}
-            colors={product.colors}
-          />
-
-          <!-- CTA Section -->
           <div class="bg-cream-50 rounded-xl p-4 lg:p-6 space-y-4">
-            <div class="flex items-center gap-3">
-              <svg class="w-6 h-6 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-              </svg>
-              <div>
-                <p class="text-sm text-charcoal-800/60">Hotline tư vấn</p>
-                <a href="tel:0799169486" class="text-xl font-bold text-walnut-700 hover:underline">
-                  0799 169 486
-                </a>
-              </div>
-            </div>
-
             <a
-              href="/lien-he"
-              class:list={[
-                "w-full inline-flex items-center justify-center gap-2 font-medium py-4 rounded-lg transition-colors",
-                isOutOfStock
-                  ? "bg-charcoal-800/20 text-charcoal-800/60 cursor-not-allowed"
-                  : "bg-walnut-700 hover:bg-walnut-800 text-white",
-              ]}
+              href={`/lien-he?san-pham=${model.slug}`}
+              class="w-full inline-flex items-center justify-center gap-2 font-medium py-4 rounded-lg transition-colors bg-walnut-700 hover:bg-walnut-800 text-white"
             >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-              </svg>
-              {isOutOfStock ? 'Hết hàng' : 'Liên hệ đặt hàng'}
+              Liên hệ đặt hàng
             </a>
-
-            <!-- Trust Badges -->
-            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-sand-200">
-              <div class="flex items-center gap-2 text-sm text-charcoal-800/70">
-                <svg class="w-5 h-5 text-sage-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-                Bảo hành 5 năm
-              </div>
-              <div class="flex items-center gap-2 text-sm text-charcoal-800/70">
-                <svg class="w-5 h-5 text-sage-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
-                </svg>
-                Giao hàng miễn phí
-              </div>
+            <div class="grid grid-cols-2 gap-3">
+              <a
+                href="https://zalo.me/0799169486"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center py-3 rounded-lg border-2 border-walnut-700 text-walnut-700 font-medium hover:bg-oak-200 transition-colors"
+              >
+                Nhắn Zalo
+              </a>
+              <a
+                href="tel:0799169486"
+                class="inline-flex items-center justify-center py-3 rounded-lg border-2 border-walnut-700 text-walnut-700 font-medium hover:bg-oak-200 transition-colors"
+              >
+                Gọi 0799 169 486
+              </a>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Reviews Section -->
-      {testimonials.length > 0 && (
-        <section class="mt-16 pt-12 border-t border-sand-200">
-          <h2 class="text-2xl font-bold text-charcoal-800 mb-8">Đánh giá từ khách hàng</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {testimonials.slice(0, 3).map((review) => (
-              <div class="bg-cream-50 rounded-xl p-6">
-                <div class="flex items-center gap-1 mb-3">
-                  {[...Array(5)].map((_, i) => (
-                    <svg
-                      class:list={["w-5 h-5", i < review.rating ? "text-yellow-400" : "text-sand-300"]}
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
-                </div>
-                <p class="text-charcoal-800/70 mb-4 line-clamp-3">{review.content}</p>
-                <div class="flex items-center gap-3">
-                  {review.avatar ? (
-                    <img
-                      src={urlFor(review.avatar).width(40).height(40).url()}
-                      alt={review.name}
-                      class="w-10 h-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div class="w-10 h-10 rounded-full bg-walnut-700/10 flex items-center justify-center">
-                      <span class="text-walnut-700 font-medium">{review.name.charAt(0)}</span>
-                    </div>
-                  )}
-                  <span class="font-medium text-charcoal-800">{review.name}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <!-- Related Products -->
-      <RelatedProducts products={relatedProducts} />
+      <RelatedProducts models={related} title={`${categoryName} khác`} />
     </div>
-  </main>
+  </div>
 
   <Footer slot="footer" />
 </BaseLayout>

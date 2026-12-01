@@ -137,3 +137,13 @@ test('the 4 variations without a POS category still map by name', () => {
   assert.equal(owner('PAK-BCF003'), 'ban-la');
   assert.equal(owner('PAK-BCF002'), 'ban-tra-chanh');
 });
+
+test('size field values from POS show without their "Size"/"size" prefix (real data, B20)', () => {
+  const cnc = variations.filter((v) => groupCatalog([v]).models[0]?.slug === 'ban-cnc-canh-vuong');
+  const real = { 145000: 'Size 40x60', 190000: 'Size 50x70', 270000: 'size 50x90' };
+  const input = variations.map((v) => (cnc.includes(v) ? { ...v, fields: [{ name: 'Kích cỡ', value: real[v.retailPrice] ?? v.fields[0].value }] } : v));
+  const model = groupCatalog(input).models.find((m) => m.slug === 'ban-cnc-canh-vuong');
+  assert.deepEqual(model.options.map((o) => [o.label, o.priceFrom]), [['40x60', 145000], ['50x70', 190000], ['50x90', 270000]]);
+  const camping = groupCatalog(input).models.find((m) => m.slug === 'ghe-camping');
+  assert.ok(camping.options.some((o) => o.label === 'Size L'), 'alias labels keep their wording');
+});

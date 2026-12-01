@@ -1,9 +1,11 @@
 // Build guard: any issue fails the build so the previous deployment stays live.
 // Hard layer (always): empty catalog, bad status flags, missing required fields (price must be
-// whole VND > 0), unmapped names, a mapped model with nothing on sale (its page would 404), a
+// whole VND > 0), an image outside the POS image host (the only image host the CSP allows),
+// unmapped names, a mapped model with nothing on sale (its page would 404), a
 // "từ" price below 10.000 đ. Soft layer (needs a baseline): on-sale count * 100 < baseline * 80,
 // |price - baseline| * 100 > baseline * 30 for a model present in both.
-// Thresholds: Fable pre-plan §3 (plan Q4); boundaries: reports/fable-acceptance-dot1.md A8, A10.
+// Thresholds: Fable pre-plan §3 (plan Q4); boundaries: reports/fable-acceptance-dot1.md A8, A10;
+// image host: reports/fable-acceptance-dot2.md B11.
 import { groupCatalog, isOnSale } from './group.ts';
 import { MODEL_MAP, type ModelDefinition } from './model-map.ts';
 import { normalizeName } from './normalize.ts';
@@ -12,6 +14,7 @@ import type { CatalogVariation, GroupedCatalog } from './types.ts';
 export const MIN_VARIATION_PERCENT = 80;
 export const MAX_PRICE_CHANGE_PERCENT = 30;
 export const MIN_PRICE_VND = 10_000;
+export const POS_IMAGE_PREFIX = 'https://content.pancake.vn/';
 
 export type GuardCode =
   | 'empty'
@@ -66,6 +69,8 @@ export function checkCatalog({ variations, grouped, baseline, models = MODEL_MAP
       v.images.length === 0 && 'images',
     ].filter(Boolean);
     if (missing.length) issues.push({ code: 'missing-field', detail: `${v.id || '(no id)'} ${normalizeName(v.name)}: ${missing.join(', ')}` });
+    const foreign = v.images.filter((url) => !url.startsWith(POS_IMAGE_PREFIX));
+    if (foreign.length) issues.push({ code: 'bad-field', detail: `${v.id || '(no id)'} ${normalizeName(v.name)}: ${foreign.length} image(s) outside ${POS_IMAGE_PREFIX}` });
   }
 
   for (const v of grouped.unmapped) {

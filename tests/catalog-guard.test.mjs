@@ -92,3 +92,13 @@ test('A8: an unexpected status flag value fails with bad-field', () => {
 test('without a baseline only the hard layer runs', () => {
   assert.deepEqual(codes(variations, null), []);
 });
+
+test('an image outside https://content.pancake.vn/ fails the build (the CSP allows only that host)', () => {
+  const v = variations[5];
+  for (const image of ['https://cdn.example.com/a.jpg', 'http://content.pancake.vn/a.jpg', 'https://content.pancake.vn.evil.test/a.jpg', '//content.pancake.vn/a.jpg']) {
+    const list = variations.map((x) => (x === v ? { ...v, images: [...v.images, image] } : x));
+    assert.ok(codes(list).includes('bad-field'), image);
+  }
+  const hidden = variations.map((x) => (x === v ? { ...v, isHidden: true, images: ['https://cdn.example.com/a.jpg'] } : x));
+  assert.ok(!codes(hidden).includes('bad-field'), 'variations not on sale are never published');
+});

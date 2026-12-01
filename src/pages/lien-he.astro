@@ -1,5 +1,5 @@
 ---
-// Contact page with 3 locations and Formspree form
+// Contact page with the Formspree form
 // Rendered on demand so the form endpoint comes from FORMSPREE_ENDPOINT at request time,
 // the same value the footer newsletter uses on every other page.
 export const prerender = false;
@@ -7,33 +7,15 @@ export const prerender = false;
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import { MapPin, Phone, Mail, Clock } from 'lucide-astro';
+import { Phone, Mail, MessageCircle } from 'lucide-astro';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
 
 const leadEndpoint = getLeadEndpoint();
 
-const locations = [
-  {
-    title: 'Văn phòng',
-    address: '69 đường 39 Van Phuc City, Hiệp Bình Phước, Thủ Đức, TP.HCM',
-    type: 'office',
-  },
-  {
-    title: 'Kho miền Nam',
-    address: 'Vĩnh Lộc B, Bình Chánh, TP.HCM',
-    type: 'warehouse',
-  },
-  {
-    title: 'Kho miền Bắc',
-    address: 'Liên Hà, Đông Anh, Hà Nội',
-    type: 'warehouse',
-  },
-];
-
 const contactInfo = {
   hotline: '0799 169 486',
+  zalo: 'https://zalo.me/0799169486',
   email: 'noithatminhphuc.nc@gmail.com',
-  workingHours: '8:00 - 21:00 (T2 - CN)',
 };
 ---
 
@@ -54,7 +36,7 @@ const contactInfo = {
         <span class="text-walnut-700">hỗ trợ bạn</span>
       </h1>
       <p class="text-charcoal-800/70 max-w-2xl mx-auto">
-        Liên hệ ngay với Nội Thất Minh Phúc để được tư vấn miễn phí về thiết kế nội thất phù hợp với không gian của bạn.
+        Gọi hotline, nhắn Zalo hoặc gửi tin nhắn để Nội Thất Minh Phúc báo giá bàn ghế cafe cho bạn.
       </p>
     </div>
   </section>
@@ -71,10 +53,10 @@ const contactInfo = {
           <Mail class="w-5 h-5" />
           <span>{contactInfo.email}</span>
         </a>
-        <div class="flex items-center justify-center md:justify-start gap-3">
-          <Clock class="w-5 h-5" />
-          <span>{contactInfo.workingHours}</span>
-        </div>
+        <a href={contactInfo.zalo} target="_blank" rel="noopener noreferrer" class="flex items-center justify-center md:justify-start gap-3 hover:opacity-80 transition-opacity">
+          <MessageCircle class="w-5 h-5" />
+          <span>Zalo {contactInfo.hotline}</span>
+        </a>
       </div>
     </div>
   </section>
@@ -183,36 +165,18 @@ const contactInfo = {
           </form>
         </div>
 
-        <!-- Locations -->
+        <!-- Direct contact (addresses and opening hours stay hidden until confirmed, plan Q6) -->
         <div>
-          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Địa chỉ</h2>
-          <div class="space-y-6">
-            {locations.map((location) => (
-              <div class="bg-cream-50 rounded-2xl p-6">
-                <div class="flex items-start gap-4">
-                  <div class="w-12 h-12 bg-walnut-700 rounded-xl flex items-center justify-center shrink-0">
-                    <MapPin class="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 class="font-semibold text-charcoal-800 mb-1">{location.title}</h3>
-                    <p class="text-charcoal-800/70 text-sm">{location.address}</p>
-                    {location.type === 'office' && (
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 text-walnut-700 hover:text-walnut-800 text-sm font-medium mt-2 transition-colors"
-                      >
-                        Xem bản đồ
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
+          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Liên hệ trực tiếp</h2>
+          <div class="bg-cream-50 rounded-2xl p-6 space-y-4">
+            <a href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`} class="flex items-center gap-3 text-charcoal-800 hover:text-walnut-700 transition-colors">
+              <Phone class="w-5 h-5 text-walnut-700" />
+              <span>Hotline {contactInfo.hotline}</span>
+            </a>
+            <a href={contactInfo.zalo} target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 text-charcoal-800 hover:text-walnut-700 transition-colors">
+              <MessageCircle class="w-5 h-5 text-walnut-700" />
+              <span>Nhắn Zalo {contactInfo.hotline}</span>
+            </a>
           </div>
 
           <!-- CTA Card -->

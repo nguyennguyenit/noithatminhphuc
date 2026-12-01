@@ -2,8 +2,8 @@
 // Acceptance: reports/fable-acceptance-dot1.md A8 (on sale), A9 (options, order, images).
 // - "On sale" = not removed, hidden or locked. Off-sale variations are ignored entirely.
 // - Price "từ X đ" = lowest retail price of the model's on-sale variations (brief §2).
-// - Option of a variation = alias label + its `fields` values, joined by " / "; neither -> "Tiêu
-//   chuẩn". Options merge case- and whitespace-insensitively; a model with a single option shows
+// - Option of a variation = alias label + its `fields` values (leading "Size " dropped), joined
+//   by " / "; neither -> "Tiêu chuẩn". Options merge case- and whitespace-insensitively; a model with a single option shows
 //   none. Order: price, then alias order, then label. Images: options in that order, variations
 //   by id, deduplicated. The result does not depend on the order POS returns rows in.
 // - A variation whose normalized name matches no alias is returned in `unmapped`, so the
@@ -48,7 +48,8 @@ export function groupCatalog(variations: CatalogVariation[], models: ModelDefini
     // Unpriced variations stay counted (the guard reports them) but never set a price.
     if (variation.retailPrice === null || variation.retailPrice <= 0) continue;
 
-    const parts = [hit.label, ...variation.fields.map((f) => f.value.trim())].filter((p): p is string => Boolean(p));
+    // POS spells the size field inconsistently ("Size 40x60", "size 50x90"): show the size only.
+    const parts = [hit.label, ...variation.fields.map((f) => f.value.trim().replace(/^size\s+/i, ''))].filter((p): p is string => Boolean(p));
     const label = parts.length ? parts.join(' / ') : DEFAULT_OPTION_LABEL;
     const key = optionKey(label);
     const option = hit.draft.options.get(key);
