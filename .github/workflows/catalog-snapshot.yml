@@ -47,15 +47,6 @@ jobs:
         if: steps.live.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B chore/catalog-snapshot
-          git add src/data/catalog-snapshot.json src/data/catalog-snapshot.meta.json
-          git commit -m "chore: update catalog snapshot from live"
-          git push --force-with-lease origin chore/catalog-snapshot
-          if gh pr view chore/catalog-snapshot --json number > /dev/null 2>&1; then
-            gh pr edit chore/catalog-snapshot --title "chore: update catalog snapshot from live" --body-file "$RUNNER_TEMP/summary.md"
-          else
-            gh pr create --base main --head chore/catalog-snapshot --title "chore: update catalog snapshot from live" --body-file "$RUNNER_TEMP/summary.md"
-          fi
+        # Open PR: commit on top of the branch (keeps reviewer commits); otherwise restart from
+        # main and open a new PR. Pushes lease on the branch OID; see the script header.
+        run: bash scripts/catalog-snapshot-pr.sh "$RUNNER_TEMP/summary.md"
