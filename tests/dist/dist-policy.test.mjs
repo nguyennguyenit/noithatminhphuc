@@ -14,8 +14,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const STATIC = join(ROOT, '.vercel/output/static');
 const ORIGIN = 'https://noithatminhphuc.vn';
 const SUFFIX = ' | Nội Thất Minh Phúc';
@@ -36,22 +37,28 @@ const seq = (text, ...parts) => new RegExp(parts.map(w).join('.*'), 'isu').test(
 const PHONE = '0799[ .]?169[ .]?486';
 const KHONG_COC = 'không(?:\\s+\\p{L}+){0,3}\\s+cọc';
 const KIEM = 'kiểm(?:\\s+tra)?\\s+(?:hàng|sản\\s+phẩm)';
-const NOT = (u) => !has(u, 'không');
+// Words that reverse or end a commitment. A point's unit may not contain any of them, except the
+// "không ... cọc" that the COD point itself states.
+const NEGATORS = 'không|chưa|chẳng|chả|hết|đừng|cấm|ngừng|ngưng';
+const NOT = (u) => !has(u, NEGATORS);
 
 const IDEAS = {
   gh: {
     'C-GH1': (u) =>
-      (has(u, 'COD') || has(u, '(?:thanh\\s+toán|trả\\s+tiền)\\s+khi\\s+nhận\\s+hàng')) && has(u, KHONG_COC),
+      (has(u, 'COD') || has(u, '(?:thanh\\s+toán|trả\\s+tiền)\\s+khi\\s+nhận\\s+hàng')) && has(u, KHONG_COC) &&
+      NOT(strip(u, KHONG_COC)),
     'C-GH2': (u) =>
-      has(u, 'đơn(?:\\s+hàng)?\\s+lớn') && has(u, 'mẫu') && has(u, 'màu') && has(u, 'riêng') &&
-      has(strip(u, KHONG_COC), 'cọc'),
+      NOT(u) && has(u, 'đơn(?:\\s+hàng)?\\s+lớn') && has(u, 'mẫu') && has(u, 'màu') && has(u, 'riêng') && has(u, 'cọc'),
     'C-GH3': (u) =>
       NOT(u) && (seq(u, KIEM, 'rồi|xong|trước\\s+khi', 'nhận') || seq(u, 'trước\\s+khi\\s+nhận', KIEM)),
   },
   bh: {
-    'C-BH1': (u) => has(u, 'bảo\\s+hành') && has(u, '1\\s+năm'),
+    // "bảo hành 1 năm" contiguous: "bảo hành sau 1 năm" states when warranty ends, not its length.
+    'C-BH1': (u) => NOT(u) && has(u, 'bảo\\s+hành\\s+1\\s+năm'),
     'C-BH2': (u) => NOT(u) && seq(u, 'hỏng|hư', 'sửa'),
-    'C-BH3': (u) => NOT(u) && has(u, 'hỏng|hư') && has(u, 'nhận') && seq(u, '7\\s+ngày', 'đổi', 'mới'),
+    // The window is "within 7 days"; "sau 7 ngày" (after) reverses it.
+    'C-BH3': (u) =>
+      NOT(u) && has(u, 'hỏng|hư') && has(u, 'nhận') && seq(u, 'trong(?:\\s+vòng)?\\s+7\\s+ngày', 'đổi', 'mới'),
   },
 };
 
@@ -413,4 +420,26 @@ test('M: mutations of the built pages are caught', async (t) => {
     expectCodes(inMain(gh, (b) => b.replace(/(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/i, (_, o, x, c) => o + stripMarks(x) + c)), 'gh', ['D2']));
   await t.test('M16 header phone leaked into main', () =>
     expectCodes(inMain(gh, (b) => `<a href="tel:${ZALO}">0799 169 486</a>` + b), 'gh', ['N1', 'N5']));
+});
+
+// Meaning-reversing rewrites of each approved point (QA review of the first draft). Each one keeps the
+// keywords of the point, so the point's pattern must reject it on the negation or the changed anchor.
+const NEGATIONS = [
+  ['bh', 'Bảo hành 1 năm: sản phẩm hỏng thì sửa.', 'Không bảo hành 1 năm. Sản phẩm hỏng thì sửa.', 'C-BH1'],
+  ['bh', 'Bảo hành 1 năm', 'Hết bảo hành sau 1 năm', 'C-BH1'],
+  ['bh', 'Hỏng trong 7 ngày', 'Hỏng sau 7 ngày', 'C-BH3'],
+  ['bh', 'thì đổi sản phẩm mới', 'thì chưa đổi sản phẩm mới', 'C-BH3'],
+  ['bh', 'sản phẩm hỏng thì sửa', 'sản phẩm hỏng thì chưa sửa', 'C-BH2'],
+  ['gh', 'Thanh toán khi nhận hàng (COD), không cần đặt cọc.', 'Không thanh toán khi nhận hàng (COD), không cần đặt cọc.', 'C-GH1'],
+  ['gh', 'Khách được kiểm hàng rồi mới nhận.', 'Khách chưa được kiểm hàng rồi mới nhận.', 'C-GH3'],
+  ['gh', 'thì cần đặt cọc', 'thì không cần đặt cọc', 'C-GH2'],
+  ['gh', 'Khách được kiểm hàng', 'Khách không được kiểm hàng', 'C-GH3'],
+  ['bh', 'sản phẩm hỏng thì sửa', 'sản phẩm hỏng thì không sửa', 'C-BH2'],
+];
+
+test('M17: meaning-reversed points are caught', async (t) => {
+  const html = { gh: readPage('gh').html, bh: readPage('bh').html };
+  for (const [key, from, to, code] of NEGATIONS) {
+    await t.test(`${key}: "${to}"`, () => expectCodes(inMain(html[key], (b) => replaceOnce(b, from, to)), key, [code]));
+  }
 });
