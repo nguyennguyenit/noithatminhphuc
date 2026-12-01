@@ -1,0 +1,147 @@
+{
+  "success": true,
+  "data": [
+    {
+      "average_imported_price": 50000,
+      "barcode": null,
+      "display_id": "ADXL",
+      "is_hidden": false,
+      "is_locked": false,
+      "is_sell_negative_variation": true,
+      "fields": [
+        {
+          "id": "b032c515-3f71-4a1b-8e1d-77721ae72f37",
+          "name": "màu",
+          "value": "nâu"
+        },
+        {
+          "id": "677c14b5-458f-4af6-8d73-08bcb2245547",
+          "name": "size",
+          "value": "s"
+        }
+      ],
+      "id": "e190db2b-1163-4cc3-b956-7a9528fbf5ef",
+      "images": [
+        "https://cf.shopee.vn/file/03e670d02803fcfbb17b2b719762ee17",
+        "https://cf.shopee.vn/file/9070bb1b0e6fcc84b46b6e5057544023"
+      ],
+      "inserted_at": "2024-01-10T14:34:44.000000",
+      "last_imported_price": 55000,
+      "price_at_counter": 123000,
+      "product_id": "3b98a639-9d40-4faa-a692-6662f20e128d",
+      "product": {
+        "note": "Dễ vỡ",
+        "note_product": "Ghi chú sản phẩm",
+        "categories": [],
+        "display_id": "ADXL",
+        "image": "https://content.pancake.vn/user-content-dev2.pancake.vn/2024/11/7/1fdf82943574017240257bf9c88bc70a06a8813a.png",
+        "inserted_at": "2024-01-10T14:34:44",
+        "measure_group_id": 58,
+        "name": "ASOS đen XL",
+        "einvoice_name": "Áo sơ mi nam màu đen size XL",
+        "supplier_product_ids": [
+          270
+        ],
+        "tags": [
+          {
+            "id": 51,
+            "note": "the 3"
+          },
+          {
+            "id": 193,
+            "note": "thẻ 1"
+          }
+        ],
+        "is_published": true,
+        "manipulation_warehouses": [
+          "c52e67ad-d9d0-4276-abe4-e0c9f1f7d2da"
+        ],
+        "product_attributes": [
+          {
+            "name": "Color",
+            "values": [
+              "black",
+              "white"
+            ]
+          },
+          {
+            "name": "Size",
+            "values": [
+              "S",
+              "M"
+            ]
+          }
+        ],
+        "bonus_products": [
+          {
+            "quantity": 1,
+            "variation_id": "61fb5d14-107d-4b78-908d-8dc04f59d2d6",
+            "price_original": 11000,
+            "images": [
+              "https://statics.pancake.vn/user-content.pancake.vn/2021/8/5/fccd6.jpg"
+            ],
+            "variation_info": {
+              "id": "1",
+              "measure_group_id": "2220",
+              "measure_info": {
+                "exchange_value": 100000,
+                "measure_id": 2252
+              },
+              "name": "Combo 10 cây giống Cải nhún",
+              "product_id": "RAL10.2675",
+              "weight": 1000
+            }
+          }
+        ]
+      },
+      "remain_quantity": 20,
+      "retail_price": 140000,
+      "retail_price_by_currency": [
+        {
+          "currency": "VND",
+          "retailPriceByCurrency": "140000"
+        },
+        {
+          "currency": "USD",
+          "retailPriceByCurrency": "6"
+        }
+      ],
+      "size": {
+        "length": 10,
+        "width": 10,
+        "height": 10
+      },
+      "total_purchase_price": 4500000,
+      "variations_warehouses": [
+        {
+          "actual_remain_quantity": 100,
+          "pending_quantity": 0,
+          "remain_quantity": 20,
+          "returning_quantity": 0,
+          "selling_avg": 0.23,
+          "total_quantity": 102,
+          "warehouse_id": "a41b5d73-9236-4a5d-9954-4db6d93242d1"
+        }
+      ],
+      "wholesale_price": [],
+      "price_table": [
+        {
+          "id": "a07c-3f7b-2db0-8002-6a88-7d4c-e7c3",
+          "name": "Giá bán sỉ",
+          "price": 200000
+        },
+        {
+          "id": "2251-43fa-9de5-765f-89ab-7246-c67b",
+          "name": "Giá bán lẻ",
+          "price": 150000
+        }
+      ],
+      "keyword": "ANPR",
+      "updated_at": "2026-03-09T01:45:58.013616"
+    }
+  ],
+  "page_number": 1,
+  "page_size": 30,
+  "total_entries": 751,
+  "total_pages": 26
+}

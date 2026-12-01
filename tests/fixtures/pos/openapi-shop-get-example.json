@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "shop": {
+    "id": 20,
+    "name": "Shop thời trang",
+    "avatar_url": "https://statics.pancake.vn/user-content-dev2.pancake.vn/2022/7/6/8678250807b2285e2752ac2cbbf43925f19a677c.jpeg",
+    "currency": "VND",
+    "preferred_shop": null,
+    "link_post_marketer": [],
+    "pages": [
+      {
+        "id": "104438181227821",
+        "name": "Quần áo",
+        "platform": "facebook",
+        "settings": {
+          "auto_create_order": true
+        },
+        "shop_id": 20
+      }
+    ]
+  }
+}
