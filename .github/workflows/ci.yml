@@ -1,0 +1,166 @@
+# CI for pull requests: "green" means the checks below actually ran and passed.
+#
+# Jobs
+#   detect  - reads the PR tree and reports which optional checks exist on it.
+#   quality - ALWAYS runs: frozen install, `pnpm check`, `pnpm build` (no keys).
+#             `pnpm test` runs in this job only when package.json has a `test` script;
+#             otherwise that step shows as skipped (never as a passed test).
+#   prove   - runs `.cursor/skills/verify-noithatminhphuc/bin/verify.mjs prove` headless
+#             only when that file exists on the tree; otherwise the job shows as skipped.
+#
+# Dependency on PR #1 (branch cursor/verify-skill-noithatminhphuc-d11f):
+#   origin/main has no `test` script, no tests/ and no verify skill. Both `pnpm test`
+#   and `prove` come from PR #1, so they only run after PR #1 merges (or on a PR whose
+#   tree already carries that script/skill). Until then quality runs check + build only.
+#
+# Pins
+#   Node 22.23.5: Astro 5.16.6 requires node "18.20.8 || ^20.3.0 || >=22.0.0"
+#     (pnpm-lock.yaml); @astrojs/vercel 9.0.2 deploys functions on Node 22 (it warns
+#     and falls back to 22 when built on 24); PR #1 tests import .ts natively, which
+#     needs Node >= 22.18. 22.23.5 is the latest 22.x security release (2026-11-11).
+#   pnpm 9.15.9: last 9.x release; pnpm-lock.yaml is lockfileVersion '9.0' and
+#     package.json declares no packageManager/engines.
+#
+# Network: no secrets are used. `pnpm build` and `astro dev` on the current tree fetch
+# the public Sanity API/CDN (project pwmuz9sx, no token); that is not blocked. The
+# verify harness's browser egress policy reroutes Formspree/Pancake/lead hosts to its
+# local mock and allows only GET to Google Fonts and cdn.sanity.io; nothing is sent to
+# POS or Telegram.
+
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22.23.5
+  PNPM_VERSION: 9.15.9
+  VERIFY_SKILL_DIR: .cursor/skills/verify-noithatminhphuc
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      has_test: ${{ steps.detect.outputs.has_test }}
+      has_prove: ${{ steps.detect.outputs.has_prove }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect optional checks on this tree
+        id: detect
+        run: |
+          if node -e 'process.exit(require("./package.json").scripts?.test ? 0 : 1)'; then
+            echo "has_test=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_test=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f "$VERIFY_SKILL_DIR/bin/verify.mjs" ]; then
+            echo "has_prove=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_prove=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  quality:
+    needs: detect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm check
+        run: pnpm check
+
+      - name: pnpm build
+        run: pnpm build
+
+      # The skill's own tests exercise Playwright's request API; give them the
+      # harness package so they run instead of self-skipping. No browser needed.
+      - name: Install verify harness package
+        if: needs.detect.outputs.has_test == 'true' && needs.detect.outputs.has_prove == 'true'
+        working-directory: ${{ env.VERIFY_SKILL_DIR }}
+        run: npm ci --no-audit --no-fund
+
+      - name: pnpm test
+        if: needs.detect.outputs.has_test == 'true'
+        run: pnpm test
+
+  prove:
+    needs: detect
+    if: needs.detect.outputs.has_prove == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The harness identifies its listeners with `lsof`; a missing lsof makes
+      # launch fail its readiness check, so install it if the image lacks it.
+      - name: Ensure lsof
+        run: command -v lsof || { sudo apt-get update && sudo apt-get install -y lsof; }
+
+      - name: Install verify harness and Playwright chromium
+        working-directory: ${{ env.VERIFY_SKILL_DIR }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      # Exit codes: 0 pass, 1 drive/static-check failed, 2 harness/launch error,
+      # 3 refused (port busy). Any non-zero fails the job. State and evidence live in
+      # $RUNNER_TEMP, never in the repo tree (`runner` is not allowed in job-level env).
+      - name: prove
+        env:
+          VERIFY_STATE_DIR: ${{ runner.temp }}/verify-state
+          VERIFY_EVIDENCE_DIR: ${{ runner.temp }}/verify-evidence
+        run: node "$VERIFY_SKILL_DIR/bin/verify.mjs" prove
+
+      - name: Upload prove evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prove-evidence
+          path: ${{ runner.temp }}/verify-evidence
+          if-no-files-found: ignore
+          retention-days: 7
