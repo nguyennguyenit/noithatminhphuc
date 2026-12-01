@@ -8,7 +8,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   SKILL_DIR, REPO_DIR, HOST, PORT, MOCK_PORT, BASE_URL, MOCK_URL, STATE_DIR, STATE_FILE, SITE_TITLE,
-  newRunId, evidenceDirFor, ensureDir, writeJson, readJson,
+  newRunId, newLaunchToken, evidenceDirFor, ensureDir, writeJson, readJson,
 } from '../lib/config.mjs';
 import { alive, listenerPids, describePid, processTree, spawnDetached, killTree, sleep } from '../lib/procs.mjs';
 
@@ -85,7 +85,8 @@ async function launch() {
   const env = { ...process.env, FORMSPREE_ENDPOINT: `${MOCK_URL}/f/verify`, ASTRO_TELEMETRY_DISABLED: '1', BROWSER: 'none' };
   const astroLog = path.join(logs, 'astro-dev.log');
   const astroPid = spawnDetached('pnpm', ['exec', 'astro', 'dev', '--host', HOST, '--port', String(PORT)], { cwd: REPO_DIR, env, logFile: astroLog });
-  const state = { runId, evidenceDir: ev, astroPid, mockPid, port: PORT, mockPort: MOCK_PORT, baseUrl: BASE_URL, mockUrl: MOCK_URL, gitSha: gitSha(), astroDirExisted, startedAt: new Date().toISOString() };
+  const launchToken = process.env.VERIFY_LAUNCH_TOKEN || newLaunchToken();
+  const state = { runId, launchToken, evidenceDir: ev, astroPid, mockPid, port: PORT, mockPort: MOCK_PORT, baseUrl: BASE_URL, mockUrl: MOCK_URL, gitSha: gitSha(), astroDirExisted, startedAt: new Date().toISOString() };
   ensureDir(STATE_DIR);
   writeJson(STATE_FILE, state);
   log(`spawned astro dev pid=${astroPid} (log ${astroLog}), mock pid=${mockPid}; waiting for ready...`);
@@ -148,7 +149,7 @@ async function doctor() {
   } catch (e) {
     astroVersion = null;
   }
-  add('astro-installed', Boolean(astroVersion), astroVersion || 'FAIL astro-installed (node_modules/astro missing)');
+  add('astro-installed', Boolean(astroVersion), astroVersion || 'node_modules/astro missing');
   try {
     const { chromium } = await import('playwright');
     const exe = chromium.executablePath();
@@ -230,6 +231,11 @@ async function cleanup() {
     log('Listeners above (if any) were not started by this harness and are left alone.');
     return 0;
   }
+  const token = process.env.VERIFY_LAUNCH_TOKEN;
+  if (token && s.launchToken !== token) {
+    log(`REFUSED cleanup: recorded instance (run ${s.runId}) was not launched by this process; leaving it alone.`);
+    return 3;
+  }
   const astro = await killTree(s.astroPid, s.listenerPids || []);
   const mock = await killTree(s.mockPid);
   const portsFree = { [s.port]: listenerPids(s.port), [s.mockPort]: listenerPids(s.mockPort) };
@@ -252,8 +258,9 @@ async function cleanup() {
 // ----------------------------------------------------------------- prove ----
 async function prove(featureArgs) {
   const runId = process.env.VERIFY_RUN_ID || newRunId();
+  const launchToken = newLaunchToken();
   const ev = ensureDir(evidenceDirFor(runId));
-  const env = { ...process.env, VERIFY_RUN_ID: runId };
+  const env = { ...process.env, VERIFY_RUN_ID: runId, VERIFY_LAUNCH_TOKEN: launchToken };
   const steps = [];
   const t0 = Date.now();
   const step = async (name, args) => {
@@ -262,16 +269,17 @@ async function prove(featureArgs) {
     steps.push({ name, command: `node .cursor/skills/verify-noithatminhphuc/bin/verify.mjs ${args.join(' ')}`, exitCode: r.code, ms: r.ms, log: `logs/step-${steps.length + 1}-${name}.log` });
     return r.code;
   };
-  let launched = false;
+  const weOwnState = () => readState()?.launchToken === launchToken;
+  let launchedByThisProcess = false;
   let refused = false;
   try {
     const lc = await step('launch', ['launch']);
-    // Only this run's instance is ours. A live state file from another run is a
-    // refusal (exit 3) and must not be cleaned up here.
+    // A live instance we did not start is a refusal. runId matching is not ownership:
+    // the default runId used to collide within the same second.
     if (lc === 3) {
       refused = true;
-    } else if (lc === 0 || readState()?.runId === runId) {
-      launched = readState()?.runId === runId;
+    } else {
+      launchedByThisProcess = weOwnState();
       if (lc === 0) {
         const dc = await step('doctor', ['doctor']);
         if (dc === 0) {
@@ -281,7 +289,7 @@ async function prove(featureArgs) {
       }
     }
   } finally {
-    if (launched || readState()?.runId === runId) await step('cleanup', ['cleanup']);
+    if (!refused && launchedByThisProcess && weOwnState()) await step('cleanup', ['cleanup']);
   }
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : files.push(path.relative(ev, p)); } };

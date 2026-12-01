@@ -42,8 +42,9 @@ node $V/bin/verify.mjs launch
   - `GET /` returns 200 with `<title>Nội Thất Minh Phúc</title>`, which proves the Sanity fetch rendered.
 
   The timeout is 120s; ready is typically about 7s.
-- Records PIDs, ports, git SHA, and the evidence dir in `$V/.state/instance-4377.json`. Later commands read this file.
-- Refuses (exit 3) when 4377/4378 already has a listener or a recorded instance is still alive. `prove` that hits this case also exits 3 and does **not** run cleanup against the other run. Override with `VERIFY_PORT=<p> VERIFY_MOCK_PORT=<p>` to run a second, isolated instance. Two instances can run side by side on different ports because each keeps its own state file. Nothing is written to the app's data, because the site is read-only against Sanity.
+- Records PIDs, ports, git SHA, a per-process `launchToken`, and the evidence dir in `$V/.state/instance-4377.json`. Later commands read this file. `prove` passes `VERIFY_LAUNCH_TOKEN` to the children it spawns; cleanup from `prove` is a no-op (exit 3, processes left alone) unless that token matches.
+- Refuses (exit 3) when 4377/4378 already has a listener or a recorded instance is still alive. `prove` that hits this case also exits 3 and does **not** run cleanup, even if `VERIFY_RUN_ID` matches the live session. Cleanup runs only when this process's launch wrote a matching `launchToken` into the state file. Override with `VERIFY_PORT=<p> VERIFY_MOCK_PORT=<p>` to run a second, isolated instance. Two instances can run side by side on different ports because each keeps its own state file. Nothing is written to the app's data, because the site is read-only against Sanity.
+- Default `runId` is `YYYYMMDD-HHMMSSmmm-<pid>-<rand>` so two proves in the same second cannot collide.
 - There is no seed step. Content is the live public dataset. At map time it held 1 category, 1 product, 0 posts, and 0 testimonials, and several sections render hardcoded demo items.
 
 ## Doctor
@@ -120,7 +121,7 @@ node $V/bin/verify.mjs cleanup
 - Removes `<repo>/.astro/`, the dev-generated and gitignored types dir, only when launch created it.
 - Writes `cleanup.json` with the count of evidence files retained.
 - Never kills by process name. With no state file it only reports who holds the ports and stops nothing.
-- `prove` always runs cleanup in a `finally` **for the instance this run launched** (state `runId` matches), including after a failed step. A refused `prove` (exit 3) leaves the other instance alone. After any manual or interrupted run of *this* instance, run `cleanup` yourself.
+- `prove` runs cleanup in a `finally` only when `!refused` and the state file's `launchToken` is the token this `prove` passed to its own `launch`. A refused `prove` (exit 3) never signals another session's PIDs and never deletes its state. After any manual or interrupted run of *this* instance, run `cleanup` yourself.
 
 ## Helpers
 

@@ -44,7 +44,13 @@ export const SITE_TITLE = 'Nội Thất Minh Phúc';
 export function newRunId() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  const ms = String(d.getMilliseconds()).padStart(3, '0');
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${ms}-${process.pid}-${rand}`;
+}
+
+export function newLaunchToken() {
+  return `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 // Evidence root: $VERIFY_EVIDENCE_DIR, else <skill>/runs (gitignored).
