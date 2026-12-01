@@ -15,6 +15,11 @@ import { parse } from 'node-html-parser';
 import { CONFIG_FILE, OUTPUT_DIR, SERVER_DIR, STATIC_DIR } from '../helpers/build-output.mjs';
 import { startMockPos } from '../helpers/mock-pos-server.mjs';
 import { normalizeName } from '../../src/lib/catalog/normalize.ts';
+import { createHash } from 'node:crypto';
+import { startLoopback } from '../helpers/loopback-server.mjs';
+import { createBuildInfo } from '../../src/lib/catalog/build-info.ts';
+import { baselineFromVariations } from '../../src/lib/catalog/guard.ts';
+import { parseSnapshot } from '../../src/lib/catalog/snapshot.ts';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const KEY = 'KEY-CANARY-123';
@@ -50,7 +55,7 @@ function build(label, env, command = ['node_modules/.bin/astro', 'build']) {
   rmSync(path.join(root, 'dist'), { recursive: true, force: true });
   const child = spawn(command[0], command.slice(1), {
     cwd: root,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, ASTRO_TELEMETRY_DISABLED: '1', ...env },
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, ASTRO_TELEMETRY_DISABLED: '1', BUILD_INFO_URL: 'http://127.0.0.1:9/build-info.json', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
@@ -162,4 +167,88 @@ test('e: preview never uses the key, keys never reach output or log, and a hosti
   } finally {
     writeFileSync(snapshotFile, original);
   }
+});
+
+// ---- Production builds read the live /build-info.json as the soft-layer baseline and publish
+// /catalog-public.json + /build-info.json. Acceptance: reports/fable-acceptance-dot3.md D16.
+
+const SNAPSHOT_SHA256 = '454428bdb56daee99fc8fda3a5344a5f9bd0f0bc6fcaf96499183cedc5cc8851';
+const RUNTIME_CANARIES = {
+  POS_WEBHOOK_SECRET: 'WH-CANARY-0123456789abcdefghijklmnop',
+  CRON_SECRET: 'CRON-CANARY-0123456789abcdefghijklm',
+  VERCEL_DEPLOY_HOOK_URL: 'https://api.vercel.com/v1/integrations/deploy/prj_CANARY/HOOK-CANARY',
+  TELEGRAM_BOT_TOKEN: 'TG-CANARY',
+  TELEGRAM_CHAT_ID: 'CHAT-CANARY',
+};
+const snapshotText = readFileSync(path.join(REPO, 'src/data/catalog-snapshot.json'), 'utf8');
+const snapshotBaseline = baselineFromVariations(parseSnapshot(snapshotText).variations);
+
+/** A valid live build-info equal to the committed snapshot, with optional price overrides. */
+const liveBuildInfo = (prices = {}) => createBuildInfo({
+  builtAt: new Date('2026-12-01T01:00:00.000Z'),
+  catalogSource: 'live',
+  catalogFetchedAt: '2026-12-01T00:59:00.000Z',
+  publicCatalogText: snapshotText,
+  variationCount: snapshotBaseline.variationCount,
+  models: Object.entries({ ...snapshotBaseline.priceFrom, ...prices }).map(([slug, priceFrom]) => ({ slug, priceFrom })),
+});
+
+async function productionBuild(label, siteResponse, rows = recording.variations) {
+  const site = await startLoopback(siteResponse);
+  try {
+    return await withMock({ rows }, async (mock) => {
+      const started = Date.now();
+      const run = await build(label, {
+        VERCEL_ENV: 'production',
+        PANCAKE_POS_SHOP_API_KEY: KEY,
+        PANCAKE_POS_BASE_URL: mock.baseUrl,
+        BUILD_INFO_URL: `${site.origin}/build-info.json`,
+        ...RUNTIME_CANARIES,
+      });
+      return { run, site: site.requests, pos: mock.requests, started, ended: Date.now() };
+    });
+  } finally {
+    await site.close();
+  }
+}
+
+test('g: production reads the live build-info baseline, publishes both files, leaks no secret', async () => {
+  const sensitive = recording.variations.map((v, i) => ({ ...v, wholesale_price: `CANARY-SENSITIVE-W${i}`, last_imported_price: `CANARY-SENSITIVE-C${i}`, remain_quantity: `CANARY-SENSITIVE-Q${i}` }));
+  const { run, site, pos, started, ended } = await productionBuild('g', () => ({ status: 200, body: liveBuildInfo() }), sensitive);
+  assert.equal(run.code, 0, run.log.slice(-3000));
+  assert.match(run.log, /baseline=build-info/);
+  assert.equal(site.length, 1);
+  assert.equal(site[0].method, 'GET');
+  assert.equal(site[0].path, '/build-info.json');
+  assert.equal(site[0].search, '');
+  assert.ok(!JSON.stringify(site[0]).includes('KEY-CANARY'));
+  assert.ok(pos.length > 0 && pos.every((r) => r.query.api_key === KEY), 'production read POS with the key');
+  assert.ok(JSON.stringify(sensitive).includes('CANARY-SENSITIVE'), 'positive control: POS served sensitive fields');
+
+  const out = (rel) => readFileSync(path.join(root, '.vercel/output/static', rel));
+  const publicCatalog = out('catalog-public.json');
+  assert.equal(createHash('sha256').update(publicCatalog).digest('hex'), SNAPSHOT_SHA256, 'same bytes as the committed snapshot');
+  const info = JSON.parse(out('build-info.json').toString('utf8'));
+  assert.equal(info.catalogSource, 'live');
+  assert.equal(info.catalogHash, SNAPSHOT_SHA256);
+  const fetchedAt = Date.parse(info.catalogFetchedAt);
+  assert.ok(fetchedAt >= started && fetchedAt <= ended, info.catalogFetchedAt);
+
+  for (const dir of ['.vercel/output', 'dist']) assert.deepEqual(grepTree(path.join(root, dir), 'CANARY'), [], dir);
+  assert.ok(!run.log.includes('CANARY'), 'no canary in the build log');
+  assert.deepEqual(grepTree(path.join(root, '.vercel/output/functions'), 'products/variations'), [], 'functions bundle no POS client');
+  assert.ok(grepTree(path.join(root, '.vercel/output/functions'), 'api.telegram.org').length >= 1, 'positive control: the alert code is in a function');
+});
+
+test('h: a live baseline lower than POS by more than 30% fails the production build', async () => {
+  const { run } = await productionBuild('h', () => ({ status: 200, body: liveBuildInfo({ 'ghe-bar-90cm': 180000 }) }));
+  assert.notEqual(run.code, 0);
+  assert.match(run.log, /price-jump: ghe-bar-90cm from 180000 đ to 240000 đ/);
+});
+
+test('i: no live build-info (404) falls back to the snapshot baseline and builds', async () => {
+  const { run, site } = await productionBuild('i', () => ({ status: 404, body: 'not found' }));
+  assert.equal(run.code, 0, run.log.slice(-3000));
+  assert.match(run.log, /baseline=snapshot \(live build-info: http-404\)/);
+  assert.equal(site.length, 1);
 });

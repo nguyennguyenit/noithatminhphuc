@@ -1,0 +1,30 @@
+{
+  "data": {
+    "record": {
+      "name": "Ghế bar 90cm - BQ",
+      "type": "product",
+      "weight": 0,
+      "custom_id": "FX-WEBHOOK-001",
+      "is_published": true,
+      "category_ids": [],
+      "tags": [],
+      "product_attributes": [],
+      "variations": [
+        {
+          "id": "fx-webhook-variation-001",
+          "fields": [],
+          "images": ["https://content.pancake.vn/fixture/webhook.jpg"],
+          "retail_price": 250000,
+          "last_imported_price": "CANARY-SENSITIVE-COST",
+          "wholesale_price2": [{ "levelProduct": "10", "wholesalePrices": "CANARY-SENSITIVE-WHOLESALE" }],
+          "is_hidden": false,
+          "is_removed": false,
+          "variations_warehouses": [
+            { "id": "fx-vw-001", "variation_id": "fx-webhook-variation-001", "warehouse_id": "fx-wh-1", "remain_quantity": 7 }
+          ]
+        }
+      ]
+    },
+    "success": true
+  }
+}
