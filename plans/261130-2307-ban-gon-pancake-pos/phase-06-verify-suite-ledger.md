@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Bộ verify: sổ check cũ→mới"
-status: pending
+status: completed
 priority: P1
 effort: "chưa ước"
 dependencies: [4, 5]
@@ -36,6 +36,20 @@ Sửa `.cursor/skills/verify-noithatminhphuc/**` chỉ theo đúng bảng dướ
 | — | Thêm bước prove `static-build` | `env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist` (exit ghi vào `prove.json`) |
 | Exit `prove` (`bin/verify.mjs:289-290` bỏ qua `staticCheck`) | Thay (chặt hơn) | exit 1 nếu `static-check` hoặc `static-build` fail | <!-- Red Team: prove exit -->
 | `contact-*`, `newsletter-*`, `no-real-lead-egress` | Giữ ở đợt 2 | Đổi ở đợt lead (phase 09) |
+
+### Bổ sung theo đề Fable đợt 2 (B1–B7, `reports/fable-acceptance-dot2.md`)
+
+| Check | Xử lý | Check mới / lý do |
+|---|---|---|
+| `crawl:*` khử trùng | Thay (lý do) | Crawl thăm mỗi trang một lần theo pathname chuẩn hoá (bỏ query, bỏ `/` cuối): 29 trang sản phẩm link `/lien-he?san-pham=<slug>`, giữ query thì ăn hết ngân sách crawl (Fable B2). Id `link:*` vẫn giữ query |
+| `CRAWL_LIMIT`, `depth` | Thay (chặt hơn) | 60 trang (≥ 37 URL sitemap + 10), độ sâu 3 |
+| — | Thêm | `crawl-complete` (bug): hàng đợi rỗng khi dừng và tập crawl chứa đủ 37 đường dẫn (29 sản phẩm từ `scripts/catalog.mjs urls`, hub, 4 danh mục, `/bo-suu-tap`, `/lien-he`, `/blog`) |
+| `catalog-category-real-products` | Thay (chặt hơn, B5) | `bug`; tập tên `#product-grid h3` = tập `title` của danh mục trong `model-map.ts`, và `[data-product-count]` = số đó |
+| — | Thêm | `no-pos-egress` (bug): mock không nhận request nào có path bắt đầu `/pos` |
+| 7 nhánh có điều kiện (`dropVisible`, `mOpen`, `tabHrefs`, `firstCard`, `cards`, trang chi tiết trước CTA, `fCards`) | Thay (chặt hơn) | thiếu phần tử → ghi đúng id đó `pass:false`, `precondition` |
+| Thứ tự bước `prove` | Thay (hạ tầng) | `static-check`, `static-build` chạy sau `cleanup` (không để `astro build` chạy chung thư mục với `astro dev`); `prove.json` thêm `staticBuild`; exit 0 chỉ khi mọi feature + `staticCheck` + `staticBuild` pass; `VERIFY_SKIP_STATIC=1` → exit 1 |
+| `LEAD_HOST_PATTERNS` Pancake | Thay (chặt hơn plan, B6) | `(^|\.)pages\.fm$` (không chỉ `pos.pages.fm`) + `pancake.(vn|biz)` trừ `content.pancake.vn` |
+| Ghi sang sổ đợt 5 (phase 09) | — | dòng cho `catalog-product-contact-cta` (CTA đổi thành form ngắn); `newsletter-*` là "xoá có lý do" |
 
 Hạ tầng (không phải check): `bin/verify.mjs` launch đặt `CATALOG_SOURCE=snapshot`, `PANCAKE_POS_BASE_URL=http://127.0.0.1:<mock>/pos`, `PANCAKE_POS_SHOP_API_KEY=KEY-CANARY-HARNESS` (ghim canary, không thừa hưởng env shell; POS thật không bao giờ được gọi); doctor/ready không còn nói Sanity; `lib/config.mjs` `EXTERNAL_READ_ALLOW` bỏ `cdn.sanity.io`, thêm **đúng** `content.pancake.vn`, **chỉ GET, chỉ resourceType image** (nới có chủ đích, Fable đồng ý có điều kiện); `LEAD_HOST_PATTERNS` `/pancake/i` → `/(^|\.)pos\.pages\.fm$/i` + `/(^|\.)pancake\.(vn|biz)$/i` trừ `content.pancake.vn`; `VERIFY_SKIP_STATIC=1` làm cổng fail (không tính "not run"); `SKILL.md`, `features/*.md` cập nhật Gotchas.
 

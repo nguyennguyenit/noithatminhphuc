@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "SEO: sitemap, schema, validator, Lighthouse"
-status: pending
+status: completed
 priority: P1
 effort: "chưa ước"
 dependencies: [4]

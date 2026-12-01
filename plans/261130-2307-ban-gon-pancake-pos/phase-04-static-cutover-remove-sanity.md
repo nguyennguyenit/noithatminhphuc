@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Cutover trang tĩnh, bỏ Sanity"
-status: pending
+status: completed
 priority: P1
 effort: "chưa ước"
 dependencies: [3]

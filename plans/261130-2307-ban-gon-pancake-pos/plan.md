@@ -51,9 +51,9 @@ Base chung: `cursor/verify-skill-noithatminhphuc-d11f` (PR #1 draft, đã chứa
 | 1 | [Đọc POS + whitelist](./phase-01-pos-client-whitelist.md) | 1 | Completed |
 | 2 | [Gom mẫu, bảng map, danh mục](./phase-02-model-grouping-map.md) | 1 | Completed |
 | 3 | [Chốt chặn build, nguồn catalog, CLI](./phase-03-build-guard-source-cli.md) | 1 | Completed |
-| 4 | [Cutover trang tĩnh, bỏ Sanity](./phase-04-static-cutover-remove-sanity.md) | 2 | Pending |
-| 5 | [SEO: sitemap, schema, validator, Lighthouse](./phase-05-seo-sitemap-schema.md) | 2 | Pending |
-| 6 | [Bộ verify: sổ check cũ→mới](./phase-06-verify-suite-ledger.md) | 2 | Pending |
+| 4 | [Cutover trang tĩnh, bỏ Sanity](./phase-04-static-cutover-remove-sanity.md) | 2 | Completed |
+| 5 | [SEO: sitemap, schema, validator, Lighthouse](./phase-05-seo-sitemap-schema.md) | 2 | Completed |
+| 6 | [Bộ verify: sổ check cũ→mới](./phase-06-verify-suite-ledger.md) | 2 | Completed |
 | 7 | [Chính sách giao hàng + bảo hành](./phase-07-policy-pages.md) | 4 | Pending |
 | 8 | [Lead outbox bền: kho, Telegram, POS adapter](./phase-08-lead-outbox-adapters.md) | 5 | Pending |
 | 9 | [/api/lead, form, cảm ơn, Zalo, nguồn lead](./phase-09-lead-api-form-zalo.md) | 5 | Pending |
@@ -122,6 +122,27 @@ Luật anh 06:49: agent cook không tự ra đề nghiệm thu. Mỗi tiêu chí
 | Cổng diff đợt 1 (danh sách cho phép, không đổi test cũ, không thêm dependency) | Fable A11 |
 | Cổng prove đợt 1 (HEAD sạch, giống hệt baseline 62 check, `pnpm test` 0 fail/skip/todo, check, build) | Fable A12 + C1 |
 
+## Nguồn tiêu chí nghiệm thu đợt 2
+
+Luật anh 06:49: agent cook không tự ra đề nghiệm thu. Đề đợt 2 do Fable (COUNSEL) ra trước khi cook: [reports/fable-acceptance-dot2.md](./reports/fable-acceptance-dot2.md) (B1–B22). Snapshot thật thay A3: bản ghi đọc POS 01/12 06:01 (`/Users/plateau/orca/verify-evidence/noithatminhphuc/research/pos-public-variations-2026-12-01.json`, chép vào `tests/fixtures/pos/`, sha256 `54bc23d6…494a`, 101 variation, `VND`, ẩn/khoá/xoá 0/0/0) phát lại qua mock POS loopback với key giả rồi chạy CLI thật `scripts/catalog.mjs snapshot` (`tests/fixtures/pos/replay-public-variations.mjs`); không gọi POS thật, không có key thật.
+
+| Tiêu chí | Nguồn |
+|---|---|
+| Trang tĩnh từ catalog, bỏ Sanity, domain www, gỡ nội dung bịa | brief §1–§3 (#42), Fable trước-plan §8; phép đo: Fable B9, B10, B21 |
+| POS lỗi, rỗng, tên lạ, tụt ngưỡng thì build FAIL; production không rơi về snapshot | brief §4 (#42); phép đo ở mức build: Fable B12 |
+| Key không lọt bundle, log, snapshot | brief §1 (#42); bề mặt và đối chứng: Fable B12, B19 |
+| Snapshot thật thay A3 (phát lại bản ghi 01/12) | brief đợt 2 §3; phép đo: Fable B19 |
+| Nhãn lựa chọn trên dữ liệu thật | Fable A9 (đợt 1), Fable B20 |
+| `Product` và `Offer` đơn, `BreadcrumbList`, `Organization` | Q11, Q6, Fable trước-plan §5; phép đo: Fable B13, B14 |
+| Escape `</script>`, canonical www, `site` | Red Team #16, #20; Fable B15, B16 |
+| Sitemap bằng đúng tập slug map, robots | Astra 2, plan Success Criteria; Fable B17 |
+| CSP chốt | Red Team #16; Fable B11 (thêm `https://www.googletagmanager.com` vào `img-src` theo docs Google) |
+| Ảnh POS chỉ từ `https://content.pancake.vn/` (build FAIL nếu khác) | Fable B11 (ngã rẽ, mặc định) |
+| Lighthouse SEO cục bộ, "chưa đo" cho live | phase 05; Fable B18 |
+| Sổ check verify, 3 lỗ (crawl, 18 id động, contact/newsletter để đợt 5), cổng cố định và động | phase 06, Fable sau-plan §3; Fable B1–B7 |
+| Test build và dist tách glob, chống xanh rỗng | Red Team #10; Fable B8 |
+| Cổng diff, file đợt song song, prove cuối | brief đợt 2 §5–§8; Fable B21, B22 |
+
 ## Fable Review
 
 ### Trước-plan — 2026-12-01
@@ -141,6 +162,9 @@ Agent `fable` (COUNSEL), job `FablePostPlan`, model `anthropic/claude-fable-5-2:
 | C7 | Snapshot chỉ variation đang bán, bỏ `productId` + cờ; test xáo thứ tự | phase 03 |
 
 Không chặn đã áp: retry 1+3 có sleep tiêm; `model-missing` theo map; lệnh `urls` ở phase 03; chép TSV vào `tests/fixtures`; số id động 18; crawl limit; neo H1 hub; hook DOM; `content.pancake.vn` chỉ GET ảnh; newsletter "xoá có lý do"; dòng `catalog-product-contact-cta`; Zalo luôn hiện ở layout; tiêu chí đo đổi giá; Q20, Q21. Còn mở cho đợt 5: kiểm `embedded-postgres` với chính sách build script của pnpm 12.
+
+### Đề nghiệm thu đợt 2 — 2026-12-01
+Agent `fable` (COUNSEL), job `FableAcceptanceDot2`, model `anthropic/claude-fable-5-2` (task result; `cfg://modelRoles` COUNSEL = `anthropic/claude-fable-5-2:high`, khớp). Verdict **cook đợt 2: GO-with-conditions** (B1–B22 + 6 phát hiện). Nguyên văn: [reports/fable-acceptance-dot2.md](./reports/fable-acceptance-dot2.md). Không gọi Astra (brief đợt 2). 4 ngã rẽ đã áp mặc định Fable: nhãn cỡ `40x60` (bỏ tiền tố `Size`); ảnh ngoài `https://content.pancake.vn/` → build FAIL (`bad-field`); chưa thêm link footer tới trang chính sách (đợt 4 thêm khi gộp); redirect `statusCode: 301`.
 
 ## Red Team Review
 
