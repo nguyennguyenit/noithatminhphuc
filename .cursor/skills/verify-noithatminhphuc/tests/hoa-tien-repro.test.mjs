@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = path.resolve(HERE, '..');
@@ -85,15 +85,32 @@ function read(file) {
   return fs.readFileSync(file, 'utf8');
 }
 
-function runProve({ runId, evidenceDir, stateDir, port, mockPort, extraEnv = {} }) {
+// Every scenario pins both static-check flags so values inherited from the
+// caller's shell (VERIFY_SKIP_STATIC is a documented production option) never
+// change what a test exercises.
+function scenarioEnv(baseEnv, { failStatic = false, stub = false } = {}) {
   const env = {
-    ...process.env,
+    ...baseEnv,
+    VERIFY_SKIP_STATIC: '0',
+    VERIFY_STUB_STATIC_FAIL: failStatic ? '1' : '0',
+  };
+  if (stub) env.NODE_OPTIONS = stubNodeOptions(STUB_V3);
+  return env;
+}
+
+// NODE_OPTIONS splits on spaces; an encoded file URL survives any repo path.
+function stubNodeOptions(stubPath) {
+  return `--import=${pathToFileURL(stubPath).href}`;
+}
+
+function runProve({ runId, evidenceDir, stateDir, port, mockPort, scenario, baseEnv = process.env }) {
+  const env = {
+    ...scenarioEnv(baseEnv, scenario),
     VERIFY_RUN_ID: runId,
     VERIFY_EVIDENCE_DIR: evidenceDir,
     VERIFY_STATE_DIR: stateDir,
     VERIFY_PORT: String(port),
     VERIFY_MOCK_PORT: String(mockPort),
-    ...extraEnv,
   };
   const r = spawnSync(process.execPath, [VERIFY, 'prove'], {
     cwd: SKILL_DIR,
@@ -107,12 +124,7 @@ function runProve({ runId, evidenceDir, stateDir, port, mockPort, extraEnv = {} 
   return { code: r.status ?? r.signal ?? 2, combined, stdout: r.stdout || '', stderr: r.stderr || '' };
 }
 
-function stubEnv(failStatic) {
-  return {
-    NODE_OPTIONS: `--import ${STUB_V3}`,
-    ...(failStatic ? { VERIFY_STUB_STATIC_FAIL: '1' } : {}),
-  };
-}
+const DIRTY_ENV = { ...process.env, VERIFY_SKIP_STATIC: '1', VERIFY_STUB_STATIC_FAIL: '1' };
 
 describe('Hoa Tiên harness regressions', { concurrency: 1 }, () => {
   test('bug 1: features pass + static pass → prove exit 0', { timeout: 180_000 }, async () => {
@@ -126,7 +138,7 @@ describe('Hoa Tiên harness regressions', { concurrency: 1 }, () => {
       stateDir,
       port,
       mockPort,
-      extraEnv: stubEnv(false),
+      scenario: { stub: true, failStatic: false },
     });
     const prove = JSON.parse(read(path.join(evidenceDir, 'c1-pass/prove.json')));
     assert.equal(prove.staticCheck, 'pass', `expected real static-check pass, got ${prove.staticCheck}`);
@@ -147,13 +159,57 @@ describe('Hoa Tiên harness regressions', { concurrency: 1 }, () => {
       stateDir,
       port,
       mockPort,
-      extraEnv: stubEnv(true),
+      scenario: { stub: true, failStatic: true },
     });
     const prove = JSON.parse(read(path.join(evidenceDir, 'c1-fail/prove.json')));
     assert.equal(prove.staticCheck, 'fail');
     assert.equal(prove.harnessCompleted, true);
     assert.deepEqual(Object.values(prove.features).every((v) => v === 'pass'), true);
     assert.equal(r.code, 1, `static=fail must yield prove exit 1; got ${r.code}\n${r.combined}`);
+  });
+
+  test('scenario env pins static flags against an inherited dirty env', () => {
+    const pass = scenarioEnv(DIRTY_ENV, { stub: true, failStatic: false });
+    assert.equal(pass.VERIFY_SKIP_STATIC, '0');
+    assert.equal(pass.VERIFY_STUB_STATIC_FAIL, '0');
+    const fail = scenarioEnv(DIRTY_ENV, { stub: true, failStatic: true });
+    assert.equal(fail.VERIFY_SKIP_STATIC, '0');
+    assert.equal(fail.VERIFY_STUB_STATIC_FAIL, '1');
+    const plain = scenarioEnv(DIRTY_ENV);
+    assert.equal(plain.VERIFY_SKIP_STATIC, '0');
+    assert.equal(plain.VERIFY_STUB_STATIC_FAIL, '0');
+  });
+
+  test('static-check fail scenario holds under inherited VERIFY_SKIP_STATIC=1', { timeout: 60_000 }, async () => {
+    const port = await freePort();
+    const mockPort = await freePort();
+    const stateDir = tmpDir('ntmp-b1dirty-state-');
+    const evidenceDir = tmpDir('ntmp-b1dirty-ev-');
+    const r = runProve({
+      runId: 'c1-dirty',
+      evidenceDir,
+      stateDir,
+      port,
+      mockPort,
+      scenario: { stub: true, failStatic: true },
+      baseEnv: DIRTY_ENV,
+    });
+    const prove = JSON.parse(read(path.join(evidenceDir, 'c1-dirty/prove.json')));
+    assert.equal(prove.staticCheck, 'fail');
+    assert.equal(r.code, 1, r.combined);
+  });
+
+  test('stub preload loads from a path containing spaces', () => {
+    const dir = tmpDir('ntmp dir with space-');
+    const stub = path.join(dir, 'sub dir', 'stub-v3.mjs');
+    fs.mkdirSync(path.dirname(stub), { recursive: true });
+    fs.copyFileSync(STUB_V3, stub);
+    const r = spawnSync(process.execPath, ['-e', 'process.exit(0)'], {
+      env: { ...process.env, NODE_OPTIONS: stubNodeOptions(stub) },
+      encoding: 'utf8',
+      timeout: 30_000,
+    });
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   });
 
   test('bug 2: refused prove, different runId, session A stays alive', { timeout: 30_000 }, async () => {
