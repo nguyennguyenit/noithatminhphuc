@@ -150,17 +150,12 @@ jobs:
       # Exit codes: 0 pass, 1 drive/static-check failed, 2 harness/launch error,
       # 3 refused (port busy). Any non-zero fails the job. State and evidence live in
       # $RUNNER_TEMP, never in the repo tree (`runner` is not allowed in job-level env).
+      # Evidence is NOT uploaded as an artifact: this workflow keeps `permissions:
+      # contents: read` and deliberately requests no `actions: write` (or any other
+      # permission). Evidence stays in $RUNNER_TEMP for the life of the job and is
+      # discarded with the runner; the job log is the lasting record.
       - name: prove
         env:
           VERIFY_STATE_DIR: ${{ runner.temp }}/verify-state
           VERIFY_EVIDENCE_DIR: ${{ runner.temp }}/verify-evidence
         run: node "$VERIFY_SKILL_DIR/bin/verify.mjs" prove
-
-      - name: Upload prove evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: prove-evidence
-          path: ${{ runner.temp }}/verify-evidence
-          if-no-files-found: ignore
-          retention-days: 7
