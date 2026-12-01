@@ -1,0 +1,27 @@
+---
+// Warranty policy: only the points the owner approved. Any new condition or commitment needs the
+// owner's sign-off and an update to tests/dist/dist-policy.test.mjs.
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+---
+
+<BaseLayout
+  title="Chính sách bảo hành"
+  description="Chính sách bảo hành của Nội Thất Minh Phúc: bảo hành 1 năm, sản phẩm hỏng trong 7 ngày kể từ lúc nhận hàng thì đổi mới."
+>
+  <Header slot="header" />
+
+  <article class="max-w-3xl mx-auto px-4 md:px-6 lg:px-8 pt-28 pb-16 lg:pt-32">
+    <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-8">Chính sách bảo hành</h1>
+    <ul class="list-disc pl-6 space-y-3 text-charcoal-800/80">
+      <li>Bảo hành 1 năm: sản phẩm hỏng thì sửa.</li>
+      <li>Hỏng trong 7 ngày kể từ lúc nhận hàng thì đổi sản phẩm mới.</li>
+    </ul>
+    <p class="mt-8 text-charcoal-800/70">
+      Cần hỏi thêm, mời liên hệ Zalo <a href="https://zalo.me/0799169486" class="text-walnut-700 hover:text-walnut-800 font-medium">0799169486</a>.
+    </p>
+  </article>
+
+  <Footer slot="footer" />
+</BaseLayout>
