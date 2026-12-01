@@ -57,7 +57,7 @@ Base chung: `cursor/verify-skill-noithatminhphuc-d11f` (PR #1 draft, đã chứa
 | 7 | [Chính sách giao hàng + bảo hành](./phase-07-policy-pages.md) | 4 | Pending |
 | 8 | [Lead outbox bền: kho, Telegram, POS adapter](./phase-08-lead-outbox-adapters.md) | 5 | Pending |
 | 9 | [/api/lead, form, cảm ơn, Zalo, nguồn lead](./phase-09-lead-api-form-zalo.md) | 5 | Pending |
-| 10 | [Rebuild: webhook POS, cron, đo đổi giá](./phase-10-rebuild-webhook-cron.md) | 3 | In progress |
+| 10 | [Rebuild: webhook POS, cron, đo đổi giá](./phase-10-rebuild-webhook-cron.md) | 3 | Code xong (đợt 3); đo đổi giá → live: chưa đo (chờ A1, A2, A7, A8, A9, A11) |
 | 11 | [Blog Markdown, cổng QA, nguồn theo bài](./phase-11-blog-qa-gate.md) | 6 | Pending |
 
 ## Lệnh prove chung
