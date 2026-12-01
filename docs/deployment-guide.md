@@ -25,6 +25,17 @@ This guide covers deployment configuration and environment setup for the Noithat
 |----------|-------------|---------|
 | `PUBLIC_GA4_ID` | Google Analytics 4 Measurement ID | `G-XXXXXXXXXX` |
 
+### Rebuild and freshness (runtime, Production only)
+
+| Variable | Used by |
+|----------|---------|
+| `POS_WEBHOOK_SECRET` | `POST /api/pos-webhook` (header `x-pos-webhook-secret`, ≥ 32 letters/digits) |
+| `CRON_SECRET` | `GET /api/rebuild-cron`, `GET /api/freshness-cron` (Vercel cron Bearer, ≥ 32 letters/digits) |
+| `VERCEL_DEPLOY_HOOK_URL` | webhook and nightly cron → Deploy Hook for `main` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | freshness alert |
+
+Crons, setup order and the runbook (alerts, price change over 30%, rollback): README, section "Rebuild and freshness".
+
 ## Google Analytics 4 Setup
 
 ### 1. Create GA4 Property
