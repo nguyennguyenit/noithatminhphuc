@@ -1,0 +1,15 @@
+{
+  "data": {
+    "record": {
+      "id": "fx-vw-001",
+      "variation_id": "fx-webhook-variation-001",
+      "warehouse_id": "fx-wh-1",
+      "shop_id": 407195186,
+      "remain_quantity": 6,
+      "available_quantity": 6,
+      "actual_remain_quantity": 6,
+      "total_quantity": 6
+    },
+    "success": true
+  }
+}
