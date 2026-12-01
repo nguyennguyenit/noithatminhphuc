@@ -1,17 +1,14 @@
 # CI for pull requests: "green" means the checks below actually ran and passed.
 #
-# Jobs
-#   detect  - reads the PR tree and reports which optional checks exist on it.
-#   quality - ALWAYS runs: frozen install, `pnpm check`, `pnpm build` (no keys).
-#             `pnpm test` runs in this job only when package.json has a `test` script;
-#             otherwise that step shows as skipped (never as a passed test).
-#   prove   - runs `.cursor/skills/verify-noithatminhphuc/bin/verify.mjs prove` headless
-#             only when that file exists on the tree; otherwise the job shows as skipped.
+# Jobs (both always run; neither has an `if:`, so neither can show as skipped)
+#   quality - frozen install, `pnpm check`, `pnpm build` (no keys), verify harness
+#             package, `pnpm test`. Fails if package.json has no `test` script or the
+#             verify skill is missing.
+#   prove   - runs `.cursor/skills/verify-noithatminhphuc/bin/verify.mjs prove` headless.
+#             Fails if that file is missing.
 #
-# Dependency on PR #1 (branch cursor/verify-skill-noithatminhphuc-d11f):
-#   origin/main has no `test` script, no tests/ and no verify skill. Both `pnpm test`
-#   and `prove` come from PR #1, so they only run after PR #1 merges (or on a PR whose
-#   tree already carries that script/skill). Until then quality runs check + build only.
+# `pnpm test` and the verify skill came from PR #1 (6a1ad6f, merged to main). A tree
+# without them fails CI on purpose: green means test and prove actually ran and passed.
 #
 # Pins
 #   Node 22.23.5: Astro 5.16.6 requires node "18.20.8 || ^20.3.0 || >=22.0.0"
@@ -45,34 +42,7 @@ env:
   VERIFY_SKILL_DIR: .cursor/skills/verify-noithatminhphuc
 
 jobs:
-  detect:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      has_test: ${{ steps.detect.outputs.has_test }}
-      has_prove: ${{ steps.detect.outputs.has_prove }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Detect optional checks on this tree
-        id: detect
-        run: |
-          if node -e 'process.exit(require("./package.json").scripts?.test ? 0 : 1)'; then
-            echo "has_test=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_test=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ -f "$VERIFY_SKILL_DIR/bin/verify.mjs" ]; then
-            echo "has_prove=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_prove=false" >> "$GITHUB_OUTPUT"
-          fi
-          cat "$GITHUB_OUTPUT"
-
   quality:
-    needs: detect
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -81,6 +51,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Require test script and verify skill
+        run: |
+          node -e 'process.exit(require("./package.json").scripts?.test ? 0 : 1)' \
+            || { echo "::error::package.json has no \"test\" script; pnpm test is required"; exit 1; }
+          [ -f "$VERIFY_SKILL_DIR/bin/verify.mjs" ] \
+            || { echo "::error::$VERIFY_SKILL_DIR/bin/verify.mjs is missing; its tests are required"; exit 1; }
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
@@ -103,17 +80,13 @@ jobs:
       # The skill's own tests exercise Playwright's request API; give them the
       # harness package so they run instead of self-skipping. No browser needed.
       - name: Install verify harness package
-        if: needs.detect.outputs.has_test == 'true' && needs.detect.outputs.has_prove == 'true'
         working-directory: ${{ env.VERIFY_SKILL_DIR }}
         run: npm ci --no-audit --no-fund
 
       - name: pnpm test
-        if: needs.detect.outputs.has_test == 'true'
         run: pnpm test
 
   prove:
-    needs: detect
-    if: needs.detect.outputs.has_prove == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -123,6 +96,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Require verify skill
+        run: |
+          [ -f "$VERIFY_SKILL_DIR/bin/verify.mjs" ] \
+            || { echo "::error::$VERIFY_SKILL_DIR/bin/verify.mjs is missing; prove is required"; exit 1; }
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
