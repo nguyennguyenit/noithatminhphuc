@@ -176,8 +176,9 @@ describe('catalog-snapshot-from-live', () => {
     const { snap } = withPriceChange();
     snap.secretNote = 'CANARY-SENSITIVE';
     snap.variations[0].wholesale_price = 'CANARY-SENSITIVE';
-    snap.variations[0].fields.push({ name: 'x', value: 'y', cost: 'CANARY-SENSITIVE' });
-    snap.variations[0].fields.pop();
+    // An extra key inside an existing field object (not added then removed): must not survive.
+    const withFields = snap.variations.find((v) => v.fields.length > 0);
+    withFields.fields[0].cost = 'CANARY-SENSITIVE';
     const r = await scenario(liveRoutes(snap));
     assert.equal(r.code, 0, r.stdout + r.stderr);
     assert.ok(!readFileSync(r.files.out, 'utf8').includes('CANARY-SENSITIVE'));
