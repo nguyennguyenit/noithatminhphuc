@@ -7,6 +7,8 @@
 // Page price = the set of `data-price-from` values on elements that are NOT inside an <a>
 // (related-product cards live inside <a> and are ignored). A poll matches when that set is
 // exactly {expect-price}. Every poll sends `cache-control: no-cache`.
+// Redirects are followed only within the origin of --url; a redirect elsewhere counts as a failed
+// poll (and drops the build-info fields), so another site can never produce a PASS.
 // --url: https://www.noithatminhphuc.com/… or http on loopback (127.0.0.1, localhost, [::1]).
 // Production host needs --interval >= 5. --t0 may not be more than 60 s in the future.
 // Output: one human line, then one JSON line. When /build-info.json of the same origin is
@@ -70,7 +72,7 @@ function parseArgs(argv) {
 }
 
 // Set of data-price-from values on tags outside any <a>.
-export function pagePrices(html) {
+function pagePrices(html) {
   const prices = new Set();
   const tag = /<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
   let anchorDepth = 0;
@@ -90,11 +92,27 @@ export function pagePrices(html) {
   return prices;
 }
 
-const fetchText = (url) =>
-  fetch(url, { headers: { 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }).then(async (res) => {
+const MAX_REDIRECTS = 5;
+
+// Redirects are followed by hand and only within the origin being measured: a page or a
+// build-info answered by another origin proves nothing about the requested live site.
+async function fetchText(url) {
+  let current = new URL(url);
+  for (let hops = 0; ; hops++) {
+    const res = await fetch(current, { headers: { 'cache-control': 'no-cache' }, redirect: 'manual', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel();
+      const location = res.headers.get('location');
+      const next = location ? new URL(location, current) : null;
+      if (!next || next.origin !== current.origin) throw new Error(`HTTP ${res.status}: redirect off origin`);
+      if (hops >= MAX_REDIRECTS) throw new Error('too many redirects');
+      current = next;
+      continue;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.text();
-  });
+  }
+}
 
 async function readBuildInfo(url) {
   try {

@@ -212,3 +212,71 @@ test('usage errors exit 2 and make no request', async () => {
     },
   );
 });
+
+// A redirect may only stay on the measured origin: a page (or /build-info.json) answered from
+// another origin is not evidence that the requested live page shows the new price.
+test('a redirect to another origin serving the expected price is not a PASS', async () => {
+  await withServer(
+    (req, res) => res.end(page(1500000, 999)),
+    async (other) => {
+      await withServer(
+        (req, res) => {
+          res.statusCode = 302;
+          res.setHeader('location', `${other.base}${req.url}`);
+          res.end();
+        },
+        async (s) => {
+          const r = await run(['--url', `${s.base}/p`, '--expect-price', '1500000', '--t0', 'now', '--interval', '0.5', '--timeout', '2']);
+          assert.equal(r.code, 1, r.stdout);
+          assert.equal(r.json.detectedAt, null);
+          assert.ok(r.json.errors >= 1);
+          assert.equal(other.requests.length, 0, 'the other origin is never contacted');
+        },
+      );
+    },
+  );
+});
+
+test('a same-origin redirect (trailing slash) is still followed', async () => {
+  await withServer(
+    (req, res) => {
+      if (req.url === '/p') {
+        res.statusCode = 308;
+        res.setHeader('location', '/p/');
+        return res.end();
+      }
+      res.end(page(1500000, 999));
+    },
+    async (s) => {
+      const r = await run(['--url', `${s.base}/p`, '--expect-price', '1500000', '--t0', 'now', '--interval', '0.5', '--timeout', '5']);
+      assert.equal(r.code, 0, r.stdout + r.stderr);
+    },
+  );
+});
+
+test('build-info redirected to another origin is not reported', async () => {
+  await withServer(
+    (req, res) => {
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ builtAt: 'OTHER-ORIGIN', catalogFetchedAt: 'OTHER-ORIGIN', catalogHash: 'OTHER-ORIGIN' }));
+    },
+    async (other) => {
+      await withServer(
+        (req, res) => {
+          if (req.url === '/build-info.json') {
+            res.statusCode = 302;
+            res.setHeader('location', `${other.base}/build-info.json`);
+            return res.end();
+          }
+          res.end(page(1500000, 999));
+        },
+        async (s) => {
+          const r = await run(['--url', `${s.base}/p`, '--expect-price', '1500000', '--t0', 'now', '--interval', '0.5', '--timeout', '5']);
+          assert.equal(r.code, 0);
+          assert.ok(!r.stdout.includes('OTHER-ORIGIN'), r.stdout);
+          assert.equal(other.requests.length, 0);
+        },
+      );
+    },
+  );
+});
