@@ -1,26 +1,48 @@
 #!/usr/bin/env bash
 # Lighthouse SEO score of the static pages, measured locally (plan phase 05).
-#   scripts/lighthouse-seo.sh <evidence-dir>
-# Builds with PUBLIC_SITE_URL on the loopback origin (canonicals on the measured host), serves
-# .vercel/output/static on 127.0.0.1:4380, runs lighthouse@13.6.0 per page and checks score == 1.
-# Rebuild with the default site afterwards before `pnpm test:dist`. A local score is not the live
-# score; measure live after deploy with the same lighthouse command.
+#   scripts/lighthouse-seo.sh <evidence-dir>          (port: LIGHTHOUSE_PORT, default 4380)
+# Builds from the committed snapshot with PUBLIC_SITE_URL on the loopback origin (canonicals on
+# the measured host), serves .vercel/output/static on 127.0.0.1:<port>, runs lighthouse@13.6.0
+# per page and checks score == 1. Refuses (exit 2) when the port already has a listener, and
+# measures only after the server answers with this run's token, so an older server is never
+# measured. Rebuild with the default site afterwards before `pnpm test:dist`. A local score is
+# not the live score; measure live after deploy with the same lighthouse command.
 set -u
 E="${1:?usage: scripts/lighthouse-seo.sh <evidence-dir>}"
-PORT=4380
+PORT="${LIGHTHOUSE_PORT:-4380}"
 ORIGIN="http://127.0.0.1:$PORT"
 PAGES=(/ /san-pham/ /san-pham/ghe-cafe/ /san-pham/ghe-cafe/ghe-camping/ /bo-suu-tap/)
 cd "$(dirname "$0")/.."
+
+if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN > /dev/null 2>&1; then
+  echo "port $PORT already has a listener; refusing to measure a server this script did not start (set LIGHTHOUSE_PORT)"
+  exit 2
+fi
+
 mkdir -p "$E"
 rm -f "$E"/lh_*.json
 
-PUBLIC_SITE_URL="$ORIGIN" env -u PANCAKE_POS_SHOP_API_KEY pnpm build > "$E/lighthouse-build.log" 2>&1 || { echo "build failed: see $E/lighthouse-build.log"; exit 2; }
+# Snapshot catalog, no production switches, no POS key: the measured build is the local one.
+env -u VERCEL_ENV -u PANCAKE_POS_SHOP_API_KEY -u PANCAKE_POS_BASE_URL \
+  CATALOG_SOURCE=snapshot PUBLIC_SITE_URL="$ORIGIN" \
+  pnpm build > "$E/lighthouse-build.log" 2>&1 || { echo "build failed: see $E/lighthouse-build.log"; exit 2; }
 BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%S)
 
-node scripts/serve-static.mjs .vercel/output/static "$PORT" > "$E/serve-static.log" 2>&1 &
+TOKEN="$(node -e "console.log(require('node:crypto').randomBytes(12).toString('hex'))")"
+SERVE_STATIC_TOKEN="$TOKEN" node scripts/serve-static.mjs .vercel/output/static "$PORT" > "$E/serve-static.log" 2>&1 &
 SERVER=$!
 trap 'kill "$SERVER" 2>/dev/null; wait "$SERVER" 2>/dev/null' EXIT
-for _ in $(seq 1 50); do curl -sf -o /dev/null "$ORIGIN/" && break; sleep 0.1; done
+ours=0
+for _ in $(seq 1 50); do
+  if ! kill -0 "$SERVER" 2>/dev/null; then break; fi
+  if curl -s -D - -o /dev/null "$ORIGIN/" | tr -d '\r' | grep -qix "x-serve-static-token: $TOKEN"; then ours=1; break; fi
+  sleep 0.1
+done
+if [ "$ours" != 1 ]; then
+  echo "serving: no answer with this run's token on $ORIGIN (see $E/serve-static.log); refusing to measure"
+  exit 2
+fi
+echo "serving: this script's server answers on $ORIGIN (pid $SERVER)"
 
 CHROME_PATH="$(cd .cursor/skills/verify-noithatminhphuc && node -e "console.log(require('playwright').chromium.executablePath())")"
 export CHROME_PATH

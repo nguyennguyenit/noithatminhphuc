@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Minimal static file server for measuring the built site locally (Lighthouse, plan phase 05).
 // Binds 127.0.0.1 only. /a and /a/ both serve a/index.html (no redirect); unknown paths are 404.
-//   node scripts/serve-static.mjs <dir> <port>
+//   node scripts/serve-static.mjs <dir> <port>     (SERVE_STATIC_TOKEN: echoed in x-serve-static-token)
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -35,6 +35,8 @@ function resolveFile(urlPath) {
 }
 
 const server = http.createServer((req, res) => {
+  // Lets the caller prove it is talking to this process, not an older server on the port.
+  if (process.env.SERVE_STATIC_TOKEN) res.setHeader('x-serve-static-token', process.env.SERVE_STATIC_TOKEN);
   const file = resolveFile(new URL(req.url, 'http://127.0.0.1').pathname);
   if (!file) {
     const notFound = path.join(root, '404.html');
