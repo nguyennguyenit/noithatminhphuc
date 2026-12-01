@@ -15,6 +15,7 @@ export const MOCK_PORT = Number(process.env.VERIFY_MOCK_PORT || 4378);
 export const BASE_URL = `http://${HOST}:${PORT}`;
 export const MOCK_URL = `http://${HOST}:${MOCK_PORT}`;
 
+// VERIFY_STATE_DIR isolates tests from a live session's state file.
 export const STATE_DIR = process.env.VERIFY_STATE_DIR
   ? path.resolve(process.env.VERIFY_STATE_DIR)
   : path.join(SKILL_DIR, '.state');
@@ -62,6 +63,7 @@ export function newRunId() {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${ms}-${process.pid}-${rand}`;
 }
 
+// Proof of ownership of a launched instance: prove passes it to launch and cleanup.
 export function newLaunchToken() {
   return `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }

@@ -159,7 +159,7 @@ async function doctor() {
   let astroVersion = null;
   try {
     astroVersion = readJson(path.join(REPO_DIR, 'node_modules/astro/package.json')).version;
-  } catch (e) {
+  } catch {
     astroVersion = null;
   }
   add('astro-installed', Boolean(astroVersion), astroVersion || 'node_modules/astro missing');
@@ -272,6 +272,7 @@ async function cleanup() {
     log('Listeners above (if any) were not started by this harness and are left alone.');
     return 0;
   }
+  // prove passes its own token; a recorded instance with another token belongs to someone else.
   const token = process.env.VERIFY_LAUNCH_TOKEN;
   if (token && s.launchToken !== token) {
     log(`REFUSED cleanup: recorded instance (run ${s.runId}) was not launched by this process; leaving it alone.`);
@@ -325,13 +326,17 @@ async function prove(featureArgs) {
         const dc = await step('doctor', ['doctor']);
         if (dc === 0) {
           for (const f of featureArgs.length ? featureArgs : FEATURES) await step(`drive-${f}`, ['drive', f]);
+        }
       }
     }
   } finally {
     if (!refused && launchedByThisProcess && weOwnState()) await step('cleanup', ['cleanup']);
   }
   // Static steps run after cleanup: `astro build` must not share the project with `astro dev`.
-  if (process.env.VERIFY_SKIP_STATIC === '1') {
+  // A refused prove builds nothing: the other session's `astro dev` still uses the project.
+  if (refused) {
+    log('launch refused: another instance is recorded; static steps not run, that instance left alone');
+  } else if (process.env.VERIFY_SKIP_STATIC === '1') {
     log('VERIFY_SKIP_STATIC=1: static-check and static-build not run; prove cannot pass without them');
   } else {
     await step('static-check', ['static-check']);
