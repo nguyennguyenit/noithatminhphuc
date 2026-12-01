@@ -84,11 +84,19 @@ test('/build-info.json models: sorted by slug, prices equal the hand-written con
   }
 });
 
+// `source` in vercel.json headers is a regex-style pattern (`/(.*)`, `/images/(.*)`): use it as
+// is. Escaping `.` would turn `(.*)` into `(\.*)` and silently skip the site-wide rule.
+const ruleMatches = (source, p) => new RegExp(`^${source}$`).test(p);
+
 test('no long cache rule applies to the two JSON files', () => {
+  // Positive control: the site-wide rule must be seen to match, or the check below is empty.
+  assert.ok(ruleMatches('/(.*)', '/build-info.json'), '/(.*) matches /build-info.json');
+  assert.ok(ruleMatches('/(.*)', '/catalog-public.json'), '/(.*) matches /catalog-public.json');
+  assert.ok(!ruleMatches('/images/(.*)', '/build-info.json'), 'negative control');
   for (const p of ['/build-info.json', '/catalog-public.json']) {
-    for (const rule of vercel.headers ?? []) {
-      const re = new RegExp(`^${rule.source.replace(/[.]/g, '\\.')}$`);
-      if (!re.test(p)) continue;
+    const matched = (vercel.headers ?? []).filter((rule) => ruleMatches(rule.source, p));
+    assert.ok(matched.some((rule) => rule.source === '/(.*)'), `${p}: the site-wide rule is checked`);
+    for (const rule of matched) {
       assert.ok(!rule.headers.some((h) => h.key.toLowerCase() === 'cache-control'), `${rule.source} sets Cache-Control on ${p}`);
     }
   }
