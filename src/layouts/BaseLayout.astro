@@ -6,6 +6,8 @@ interface Props {
   description?: string;
   image?: string;
   canonical?: string;
+  /** Keep placeholder pages (e.g. a category not yet in the CMS) out of search results. */
+  noindex?: boolean;
 }
 
 const {
@@ -13,6 +15,7 @@ const {
   description = 'Nội thất phong cách Bắc Âu - Chất lượng cao, giá tốt. Giao hàng miễn phí toàn quốc.',
   image = '/images/og-image.jpg',
   canonical,
+  noindex = false,
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
@@ -35,6 +38,7 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta name="title" content={fullTitle} />
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex" />}
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/images/logo.png" />

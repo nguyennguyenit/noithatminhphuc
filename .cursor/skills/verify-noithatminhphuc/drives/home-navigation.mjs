@@ -1,0 +1,245 @@
+// Feature: home page and navigation (see features/home-navigation.md).
+import fs from 'node:fs';
+import path from 'node:path';
+import { Checks } from '../lib/checks.mjs';
+import { newContext, observe, capture, settle, lastDocStatus, jsConsoleErrors } from '../lib/browser.mjs';
+import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs';
+import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
+
+export const FEATURE = 'home-navigation';
+const HEADER_NAV = ['Sản phẩm', 'Bộ sưu tập', 'Blog', 'Liên hệ'];
+const CRAWL_LIMIT = 40;
+
+const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url));
+
+export async function run({ browser, dir, netlog, request }) {
+  const checks = new Checks(FEATURE);
+  const rel = (f) => path.relative(dir, f);
+
+  // ---- home-load / home-console / home-assets (desktop) -------------------
+  const ctx = await newContext(browser, { netlog });
+  const page = await ctx.newPage();
+  const rec = observe(page, 'home-desktop');
+  const resp = await page.goto(`${BASE_URL}/`);
+  await settle(page);
+  const shots = await capture(page, dir, '01-home-desktop');
+  const title = await page.title();
+  const h1 = (await page.locator('h1').first().innerText()).replace(/\s+/g, ' ').trim();
+  checks.add({
+    id: 'home-load', title: 'GET / renders the home page',
+    pass: resp?.status() === 200 && title === SITE_TITLE && /Nội thất đẹp/.test(h1),
+    expected: { status: 200, title: SITE_TITLE, h1: /Nội thất đẹp/.source },
+    actual: { status: resp?.status(), title, h1 }, evidence: shots.map(rel),
+  });
+  checks.add({
+    id: 'home-console', title: 'home page logs no console errors or uncaught exceptions',
+    pass: jsConsoleErrors(rec).length === 0 && rec.pageErrors.length === 0,
+    expected: 'no console.error, no pageerror',
+    actual: { consoleErrors: jsConsoleErrors(rec), pageErrors: rec.pageErrors },
+    evidence: ['console-home.json'],
+  });
+  const homeAsset404 = sameOriginErrors(rec);
+  checks.add({
+    id: 'home-assets', title: 'home page loads every same-origin asset (no 4xx/5xx)',
+    pass: homeAsset404.length === 0, expected: 'no same-origin response >= 400',
+    actual: homeAsset404.map((e) => `${e.status} ${pathOf(e.url)} (${e.resourceType})`),
+    evidence: ['console-home.json', rel(shots[0])],
+    repro: homeAsset404.length ? homeAsset404.map((e) => `curl -s -o /dev/null -w '%{http_code}' ${e.url}`).join(' ; ') : undefined,
+  });
+  writeJson(path.join(dir, 'console-home.json'), rec);
+  const blocked = [...new Set(rec.failedRequests.filter((f) => f.blockedByPolicy).map((f) => f.url))];
+  checks.add({
+    id: 'home-third-party-requests', title: 'third-party requests the home page tried that the egress policy blocked',
+    pass: blocked.length === 0, severity: 'observation', expected: 'none (or only known analytics)', actual: blocked,
+    evidence: ['console-home.json', 'network.json'],
+  });
+
+  // ---- nav-links-http: every internal link a user can click on / ----------
+  const homeLinks = await collectLinks(page);
+  writeJson(path.join(dir, 'links-home.json'), homeLinks);
+  const linkResults = new Map(); // path -> {result, sources}
+  const noteLink = (p, src) => {
+    if (!linkResults.has(p)) linkResults.set(p, { result: null, sources: [] });
+    linkResults.get(p).sources.push(src);
+  };
+  for (const l of homeLinks) if (isInternal(l.abs)) noteLink(pathOf(l.abs.split('#')[0]), { page: '/', region: l.region, text: l.text });
+  for (const [p, entry] of linkResults) entry.result = await resolvePath(request, p);
+  for (const [p, { result, sources }] of linkResults) {
+    checks.add({
+      id: `link:${p}`, title: `internal link ${p} on the home page resolves to a real page`,
+      pass: result.ok, expected: '200 at a non-/404 URL',
+      actual: result.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
+      evidence: ['links-home.json', 'link-checks.json'],
+      repro: result.ok ? undefined : `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${p}  # linked from: ${[...new Set(sources.map((s) => `${s.region}:"${s.text}"`))].join(', ')}`,
+    });
+  }
+  const external = homeLinks.filter((l) => !isInternal(l.abs) && /^https?:/.test(l.abs));
+  checks.add({
+    id: 'external-links-not-followed', title: 'external links inventoried only (never requested)',
+    pass: true, severity: 'observation', expected: 'listed', actual: external.map((l) => l.abs), evidence: ['links-home.json'],
+  });
+
+  // ---- nav-header-click: click each desktop header item like a user --------
+  for (const label of HEADER_NAV) {
+    await page.goto(`${BASE_URL}/`);
+    await settle(page);
+    const before = rec.documents.length;
+    await page.locator('header nav').getByRole('link', { name: new RegExp(`^${label}`) }).first().click();
+    await settle(page);
+    const status = rec.documents.length > before ? lastDocStatus(rec) : null;
+    const landed = new URL(page.url()).pathname;
+    const heading = await page.locator('h1').first().innerText({ timeout: 3000 }).catch(() => '(no h1)');
+    const slug = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/\s+/g, '-');
+    const s = await capture(page, dir, `02-header-click-${slug}`);
+    checks.add({
+      id: `header-click:${label}`, title: `clicking header "${label}" lands on a working page`,
+      pass: status === 200 && landed !== '/404', expected: 'document 200, not /404',
+      actual: { status, landed, h1: heading.replace(/\s+/g, ' ').trim() }, evidence: s.map(rel),
+      repro: `User path: open ${BASE_URL}/ (desktop width >= 1024px), click header link "${label}"`,
+    });
+  }
+
+  // Dropdown: hover "Sản phẩm", choose "Ghế".
+  await page.goto(`${BASE_URL}/`);
+  await settle(page);
+  await page.locator('header nav').getByRole('link', { name: /^Sản phẩm/ }).hover();
+  const ghe = page.locator('header nav').getByRole('link', { name: 'Ghế', exact: true });
+  await ghe.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  const dropShots = await capture(page, dir, '03-header-dropdown-open');
+  const dropVisible = await ghe.isVisible();
+  checks.add({ id: 'header-dropdown-opens', title: 'hovering "Sản phẩm" reveals the category dropdown', pass: dropVisible, expected: 'link "Ghế" visible', actual: { visible: dropVisible }, evidence: dropShots.map(rel) });
+  if (dropVisible) {
+    const before = rec.documents.length;
+    await ghe.click();
+    await settle(page);
+    const status = rec.documents.length > before ? lastDocStatus(rec) : null;
+    const landed = new URL(page.url()).pathname;
+    const s = await capture(page, dir, '04-header-dropdown-ghe');
+    checks.add({
+      id: 'header-dropdown:Ghế', title: 'choosing "Ghế" from the dropdown lands on the chair category',
+      pass: status === 200 && landed !== '/404', expected: 'document 200 at /san-pham/ghe',
+      actual: { documents: rec.documents.slice(before), landed }, evidence: s.map(rel),
+      repro: `User path: ${BASE_URL}/ -> hover header "Sản phẩm" -> click "Ghế"`,
+    });
+  }
+
+  // Logo returns home.
+  await page.goto(`${BASE_URL}/lien-he`);
+  await settle(page);
+  await page.locator('header').getByRole('link', { name: /Nội Thất Minh Phúc|Minh Phúc/ }).first().click();
+  await settle(page);
+  checks.add({ id: 'logo-home', title: 'header logo returns to /', pass: new URL(page.url()).pathname === '/', expected: '/', actual: new URL(page.url()).pathname, evidence: [] });
+
+  // ---- hero CTAs -----------------------------------------------------------
+  for (const [name, want, h1Re] of [['Xem sản phẩm', '/san-pham', /Tất cả sản phẩm/], ['Liên hệ tư vấn', '/lien-he', /sẵn sàng/]]) {
+    await page.goto(`${BASE_URL}/`);
+    await settle(page);
+    const before = rec.documents.length;
+    await page.getByRole('link', { name, exact: true }).first().click();
+    await settle(page);
+    const status = rec.documents.length > before ? lastDocStatus(rec) : null;
+    const heading = (await page.locator('h1').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+    const s = await capture(page, dir, `05-hero-cta-${want.slice(1)}`);
+    checks.add({
+      id: `hero-cta:${name}`, title: `hero CTA "${name}" opens ${want}`,
+      pass: status === 200 && new URL(page.url()).pathname === want && h1Re.test(heading),
+      expected: { status: 200, path: want, h1: h1Re.source }, actual: { status, path: new URL(page.url()).pathname, h1: heading }, evidence: s.map(rel),
+    });
+  }
+  await ctx.close();
+
+  // ---- nav-mobile-menu (390x844) ------------------------------------------
+  const mctx = await newContext(browser, { netlog, viewport: { width: 390, height: 844 }, isMobile: true });
+  const mpage = await mctx.newPage();
+  const mrec = observe(mpage, 'home-mobile');
+  await mpage.goto(`${BASE_URL}/`);
+  await settle(mpage);
+  // Scoped to <header>: the Astro dev toolbar also exposes a button named "Menu".
+  const menuBtn = mpage.locator('header').getByRole('button', { name: 'Menu' });
+  await menuBtn.click();
+  const menu = mpage.locator('#mobile-menu');
+  await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  const mOpen = await menu.isVisible();
+  const mShots = await capture(mpage, dir, '06-mobile-menu-open');
+  const mLinks = mOpen ? (await menu.getByRole('link').allInnerTexts()).map((t) => t.trim()) : [];
+  checks.add({ id: 'mobile-menu-opens', title: 'mobile "Menu" button opens the menu with the nav links', pass: mOpen && HEADER_NAV.every((l) => mLinks.includes(l)), expected: HEADER_NAV, actual: { visible: mOpen, links: mLinks }, evidence: mShots.map(rel) });
+  if (mOpen) {
+    const before = mrec.documents.length;
+    await menu.getByRole('link', { name: 'Liên hệ', exact: true }).click();
+    await settle(mpage);
+    const status = mrec.documents.length > before ? lastDocStatus(mrec) : null;
+    const s = await capture(mpage, dir, '07-mobile-menu-lien-he');
+    checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: status === 200 && new URL(mpage.url()).pathname === '/lien-he', expected: '200 /lien-he', actual: { status, path: new URL(mpage.url()).pathname }, evidence: s.map(rel) });
+  }
+  writeJson(path.join(dir, 'console-mobile.json'), mrec);
+  await mctx.close();
+
+  // ---- nav-crawl: visit every reachable internal page (depth 2) -----------
+  const cctx = await newContext(browser, { netlog });
+  const crawl = [];
+  // "/" itself is already covered by home-load/home-assets above.
+  const queue = [...linkResults.entries()].filter(([p, v]) => v.result.ok && p !== '/').map(([p]) => ({ p, depth: 1 }));
+  const seen = new Set(['/', ...queue.map((q) => q.p)]);
+  while (queue.length && crawl.length < CRAWL_LIMIT) {
+    const { p, depth } = queue.shift();
+    const cpage = await cctx.newPage();
+    const crec = observe(cpage, p);
+    await cpage.goto(`${BASE_URL}${p}`).catch((e) => crec.pageErrors.push({ message: `goto: ${e.message}` }));
+    await settle(cpage);
+    const links = await collectLinks(cpage).catch(() => []);
+    for (const l of links) {
+      if (!isInternal(l.abs)) continue;
+      const lp = pathOf(l.abs.split('#')[0]);
+      if (!linkResults.has(lp)) {
+        noteLink(lp, { page: p, region: l.region, text: l.text });
+        linkResults.get(lp).result = await resolvePath(request, lp);
+      } else {
+        linkResults.get(lp).sources.push({ page: p, region: l.region, text: l.text });
+      }
+      if (!seen.has(lp) && depth < 2 && linkResults.get(lp).result.ok && lp !== '/studio') {
+        seen.add(lp);
+        queue.push({ p: lp, depth: depth + 1 });
+      }
+    }
+    crawl.push({ path: p, status: lastDocStatus(crec), consoleErrors: jsConsoleErrors(crec), pageErrors: crec.pageErrors, assetErrors: sameOriginErrors(crec), linkCount: links.length });
+    await cpage.close();
+  }
+  await cctx.close();
+  writeJson(path.join(dir, 'crawl.json'), crawl);
+  for (const c of crawl) {
+    const problems = { consoleErrors: c.consoleErrors, pageErrors: c.pageErrors, assetErrors: c.assetErrors.map((e) => `${e.status} ${pathOf(e.url)}`) };
+    checks.add({
+      id: `crawl:${c.path}`, title: `crawled page ${c.path} renders without console errors or broken same-origin assets`,
+      pass: c.status === 200 && !c.consoleErrors.length && !c.pageErrors.length && !c.assetErrors.length,
+      expected: 'status 200, no console errors, no same-origin 4xx assets', actual: { status: c.status, ...problems }, evidence: ['crawl.json'],
+    });
+  }
+  // Links discovered only during the crawl (not on /).
+  for (const [p, { result, sources }] of linkResults) {
+    if (sources.some((s) => s.page === '/')) continue;
+    checks.add({
+      id: `link:${p}`, title: `internal link ${p} (found while crawling) resolves to a real page`,
+      pass: result.ok, expected: '200 at a non-/404 URL', actual: result.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
+      evidence: ['link-checks.json', 'crawl.json'],
+      repro: result.ok ? undefined : `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${p}  # linked from: ${[...new Set(sources.map((s) => `${s.page} ${s.region}:"${s.text}"`))].join(', ')}`,
+    });
+  }
+  writeJson(path.join(dir, 'link-checks.json'), Object.fromEntries(linkResults));
+
+  // ---- prod-redirects: where vercel.json sends users in production --------
+  // The dev server does not apply vercel.json, so resolve each destination directly.
+  const vercel = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'vercel.json'), 'utf8'));
+  for (const r of vercel.redirects || []) {
+    const res = await resolvePath(request, r.destination);
+    checks.add({
+      id: `prod-redirect:${r.source}`, title: `production redirect ${r.source} -> ${r.destination} lands on a real page`,
+      pass: res.ok, expected: `${r.destination} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
+      evidence: ['prod-redirects.json'],
+      repro: res.ok ? undefined : `vercel.json redirects ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
+    });
+    r.resolved = res;
+  }
+  writeJson(path.join(dir, 'prod-redirects.json'), vercel.redirects || []);
+
+  return checks;
+}

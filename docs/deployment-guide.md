@@ -10,6 +10,14 @@ This guide covers deployment configuration and environment setup for the Noithat
 |----------|-------------|---------|
 | `PUBLIC_SANITY_PROJECT_ID` | Sanity project ID | `abc123xyz` |
 | `PUBLIC_SANITY_DATASET` | Sanity dataset name | `production` |
+| `FORMSPREE_ENDPOINT` | Full URL of the Formspree form used by the contact form (`/lien-he`) and the footer newsletter | `https://formspree.io/f/<form-id>` |
+
+### Lead form endpoint (`FORMSPREE_ENDPOINT`)
+
+- Must be an absolute `https://` URL (a bare form id or a URL without scheme is rejected).
+- Set it in Vercel for Production (and Preview if used), then redeploy: Vercel applies env changes only to new deployments, and Astro reads the variable only when it was present at build time.
+- If it is missing or invalid, the contact form is disabled with a hotline notice and the footer newsletter is hidden on every page; the server logs `[lead-endpoint] FORMSPREE_ENDPOINT is missing…`. No lead is posted anywhere.
+- The newsletter posts to the same form with `subject=Đăng ký nhận tin (footer)`; both forms carry the `_gotcha` honeypot.
 
 ### Optional Variables
 

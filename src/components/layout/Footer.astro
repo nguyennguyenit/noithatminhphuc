@@ -1,6 +1,8 @@
 ---
 // Footer with contact info, navigation, and newsletter
 import { MapPin, Phone, Mail } from 'lucide-astro';
+import { getLeadEndpoint } from '@lib/lead-endpoint';
+import { getNavCategories } from '@lib/navigation';
 
 const contactInfo = {
   hotline: '0799 169 486',
@@ -12,22 +14,21 @@ const contactInfo = {
   ],
 };
 
-const productLinks = [
-  { href: '/san-pham/ghe', label: 'Ghế' },
-  { href: '/san-pham/ban', label: 'Bàn' },
-  { href: '/san-pham/tu', label: 'Tủ' },
-  { href: '/san-pham/giuong', label: 'Giường' },
-  { href: '/san-pham/phu-kien', label: 'Phụ kiện' },
-];
+const productLinks = (await getNavCategories(Astro.request)).map((cat) => ({
+  href: `/san-pham/${cat.slug}`,
+  label: cat.name,
+}));
 
+// TODO(cần anh cung cấp): nội dung "Câu hỏi thường gặp", "Chính sách bảo hành",
+// "Chính sách giao hàng". Có nội dung thì tạo trang và thêm lại link ở đây.
 const supportLinks = [
   { href: '/lien-he', label: 'Liên hệ' },
-  { href: '/cau-hoi-thuong-gap', label: 'Câu hỏi thường gặp' },
-  { href: '/chinh-sach-bao-hanh', label: 'Chính sách bảo hành' },
-  { href: '/chinh-sach-giao-hang', label: 'Chính sách giao hàng' },
 ];
 
 const currentYear = new Date().getFullYear();
+
+// Newsletter shares the contact form's Formspree form; the `subject` field tells them apart.
+const leadEndpoint = getLeadEndpoint();
 ---
 
 <footer class="bg-charcoal-800 text-white py-16">
@@ -109,7 +110,10 @@ const currentYear = new Date().getFullYear();
         <p class="text-white/70 text-sm mb-4">
           Nhận thông tin ưu đãi và sản phẩm mới
         </p>
-        <form class="space-y-3" data-formspree-placeholder="true">
+        {leadEndpoint ? (
+        <form class="space-y-3" method="POST" action={leadEndpoint}>
+          <input type="hidden" name="subject" value="Đăng ký nhận tin (footer)" />
+          <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <input
             type="email"
             name="email"
@@ -124,6 +128,11 @@ const currentYear = new Date().getFullYear();
             Đăng ký
           </button>
         </form>
+        ) : (
+          <p class="text-white/70 text-sm">
+            Đăng ký tạm thời gián đoạn, vui lòng gọi hotline {contactInfo.hotline}.
+          </p>
+        )}
       </div>
     </div>
 

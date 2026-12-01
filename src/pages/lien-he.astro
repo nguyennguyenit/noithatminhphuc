@@ -1,9 +1,16 @@
 ---
 // Contact page with 3 locations and Formspree form
+// Rendered on demand so the form endpoint comes from FORMSPREE_ENDPOINT at request time,
+// the same value the footer newsletter uses on every other page.
+export const prerender = false;
+
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import { MapPin, Phone, Mail, Clock } from 'lucide-astro';
+import { getLeadEndpoint } from '@lib/lead-endpoint';
+
+const leadEndpoint = getLeadEndpoint();
 
 const locations = [
   {
@@ -80,11 +87,19 @@ const contactInfo = {
         <div>
           <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Gửi tin nhắn</h2>
           <form
-            action="https://formspree.io/f/placeholder"
+            action={leadEndpoint ?? undefined}
             method="POST"
             class="space-y-6"
             id="contact-form"
           >
+            {!leadEndpoint && (
+              <p class="text-sm text-terra-500" role="status">
+                Form tạm thời chưa nhận tin, vui lòng gọi hotline {contactInfo.hotline}.
+              </p>
+            )}
+            <fieldset disabled={!leadEndpoint} class="space-y-6">
+            <!-- Honeypot: bots fill it, Formspree drops those submissions -->
+            <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label for="name" class="block text-sm font-medium text-charcoal-800 mb-2">
@@ -164,6 +179,7 @@ const contactInfo = {
             >
               Gửi tin nhắn
             </button>
+            </fieldset>
           </form>
         </div>
 
@@ -220,3 +236,14 @@ const contactInfo = {
 
   <Footer slot="footer" />
 </BaseLayout>
+
+<script>
+  // UX convenience only, not server-side validation: native `required` accepts
+  // whitespace-only input, so flag it as invalid and let the browser block the submit.
+  const form = document.getElementById('contact-form');
+  form?.addEventListener('input', (event) => {
+    const el = event.target;
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.required) return;
+    el.setCustomValidity(el.value.trim() ? '' : 'Vui lòng nhập nội dung, không chỉ khoảng trắng');
+  });
+</script>
