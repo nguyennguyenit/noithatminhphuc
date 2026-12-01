@@ -27,12 +27,13 @@ function runLogged(cmd, args, { cwd, logFile, env }) {
     out.write(`$ (cd ${cwd} && ${[cmd, ...args].join(' ')})\n`);
     const t0 = Date.now();
     const child = spawn(cmd, args, { cwd, env: env || process.env, stdio: ['ignore', 'pipe', 'pipe'] });
-    child.stdout.on('data', (d) => { process.stdout.write(d); out.write(d); });
-    child.stderr.on('data', (d) => { process.stderr.write(d); out.write(d); });
+    let output = '';
+    child.stdout.on('data', (d) => { process.stdout.write(d); out.write(d); output += d; });
+    child.stderr.on('data', (d) => { process.stderr.write(d); out.write(d); output += d; });
     child.on('close', (code, signal) => {
       const ms = Date.now() - t0;
       out.write(`\n[exit code ${code}${signal ? ` signal ${signal}` : ''} after ${ms}ms]\n`);
-      out.end(() => resolve({ code: code ?? 2, ms }));
+      out.end(() => resolve({ code: code ?? 2, ms, output }));
     });
   });
 }
@@ -247,9 +248,11 @@ async function staticBuild() {
   const testLog = path.join(ev, 'logs', 'static-test-dist.log');
   const build = await runLogged('pnpm', ['build'], { cwd: REPO_DIR, env, logFile: buildLog });
   const tests = build.code === 0 ? await runLogged('pnpm', ['test:dist'], { cwd: REPO_DIR, env, logFile: testLog }) : null;
+  // Counts come from this run's own output. The log file is appended to (a reused
+  // VERIFY_RUN_ID keeps earlier runs in it), so reading it back could pick an old summary.
   const count = (k) => {
-    const m = tests && fs.readFileSync(testLog, 'utf8').match(new RegExp(`ℹ ${k} (\\d+)`));
-    return m ? Number(m[1]) : null;
+    const all = tests ? [...tests.output.matchAll(new RegExp(`ℹ ${k} (\\d+)`, 'g'))] : [];
+    return all.length ? Number(all.at(-1)[1]) : null;
   };
   const testDist = tests ? { command: 'pnpm test:dist', exitCode: tests.code, ms: tests.ms, tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped') } : null;
   // A zero exit is not enough: a test glob that matches nothing (or files git never tracked)
