@@ -17,7 +17,10 @@ One command proves everything (launch → doctor → drive all features → `pnp
 
 ```bash
 VERIFY_EVIDENCE_DIR=/abs/path/for/evidence node $V/bin/verify.mjs prove
-# exit 0 = all features pass · 1 = harness ran fully and the app failed checks · 2 = harness/launch error · 3 = refused (port busy)
+# exit 0 = every drive passed AND `pnpm run check` passed (or VERIFY_SKIP_STATIC=1)
+# exit 1 = harness ran fully and a drive or static-check failed
+# exit 2 = harness/launch error
+# exit 3 = refused (port busy / another instance is recorded). Does not stop that instance.
 ```
 
 The feature map in `$V/features/README.md` is the source of truth for what each drive covers. Read it before adding or changing a journey.
@@ -40,7 +43,7 @@ node $V/bin/verify.mjs launch
 
   The timeout is 120s; ready is typically about 7s.
 - Records PIDs, ports, git SHA, and the evidence dir in `$V/.state/instance-4377.json`. Later commands read this file.
-- Refuses (exit 3) when 4377/4378 already has a listener or a recorded instance is still alive. Override with `VERIFY_PORT=<p> VERIFY_MOCK_PORT=<p>` to run a second, isolated instance. Two instances can run side by side on different ports because each keeps its own state file. Nothing is written to the app's data, because the site is read-only against Sanity.
+- Refuses (exit 3) when 4377/4378 already has a listener or a recorded instance is still alive. `prove` that hits this case also exits 3 and does **not** run cleanup against the other run. Override with `VERIFY_PORT=<p> VERIFY_MOCK_PORT=<p>` to run a second, isolated instance. Two instances can run side by side on different ports because each keeps its own state file. Nothing is written to the app's data, because the site is read-only against Sanity.
 - There is no seed step. Content is the live public dataset. At map time it held 1 category, 1 product, 0 posts, and 0 testimonials, and several sections render hardcoded demo items.
 
 ## Doctor
@@ -95,7 +98,7 @@ Everything lands in `<VERIFY_EVIDENCE_DIR or $V/runs>/<run-id>/`. It is never de
 | `<feature>/*.png`, `*.aria.yml` | Full-page screenshot and ARIA snapshot at each action and resulting state |
 | `<feature>/console-*.json`, `network.json` | Console errors and warnings, page errors, HTTP ≥ 400, failed requests, and the egress decision for every external request |
 | `mock/requests.jsonl`, `contact-lead-form/mock-requests.json` | Every request a lead backend would have received: method, fields, original target URL |
-| `static-check.json` | `pnpm run check` exit code, which is the lint-only baseline |
+| `static-check.json` | `pnpm run check` exit code. A non-zero check makes `prove` exit 1 even when every drive passed. |
 
 Proof standards:
 
@@ -117,7 +120,7 @@ node $V/bin/verify.mjs cleanup
 - Removes `<repo>/.astro/`, the dev-generated and gitignored types dir, only when launch created it.
 - Writes `cleanup.json` with the count of evidence files retained.
 - Never kills by process name. With no state file it only reports who holds the ports and stops nothing.
-- `prove` always runs cleanup in a `finally`, including after a failed step. After any manual or interrupted run, run `cleanup` yourself.
+- `prove` always runs cleanup in a `finally` **for the instance this run launched** (state `runId` matches), including after a failed step. A refused `prove` (exit 3) leaves the other instance alone. After any manual or interrupted run of *this* instance, run `cleanup` yourself.
 
 ## Helpers
 

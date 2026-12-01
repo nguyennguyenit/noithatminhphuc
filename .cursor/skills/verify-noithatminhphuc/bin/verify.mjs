@@ -142,8 +142,13 @@ async function doctor() {
     const sha = gitSha();
     add('same-build-revision', sha === s.gitSha, { launched: s.gitSha, now: sha });
   }
-  const astroPkg = readJson(path.join(REPO_DIR, 'node_modules/astro/package.json'));
-  add('astro-installed', astroPkg.version, astroPkg.version);
+  let astroVersion = null;
+  try {
+    astroVersion = readJson(path.join(REPO_DIR, 'node_modules/astro/package.json')).version;
+  } catch (e) {
+    astroVersion = null;
+  }
+  add('astro-installed', Boolean(astroVersion), astroVersion || 'FAIL astro-installed (node_modules/astro missing)');
   try {
     const { chromium } = await import('playwright');
     const exe = chromium.executablePath();
@@ -258,18 +263,25 @@ async function prove(featureArgs) {
     return r.code;
   };
   let launched = false;
+  let refused = false;
   try {
     const lc = await step('launch', ['launch']);
-    launched = lc === 0 || readState()?.runId === runId;
-    if (lc === 0) {
-      const dc = await step('doctor', ['doctor']);
-      if (dc === 0) {
-        for (const f of featureArgs.length ? featureArgs : FEATURES) await step(`drive-${f}`, ['drive', f]);
-        if (process.env.VERIFY_SKIP_STATIC !== '1') await step('static-check', ['static-check']);
+    // Only this run's instance is ours. A live state file from another run is a
+    // refusal (exit 3) and must not be cleaned up here.
+    if (lc === 3) {
+      refused = true;
+    } else if (lc === 0 || readState()?.runId === runId) {
+      launched = readState()?.runId === runId;
+      if (lc === 0) {
+        const dc = await step('doctor', ['doctor']);
+        if (dc === 0) {
+          for (const f of featureArgs.length ? featureArgs : FEATURES) await step(`drive-${f}`, ['drive', f]);
+          if (process.env.VERIFY_SKIP_STATIC !== '1') await step('static-check', ['static-check']);
+        }
       }
     }
   } finally {
-    if (launched || readState()) await step('cleanup', ['cleanup']);
+    if (launched || readState()?.runId === runId) await step('cleanup', ['cleanup']);
   }
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); e.isDirectory() ? walk(p) : files.push(path.relative(ev, p)); } };
@@ -286,8 +298,13 @@ async function prove(featureArgs) {
   };
   writeJson(path.join(ev, 'prove.json'), result);
   log(`prove done in ${result.wallClockMs}ms: harnessCompleted=${result.harnessCompleted} features=${JSON.stringify(result.features)} static=${result.staticCheck} evidence=${files.length} files (${pngs.length} png) in ${ev}`);
+  if (refused) return 3;
   if (!result.harnessCompleted || !result.evidenceSurvivedCleanup) return 2;
-  return Object.values(result.features).every((v) => v === 'pass') ? 0 : 1;
+  const featuresPass = Object.values(result.features).every((v) => v === 'pass');
+  // `not run` is only success when VERIFY_SKIP_STATIC=1 (or doctor never reached it).
+  // A failed `pnpm run check` is an app/tooling failure, not a green prove.
+  const staticPass = result.staticCheck === 'pass' || (result.staticCheck === 'not run' && process.env.VERIFY_SKIP_STATIC === '1');
+  return featuresPass && staticPass ? 0 : 1;
 }
 
 // ------------------------------------------------------------------ main ----
