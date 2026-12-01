@@ -1,0 +1,1658 @@
+{
+ "readAt": "2026-12-01T06:01+07:00",
+ "source": "GET /shops/407195186/products/variations (2 trang, chỉ đọc, trên box)",
+ "total_entries": 101,
+ "shop": {
+  "id": 407195186,
+  "currency": "VND"
+ },
+ "variations": [
+  {
+   "id": "22deb2fe-274c-40c8-9988-1be5c6952af9",
+   "product_id": "94292b29-cce1-48cc-afcb-31174a56b69c",
+   "display_id": "BQ-GCF020",
+   "product": {
+    "name": "Ghế Sport- BQ"
+   },
+   "retail_price": 185000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/8/22/653d71604cd37db0c97b99e3ff2cf602e7359186.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "6f55ef17-6bfd-432d-8693-ffeb50e9c8be",
+   "product_id": "e9bc335c-03c5-40dd-b323-c49109b7d760",
+   "display_id": "BQ-LGCF001",
+   "product": {
+    "name": "Lưới Ghế lò xo cao - BQ"
+   },
+   "retail_price": 55000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2511/2025/11/25/59f8edcc08f280409276575cafd1ebe82661a2fd.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "f7bee02e-f6b8-4a48-a002-1db9b82645c0",
+   "product_id": "c39785cf-71b5-4e98-bb78-85e6619caa78",
+   "display_id": "BQ-GCF018",
+   "product": {
+    "name": "Ghế 3 mảnh ống vuông-BQ"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/28/e9babf6c0c4bd8acd70114b33dd96b6656e554c8.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0ee242c8-5c70-4edf-9b50-ac500e6ca86e",
+   "product_id": "277f192f-a1e7-447a-a761-bfef8ceb0d99",
+   "display_id": "BQ-GCF019",
+   "product": {
+    "name": "Ghế cnc lỗ oval-BQ"
+   },
+   "retail_price": 145000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2607/2026/7/14/e9e1482de253524821a0bff150956ae4c4efada2.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "188b789a-0a63-409c-ab45-e50dc46d399c",
+   "product_id": "ca92621b-55bc-4316-9410-2c4e0fc240d4",
+   "display_id": "BQ-GCF009-1",
+   "product": {
+    "name": "Ghế Kim Cương - BQ"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/1/f5efaab83b45d08462e3d933f830a534d65782bd.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "e4e09f29-1b5d-4409-9884-34c0e638ffcc",
+   "product_id": "08ee2e57-a92a-4ba0-af99-91d5e65b44a6",
+   "display_id": "BQ-GCF011",
+   "product": {
+    "name": "Ghế 3 mảnh xám - BQ"
+   },
+   "retail_price": 160000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "afa5f699-4d53-487c-ac01-4b932dd37fdb",
+   "product_id": "a67a0200-f627-4ecd-8229-92e6f52e5d59",
+   "display_id": "BQ-GCF008",
+   "product": {
+    "name": "Ghế sắt vải bố - BQ"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/04a08abfaccecc2b223f086a2961cabb8e10acb2.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "5a3cc1db-4bcd-484d-971b-eec4cb8c93d9",
+   "product_id": "a615a6d9-3d8a-47ce-9ee0-2871138c38ec",
+   "display_id": "BQ-GCF009",
+   "product": {
+    "name": "Ghế CNC - BQ"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "e525e52c-257f-4189-ae2f-24e4ec5fea54",
+   "product_id": "8947d8a9-c4df-4fe1-b500-5113bd8156f3",
+   "display_id": "BQ-GCF010",
+   "product": {
+    "name": "Ghế 1 mảnh- BQ"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/aea1ed2b23b81cee1e6e84cba99e95e309f6b895.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "796e2c5c-9cc8-49b4-b91d-d6213398eb4b",
+   "product_id": "c563ae52-945b-4f0d-9084-3a7385360a56",
+   "display_id": "BQ-GCF006",
+   "product": {
+    "name": "Ghế lò xo thấp  - BQ"
+   },
+   "retail_price": 110000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/310409e356cdd0d576b6354db61d747f2db55b05.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "a7aef169-106e-4cee-9d56-828b8d701956",
+   "product_id": "00b3aa74-6cff-40eb-bb51-66d5634065ed",
+   "display_id": "BQ-GCF005",
+   "product": {
+    "name": "Ghế inox cao - lưới - BQ"
+   },
+   "retail_price": 130000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/33521961ffb7e55c0233a6c86f7a145741669aa9.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "191e0fa2-b60f-4653-b824-090573a241da",
+   "product_id": "3c54d903-6ba1-4b32-9b6e-1ede69628592",
+   "display_id": "BQ-GCF003",
+   "product": {
+    "name": "Ghế inox cao - vải - BQ"
+   },
+   "retail_price": 120000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c061107b096b3fed14807ed722caf07ca11adbcb.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "c4c5de3a-a7d7-431b-8a99-0570bf691258",
+   "product_id": "d033e664-d974-469f-97ea-a36483211c99",
+   "display_id": "BQ-GCF0019",
+   "product": {
+    "name": "Ghế lò xo cao có tay tựa - BQ"
+   },
+   "retail_price": 160000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2511/2025/11/25/1ddc3451803c40395a5e93353d6103bf0fab6e5d.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "3dd5ba7b-f3ae-4470-be62-70a3ee1197a3",
+   "product_id": "55a4f514-22f4-4f53-a842-deed4b1e7874",
+   "display_id": "BQ-GCF001",
+   "product": {
+    "name": "Ghế lá - BQ"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "08555d94-7e96-4c37-b8e1-9e0fc2b03820",
+   "product_id": "47292329-0957-4bbc-ab14-90d5ca7f9987",
+   "display_id": "BQ-GCF002",
+   "product": {
+    "name": "Ghế Inox lưng thấp  - Vải - BQ"
+   },
+   "retail_price": 110000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/09b5e7c5022930885e2a1c364a7790fec415c7dc.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "22b13cdd-a728-42bc-9a2e-b38af1fb7757",
+   "product_id": "04a14372-57d1-4c9a-a5fb-e55a0071f412",
+   "display_id": "BQ-BCF005A",
+   "product": {
+    "name": "Bàn Đa Giác - BQ"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2512/2025/12/27/14396e30b8264e2a8f4a1d93f57233a8277f718a.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "593dbb09-1e11-429e-a280-570c87a0d58a",
+   "product_id": "f9078b2e-6ea4-4c80-8e93-35526725aeaf",
+   "display_id": "BQ-BCF003",
+   "product": {
+    "name": "Bàn CNC - BQ"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c6fe4b503e882a8d6ce6e9c6a74ba1d3fa55cff0.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "a6b140fd-4122-4eac-81d0-70839004a832",
+   "product_id": "74e2928b-4cf3-4fa7-9b82-6e095a0cdcd7",
+   "display_id": "BQ-BCF004",
+   "product": {
+    "name": "Bàn cnc cạnh vuông - BQ"
+   },
+   "retail_price": 145000,
+   "fields": [
+    {
+     "name": "Kích cỡ",
+     "value": "Size 40x60"
+    }
+   ],
+   "images": [
+    "https://content.pancake.vn/2-2607/2026/7/14/1db89d7b8d918897ee961476646eb21a5fa4f371.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "4fb5c9fd-6e31-41a3-a16c-82cf5fa314f0",
+   "product_id": "74e2928b-4cf3-4fa7-9b82-6e095a0cdcd7",
+   "display_id": "BQ-BCF004-3",
+   "product": {
+    "name": "Bàn cnc cạnh vuông - BQ"
+   },
+   "retail_price": 190000,
+   "fields": [
+    {
+     "name": "Kích cỡ",
+     "value": "Size 50x70"
+    }
+   ],
+   "images": [
+    "https://content.pancake.vn/2-2602/2026/2/6/6bae58c15dd3ae5ccd1a1c9f2475bac9ee6ebfb5.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "e28a6126-a384-4ef5-8771-5163cf44b398",
+   "product_id": "74e2928b-4cf3-4fa7-9b82-6e095a0cdcd7",
+   "display_id": "BQ-BCF004SIZE50X90",
+   "product": {
+    "name": "Bàn cnc cạnh vuông - BQ"
+   },
+   "retail_price": 270000,
+   "fields": [
+    {
+     "name": "Kích cỡ",
+     "value": "size 50x90"
+    }
+   ],
+   "images": [
+    "https://content.pancake.vn/2-2602/2026/2/6/6bae58c15dd3ae5ccd1a1c9f2475bac9ee6ebfb5.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "eb84f512-26cf-41cc-90e5-5d437723119b",
+   "product_id": "ad13a4d5-6432-446d-b3c2-b434f2f40c1d",
+   "display_id": "BQ-BCF002",
+   "product": {
+    "name": "Bàn trà chanh - BQ"
+   },
+   "retail_price": 88000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/6bc82794b6832a8c67aa1e9a8ab99444c7c1a576.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "f7ce1ef7-f186-4c45-88d5-dba4eb5dd9e3",
+   "product_id": "62205ebe-e7da-4d9f-a97c-9f04a6b2ba2d",
+   "display_id": "BQ-BCF001",
+   "product": {
+    "name": "Bàn lá - BQ"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "2712da66-93e4-4300-b23c-2764f2a62521",
+   "product_id": "9b7f96ce-d700-4c78-acc6-aa238f7811a4",
+   "display_id": "BQ-GCF007",
+   "product": {
+    "name": "Ghế lò xo cao - BQ"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/48f88869f77dd0267bac511591d7b4f894a95f2c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "cd485846-f7a1-4236-8e36-e7327eb4e1da",
+   "product_id": "2416eb07-7a4b-4cf3-ada2-8e54760e956c",
+   "display_id": "BTD-GCF019",
+   "product": {
+    "name": "Ghế cnc lỗ oval-BTD"
+   },
+   "retail_price": 145000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2607/2026/7/14/e9e1482de253524821a0bff150956ae4c4efada2.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "5fcb3049-c5f4-42f2-8c04-f4ed992112f8",
+   "product_id": "98799768-8740-47d4-9041-f7353e72369e",
+   "display_id": "PAK-GCF002",
+   "product": {
+    "name": "Ghế Bắn Lưới-Màu Trắng- PAK"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/18/ecc5dffa0253bd60903f87e26c496f6587e4188b.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "765b5f24-1742-47c5-be33-3f7a177eb2aa",
+   "product_id": "20642304-ba5d-4cdd-ad49-80f106c35c8f",
+   "display_id": "BTD-BCF005A",
+   "product": {
+    "name": "Bàn Đa Giác - BTD"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2512/2025/12/27/14396e30b8264e2a8f4a1d93f57233a8277f718a.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "293c5817-2080-408c-a2af-ed959f05f3d9",
+   "product_id": "625c773f-3f10-4e35-8ff3-7eae33807bfb",
+   "display_id": "BTD-GCF0019",
+   "product": {
+    "name": "Ghế lò xo cao có tay tựa - BTD"
+   },
+   "retail_price": 160000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2511/2025/11/25/1ddc3451803c40395a5e93353d6103bf0fab6e5d.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "6ce726bd-1c08-4fac-865e-46cc5cd29351",
+   "product_id": "bf76dd29-53ac-454a-b987-079db9a16bec",
+   "display_id": "BTD-LGCF001",
+   "product": {
+    "name": "Lưới Ghế lò xo cao - BTD"
+   },
+   "retail_price": 55000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-2511/2025/11/25/59f8edcc08f280409276575cafd1ebe82661a2fd.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "7246a70a-ae1a-445a-8f13-64fc6240e0b0",
+   "product_id": "76b5bf20-dee6-46b2-ada8-47db96e33868",
+   "display_id": "HL-GCF021",
+   "product": {
+    "name": "Ghế Bar 90cm- HL"
+   },
+   "retail_price": 240000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/8/23/97e2554ba1c1d6f25a6724a40c6d9e644e8d82d1.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "cfdbcb5d-959a-4a9e-9336-c18f55ae412e",
+   "product_id": "5fa00df4-aecc-430f-9e10-6dd9d7bcdd8f",
+   "display_id": "HL-GCF020",
+   "product": {
+    "name": "Ghế Sport- HL"
+   },
+   "retail_price": 185000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/8/22/653d71604cd37db0c97b99e3ff2cf602e7359186.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "d4b3e3a3-012a-43b8-acd6-f844fcf222de",
+   "product_id": "cd1cc6df-7690-4013-b29e-2915b68b9c86",
+   "display_id": "HL-GCF019",
+   "product": {
+    "name": "Ghế Kim Cương- HL"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/8/22/02a68e62c0f301f312b553b03fddfc5a8dbaa645.jpg",
+    "https://content.pancake.vn/2-25/2025/8/22/1a36aff2c350a3fac7dd2591cc5f9db4a64293c4.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "aa1ccada-4575-4dc4-8d40-d865704b4421",
+   "product_id": "74d0347a-5109-401d-ba7d-1a261105708d",
+   "display_id": "HL-BCF0017",
+   "product": {
+    "name": "Bàn giả dày màu lạ( cam, xanh, trắng, hồng) - HL"
+   },
+   "retail_price": 145000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/12/8e0f3fd3cfad21b3ba2e6a913be7697dc5f1ae5d.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "798744d0-aa82-4a85-a43b-9df7ef906e81",
+   "product_id": "c4153980-9b99-4dc9-9f90-57c89610105a",
+   "display_id": "HL-XECAFE01",
+   "product": {
+    "name": "Xe quầy café- HL"
+   },
+   "retail_price": 3450000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/15/34728e88167f8d2f74411a6b905eafd1fce8abdb.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "8ea7f824-ec0b-4365-bb0d-1ce13174a6f3",
+   "product_id": "14d9f587-f300-42df-b2fa-d04a9d400703",
+   "display_id": "HL-GCF018",
+   "product": {
+    "name": "Ghế 3 mảnh ống vuông"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/28/e9babf6c0c4bd8acd70114b33dd96b6656e554c8.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "3bd241dd-7839-4c1d-9ba3-c11de8b370a9",
+   "product_id": "f7f7f51c-d58c-4be8-ae5f-6e98028386a6",
+   "display_id": "HL-GCF013",
+   "product": {
+    "name": "Ghế caming - HL"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/e1c1ef66c9d404c3abd14e6ff97de6069096455b.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "d70ab9e4-986f-44b9-9d5a-980fb695a9b9",
+   "product_id": "94db0028-5dd8-467e-bb41-549f0edd8d29",
+   "display_id": "HL-GCF012",
+   "product": {
+    "name": "Ghế bắn nệm - HL"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f01eceee61ddf5ba5fd67964f4d44ac9cecb0b9c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "b1daa603-c72f-4efa-ae01-b89dde0414ac",
+   "product_id": "56c98d26-7be3-426b-89df-5c069b40638e",
+   "display_id": "HL-GCF017",
+   "product": {
+    "name": "Ghế camping size L"
+   },
+   "retail_price": 175000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/16/831986be2aa7d0a627ce2c21abd465aa462061ca.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "f8a36f18-ce85-4dfa-b5e0-a44a157383f3",
+   "product_id": "425406fa-f577-4c81-a587-18c5593ba3e6",
+   "display_id": "Sao chép HL-GCF013",
+   "product": {
+    "name": "Ghế caming - HL- Màu Sáng"
+   },
+   "retail_price": 160000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/24/a4739fc50acd80e9ec348ebb69bb786322b34df7.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "fc2a5619-74ac-4f51-bfe9-aeaa2c9c3df9",
+   "product_id": "ca012126-3a52-4dad-a0e1-e686c3e6128e",
+   "display_id": "HL-GCF009",
+   "product": {
+    "name": "Ghế CNC - HL"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0b08bc4f-3979-4701-afce-da423ef6bd51",
+   "product_id": "b82f29cd-55ce-4777-8d64-b2ed9ba53243",
+   "display_id": "HL-GCF008",
+   "product": {
+    "name": "Ghế sắt vải bố - HL"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/04a08abfaccecc2b223f086a2961cabb8e10acb2.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "5781e6f4-6db5-47e5-a8c2-d2149af2eb10",
+   "product_id": "47c10989-2464-436c-9e86-1fcaccf0d0a8",
+   "display_id": "HL-GCF010",
+   "product": {
+    "name": "Ghế bắn lưới - HL"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/aea1ed2b23b81cee1e6e84cba99e95e309f6b895.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "96945e7c-086f-417f-8f75-d123a0f50a08",
+   "product_id": "339c6664-f5db-4da6-87f6-8d70c9e50186",
+   "display_id": "HL-GCF007",
+   "product": {
+    "name": "Ghế lò xo cao - HL"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/48f88869f77dd0267bac511591d7b4f894a95f2c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "19ee7f06-334c-47a0-a5ed-4697788cf896",
+   "product_id": "2266c69e-c900-46f1-aebe-cf2fdb129e7f",
+   "display_id": "HL-GCF011",
+   "product": {
+    "name": "Ghế ba mảnh đen - HL"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "b2353491-909d-4cb7-87c7-99d14b3e730d",
+   "product_id": "ffa06359-031d-44c1-bbcf-c5a827483112",
+   "display_id": "HL-GCF004",
+   "product": {
+    "name": "Ghế inox lùn - lưới - HL"
+   },
+   "retail_price": 100000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/54a4b2b49107c4f9f00d1ea0c8c8eb70a0377c43.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0dd0a128-a5ac-4b14-a44c-a0077d225d44",
+   "product_id": "547da761-e506-49ba-91e5-9ac56a90e8dc",
+   "display_id": "HL-GCF005",
+   "product": {
+    "name": "Ghế inox cao - lưới - HL"
+   },
+   "retail_price": 108000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/33521961ffb7e55c0233a6c86f7a145741669aa9.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "3ae46839-94c5-4798-8e31-738776a22b77",
+   "product_id": "33ac7f8c-5cbd-4c10-8df6-b30d2668cdb2",
+   "display_id": "HL-GCF003",
+   "product": {
+    "name": "Ghế inox cao - vải - HL"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c061107b096b3fed14807ed722caf07ca11adbcb.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "de3b2ed5-6dc2-468d-add8-4c8b48a651c1",
+   "product_id": "1dbec022-b499-47ad-82cd-5b1b975b0b81",
+   "display_id": "HL-GCF006",
+   "product": {
+    "name": "Ghế lò xo lùn - HL"
+   },
+   "retail_price": 110000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/310409e356cdd0d576b6354db61d747f2db55b05.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "d9a17a0f-68fa-47df-adfc-38c4aa677cc8",
+   "product_id": "df5582f7-4112-42b5-bc97-93b3a5ef278f",
+   "display_id": "HL-GCF001",
+   "product": {
+    "name": "Ghế lá - HL"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "2800b021-c906-4a3c-9744-fa97cd3041b2",
+   "product_id": "6940cdb6-9493-458d-bab3-c6a6af8b820b",
+   "display_id": "HL-BCF004",
+   "product": {
+    "name": "Bàn giả dày - HL"
+   },
+   "retail_price": 145000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/8/22/0aa68d5905796538264543119fff3daa7fb74ab9.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "b5a707f9-b719-4d3d-9f25-6b41a6cbdc9d",
+   "product_id": "481791b7-e395-4efe-9323-4a001fd4ad97",
+   "display_id": "HL-GCF002",
+   "product": {
+    "name": "Ghế Bắn Lưới-Màu Trắng- HL"
+   },
+   "retail_price": 140000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/18/ecc5dffa0253bd60903f87e26c496f6587e4188b.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "7141dbe3-e7e7-4e99-9646-e3a79626e802",
+   "product_id": "3a548642-b42a-4f23-bf3d-4099481f5d22",
+   "display_id": "HL-BCF003",
+   "product": {
+    "name": "Bàn CNC - HL"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c6fe4b503e882a8d6ce6e9c6a74ba1d3fa55cff0.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "22548035-15cf-4b44-a034-8c78737c1776",
+   "product_id": "8fb0ab09-4e48-4b1a-b5dd-8060d2ee0c48",
+   "display_id": "HL-BCF002",
+   "product": {
+    "name": "Bàn trà chanh - HL"
+   },
+   "retail_price": 90000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/6bc82794b6832a8c67aa1e9a8ab99444c7c1a576.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "72d12aa1-11e6-42c3-8f5d-ac6f7c58a3a9",
+   "product_id": "48ef4c77-e6d8-4519-a611-dda97d736fbd",
+   "display_id": "HL-BCF001",
+   "product": {
+    "name": "Bàn lá - HL"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "fa5ce526-19c5-45a1-8bc4-f00535c47ab5",
+   "product_id": "13d5e00b-9a9e-4b7d-a799-7978f14da7d4",
+   "display_id": "BTD-GCF018",
+   "product": {
+    "name": "Ghế 3 mảnh ống vuông-BTD"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/28/e9babf6c0c4bd8acd70114b33dd96b6656e554c8.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "f69a778a-d0cd-488e-9aed-c619562b1c2f",
+   "product_id": "c2841ec0-a6e0-4900-b0ad-c12e39aa42c2",
+   "display_id": "PAK-GCF003",
+   "product": {
+    "name": "Ghế inox cao - vải - PAK"
+   },
+   "retail_price": 110000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/27/44c2e694c8de6d60d9ed46992e2f3dbd59ef2c2a.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "7dcaaca5-f900-46cc-bc16-27f3002f9fa0",
+   "product_id": "9b06e6c1-1500-42de-9487-7fc746fb8502",
+   "display_id": "BQ-GCF004",
+   "product": {
+    "name": "Ghế inox lùn - lưới - BQ"
+   },
+   "retail_price": 120000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/21/47cd22dc80d0062921c678e5a72c0b657c1130d8.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "c5587609-db91-4f55-8960-cf5a110f1389",
+   "product_id": "edab3ada-75e9-4cdd-8a20-30291f4c82da",
+   "display_id": "PAK-BCF003",
+   "product": {
+    "name": "Bàn lá - PAK"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/18/a4739fc50acd80e9ec348ebb69bb786322b34df7.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "1791d9cb-644b-4414-9a52-626fc56d6495",
+   "product_id": "587553cf-0c2d-4462-b71c-bc55bf0d4186",
+   "display_id": "PAK-BCF002",
+   "product": {
+    "name": "Bàn trà chanh -PAK"
+   },
+   "retail_price": 90000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/18/30f99ce97742277f540bee5a82d48da40f14ea65.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "3c8d73f5-1e79-41bc-8739-c5ce443df6e4",
+   "product_id": "ffd2016c-86f6-4cd5-b244-4d5b40631b55",
+   "display_id": "PAK-GCF01",
+   "product": {
+    "name": "Ghế caming-PAK"
+   },
+   "retail_price": 160000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/18/a4739fc50acd80e9ec348ebb69bb786322b34df7.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "1aa94aa8-5506-45e4-a473-cbd3ce2f4d8f",
+   "product_id": "b951da78-77df-4ee6-b2a6-c82d340c157d",
+   "display_id": "BTD-GCF017",
+   "product": {
+    "name": "Ghế camping size L"
+   },
+   "retail_price": 175000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/16/831986be2aa7d0a627ce2c21abd465aa462061ca.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "ada8b409-0277-49cf-ac42-aabfdeebbacb",
+   "product_id": "72cf7a42-901b-4013-b580-32875725d70c",
+   "display_id": "XECAFE01",
+   "product": {
+    "name": "Xe quầy cafe"
+   },
+   "retail_price": 2972000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/15/34728e88167f8d2f74411a6b905eafd1fce8abdb.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "e7413373-8111-4fd5-8fdf-721dea1115ab",
+   "product_id": "d8c7f47a-579d-4d19-858e-d4ae47f3261c",
+   "display_id": "BTD-GCF009-1",
+   "product": {
+    "name": "Ghế Kim Cương - BTD"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/4/1/f5efaab83b45d08462e3d933f830a534d65782bd.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "38391c44-8090-4592-81a5-4763a2a776a3",
+   "product_id": "6ad3d0ba-c26f-4dbc-8eaa-c36422342298",
+   "display_id": "Sao chép BTD-GCF013",
+   "product": {
+    "name": "Ghế caming - BTD- Màu Sáng"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/24/a4739fc50acd80e9ec348ebb69bb786322b34df7.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "14069227-7281-40e4-9624-ba16d3d8c6b7",
+   "product_id": "e751997a-994c-44a5-8df6-72b47041b769",
+   "display_id": "BTD-BCF002",
+   "product": {
+    "name": "Bàn trà chanh - BTD"
+   },
+   "retail_price": 88000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/6bc82794b6832a8c67aa1e9a8ab99444c7c1a576.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "b01277b0-e7c2-45a4-83b0-fe74e87de4f2",
+   "product_id": "35859ac3-0b30-431d-a916-5924a2c5c09c",
+   "display_id": "BTD-GCF002",
+   "product": {
+    "name": "Ghế Inox lưng thấp  - Vải - BTD"
+   },
+   "retail_price": 110000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/09b5e7c5022930885e2a1c364a7790fec415c7dc.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "c706107b-a1c9-4895-aad3-68e4b854f86d",
+   "product_id": "f1c32cb7-6e54-45b9-a318-f1e1a30ca57d",
+   "display_id": "BTD-BCF003",
+   "product": {
+    "name": "Bàn CNC - BTD"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c6fe4b503e882a8d6ce6e9c6a74ba1d3fa55cff0.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0d53564b-903d-4a1d-8e76-e8b80a68d0b0",
+   "product_id": "bfe356e3-753b-4e20-aa70-7253dd344592",
+   "display_id": "BTD-GCF001",
+   "product": {
+    "name": "Ghế lá - BTD"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "609e5421-8966-471d-8cd7-d1d749a76864",
+   "product_id": "9a6e0258-5343-4c64-8a02-055b9c798bec",
+   "display_id": "BTD-BCF004",
+   "product": {
+    "name": "Bàn cnc cạnh vuông - BTD"
+   },
+   "retail_price": 145000,
+   "fields": [
+    {
+     "name": "Kích cỡ",
+     "value": "Size 40x60"
+    }
+   ],
+   "images": [
+    "https://content.pancake.vn/2-2607/2026/7/14/1db89d7b8d918897ee961476646eb21a5fa4f371.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "4c03c084-5725-458e-9360-86c01e317a60",
+   "product_id": "9a6e0258-5343-4c64-8a02-055b9c798bec",
+   "display_id": "BTD-BCF004-3",
+   "product": {
+    "name": "Bàn cnc cạnh vuông - BTD"
+   },
+   "retail_price": 190000,
+   "fields": [
+    {
+     "name": "Kích cỡ",
+     "value": "Size 50x70"
+    }
+   ],
+   "images": [
+    "https://content.pancake.vn/2-2602/2026/2/6/6bae58c15dd3ae5ccd1a1c9f2475bac9ee6ebfb5.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "280fef3b-dbb6-427d-bfe5-23ff72b08ffc",
+   "product_id": "9a6e0258-5343-4c64-8a02-055b9c798bec",
+   "display_id": "BTD-BCF004SIZE50X90",
+   "product": {
+    "name": "Bàn cnc cạnh vuông - BTD"
+   },
+   "retail_price": 270000,
+   "fields": [
+    {
+     "name": "Kích cỡ",
+     "value": "size 50x90"
+    }
+   ],
+   "images": [
+    "https://content.pancake.vn/2-2602/2026/2/6/6bae58c15dd3ae5ccd1a1c9f2475bac9ee6ebfb5.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "4e8495a7-13f9-491a-b216-349c3a5d6f84",
+   "product_id": "97a3c93b-58e0-46d1-ba43-07d632b5365f",
+   "display_id": "BTD-BCF001",
+   "product": {
+    "name": "Bàn lá - BTD"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "b8cec85e-6e27-46fc-95e5-3c6de4b61fa5",
+   "product_id": "c6027c6e-b521-4d4a-87cc-8a53c0e4a517",
+   "display_id": "BTD-GCF004",
+   "product": {
+    "name": "Ghế inox thấp - lưới - BTD"
+   },
+   "retail_price": 101000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/54a4b2b49107c4f9f00d1ea0c8c8eb70a0377c43.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "1f4ddd84-0014-4d8b-a689-2c9e1c51c701",
+   "product_id": "6c684dd5-c8ee-4ebd-98bb-640a7a07703d",
+   "display_id": "BTD-GCF003",
+   "product": {
+    "name": "Ghế inox cao - vải - BTD"
+   },
+   "retail_price": 120000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c061107b096b3fed14807ed722caf07ca11adbcb.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "4487c707-f927-4c08-a53b-d9bf12c1103d",
+   "product_id": "1cb5b230-b3f0-4911-88ff-04217b1689f0",
+   "display_id": "BTD-GCF005",
+   "product": {
+    "name": "Ghế inox cao - lưới - BTD"
+   },
+   "retail_price": 130000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/33521961ffb7e55c0233a6c86f7a145741669aa9.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "3c8ae121-1e00-456a-a56f-4db142468397",
+   "product_id": "7420b448-6107-4578-ae66-f3dc6155f93c",
+   "display_id": "BTD-GCF006",
+   "product": {
+    "name": "Ghế lò xo thấp  - BTD"
+   },
+   "retail_price": 110000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/310409e356cdd0d576b6354db61d747f2db55b05.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "1ee78985-7e3f-405b-8e26-fbede296b19e",
+   "product_id": "72c1fa26-e031-4234-9317-316e30f0b370",
+   "display_id": "BTD-GCF008",
+   "product": {
+    "name": "Ghế sắt vải bố - BTD"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/04a08abfaccecc2b223f086a2961cabb8e10acb2.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "535421cc-0ea1-4111-b9ec-d410a2e7d2d7",
+   "product_id": "54689461-3e37-4f93-bb9c-908b74285eb0",
+   "display_id": "BTD-GCF009",
+   "product": {
+    "name": "Ghế CNC - BTD"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "bea8f7d5-17af-4d77-a33b-59b02b47b9fd",
+   "product_id": "4f6a6af6-bbc8-42d0-b40c-c74addfc2493",
+   "display_id": "BTD-GCF007",
+   "product": {
+    "name": "Ghế lò xo cao - BTD"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/48f88869f77dd0267bac511591d7b4f894a95f2c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "86de2f9c-d47b-470e-b816-3a36a5e47bd3",
+   "product_id": "b26f9093-7da7-4e16-8689-51685d80a091",
+   "display_id": "BTD-GCF010",
+   "product": {
+    "name": "Ghế 1 mảnh- BTD"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/aea1ed2b23b81cee1e6e84cba99e95e309f6b895.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "d3ccd14d-3746-4401-8127-12c62918be52",
+   "product_id": "3eff41b4-9b37-4056-bc75-e9f916486ca4",
+   "display_id": "BTD-GCF013",
+   "product": {
+    "name": "Ghế caming - BTD"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/e1c1ef66c9d404c3abd14e6ff97de6069096455b.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "a2883a8a-d949-49f2-8a2d-00c2145eb851",
+   "product_id": "2c11dd11-6966-4542-9626-daa624f099d9",
+   "display_id": "BTD-GCF011",
+   "product": {
+    "name": "Ghế 3 mảnh xám - BTD"
+   },
+   "retail_price": 160000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "2ddc78d1-245f-42eb-8c56-1dcd30aabcbf",
+   "product_id": "62421267-0742-4de0-bab4-a4d6a70cb158",
+   "display_id": "BTD-GCF012",
+   "product": {
+    "name": "Ghế bắn nệm - BTD"
+   },
+   "retail_price": 165000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f01eceee61ddf5ba5fd67964f4d44ac9cecb0b9c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0742df7c-b5ec-4c24-8f25-453e729d487e",
+   "product_id": "a9277375-e07c-4239-9815-feed46a25dca",
+   "display_id": "PAK-BCF001",
+   "product": {
+    "name": "Bàn giả dày - PAK"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/12/8e0f3fd3cfad21b3ba2e6a913be7697dc5f1ae5d.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "6924aaf0-0a80-4f88-b3a4-ead3d59beb11",
+   "product_id": "56fc78b8-7d13-4177-b573-9d151e0850be",
+   "display_id": "PAK-GCF001",
+   "product": {
+    "name": "Ghế CNC - PAK"
+   },
+   "retail_price": 130000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": null
+  },
+  {
+   "id": "05b6cd21-5e04-411f-b24b-89ac8ecdeeb1",
+   "product_id": "427967c8-3ba4-4cd5-bff3-d64904be2b03",
+   "display_id": "GCF012",
+   "product": {
+    "name": "Ghế bắn nệm"
+   },
+   "retail_price": 150000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f01eceee61ddf5ba5fd67964f4d44ac9cecb0b9c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "8def3c2d-72bf-4a8d-81e7-109692d5efcb",
+   "product_id": "0903a0fa-34cf-4d6c-a8ff-4a921b85ea96",
+   "display_id": "GCF010",
+   "product": {
+    "name": "Ghế bắn lưới"
+   },
+   "retail_price": 140000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/aea1ed2b23b81cee1e6e84cba99e95e309f6b895.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "6553fbb3-a13b-481d-b22e-27612ee8f205",
+   "product_id": "2c51262d-ef91-4a60-af10-7712cfb27180",
+   "display_id": "GCF013",
+   "product": {
+    "name": "Ghế caming"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/e1c1ef66c9d404c3abd14e6ff97de6069096455b.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "db39074b-8f78-4203-8095-dcafce9fa640",
+   "product_id": "58e6799e-7194-43e2-9f15-12ea5a1c8251",
+   "display_id": "GCF011",
+   "product": {
+    "name": "Ghế bắn lưới vuông chữ thập"
+   },
+   "retail_price": 155000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "e2eb19bf-c880-4c2e-b2b5-f20597f77869",
+   "product_id": "a9e250ee-ff33-41d0-a7a9-f8e8b032be7f",
+   "display_id": "GCF009",
+   "product": {
+    "name": "Ghế CNC"
+   },
+   "retail_price": 130000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0c84f55e-b7fe-441d-b61b-2741e9d3afb7",
+   "product_id": "37340222-0678-44d9-9469-d768ae7b2425",
+   "display_id": "GCF008",
+   "product": {
+    "name": "Ghế sắt vải bố"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/04a08abfaccecc2b223f086a2961cabb8e10acb2.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "7568d6c7-efba-4f34-b6b5-cbb2f5295b75",
+   "product_id": "76f746f4-d640-4e38-b000-888d6a677b15",
+   "display_id": "GCF007",
+   "product": {
+    "name": "Ghế lò xo cao"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/48f88869f77dd0267bac511591d7b4f894a95f2c.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "bf5e4be1-cc19-485d-acfa-448a054a7740",
+   "product_id": "cd1822f4-8c90-4679-aa27-100d547328b5",
+   "display_id": "GCF006",
+   "product": {
+    "name": "Ghế lò xo lùn"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/310409e356cdd0d576b6354db61d747f2db55b05.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "1e8a3d42-aa2b-4f54-8af4-c45c62600c8b",
+   "product_id": "2fd09b02-3ad4-40a5-8216-7c2e09372709",
+   "display_id": "GCF005",
+   "product": {
+    "name": "Ghế inox cao - lưới"
+   },
+   "retail_price": 111000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/33521961ffb7e55c0233a6c86f7a145741669aa9.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "8cbe4546-0425-4921-8d04-47edbc261943",
+   "product_id": "d0015f10-e3dc-44cf-8ce5-5ae2ce934d04",
+   "display_id": "GCF004",
+   "product": {
+    "name": "Ghế inox lùn - lưới"
+   },
+   "retail_price": 101000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/54a4b2b49107c4f9f00d1ea0c8c8eb70a0377c43.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "d45f34c8-4b2d-4bb8-bd97-69d0a08446a9",
+   "product_id": "9b124375-a9a8-4da7-a0a9-3154d9766c11",
+   "display_id": "GCF003",
+   "product": {
+    "name": "Ghế inox cao - vải"
+   },
+   "retail_price": 105000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c061107b096b3fed14807ed722caf07ca11adbcb.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "db9842ed-0609-4a26-95d0-fb0387cb8727",
+   "product_id": "6b1077e6-4e99-480a-bfeb-169e70599bd8",
+   "display_id": "BCF004",
+   "product": {
+    "name": "Bàn giả dày"
+   },
+   "retail_price": 135000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/12/8e0f3fd3cfad21b3ba2e6a913be7697dc5f1ae5d.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "0ae52780-9962-47e6-89a4-a90337d2b386",
+   "product_id": "10755f4c-0d2b-4c32-8ea5-04c786bf0b9d",
+   "display_id": "BCF003",
+   "product": {
+    "name": "Bàn CNC"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/c6fe4b503e882a8d6ce6e9c6a74ba1d3fa55cff0.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "ed00bcf0-73d5-40b1-9f4f-41ffcef42980",
+   "product_id": "aef6a431-ece5-4497-ba39-927f6136537e",
+   "display_id": "BCF001",
+   "product": {
+    "name": "Bàn lá"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "21230549-0bc8-4982-ae02-a73baccc8194",
+   "product_id": "6e97b08d-174b-43ef-a06a-a72c4c19fede",
+   "display_id": "BCF002",
+   "product": {
+    "name": "Bàn trà chanh"
+   },
+   "retail_price": 90000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/6bc82794b6832a8c67aa1e9a8ab99444c7c1a576.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "5f0f3f24-b2b4-4f01-907e-03680e8ef7eb",
+   "product_id": "45244381-eccd-4e20-8f26-96550370cf1b",
+   "display_id": "GCF001",
+   "product": {
+    "name": "Ghế lá"
+   },
+   "retail_price": 115000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  },
+  {
+   "id": "18cc8366-4f97-421e-be18-8c09229c679d",
+   "product_id": "33856a1b-a900-4b2d-97a2-02a1aa858eee",
+   "display_id": "GCF002",
+   "product": {
+    "name": "Ghế Inox lưng thấp (lùn) - Vải"
+   },
+   "retail_price": 95000,
+   "fields": [],
+   "images": [
+    "https://content.pancake.vn/2-25/2025/3/11/09b5e7c5022930885e2a1c364a7790fec415c7dc.jpg"
+   ],
+   "is_hidden": false,
+   "is_locked": false,
+   "is_removed": false
+  }
+ ]
+}

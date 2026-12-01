@@ -144,7 +144,7 @@ test('C7/A6: snapshot --out writes a public, byte-stable snapshot plus meta; fai
   const out = path.join(tmp, 'catalog-snapshot.json');
   const meta = path.join(tmp, 'catalog-snapshot.meta.json');
   await withMock({ mode: 'shuffled' }, async (mock) => {
-    const a = await runCatalogCli(['snapshot', '--out', out, '--first-snapshot', '--fetched-at', '2026-12-01T00:00:00Z'], live(mock));
+    const a = await runCatalogCli(['snapshot', '--out', out, '--first-snapshot', '--baseline', path.join(tmp, 'no-baseline.json'), '--fetched-at', '2026-12-01T00:00:00Z'], live(mock));
     assert.equal(a.code, 0, a.stdout + a.stderr);
     const first = readFileSync(out, 'utf8');
     const b = await runCatalogCli(['snapshot', '--out', out, '--baseline', SNAPSHOT_FIXTURE, '--fetched-at', '2026-12-02T00:00:00Z'], live(mock));
@@ -177,7 +177,7 @@ test('C7/A6: snapshot --out writes a public, byte-stable snapshot plus meta; fai
   assert.equal(readFileSync(out, 'utf8'), before, 'a failed run never overwrites the snapshot');
   const fresh = path.join(tmp, 'never.json');
   await withMock({ mode: 'empty' }, async (mock) => {
-    assert.equal((await runCatalogCli(['snapshot', '--out', fresh, '--first-snapshot'], live(mock))).code, 1);
+    assert.equal((await runCatalogCli(['snapshot', '--out', fresh, '--first-snapshot', '--baseline', path.join(tmp, 'no-baseline.json')], live(mock))).code, 1);
   });
   assert.equal(existsSync(fresh), false);
 });
