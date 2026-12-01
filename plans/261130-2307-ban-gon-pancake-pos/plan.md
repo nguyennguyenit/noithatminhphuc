@@ -57,7 +57,7 @@ Base chung: `cursor/verify-skill-noithatminhphuc-d11f` (PR #1 draft, đã chứa
 | 7 | [Chính sách giao hàng + bảo hành](./phase-07-policy-pages.md) | 4 | Pending |
 | 8 | [Lead outbox bền: kho, Telegram, POS adapter](./phase-08-lead-outbox-adapters.md) | 5 | Pending |
 | 9 | [/api/lead, form, cảm ơn, Zalo, nguồn lead](./phase-09-lead-api-form-zalo.md) | 5 | Pending |
-| 10 | [Rebuild: webhook POS, cron, đo đổi giá](./phase-10-rebuild-webhook-cron.md) | 3 | Pending |
+| 10 | [Rebuild: webhook POS, cron, đo đổi giá](./phase-10-rebuild-webhook-cron.md) | 3 | In progress |
 | 11 | [Blog Markdown, cổng QA, nguồn theo bài](./phase-11-blog-qa-gate.md) | 6 | Pending |
 
 ## Lệnh prove chung
@@ -143,6 +143,33 @@ Luật anh 06:49: agent cook không tự ra đề nghiệm thu. Đề đợt 2 d
 | Test build và dist tách glob, chống xanh rỗng | Red Team #10; Fable B8 |
 | Cổng diff, file đợt song song, prove cuối | brief đợt 2 §5–§8; Fable B21, B22 |
 
+## Nguồn tiêu chí nghiệm thu đợt 3
+
+Luật anh 06:49: agent cook không tự ra đề nghiệm thu. Đề đợt 3 do Fable (COUNSEL) ra trước khi cook: [reports/fable-acceptance-dot3.md](./reports/fable-acceptance-dot3.md) (D1–D21 + 10 phát hiện). 8 ngã rẽ áp mặc định Fable khuyên — **Phương Hoa chọn theo brief đợt 3 §2, chưa phải anh duyệt**: (1) 2 mục cron mỗi ngày (rebuild 20:00 UTC, độ tươi 00:00 UTC); (2) harness một dòng "Thay" ở `static-build`; (3) kiểm route API mức gọn (unit gọi module route + route trong `config.json`), không thêm feature prove; (4) webhook chỉ kích khi thân có hình `products` theo docs; (5) `build-info.json` thêm `schemaVersion`, `catalogSource`, `variationCount`; (6) sửa lỗ `tests/dist` bằng commit riêng đầu nhánh đợt 3 (cherry-pick lên PR #5: anh quyết); (7) Deploy Hook lỗi → 502; (8) giữ hằng số test đợt 2, PR snapshot tuần ghi rõ test sẽ đỏ.
+
+| Tiêu chí | Nguồn |
+|---|---|
+| Webhook POS xác thực bằng header bí mật, luôn gọi hook, không chống dội | brief đợt 3 §2; phase 10; Red Team #12, #14; phép đo: Fable D3, D4 |
+| Phân loại `products` theo hình dạng docs, fixture dựng theo docs | Fable D4 (phát hiện 3) |
+| Deploy Hook: host cho phép, timeout, gọi lại, không lộ URL, lỗi hook | brief đợt 3 §2; phase 10; Fable D5 |
+| Cron 24 giờ trong `vercel.json`, hợp lệ trên Hobby, ghi chú Pro | brief đợt 3 §4; phase 10; Fable D6 |
+| Lịch quét độ tươi riêng mỗi ngày (mục cron thứ hai) | Fable D6 (phát hiện 5, ngã rẽ 1) |
+| Quét độ tươi: ngưỡng 26 giờ, không đọc được thì báo | phase 10; Red Team #8; biên và bảng: Fable D7 |
+| Cảnh báo Telegram, không lộ token | phase 10; A7; Fable D8 |
+| `/catalog-public.json`: whitelist, trùng byte format snapshot | Q21; Q14; phase 03; Fable C7 (đợt 1); phép đo: Fable D9, D16 |
+| `/build-info.json`: 7 khoá, hash, giá "từ" 29 mẫu | Q21; phase 10; ba khoá thêm: Fable D10 (phát hiện 4, ngã rẽ 5) |
+| Mốc ngưỡng mềm từ `build-info` live; 404 hoặc lỗi thì về snapshot; không yếu hơn snapshot | phase 10; phase 03; Red Team #8; an toàn và bảng: Fable D11 |
+| GitHub Action snapshot tuần không key, quyền tối thiểu, mở PR không merge | Q14; brief đợt 3 §2, §4; Red Team #13; Astra 3; phép đo: Fable D12, D13 |
+| Script đo đổi giá → live, TDD với server giả | brief đợt 3 §2; phase 10; Fable D14 |
+| Đo thật ≥ 3 mẫu và 1 lần build FAIL; trước đó ghi "chưa đo" | plan Success Criteria; Q15; Fable sau-plan §đợt 3; quy trình: Fable D15 |
+| Khôi phục `tests/dist`, sửa `.gitignore`, chống xanh rỗng | Fable D1, D2 (phát hiện 1, 2); Red Team #10; Fable B8 (đợt 2) |
+| `test:build` thêm 3 ca; secret runtime không vào output | brief §1 (#42); Fable B12 (đợt 2); Fable D16 |
+| `test:dist` thêm file mới; sửa dòng 181 | Fable B9 (đợt 2, mục "đợt 3"); Fable D17 |
+| Tài liệu, `.env.example`, runbook giá đổi trên 30% và rollback | phase 03 Risk; Q15; Fable D18 (phát hiện 6, 9) |
+| Bộ verify: một dòng "Thay" ở `static-build`, không check id mới | brief đợt 3 §5; Fable D19 |
+| Cổng diff đợt 3 | brief đợt 3 §4–§6; Fable D20 |
+| Cổng prove cuối, so baseline đợt 2 (147 id) | brief đợt 3 §7; Fable D21 |
+
 ## Fable Review
 
 ### Trước-plan — 2026-12-01
@@ -165,6 +192,9 @@ Không chặn đã áp: retry 1+3 có sleep tiêm; `model-missing` theo map; l�
 
 ### Đề nghiệm thu đợt 2 — 2026-12-01
 Agent `fable` (COUNSEL), job `FableAcceptanceDot2`, model `anthropic/claude-fable-5-2` (task result; `cfg://modelRoles` COUNSEL = `anthropic/claude-fable-5-2:high`, khớp). Verdict **cook đợt 2: GO-with-conditions** (B1–B22 + 6 phát hiện). Nguyên văn: [reports/fable-acceptance-dot2.md](./reports/fable-acceptance-dot2.md). Không gọi Astra (brief đợt 2). 4 ngã rẽ đã áp mặc định Fable: nhãn cỡ `40x60` (bỏ tiền tố `Size`); ảnh ngoài `https://content.pancake.vn/` → build FAIL (`bad-field`); chưa thêm link footer tới trang chính sách (đợt 4 thêm khi gộp); redirect `statusCode: 301`.
+
+### Đề nghiệm thu đợt 3 — 2026-12-01
+Agent `fable` (COUNSEL), job `FableAcceptanceDot3`, model `anthropic/claude-fable-5-2:high` (task result; `cfg://modelRoles` COUNSEL = `anthropic/claude-fable-5-2:high`, khớp). Verdict **cook đợt 3: GO-with-conditions** (D1–D21 + 10 phát hiện). Nguyên văn: [reports/fable-acceptance-dot3.md](./reports/fable-acceptance-dot3.md). Không gọi Astra, không kongming (brief đợt 3). Phát hiện lớn nhất: `.gitignore` `dist/` nuốt `tests/dist/` nên PR #5 không có test dist (`pnpm test:dist` xanh rỗng) — sửa ở commit đầu nhánh `f456f701` (24/24 trên code đợt 2).
 
 ## Red Team Review
 
