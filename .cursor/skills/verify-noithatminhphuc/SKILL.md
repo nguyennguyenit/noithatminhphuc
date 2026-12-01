@@ -71,7 +71,7 @@ It writes `<run>/doctor.json`. Run it first whenever anything looks off. Never d
 ```bash
 node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | product-catalog | all
 node $V/bin/verify.mjs static-check               # pnpm run check (astro check), logged with exit code
-node $V/bin/verify.mjs static-build               # pnpm build from the snapshot, then pnpm test:dist
+node $V/bin/verify.mjs static-build               # pnpm build from the snapshot, then pnpm test:dist (pass only if tests > 0, pass == tests, 0 fail, 0 skipped)
 ```
 
 Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`, `getByRole('button', { name: 'Gửi tin nhắn' })`, `header nav` links, `header` → `button "Menu"`, `footer form` → `Đăng ký`, `form#contact-form`, `#mobile-menu`, `#product-grid` and `[data-product-count]`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
@@ -102,7 +102,7 @@ Everything lands in `<VERIFY_EVIDENCE_DIR or $V/runs>/<run-id>/`. It is never de
 | `<feature>/console-*.json`, `network.json` | Console errors and warnings, page errors, HTTP ≥ 400, failed requests, and the egress decision (with resource type) for every external request |
 | `mock/requests.jsonl`, `contact-lead-form/mock-requests.json`, `product-catalog/pos-egress.json` | Every request a lead backend or POS would have received: method, fields, original target URL |
 | `static-check.json` | `pnpm run check` exit code. A non-zero check makes `prove` exit 1 even when every drive passed. |
-| `static-build.json`, `logs/static-build.log`, `logs/static-test-dist.log` | `pnpm build` exit code, `pnpm test:dist` exit code and test counts |
+| `static-build.json`, `logs/static-build.log`, `logs/static-test-dist.log` | `pnpm build` exit code, `pnpm test:dist` exit code and test counts; the step fails when `test:dist` exits 0 with 0 tests, a skipped or a failed test |
 
 Proof standards:
 

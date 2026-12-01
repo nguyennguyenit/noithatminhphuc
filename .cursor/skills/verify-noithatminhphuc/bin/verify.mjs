@@ -251,11 +251,16 @@ async function staticBuild() {
     const m = tests && fs.readFileSync(testLog, 'utf8').match(new RegExp(`ℹ ${k} (\\d+)`));
     return m ? Number(m[1]) : null;
   };
+  const testDist = tests ? { command: 'pnpm test:dist', exitCode: tests.code, ms: tests.ms, tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped') } : null;
+  // A zero exit is not enough: a test glob that matches nothing (or files git never tracked)
+  // runs 0 tests and exits 0. Require at least one test, all passing, none skipped.
+  const testsOk = !!testDist && testDist.exitCode === 0 && testDist.tests > 0 && testDist.pass === testDist.tests && testDist.fail === 0 && testDist.skipped === 0;
+  if (testDist && testDist.exitCode === 0 && !testsOk) log(`static-build: pnpm test:dist exited 0 but ran tests=${testDist.tests} pass=${testDist.pass} fail=${testDist.fail} skipped=${testDist.skipped}; counted as fail`);
   writeJson(path.join(ev, 'static-build.json'), {
     build: { command: 'pnpm build', exitCode: build.code, ms: build.ms },
-    testDist: tests ? { command: 'pnpm test:dist', exitCode: tests.code, ms: tests.ms, tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped') } : 'not run (build failed)',
+    testDist: testDist ?? 'not run (build failed)',
   });
-  return build.code === 0 && tests.code === 0 ? 0 : 1;
+  return build.code === 0 && testsOk ? 0 : 1;
 }
 
 // --------------------------------------------------------------- cleanup ----
