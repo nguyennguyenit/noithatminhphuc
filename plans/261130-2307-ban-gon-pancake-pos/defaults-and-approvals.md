@@ -41,7 +41,7 @@ Mỗi câu đã có mặc định an toàn **đang áp trong plan**; anh đổi 
 |---|---|---|---|
 | A1 | Gói Vercel **Pro** | đợt 2 live, cron 5 phút đợt 5 | Hobby cấm dùng thương mại (vercel.com/legal/terms §4), cron 1 lần/ngày |
 | A2 | Env Vercel **Production**: `PANCAKE_POS_SHOP_API_KEY`, `PANCAKE_POS_SHOP_ID` | đợt 2 live | key không đặt ở Preview |
-| A3 | Một lần đọc POS có key trên Mac mini (`node scripts/catalog.mjs snapshot`) | bắt đầu đợt 2 | sinh snapshot thật (id + URL ảnh) |
+| A3 | Một lần đọc POS có key trên Mac mini (`node scripts/catalog.mjs snapshot --out src/data/catalog-snapshot.json --first-snapshot`) | bắt đầu đợt 2 | sinh snapshot thật (id + URL ảnh) |
 | A4 | Env: `PUBLIC_GA4_ID`; quyền GSC (DNS) cho `www.noithatminhphuc.com` | đợt 2 cutover | |
 | A5 | Kho lead Neon (Marketplace) → env `DATABASE_URL` (Production + Preview), region `sin1` | đợt 5 | |
 | A6 | Cổng ghi thử POS (1 khách test, 6 điểm Fable §2 / phase 08) rồi bật `LEAD_POS_WRITE=on` | đợt 5 nhận lead vào POS | bản ghi test anh xoá tay |

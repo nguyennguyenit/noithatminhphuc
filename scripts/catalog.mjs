@@ -13,7 +13,7 @@
 // --baseline runs the hard layer only and says so.
 // Env: PANCAKE_POS_SHOP_API_KEY, PANCAKE_POS_SHOP_ID, PANCAKE_POS_BASE_URL, PANCAKE_POS_CURRENCY,
 // CATALOG_SOURCE, VERCEL_ENV, CATALOG_POS_TIMEOUT_MS (test seam). The key is never printed.
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CatalogConfigError, PosFetchError } from '../src/lib/catalog/errors.ts';
@@ -65,11 +65,15 @@ async function load(opts, { forceLive = false } = {}) {
   });
 }
 
+const sameFile = (a, b) => (existsSync(a) && existsSync(b) ? realpathSync(a) === realpathSync(b) : path.resolve(a) === path.resolve(b));
+
 /** Baseline per A6/A7: { baseline, softLayer } or a thrown config error. */
 function resolveBaseline(opts, source) {
   const explicit = opts.baseline ? path.resolve(opts.baseline) : null;
-  if (explicit && opts.snapshot && explicit === path.resolve(opts.snapshot)) {
-    throw usage('--snapshot and --baseline must be different files');
+  // A snapshot source is read from --snapshot or the default file: never use that file as its own baseline.
+  const snapshotRead = source === 'snapshot' ? path.resolve(opts.snapshot ?? DEFAULT_SNAPSHOT) : null;
+  if (explicit && snapshotRead && sameFile(explicit, snapshotRead)) {
+    throw usage('the baseline must be a different file from the snapshot being checked');
   }
   const candidate = explicit ?? (source === 'live' ? DEFAULT_SNAPSHOT : null);
   if (opts.firstSnapshot) {
@@ -116,6 +120,7 @@ async function main(argv) {
   const { catalog, result } = await guarded(opts, { forceLive: true });
   if (!result.ok) return 1;
   const out = path.resolve(opts.out);
+  mkdirSync(path.dirname(out), { recursive: true });
   const meta = out.replace(/\.json$/, '') + '.meta.json';
   const fetchedAt = opts.fetchedAt ?? new Date().toISOString();
   writeFileSync(`${out}.tmp`, serializeSnapshot(buildSnapshot(catalog)));

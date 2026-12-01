@@ -56,12 +56,18 @@ export function parseSnapshot(text: string): FetchedCatalog {
   if (typeof snap.currency !== 'string' || !Number.isInteger(snap.totalEntries) || !Array.isArray(snap.variations)) {
     throw invalid('missing currency, totalEntries or variations');
   }
+  // Same rules as the live path: ids are unique (pos-client rejects a listing with repeats) and
+  // only non-empty string image URLs count (projection.ts), so junk cannot pass the guard.
+  const seen = new Set<string>();
   const variations: CatalogVariation[] = snap.variations.map((v, i) => {
     const ok = v && typeof v.id === 'string' && typeof v.name === 'string'
       && (v.retailPrice === null || typeof v.retailPrice === 'number')
       && Array.isArray(v.fields) && Array.isArray(v.images);
     if (!ok) throw invalid(`variation #${i} is malformed`);
-    return { id: v.id, productId: null, name: v.name, retailPrice: v.retailPrice, fields: v.fields, images: v.images, isHidden: false, isLocked: false, isRemoved: false, badFields: [] };
+    if (seen.has(v.id)) throw invalid(`duplicate id ${JSON.stringify(v.id)} at variation #${i}`);
+    seen.add(v.id);
+    const images = v.images.filter((url): url is string => typeof url === 'string' && url.length > 0);
+    return { id: v.id, productId: null, name: v.name, retailPrice: v.retailPrice, fields: v.fields, images, isHidden: false, isLocked: false, isRemoved: false, badFields: [] };
   });
   return { currency: snap.currency, totalEntries: snap.totalEntries as number, variations };
 }

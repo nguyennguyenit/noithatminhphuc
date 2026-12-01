@@ -13,7 +13,7 @@ dependencies: [3]
 Mọi trang catalog prerender từ `loadCatalog` (phase 03); xoá Sanity khỏi code/deps; `site` = `https://www.noithatminhphuc.com`; không còn cam kết/nội dung template không có thật.
 
 ## Tiền điều kiện (chặn đợt 2)
-- A3: một lần đọc POS có key (anh gật, chạy trên Mac mini) → `node scripts/catalog.mjs snapshot --out src/data/catalog-snapshot.json`; commit snapshot (whitelist). Không có → đợt 2 không bắt đầu (fixture có id/ảnh giả, không được xuất bản).
+- A3: một lần đọc POS có key (anh gật, chạy trên Mac mini) → `node scripts/catalog.mjs snapshot --out src/data/catalog-snapshot.json --first-snapshot` (chưa có mốc nên bắt buộc `--first-snapshot`; CLI tự tạo `src/data/`; đối chiếu dòng `price <slug> <giá>` với TSV spike trước khi commit); commit snapshot (whitelist). Không có → đợt 2 không bắt đầu (fixture có id/ảnh giả, không được xuất bản).
 - Q3 (sơ đồ URL) và Q2 (quy tắc gom) giữ mặc định hoặc anh đổi trước khi ghim slug lên live.
 
 ## Sơ đồ URL (mặc định Q3)
