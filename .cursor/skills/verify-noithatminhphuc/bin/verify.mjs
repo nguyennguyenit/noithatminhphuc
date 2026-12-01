@@ -320,7 +320,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const commands = { launch, doctor, drive: () => drive(rest), 'static-check': staticCheck, cleanup, prove: () => prove(rest) };
 if (!commands[cmd]) {
   console.log(`usage: verify.mjs <launch|doctor|drive [${FEATURES.join('|')}|all]|static-check|cleanup|prove [features...]>
-env: VERIFY_PORT (default 4377) VERIFY_MOCK_PORT (4378) VERIFY_EVIDENCE_DIR (default ${path.join(SKILL_DIR, 'runs')}) VERIFY_SKIP_STATIC=1`);
+env: VERIFY_PORT (default 4377) VERIFY_MOCK_PORT (4378) VERIFY_STATE_DIR (default ${path.join(SKILL_DIR, '.state')}) VERIFY_EVIDENCE_DIR (default ${path.join(SKILL_DIR, 'runs')}) VERIFY_SKIP_STATIC=1`);
   process.exit(cmd ? 2 : 0);
 }
 process.exitCode = await commands[cmd]();

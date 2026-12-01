@@ -129,7 +129,7 @@ node $V/bin/verify.mjs cleanup
 | --- | --- |
 | `bin/verify.mjs` | `node $V/bin/verify.mjs <launch\|doctor\|drive <feature\|all>\|static-check\|cleanup\|prove [features...]>` |
 | `lib/mock-lead-server.mjs` | Started by launch. Standalone: `node $V/lib/mock-lead-server.mjs --port 4378 --log /tmp/req.jsonl`, then `curl 127.0.0.1:4378/__requests` |
-| Env | `VERIFY_PORT` (4377), `VERIFY_MOCK_PORT` (4378), `VERIFY_EVIDENCE_DIR` (default `$V/runs`), `VERIFY_RUN_ID`, `VERIFY_SKIP_STATIC=1` (skips `pnpm run check` in prove) |
+| Env | `VERIFY_PORT` (4377), `VERIFY_MOCK_PORT` (4378), `VERIFY_STATE_DIR` (default `$V/.state`), `VERIFY_EVIDENCE_DIR` (default `$V/runs`), `VERIFY_RUN_ID`, `VERIFY_SKIP_STATIC=1` (skips `pnpm run check` in prove) |
 
 To add a feature, write `drives/<id>.mjs` exporting `run({ browser, dir, netlog, request, runId })`, which returns a `Checks` object. Add the ID to `FEATURES` in `bin/verify.mjs` and add `features/<id>.md` plus an index line in `features/README.md`.
 

@@ -15,7 +15,9 @@ export const MOCK_PORT = Number(process.env.VERIFY_MOCK_PORT || 4378);
 export const BASE_URL = `http://${HOST}:${PORT}`;
 export const MOCK_URL = `http://${HOST}:${MOCK_PORT}`;
 
-export const STATE_DIR = path.join(SKILL_DIR, '.state');
+export const STATE_DIR = process.env.VERIFY_STATE_DIR
+  ? path.resolve(process.env.VERIFY_STATE_DIR)
+  : path.join(SKILL_DIR, '.state');
 export const STATE_FILE = path.join(STATE_DIR, `instance-${PORT}.json`);
 
 // Lead / CRM / form backends. Any browser request to these hosts is re-routed
