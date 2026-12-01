@@ -29,7 +29,8 @@ test('every test file on disk is tracked and not ignored', () => {
     for (const name of readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((n) => n.endsWith('.test.mjs'))) {
       const rel = `${dir}/${name}`;
       assert.doesNotThrow(() => git('ls-files', '--error-unmatch', '--', rel), `${rel} is not tracked`);
-      assert.throws(() => git('check-ignore', '-q', '--', rel), `${rel} is ignored by .gitignore`);
+      // --no-index: without it check-ignore skips tracked files and could never fail here.
+      assert.throws(() => git('check-ignore', '-q', '--no-index', '--', rel), `${rel} is ignored by .gitignore`);
     }
   }
 });
