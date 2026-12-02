@@ -21,6 +21,9 @@ import { isAbortError, withTimeout } from './timeout.ts';
 export const POS_DEFAULT_BASE_URL = 'https://pos.pages.fm/api/v1';
 export const POS_DEFAULT_SHOP_ID = '407195186';
 export const POS_REQUEST_TIMEOUT_MS = 4000;
+// What a POS customer id may look like before it goes into a URL path and the Telegram POS line;
+// anything else is treated as "no id".
+const CUSTOMER_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export type PosErrorCode =
   | 'pos-not-configured'
@@ -149,7 +152,7 @@ export async function writeLeadToPos({ config, name, phone, message, fetchImpl =
   for (const item of found.data) {
     const customer = record(item);
     const numbers = customer?.phone_numbers;
-    if (!customer || typeof customer.id !== 'string' || !customer.id || !Array.isArray(numbers)) continue;
+    if (!customer || typeof customer.id !== 'string' || !CUSTOMER_ID.test(customer.id) || !Array.isArray(numbers)) continue;
     if (numbers.some((n) => normalizeVnPhone(n) === phone)) {
       customerId = customer.id;
       break;
@@ -161,7 +164,7 @@ export async function writeLeadToPos({ config, name, phone, message, fetchImpl =
   let created = false;
   if (!customerId) {
     const made = record(record(await call(ctx, 'POST', '/customers', {}, { name, phoneNumber: phone }))?.data);
-    if (!made || typeof made.id !== 'string' || !made.id) throw new PosLeadError('pos-bad-response');
+    if (!made || typeof made.id !== 'string' || !CUSTOMER_ID.test(made.id)) throw new PosLeadError('pos-bad-response');
     customerId = made.id;
     created = true;
   }

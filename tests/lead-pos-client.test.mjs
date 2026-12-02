@@ -104,3 +104,21 @@ test('create without id or note without success:true is a bad response', async (
   ]);
   assert.equal(await codeOf(writeLeadToPos({ config, name: 'A', phone: '0799169486', message: 'm', fetchImpl: noteFails.fetchImpl })), 'pos-bad-response');
 });
+
+test('customer ids must look like ids ([A-Za-z0-9_-], ≤ 64): a found odd id is ignored, a created odd id is a bad response', async () => {
+  for (const odd of ['cus\nPOS: đã tạo khách 99', 'x'.repeat(65), '../1', '']) {
+    const pos = fakePos([
+      { method: 'GET', match: /\/customers$/, reply: () => json(200, { data: [{ id: odd, phone_numbers: ['0799169486'] }] }) },
+      { method: 'POST', match: /\/customers$/, reply: () => json(200, { success: true, data: { id: 'cus_OK-1' } }) },
+      { method: 'POST', match: /\/create_note$/, reply: () => json(200, { success: true }) },
+    ]);
+    const result = await writeLeadToPos({ config, name: 'A', phone: '0799169486', message: 'm', fetchImpl: pos.fetchImpl });
+    assert.deepEqual(result, { customerId: 'cus_OK-1', created: true }, JSON.stringify(odd));
+  }
+  const pos = fakePos([
+    { method: 'GET', match: /\/customers$/, reply: () => json(200, { data: [] }) },
+    { method: 'POST', match: /\/customers$/, reply: () => json(200, { success: true, data: { id: 'bad id\n' } }) },
+  ]);
+  await assert.rejects(writeLeadToPos({ config, name: 'A', phone: '0799169486', message: 'm', fetchImpl: pos.fetchImpl }), (e) => e instanceof PosLeadError && e.code === 'pos-bad-response' && e.customer === null);
+  assert.equal(pos.calls.filter((c) => c.path.endsWith('/create_note')).length, 0);
+});
