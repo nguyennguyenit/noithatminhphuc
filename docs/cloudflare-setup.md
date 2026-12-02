@@ -80,7 +80,9 @@ pnpm build && npx wrangler dev --test-scheduled --port 8797
 curl "http://127.0.0.1:8797/__scheduled?cron=0+20+*+*+*"
 ```
 
-wrangler 4.59.2 dùng đường `/__scheduled`; tài liệu mới ghi `/cdn-cgi/local/scheduled`, bản này trả 404.
+wrangler 4.59.2 dùng đường `/__scheduled`; `/cdn-cgi/local/scheduled` (tài liệu mới) trả 404 và `/cdn-cgi/handler/scheduled` trả 500 (`DataCloneError`) ở bản này. Cron thất bại thì `/__scheduled` trả 500.
+
+`compatibility_date` trong `wrangler.jsonc` (2026-12-01) mới hơn workerd đi kèm wrangler 4.59.2, nên `wrangler dev` cảnh báo và chạy với 2026-01-14; `wrangler deploy --dry-run` vẫn qua, còn bản deploy thật có nhận ngày này không thì chưa kiểm trên tài khoản thật.
 
 ## 6. Đường lui
 

@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { SECURITY_HEADERS, withSecurityHeaders } from '../src/lib/http/security-headers.ts';
 import { headersFor, redirectFor } from './helpers/cloudflare-rules.mjs';
 
-// Routes rendered by the Worker (tests/dist/dist-rebuild.test.mjs checks the built manifest).
+// Routes rendered by the Worker, written by hand because `pnpm test` runs without a build; the same
+// check over the built manifest's routes (onDemandRoutes) is in tests/dist/dist-rebuild.test.mjs.
 const ON_DEMAND = ['/lien-he', '/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cron'];
 
 test('the constants equal what public/_headers attaches to every on-demand path', () => {

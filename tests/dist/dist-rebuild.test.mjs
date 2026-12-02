@@ -9,8 +9,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
-import { headersFor, parseHeaders } from '../helpers/cloudflare-rules.mjs';
-import { BUILD_STAMP_FILE, onDemandRoutes } from '../helpers/build-output.mjs';
+import { headersFor, parseHeaders, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { BUILD_STAMP_FILE, STATIC_DIR, onDemandRoutes } from '../helpers/build-output.mjs';
+import { SECURITY_HEADERS } from '../../src/lib/http/security-headers.ts';
 import { wranglerConfig } from '../helpers/wrangler-config.mjs';
 
 assertFreshBuild();
@@ -123,6 +124,24 @@ test('the three API routes are served on demand by the Worker, none as a static 
   assert.ok(onDemand.some((r) => r.route === '/lien-he' && r.type === 'page'), 'positive control: /lien-he is on demand');
   assert.ok(!onDemand.some((r) => r.route === '/'), 'negative control: the home page is prerendered');
   assert.deepEqual(staticFiles().filter((f) => f.startsWith('api/')), []);
+});
+
+test('dist/.assetsignore (the file wrangler reads) keeps the Worker bundle out of the assets', () => {
+  const names = readFileSync(path.join(REPO, STATIC_DIR, '.assetsignore'), 'utf8').split('\n').map((l) => l.trim());
+  assert.ok(names.includes('_worker.js'), names.join(','));
+  assert.ok(names.includes('_routes.json'), names.join(','));
+});
+
+test('every on-demand route of the build gets the public/_headers security headers and no redirect', () => {
+  // Same check as tests/security-headers.test.mjs, on the routes the built manifest lists, so a new
+  // on-demand route (e.g. /api/lead) is covered without editing a list.
+  const expected = Object.fromEntries(SECURITY_HEADERS.map(([k, v]) => [k.toLowerCase(), v]));
+  const routes = onDemandRoutes().map((r) => r.route);
+  assert.ok(routes.length >= 4, routes.join(','));
+  for (const route of routes) {
+    assert.deepEqual(headersFor(route), expected, route);
+    assert.equal(redirectFor(route), null, route);
+  }
 });
 
 test('crons: two daily Cron Triggers in wrangler.jsonc, none in vercel.json', () => {

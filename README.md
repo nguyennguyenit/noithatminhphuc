@@ -18,7 +18,7 @@ Every build also publishes `/catalog-public.json` (the snapshot format) and `/bu
 
 | Trigger | Path | Does |
 | :-- | :-- | :-- |
-| POS webhook (type `products`) | `POST /api/pos-webhook`, header `x-pos-webhook-secret` | calls the Deploy Hook on every product change (Vercel cancels duplicate builds; 60 calls/hour cap). Other bodies: 204 and one log line `ignored` with key names. Hook failure: 502, POS redelivers after 10 and 40 minutes |
+| POS webhook (type `products`) | `POST /api/pos-webhook`, header `x-pos-webhook-secret` | calls the Deploy Hook on every product change (Workers Builds skips a hook call while a build from it is still queued; 10 builds/minute per Worker). Other bodies: 204 and one log line `ignored` with key names. Hook failure: 502, POS redelivers after 10 and 40 minutes |
 | Cron Trigger `0 20 * * *` (03:00 VN, `wrangler.jsonc`) | Worker `scheduled` → `runRebuildCron` (`GET /api/rebuild-cron` with Bearer `CRON_SECRET` stays for manual calls) | calls the Deploy Hook |
 | Cron Trigger `0 0 * * *` (07:00 VN, `wrangler.jsonc`) | Worker `scheduled` → `runFreshnessCron` (`GET /api/freshness-cron` with Bearer `CRON_SECRET` stays for manual calls) | reads the live `/build-info.json`; `catalogFetchedAt` older than 26 h, or the file unreadable, sends one Telegram message |
 | GitHub Actions, weekly | `.github/workflows/catalog-snapshot.yml` | reads `/catalog-public.json` from live (no key) via `scripts/catalog-snapshot-from-live.mjs`; when variations changed, opens or updates a PR on `chore/catalog-snapshot` (never merges) |
@@ -26,11 +26,11 @@ Every build also publishes `/catalog-public.json` (the snapshot format) and `/bu
 Env (Production only): `POS_WEBHOOK_SECRET`, `CRON_SECRET`, `DEPLOY_HOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `.env.example`). `DEPLOY_HOOK_URL` is any https deploy-hook URL (no user/password, no `#fragment`); `VERCEL_DEPLOY_HOOK_URL` is still read when `DEPLOY_HOOK_URL` is empty. Changing one needs a redeploy. The webhook URL is `https://www.noithatminhphuc.com/api/pos-webhook` (the apex redirects).
 
 Runbook:
-- **Telegram "build catalog không lên live"**: the last builds failed (guard or POS). Open the latest Production deployment logs in Vercel; the guard prints every issue (`unmapped: "<name>"` → add an alias in `model-map.ts` by PR; `price-jump` → see below). "không đọc được /build-info.json": check the live site and the domain.
+- **Telegram "build catalog không lên live"**: the last builds failed (guard or POS). Open the latest build log in Cloudflare (Workers & Pages > Worker > Deployments / Builds); the guard prints every issue (`unmapped: "<name>"` → add an alias in `model-map.ts` by PR; `price-jump` → see below). "không đọc được /build-info.json": check the live site and the domain.
 - **A real price change over 30%** fails the guard by design. Fix: PR that updates the price in `src/data/catalog-snapshot.json`; set `CATALOG_SOURCE=snapshot` on Production and redeploy (the site serves the snapshot prices, warned); then remove the variable and redeploy (the next live build compares with the new live file).
-- **Instant Rollback** (Hobby: one step back only) turns off automatic production domain assignment: later hook builds do not go live and the freshness alert fires after 26 h. Promote a deployment to turn it back on.
+- **Rollback** (Worker > Deployments, or `wrangler rollback`) lasts until the next build deploys: the POS webhook and the nightly cron trigger builds from `main`, so fix `main` (or pause the hook) to keep an older version live [not verified on the dashboard]. Back to Vercel: `docs/cloudflare-setup.md` §6.
 - **The weekly snapshot PR** turns `tests/catalog-snapshot-real.test.mjs` (and possibly `tests/dist`, hand-written 01/12 prices) red until the reviewer updates those constants or closes the PR.
-- **Pro plan**: the freshness cron may run `*/15 * * * *`; add alert de-duplication first, or a stale catalog sends 96 messages a day.
+- **Denser freshness cron**: Cloudflare allows a schedule such as `*/15 * * * *` (free plan: 5 Cron Triggers per account); add alert de-duplication first, or a stale catalog sends 96 messages a day, and relax the daily-schedule check in `tests/rebuild-cron.test.mjs`.
 - **Measure price → live** after setup: `node scripts/measure-price-to-live.mjs --url <product page> --expect-price <new price> --t0 now --timeout 1800`, then save the price in POS; it prints the minutes and a JSON line. Use a single-variation model (`ghe-bar-90cm`, `ghe-ban-luoi-vuong-chu-thap`), change under 30%, do not trigger the hook by hand while measuring.
 
 ## Environment

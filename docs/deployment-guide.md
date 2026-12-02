@@ -15,7 +15,7 @@ This guide covers deployment configuration and environment setup for the Noithat
 ### Lead form endpoint (`FORMSPREE_ENDPOINT`)
 
 - Must be an absolute `https://` URL (a bare form id or a URL without scheme is rejected).
-- Set it in Vercel for Production (and Preview if used), then redeploy: Vercel applies env changes only to new deployments, and Astro reads the variable only when it was present at build time.
+- Set it on Cloudflare both as a build variable (footer newsletter on prerendered pages) and as a runtime variable (`/lien-he`, read at request time); a build variable change needs a new build. See `cloudflare-setup.md` §2.
 - If it is missing or invalid, the contact form is disabled with a hotline notice and the footer newsletter is hidden on every page; the server logs `[lead-endpoint] FORMSPREE_ENDPOINT is missing…`. No lead is posted anywhere.
 - The newsletter posts to the same form with `subject=Đăng ký nhận tin (footer)`; both forms carry the `_gotcha` honeypot.
 
@@ -30,7 +30,7 @@ This guide covers deployment configuration and environment setup for the Noithat
 | Variable | Used by |
 |----------|---------|
 | `POS_WEBHOOK_SECRET` | `POST /api/pos-webhook` (header `x-pos-webhook-secret`, ≥ 32 letters/digits) |
-| `CRON_SECRET` | `GET /api/rebuild-cron`, `GET /api/freshness-cron` (Vercel cron Bearer, ≥ 32 letters/digits) |
+| `CRON_SECRET` | `GET /api/rebuild-cron`, `GET /api/freshness-cron` for manual calls (Bearer, ≥ 32 letters/digits); the Cron Triggers do not use it |
 | `DEPLOY_HOOK_URL` | webhook and nightly cron → Deploy Hook for `main` (https; `VERCEL_DEPLOY_HOOK_URL` still read as fallback) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | freshness alert |
 
@@ -46,11 +46,7 @@ Crons, setup order and the runbook (alerts, price change over 30%, rollback): RE
 ### 2. Configure Environment Variable
 Add the GA4 Measurement ID to your deployment platform:
 
-**Vercel:**
-```bash
-vercel env add PUBLIC_GA4_ID
-# Enter: G-XXXXXXXXXX
-```
+**Cloudflare:** Worker > Settings > Build > Build variables and secrets, add `PUBLIC_GA4_ID` (read at build time), then rebuild.
 
 **Local Development (.env):**
 ```env
