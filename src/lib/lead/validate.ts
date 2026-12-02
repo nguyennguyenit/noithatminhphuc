@@ -1,0 +1,119 @@
+// Validation of a lead submitted by the "Liên hệ đặt hàng" form (POST /api/lead).
+// Pure functions, no I/O: the handler calls them before anything is stored or sent.
+// Field names match the form (src/components/lead/LeadForm.astro):
+//   name, phone, note, product (slug), product_name, page_url, submission_id, consent, website (honeypot).
+
+export const HOTLINE = '0799169486';
+export const HONEYPOT_FIELD = 'website';
+
+export const NAME_MAX = 80;
+export const NOTE_MAX = 1000;
+export const PRODUCT_SLUG_MAX = 120;
+export const PRODUCT_NAME_MAX = 160;
+export const PAGE_URL_MAX = 500;
+
+export type LeadField = 'name' | 'phone' | 'note' | 'product' | 'product_name' | 'submission_id' | 'consent';
+export type FieldErrors = Partial<Record<LeadField, string>>;
+
+export interface ValidLead {
+  name: string;
+  /** Normalised Vietnamese mobile number, always `0xxxxxxxxx` (10 digits). */
+  phone: string;
+  note: string;
+  productSlug: string | null;
+  productName: string | null;
+  pageUrl: string | null;
+  /** UUID from the form; null when the browser sent none (no-JS submit), the handler then makes one. */
+  submissionId: string | null;
+}
+
+export type ValidationResult = { ok: true; lead: ValidLead } | { ok: false; errors: FieldErrors };
+
+export type RawLead = Record<string, unknown>;
+
+// Mobile prefixes in use in Vietnam: 03x, 05x, 07x, 08x, 09x.
+const VN_MOBILE = /^0[35789]\d{8}$/;
+const PHONE_SEPARATORS = /[\s.\-()]/g;
+const SLUG = /^[a-z0-9-]+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `0799169486`, `+84799169486`, `84 799 169 486`, `0799.169.486`, `0799-169-486` → `0799169486`.
+ * Anything else (letters, too short/long, landline or unknown prefix) → null.
+ */
+export function normalizeVnPhone(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  let digits = raw.trim().replace(PHONE_SEPARATORS, '');
+  if (digits.startsWith('+84')) digits = `0${digits.slice(3)}`;
+  else if (digits.startsWith('84') && digits.length === 11) digits = `0${digits.slice(2)}`;
+  return VN_MOBILE.test(digits) ? digits : null;
+}
+
+function text(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+/** True when the hidden honeypot field carries any value (a bot filled every input). */
+export function isHoneypotFilled(raw: RawLead): boolean {
+  const value = raw[HONEYPOT_FIELD];
+  return typeof value === 'string' ? value.length > 0 : value !== undefined && value !== null && value !== '';
+}
+
+/**
+ * Keeps `page_url` only when it points at this site: a path starting with a single `/`, or an
+ * absolute http(s) URL whose origin is one of `siteOrigins`. Anything else is dropped (not an
+ * error): it is context for the shop, not something the customer typed.
+ */
+export function sanitizePageUrl(raw: unknown, siteOrigins: readonly string[]): string | null {
+  const value = text(raw);
+  if (!value || value.length > PAGE_URL_MAX) return null;
+  if (value.startsWith('/')) return value.startsWith('//') || value.startsWith('/\\') ? null : value;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (url.username || url.password) return null;
+  return siteOrigins.includes(url.origin) ? url.href : null;
+}
+
+export function validateLead(raw: RawLead, { siteOrigins = [] }: { siteOrigins?: readonly string[] } = {}): ValidationResult {
+  const errors: FieldErrors = {};
+
+  const name = text(raw.name);
+  if (!name) errors.name = 'Vui lòng nhập họ tên';
+  else if (name.length > NAME_MAX) errors.name = `Họ tên tối đa ${NAME_MAX} ký tự`;
+
+  const phone = normalizeVnPhone(raw.phone);
+  if (!phone) errors.phone = 'Số điện thoại di động Việt Nam không hợp lệ (vd 0799 169 486)';
+
+  const note = text(raw.note);
+  if (note.length > NOTE_MAX) errors.note = `Ghi chú tối đa ${NOTE_MAX} ký tự`;
+
+  const productSlug = text(raw.product);
+  if (productSlug && (productSlug.length > PRODUCT_SLUG_MAX || !SLUG.test(productSlug))) errors.product = 'Mã sản phẩm không hợp lệ';
+
+  const productName = text(raw.product_name);
+  if (productName.length > PRODUCT_NAME_MAX) errors.product_name = `Tên sản phẩm tối đa ${PRODUCT_NAME_MAX} ký tự`;
+
+  const submissionId = text(raw.submission_id);
+  if (submissionId && !UUID.test(submissionId)) errors.submission_id = 'Mã lần gửi không hợp lệ';
+
+  if (raw.consent !== 'on') errors.consent = 'Vui lòng đồng ý để Minh Phúc liên hệ báo giá';
+
+  if (Object.keys(errors).length > 0 || !phone) return { ok: false, errors };
+  return {
+    ok: true,
+    lead: {
+      name,
+      phone,
+      note,
+      productSlug: productSlug || null,
+      productName: productName || null,
+      pageUrl: sanitizePageUrl(raw.page_url, siteOrigins),
+      submissionId: submissionId ? submissionId.toLowerCase() : null,
+    },
+  };
+}
