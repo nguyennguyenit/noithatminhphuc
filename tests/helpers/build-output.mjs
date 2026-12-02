@@ -10,8 +10,11 @@ export const OUTPUT_DIR = 'dist';
 export const STATIC_DIR = OUTPUT_DIR;
 /** The Worker bundle (wrangler.jsonc `main`): on-demand routes and middleware. */
 export const SERVER_DIR = `${OUTPUT_DIR}/_worker.js`;
-/** Worker entry, rewritten by every build; tests/dist uses its mtime as the build time. */
-export const BUILD_STAMP_FILE = `${SERVER_DIR}/index.js`;
+/**
+ * The build-time stamp: the Worker entry, rewritten by every build (there is no config.json on
+ * Cloudflare); tests/dist uses its mtime as the build time. Named like the Vercel-era constant.
+ */
+export const CONFIG_FILE = `${SERVER_DIR}/index.js`;
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 

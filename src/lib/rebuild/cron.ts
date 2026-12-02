@@ -28,7 +28,10 @@ function authorize(request: Request, env: RebuildDeps['env']): Response | null {
   return auth.ok ? null : textResponse(auth.status, auth.status === 503 ? 'not configured' : 'unauthorized');
 }
 
-/** The nightly rebuild: calls the Deploy Hook. 200 requested, 503 hook not configured, 502 hook failed. */
+/**
+ * The nightly rebuild: calls the Deploy Hook. 200 requested, 503 hook not configured, 502 hook failed.
+ * No auth check here: never wire it straight to an HTTP route (handleRebuildCron checks the Bearer).
+ */
 export function runRebuildCron(deps: RebuildDeps): Promise<TextResult> {
   return requestRebuild(deps, 'rebuild-cron', 200);
 }
@@ -43,7 +46,10 @@ export interface FreshnessDeps {
   now?: () => Date;
 }
 
-/** The daily freshness scan: reads the live build-info, alerts on Telegram when stale or unreadable. */
+/**
+ * The daily freshness scan: reads the live build-info, alerts on Telegram when stale or unreadable.
+ * No auth check here: never wire it straight to an HTTP route (handleFreshnessCron checks the Bearer).
+ */
 export async function runFreshnessCron({ env, fetchImpl, now = () => new Date() }: FreshnessDeps): Promise<TextResult> {
   if (!env.TELEGRAM_BOT_TOKEN?.trim() || !env.TELEGRAM_CHAT_ID?.trim()) return { status: 503, body: 'alert-not-configured' };
 

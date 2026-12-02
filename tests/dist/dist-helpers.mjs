@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
-import { BUILD_STAMP_FILE, OUTPUT_DIR, STATIC_DIR, assetsIgnore, isAsset } from '../helpers/build-output.mjs';
+import { CONFIG_FILE, OUTPUT_DIR, STATIC_DIR, assetsIgnore, isAsset } from '../helpers/build-output.mjs';
 
 export const REPO = fileURLToPath(new URL('../..', import.meta.url));
 export const STATIC = path.join(REPO, STATIC_DIR);
@@ -20,7 +20,7 @@ function newestMtime(rel) {
 }
 
 export function assertFreshBuild() {
-  const config = path.join(REPO, BUILD_STAMP_FILE);
+  const config = path.join(REPO, CONFIG_FILE);
   if (!existsSync(path.join(STATIC, 'index.html')) || !existsSync(config)) {
     throw new Error(`no static build at ${OUTPUT_DIR}: run \`env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build\` first`);
   }

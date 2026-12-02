@@ -10,7 +10,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
 import { headersFor, parseHeaders, redirectFor } from '../helpers/cloudflare-rules.mjs';
-import { BUILD_STAMP_FILE, STATIC_DIR, onDemandRoutes } from '../helpers/build-output.mjs';
+import { CONFIG_FILE, STATIC_DIR, onDemandRoutes } from '../helpers/build-output.mjs';
 import { SECURITY_HEADERS } from '../../src/lib/http/security-headers.ts';
 import { wranglerConfig } from '../helpers/wrangler-config.mjs';
 
@@ -67,8 +67,8 @@ test('/build-info.json: exactly 7 keys with the snapshot values', () => {
   assert.equal(info.variationCount, 101);
   assert.match(info.builtAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   const built = Date.parse(info.builtAt);
-  const builtMtime = statSync(path.join(REPO, BUILD_STAMP_FILE)).mtimeMs;
-  assert.ok(built >= builtMtime - 10 * 60 * 1000 && built <= Date.now(), info.builtAt);
+  const configMtime = statSync(path.join(REPO, CONFIG_FILE)).mtimeMs;
+  assert.ok(built >= configMtime - 10 * 60 * 1000 && built <= Date.now(), info.builtAt);
 });
 
 test('/build-info.json models: sorted by slug, prices equal the hand-written constants and each page', () => {
