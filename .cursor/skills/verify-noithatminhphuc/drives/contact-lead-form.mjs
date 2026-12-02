@@ -35,17 +35,18 @@ export async function run({ browser, dir, netlog, request, runId }) {
   const page = await ctx.newPage();
   const rec = observe(page, 'contact');
   const form = page.locator('form#contact-form');
-  const submit = form.getByRole('button', { name: 'Gửi tin nhắn' });
+  const submit = form.getByRole('button', { name: 'Gửi yêu cầu báo giá' });
+  const field = (label) => form.getByLabel(label, { exact: true });
 
-  // ---- entry: home CTA -> /lien-he ----------------------------------------
+  // ---- entry: header "Liên hệ" -> /lien-he ---------------------------------
   await page.goto(`${BASE_URL}/`);
   await settle(page);
-  await page.getByRole('link', { name: 'Liên hệ tư vấn', exact: true }).first().click();
+  await page.locator('header').getByRole('link', { name: 'Liên hệ', exact: true }).first().click();
   await settle(page);
   const entryShots = await capture(page, dir, '01-contact-page');
   const formVisible = await form.isVisible();
   checks.add({
-    id: 'contact-entry', title: 'home CTA "Liên hệ tư vấn" opens /lien-he with the contact form',
+    id: 'contact-entry', title: 'header "Liên hệ" opens /lien-he with the quote form',
     pass: lastDocStatus(rec) === 200 && new URL(page.url()).pathname === '/lien-he' && formVisible,
     expected: '200 /lien-he, form#contact-form visible', actual: { status: lastDocStatus(rec), path: new URL(page.url()).pathname, formVisible },
     evidence: entryShots.map(rel), severity: 'precondition',
@@ -61,9 +62,9 @@ export async function run({ browser, dir, netlog, request, runId }) {
   checks.add({
     id: 'contact-action-configured', title: 'contact form posts to a configured lead endpoint (not a placeholder)',
     pass: Boolean(action) && !/placeholder/i.test(action),
-    expected: 'action = the deployed Formspree form id (FORMSPREE_ENDPOINT from .env.example)',
+    expected: 'action = FORMSPREE_ENDPOINT (pinned to the mock by launch)',
     actual: { action, method }, evidence: entryShots.map(rel),
-    repro: `curl -s ${BASE_URL}/lien-he | grep -o 'action="[^"]*"'  # also: grep -rn FORMSPREE_ENDPOINT src  -> no hits; the env var is never read`,
+    repro: `curl -s ${BASE_URL}/lien-he | grep -o 'action="[^"]*"'`,
   });
 
   // ---- contact-invalid-empty ----------------------------------------------
@@ -71,40 +72,35 @@ export async function run({ browser, dir, netlog, request, runId }) {
   await submit.click();
   await sleep(1500);
   const emptyShots = await capture(page, dir, '02-invalid-empty-submit');
-  const nameV = await validity(page.getByLabel('Họ tên'));
+  const nameV = await validity(field('Họ và tên'));
   const afterEmpty = (await mockRequests(request)).length;
   checks.add({
     id: 'contact-invalid-empty', title: 'submitting the empty form is blocked and sends no lead',
     pass: afterEmpty === baseline && new URL(page.url()).pathname === '/lien-he' && nameV.valueMissing,
-    expected: '0 mock requests, stays on /lien-he, "Họ tên" valueMissing',
+    expected: '0 mock requests, stays on /lien-he, "Họ và tên" valueMissing',
     actual: { mockRequestsDelta: afterEmpty - baseline, url: page.url(), name: nameV }, evidence: emptyShots.map(rel),
   });
 
-  // ---- contact-invalid-email ----------------------------------------------
-  await page.getByLabel('Họ tên').fill(`Khách Kiểm Thử ${runId}`);
-  await page.getByLabel('Số điện thoại').fill('0900000000');
-  await page.getByLabel('Email').fill('khong-phai-email');
-  await page.getByLabel('Nội dung').fill(`[verify ${runId}] invalid email case`);
+  // ---- contact-missing-phone ----------------------------------------------
+  await field('Họ và tên').fill(`Khách Kiểm Thử ${runId}`);
+  await field('Ghi chú').fill(`[verify ${runId}] missing phone case`);
   await submit.click();
   await sleep(1500);
-  const badEmailShots = await capture(page, dir, '03-invalid-email-submit');
-  const emailV = await validity(page.getByLabel('Email'));
-  const afterBad = (await mockRequests(request)).length;
+  const noPhoneShots = await capture(page, dir, '03-missing-phone-submit');
+  const phoneV = await validity(field('Số điện thoại / Zalo'));
+  const afterNoPhone = (await mockRequests(request)).length;
   checks.add({
-    id: 'contact-invalid-email', title: 'a malformed email blocks submit and sends no lead',
-    pass: afterBad === baseline && emailV.typeMismatch && new URL(page.url()).pathname === '/lien-he',
-    expected: '0 mock requests, Email typeMismatch', actual: { mockRequestsDelta: afterBad - baseline, email: emailV, url: page.url() },
-    evidence: badEmailShots.map(rel),
+    id: 'contact-missing-phone', title: 'a missing phone number blocks submit and sends no lead',
+    pass: afterNoPhone === baseline && phoneV.valueMissing && new URL(page.url()).pathname === '/lien-he',
+    expected: '0 mock requests, "Số điện thoại / Zalo" valueMissing', actual: { mockRequestsDelta: afterNoPhone - baseline, phone: phoneV, url: page.url() },
+    evidence: noPhoneShots.map(rel),
   });
 
   // ---- contact-invalid-whitespace (observation) ---------------------------
-  // Required fields filled with spaces only: browsers accept them. Recorded,
-  // with the mock proving whether a blank lead would be delivered.
   await page.goto(`${BASE_URL}/lien-he`);
   await settle(page);
-  await page.getByLabel('Họ tên').fill('   ');
-  await page.getByLabel('Số điện thoại').fill('   ');
-  await page.getByLabel('Nội dung').fill('   ');
+  await field('Họ và tên').fill('   ');
+  await field('Số điện thoại / Zalo').fill('   ');
   const wsBefore = (await mockRequests(request)).length;
   await submit.click();
   await sleep(2000);
@@ -115,24 +111,24 @@ export async function run({ browser, dir, netlog, request, runId }) {
     pass: wsAfter.length === wsBefore, severity: 'observation',
     expected: 'no lead delivered', actual: { mockRequestsDelta: wsAfter.length - wsBefore, delivered: wsAfter.slice(wsBefore).map((r) => r.fields) },
     evidence: [...wsShots.map(rel), 'mock-requests.json'],
-    repro: `User path: ${BASE_URL}/lien-he, type 3 spaces into Họ tên, Số điện thoại, Nội dung, click "Gửi tin nhắn"`,
+    repro: `User path: ${BASE_URL}/lien-he, type 3 spaces into Họ và tên and Số điện thoại / Zalo, click "Gửi yêu cầu báo giá"`,
   });
 
   // ---- contact-valid-submit -----------------------------------------------
   const lead = {
     name: `Khách Kiểm Thử ${runId}`,
     phone: '0900000000',
-    email: `verify+${runId}@example.invalid`,
-    subject: 'bao-gia',
+    quantity: '20 ghế nhựa, 5 bàn tròn',
+    area: 'Hà Nội',
     message: `[verify-noithatminhphuc ${runId}] Lead giả, không xử lý.`,
   };
   await page.goto(`${BASE_URL}/lien-he`);
   await settle(page);
-  await page.getByLabel('Họ tên').fill(lead.name);
-  await page.getByLabel('Số điện thoại').fill(lead.phone);
-  await page.getByLabel('Email').fill(lead.email);
-  await page.getByLabel('Chủ đề').selectOption(lead.subject);
-  await page.getByLabel('Nội dung').fill(lead.message);
+  await field('Họ và tên').fill(lead.name);
+  await field('Số điện thoại / Zalo').fill(lead.phone);
+  await field('Số lượng').fill(lead.quantity);
+  await field('Khu vực').selectOption(lead.area);
+  await field('Ghi chú').fill(lead.message);
   const filledShots = await capture(page, dir, '05-valid-filled');
   const docsBefore = rec.documents.length;
   await submit.click();
@@ -154,38 +150,50 @@ export async function run({ browser, dir, netlog, request, runId }) {
     actual: { url: page.url(), documents: rec.documents.slice(docsBefore) }, evidence: afterShots.map(rel),
   });
 
-  // ---- footer newsletter (lead capture on every page) ---------------------
+  // ---- quote dialog (lead capture on every page) --------------------------
   await page.goto(`${BASE_URL}/`);
   await settle(page);
-  const news = page.locator('footer form');
-  const newsEmail = news.getByPlaceholder('Email của bạn');
-  const newsBtn = news.getByRole('button', { name: 'Đăng ký' });
-  const nBefore = (await mockRequests(request)).length;
-  await newsBtn.click();
+  await page.locator('header').getByRole('button', { name: 'Nhận báo giá', exact: true }).first().click();
+  const dialog = page.locator('dialog#quote-dialog');
+  await dialog.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  const dialogForm = dialog.locator('form');
+  const dialogField = (label) => dialogForm.getByLabel(label, { exact: true });
+  const dialogSubmit = dialogForm.getByRole('button', { name: 'Gửi yêu cầu báo giá' });
+  const qBefore = (await mockRequests(request)).length;
+  await dialogSubmit.click();
   await sleep(1000);
-  const nEmptyV = await validity(newsEmail);
+  const qEmptyV = await validity(dialogField('Họ và tên'));
   checks.add({
-    id: 'newsletter-invalid-empty', title: 'footer newsletter blocks an empty email',
-    pass: nEmptyV.valueMissing && (await mockRequests(request)).length === nBefore && new URL(page.url()).search === '',
-    expected: 'valueMissing, no navigation, no lead', actual: { validity: nEmptyV, url: page.url() }, evidence: [],
+    id: 'quote-dialog-invalid-empty', title: 'quote dialog blocks an empty submit',
+    pass: qEmptyV.valueMissing && (await mockRequests(request)).length === qBefore && (await dialog.isVisible()),
+    expected: 'valueMissing, dialog stays open, no lead', actual: { validity: qEmptyV, url: page.url() }, evidence: [],
   });
-  const newsAddr = `verify+news-${runId}@example.invalid`;
-  await newsEmail.fill(newsAddr);
-  const nFilled = await capture(page, dir, '07-newsletter-filled');
-  const nDocs = rec.documents.length;
-  await newsBtn.click();
+  const quote = {
+    name: `Khách Báo Giá ${runId}`,
+    phone: '0900000000',
+    quantity: '12',
+    area: 'TP. Hồ Chí Minh',
+    message: `[verify-noithatminhphuc ${runId}] Báo giá giả, không xử lý.`,
+    product: await dialog.locator('[data-quote-product-input]').inputValue(),
+  };
+  await dialogField('Họ và tên').fill(quote.name);
+  await dialogField('Số điện thoại / Zalo').fill(quote.phone);
+  await dialogField('Số lượng').fill(quote.quantity);
+  await dialogField('Khu vực').selectOption(quote.area);
+  await dialogField('Ghi chú').fill(quote.message);
+  const qFilled = await capture(page, dir, '07-quote-dialog-filled');
+  await dialogSubmit.click();
+  const qHit = await waitForMock(request, (r) => r.fields?.message === quote.message);
   await settle(page);
-  await sleep(1500);
-  const nAfter = await mockRequests(request);
-  const nShots = await capture(page, dir, '08-newsletter-after-submit');
-  const delivered = nAfter.slice(nBefore).filter((r) => JSON.stringify(r.fields).includes(newsAddr));
+  const qShots = await capture(page, dir, '08-quote-dialog-after-submit');
+  const qMatch = qHit && Boolean(quote.product) && Object.entries(quote).every(([k, v]) => qHit.fields[k] === v);
   checks.add({
-    id: 'newsletter-valid-submit', title: 'footer newsletter delivers the subscriber email to a lead endpoint',
-    pass: delivered.length > 0,
-    expected: '1 lead request containing the email (any Formspree/CRM endpoint)',
-    actual: { leadRequests: delivered.length, landedUrl: page.url(), documents: rec.documents.slice(nDocs) },
-    evidence: [...nFilled.map(rel), ...nShots.map(rel), 'mock-requests.json', 'network.json'],
-    repro: `User path: ${BASE_URL}/ -> footer "Đăng ký nhận tin" -> type an email -> click "Đăng ký". Browser does GET ${BASE_URL}/?email=... ; no lead request is made. Source: footer <form> has no action/method.`,
+    id: 'quote-dialog-valid-submit', title: 'quote dialog delivers name, phone, quantity, area, note and product',
+    pass: Boolean(qMatch) && qHit.method === 'POST',
+    expected: { method: 'POST', fields: quote },
+    actual: qHit ? { method: qHit.method, originalUrl: qHit.originalUrl, fields: qHit.fields } : 'no request reached the mock in 10s',
+    evidence: [...qFilled.map(rel), ...qShots.map(rel), 'mock-requests.json', 'network.json'],
+    repro: `User path: ${BASE_URL}/ -> header "Nhận báo giá" -> fill the dialog -> click "Gửi yêu cầu báo giá"`,
   });
 
   // ---- egress invariant ----------------------------------------------------

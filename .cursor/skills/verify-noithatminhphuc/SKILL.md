@@ -70,7 +70,7 @@ node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | produ
 node $V/bin/verify.mjs static-check               # pnpm run check (astro check), logged with exit code
 ```
 
-Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`, `getByRole('button', { name: 'Gửi tin nhắn' })`, `header nav` links, `header` → `button "Menu"`, `footer form` → `Đăng ký`, `form#contact-form`, `#mobile-menu`, and `#product-grid`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
+Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `header` → `getByRole('link', { name: 'Liên hệ', exact: true })`, `form.getByLabel('Họ và tên', { exact: true })`, `getByRole('button', { name: 'Gửi yêu cầu báo giá' })`, `header nav` links, `header` → `button "Menu"` and `button "Nhận báo giá"`, `dialog#quote-dialog`, `form#contact-form`, `#mobile-menu`, and `#product-grid`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
 
 - [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and dropdown, hero CTAs, mobile menu, a depth-2 crawl, and `vercel.json` redirect targets.
 - [contact-lead-form](features/contact-lead-form.md): `/lien-he` form (empty, bad email, whitespace-only, and valid fake lead), form action target, footer newsletter, and the no-real-egress invariant.

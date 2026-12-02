@@ -1,5 +1,5 @@
 // Feature: product catalog (see features/product-catalog.md).
-// Drives /san-pham -> category tab -> product card -> product detail -> contact CTA,
+// Drives /san-pham -> category link (sidebar "Danh mục") -> product card -> product detail -> contact CTA,
 // plus the featured-product cards on the home page.
 import path from 'node:path';
 import { Checks } from '../lib/checks.mjs';
@@ -32,26 +32,27 @@ export async function run({ browser, dir, netlog }) {
   await settle(page);
   const idxShots = await capture(page, dir, '01-san-pham-index');
   const main = page.locator('main');
-  const tabHrefs = await main.locator('div.flex.flex-wrap a[href^="/san-pham/"]').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.trim() })));
-  const cards = await main.locator('div.grid > a[href^="/san-pham/"]').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.replace(/\s+/g, ' ').trim() })));
+  // Category links: the sidebar "Danh mục" list minus the current page; cards: product card links.
+  const tabHrefs = await main.locator('aside[aria-label="Danh mục"] a[href^="/san-pham/"]:not([aria-current])').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.trim() })));
+  const cards = await main.locator('#product-grid [data-product-card] > a[href^="/san-pham/"]').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.replace(/\s+/g, ' ').trim() })));
   writeJson(path.join(dir, 'catalog-index.json'), { tabs: tabHrefs, cards });
   checks.add({
     id: 'catalog-index', title: '/san-pham lists categories and products from the CMS',
     pass: resp?.status() === 200 && tabHrefs.length > 0 && cards.length > 0,
-    expected: '200, >=1 category tab, >=1 product card', actual: { status: resp?.status(), categoryTabs: tabHrefs.length, productCards: cards.length },
+    expected: '200, >=1 category link, >=1 product card', actual: { status: resp?.status(), categoryLinks: tabHrefs.length, productCards: cards.length },
     evidence: [...idxShots.map(rel), 'catalog-index.json'], severity: 'precondition',
   });
 
   // ---- catalog-category ----------------------------------------------------
   if (tabHrefs.length) {
     const t = tabHrefs[0];
-    const r = await clickAndRecord(main.locator(`div.flex.flex-wrap a[href="${t.href}"]`));
+    const r = await clickAndRecord(main.locator(`aside[aria-label="Danh mục"] a[href="${t.href}"]`));
     const h1 = (await page.locator('h1').first().innerText().catch(() => '')).trim();
     const count = await page.locator('[data-product-count]').innerText().catch(() => null);
     const names = await page.locator('#product-grid h3').allInnerTexts().catch(() => []);
     const s = await capture(page, dir, '02-category-page');
     checks.add({
-      id: 'catalog-category', title: `category tab "${t.text}" opens its category page`,
+      id: 'catalog-category', title: `category link "${t.text}" opens its category page`,
       pass: r.status === 200 && r.path === t.href && h1 === t.text,
       expected: { status: 200, path: t.href, h1: t.text }, actual: { ...r, h1, productCount: count, names }, evidence: s.map(rel),
     });
@@ -62,8 +63,16 @@ export async function run({ browser, dir, netlog }) {
     });
 
     // ---- catalog-product-from-category ------------------------------------
+    // Planned categories may still be empty; use the first category page that lists a product.
+    let withProducts = (await page.locator('#product-grid a').count()) ? t : null;
+    for (const other of tabHrefs.slice(1)) {
+      if (withProducts) break;
+      await page.goto(`${BASE_URL}${other.href}`);
+      await settle(page);
+      if (await page.locator('#product-grid a').count()) withProducts = other;
+    }
     const firstCard = page.locator('#product-grid a').first();
-    if (await firstCard.count()) {
+    if (withProducts && (await firstCard.count())) {
       const href = await firstCard.getAttribute('href');
       const r2 = await clickAndRecord(firstCard);
       const h1p = (await page.locator('h1').first().innerText().catch(() => '')).trim();
@@ -71,7 +80,7 @@ export async function run({ browser, dir, netlog }) {
       checks.add({
         id: 'catalog-product-from-category', title: 'first product card on the category page opens a product detail page',
         pass: r2.status === 200 && r2.path !== '/404' && Boolean(h1p), expected: `200 at ${href}`, actual: { href, ...r2, h1: h1p }, evidence: s2.map(rel),
-        repro: `User path: ${BASE_URL}/san-pham -> "${t.text}" -> click first product card (${href})`,
+        repro: `User path: ${BASE_URL}/san-pham -> "${withProducts.text}" -> click first product card (${href})`,
       });
     }
   }
@@ -81,7 +90,7 @@ export async function run({ browser, dir, netlog }) {
     await page.goto(`${BASE_URL}/san-pham`);
     await settle(page);
     const c = cards[0];
-    const r = await clickAndRecord(main.locator(`div.grid > a[href="${c.href}"]`).first());
+    const r = await clickAndRecord(main.locator(`#product-grid [data-product-card] > a[href="${c.href}"]`).first());
     const h1 = (await page.locator('h1').first().innerText().catch(() => '')).trim();
     const s = await capture(page, dir, '04-product-detail');
     checks.add({
@@ -104,8 +113,8 @@ export async function run({ browser, dir, netlog }) {
   // ---- home featured products ---------------------------------------------
   await page.goto(`${BASE_URL}/`);
   await settle(page);
-  const featured = page.locator('section', { has: page.getByRole('heading', { name: 'Sản phẩm yêu thích' }) });
-  const fCards = await featured.locator('a[href^="/san-pham/"]').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.replace(/\s+/g, ' ').trim() })).filter((x) => x.href !== '/san-pham'));
+  const featured = page.locator('section', { has: page.getByRole('heading', { name: 'Mẫu bán chạy' }) });
+  const fCards = await featured.locator('[data-product-card] > a[href^="/san-pham/"]').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), text: a.innerText.replace(/\s+/g, ' ').trim() })));
   writeJson(path.join(dir, 'home-featured.json'), fCards);
   if (fCards.length) {
     await featured.scrollIntoViewIfNeeded();
@@ -114,7 +123,7 @@ export async function run({ browser, dir, netlog }) {
     checks.add({
       id: 'home-featured-product', title: 'clicking a featured product on the home page opens its detail page',
       pass: r.status === 200 && r.path !== '/404', expected: `product detail for ${fCards[0].href}`, actual: r, evidence: [...s.map(rel), 'home-featured.json'],
-      repro: `User path: ${BASE_URL}/ -> section "Sản phẩm yêu thích" -> click "${fCards[0].text.slice(0, 40)}" (${fCards[0].href})`,
+      repro: `User path: ${BASE_URL}/ -> section "Mẫu bán chạy" -> click "${fCards[0].text.slice(0, 40)}" (${fCards[0].href})`,
     });
   }
   writeJson(path.join(dir, 'console-catalog.json'), rec);

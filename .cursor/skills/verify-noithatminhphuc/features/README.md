@@ -14,7 +14,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 ## Driving conventions
 
 - Start every recipe from `/` or the entry point it names. Do not reuse state from another recipe.
-- Prefer ARIA roles and accessible names (`getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`) over CSS. The few CSS handles used (`form#contact-form`, `#mobile-menu`, `#product-grid`, `[data-product-count]`) are ids or data attributes in the source.
+- Prefer ARIA roles and accessible names (`getByRole('link', { name: 'Liên hệ', exact: true })`, `form.getByLabel('Họ và tên', { exact: true })`) over CSS. The few CSS handles used (`form#contact-form`, `dialog#quote-dialog`, `#mobile-menu`, `#product-grid`, `[data-product-card]`, `[data-product-count]`) are ids or data attributes in the source.
 - Browser egress policy (in `lib/browser.mjs`): our two local ports continue; Formspree, Pancake, and other lead/CRM hosts are re-routed to the mock; GETs to Google Fonts and `cdn.sanity.io` continue; everything else is aborted and logged in `network.json`.
 - Leads are fake. They are tagged with the run ID and use `@example.invalid` addresses and phone `0900000000`.
 
@@ -32,13 +32,13 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Home page and navigation](./home-navigation.md) covers home render, console and asset health, every internal link, desktop header and dropdown, hero CTAs, the mobile menu, a depth-2 crawl, and production redirect targets.
-- [Contact / lead form](./contact-lead-form.md) covers the `/lien-he` form (valid, empty, bad email, and whitespace-only submits), the form action target, the footer newsletter form, and the no-real-egress invariant.
-- [Product catalog](./product-catalog.md) covers `/san-pham`, category pages, product detail, the detail contact CTA, and featured products on the home page.
+- [Home page and navigation](./home-navigation.md) covers home render, console and asset health, every internal link, the desktop header links and quote dialog, hero CTAs, the mobile menu, a depth-2 crawl, and production redirect targets.
+- [Contact / lead form](./contact-lead-form.md) covers the `/lien-he` quote form (valid, empty, missing phone, and whitespace-only submits), the form action target, the `Nhận báo giá` dialog, and the no-real-egress invariant.
+- [Product catalog](./product-catalog.md) covers `/san-pham`, category pages, product detail, the detail contact link, and the `Mẫu bán chạy` products on the home page.
 
 ## Not yet mapped
 
-- Category filter sidebar (`ProductFilterSidebar`, client-side filtering on `#product-grid`).
-- Blog post content. The dataset has 0 posts, so `/blog` and `/blog/<slug>` render hardcoded demo posts. The crawl in home-navigation loads them (status, console, assets), but no CMS post is verified.
+- Quick filters (`Lọc nhanh` chips) and sort on `#product-grid` (client-side, matched on product names).
+- Blog post content. The dataset has 0 posts, so `/blog` shows its empty state and no `/blog/<slug>` page is reachable; the table of contents, related products and FAQ on a post are unverified until the CMS has a post.
 - Sanity Studio at `/studio`. This is an admin surface, not a storefront path. It needs a Sanity login, so the drives never touch it.
 - Production-only behavior: Vercel headers/CSP from `vercel.json`, Vercel redirects (only their destinations are checked), and a real Formspree response.

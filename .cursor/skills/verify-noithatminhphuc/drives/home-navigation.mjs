@@ -7,7 +7,12 @@ import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs'
 import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
-const HEADER_NAV = ['Sản phẩm', 'Bộ sưu tập', 'Blog', 'Liên hệ'];
+// Header links: the product category row plus the utility-bar links (src/config/site.ts).
+const HEADER_NAV = [
+  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Bàn ghế cafe ngoài trời', 'Xe quầy cafe', 'Phụ kiện',
+  'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
+];
+const HOME_H1 = /Bàn ghế quán cafe/;
 const CRAWL_LIMIT = 40;
 
 const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url));
@@ -27,8 +32,8 @@ export async function run({ browser, dir, netlog, request }) {
   const h1 = (await page.locator('h1').first().innerText()).replace(/\s+/g, ' ').trim();
   checks.add({
     id: 'home-load', title: 'GET / renders the home page',
-    pass: resp?.status() === 200 && title === SITE_TITLE && /Nội thất đẹp/.test(h1),
-    expected: { status: 200, title: SITE_TITLE, h1: /Nội thất đẹp/.source },
+    pass: resp?.status() === 200 && title === SITE_TITLE && HOME_H1.test(h1),
+    expected: { status: 200, title: SITE_TITLE, h1: HOME_H1.source },
     actual: { status: resp?.status(), title, h1 }, evidence: shots.map(rel),
   });
   checks.add({
@@ -84,7 +89,7 @@ export async function run({ browser, dir, netlog, request }) {
     await page.goto(`${BASE_URL}/`);
     await settle(page);
     const before = rec.documents.length;
-    await page.locator('header nav').getByRole('link', { name: new RegExp(`^${label}`) }).first().click();
+    await page.locator('header nav').getByRole('link', { name: label, exact: true }).first().click();
     await settle(page);
     const status = rec.documents.length > before ? lastDocStatus(rec) : null;
     const landed = new URL(page.url()).pathname;
@@ -99,29 +104,24 @@ export async function run({ browser, dir, netlog, request }) {
     });
   }
 
-  // Dropdown: hover "Sản phẩm", choose "Ghế".
+  // Quote dialog: the header "Nhận báo giá" button opens the shared quote form.
   await page.goto(`${BASE_URL}/`);
   await settle(page);
-  await page.locator('header nav').getByRole('link', { name: /^Sản phẩm/ }).hover();
-  const ghe = page.locator('header nav').getByRole('link', { name: 'Ghế', exact: true });
-  await ghe.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
-  const dropShots = await capture(page, dir, '03-header-dropdown-open');
-  const dropVisible = await ghe.isVisible();
-  checks.add({ id: 'header-dropdown-opens', title: 'hovering "Sản phẩm" reveals the category dropdown', pass: dropVisible, expected: 'link "Ghế" visible', actual: { visible: dropVisible }, evidence: dropShots.map(rel) });
-  if (dropVisible) {
-    const before = rec.documents.length;
-    await ghe.click();
-    await settle(page);
-    const status = rec.documents.length > before ? lastDocStatus(rec) : null;
-    const landed = new URL(page.url()).pathname;
-    const s = await capture(page, dir, '04-header-dropdown-ghe');
-    checks.add({
-      id: 'header-dropdown:Ghế', title: 'choosing "Ghế" from the dropdown lands on the chair category',
-      pass: status === 200 && landed !== '/404', expected: 'document 200 at /san-pham/ghe',
-      actual: { documents: rec.documents.slice(before), landed }, evidence: s.map(rel),
-      repro: `User path: ${BASE_URL}/ -> hover header "Sản phẩm" -> click "Ghế"`,
-    });
-  }
+  await page.locator('header').getByRole('button', { name: 'Nhận báo giá', exact: true }).first().click();
+  const dialog = page.locator('dialog#quote-dialog');
+  await dialog.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  const dialogShots = await capture(page, dir, '03-header-quote-dialog');
+  const dialogOpen = await dialog.isVisible();
+  const dialogFields = dialogOpen
+    ? await Promise.all(['Họ và tên', 'Số điện thoại / Zalo', 'Số lượng', 'Khu vực', 'Ghi chú'].map((l) => dialog.getByLabel(l, { exact: true }).isVisible()))
+    : [];
+  checks.add({
+    id: 'header-quote-dialog', title: 'header "Nhận báo giá" opens the quote dialog with its five fields',
+    pass: dialogOpen && dialogFields.length === 5 && dialogFields.every(Boolean),
+    expected: 'dialog#quote-dialog visible with Họ và tên, Số điện thoại / Zalo, Số lượng, Khu vực, Ghi chú',
+    actual: { visible: dialogOpen, fieldsVisible: dialogFields }, evidence: dialogShots.map(rel),
+    repro: `User path: ${BASE_URL}/ -> click header "Nhận báo giá"`,
+  });
 
   // Logo returns home.
   await page.goto(`${BASE_URL}/lien-he`);
@@ -131,7 +131,7 @@ export async function run({ browser, dir, netlog, request }) {
   checks.add({ id: 'logo-home', title: 'header logo returns to /', pass: new URL(page.url()).pathname === '/', expected: '/', actual: new URL(page.url()).pathname, evidence: [] });
 
   // ---- hero CTAs -----------------------------------------------------------
-  for (const [name, want, h1Re] of [['Xem sản phẩm', '/san-pham', /Tất cả sản phẩm/], ['Liên hệ tư vấn', '/lien-he', /sẵn sàng/]]) {
+  for (const [name, want, h1Re] of [['Xem mẫu bàn ghế', '/san-pham/', /Bàn ghế cafe/]]) {
     await page.goto(`${BASE_URL}/`);
     await settle(page);
     const before = rec.documents.length;
@@ -139,13 +139,24 @@ export async function run({ browser, dir, netlog, request }) {
     await settle(page);
     const status = rec.documents.length > before ? lastDocStatus(rec) : null;
     const heading = (await page.locator('h1').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-    const s = await capture(page, dir, `05-hero-cta-${want.slice(1)}`);
+    const s = await capture(page, dir, `05-hero-cta-${want.replace(/\//g, '')}`);
     checks.add({
       id: `hero-cta:${name}`, title: `hero CTA "${name}" opens ${want}`,
       pass: status === 200 && new URL(page.url()).pathname === want && h1Re.test(heading),
       expected: { status: 200, path: want, h1: h1Re.source }, actual: { status, path: new URL(page.url()).pathname, h1: heading }, evidence: s.map(rel),
     });
   }
+  // Hero "Nhận báo giá cho quán" opens the quote dialog (no navigation).
+  await page.goto(`${BASE_URL}/`);
+  await settle(page);
+  await page.locator('main').getByRole('button', { name: 'Nhận báo giá cho quán', exact: true }).first().click();
+  await page.locator('dialog#quote-dialog').waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  const heroQuoteVisible = await page.locator('dialog#quote-dialog').isVisible();
+  const heroQuoteShots = await capture(page, dir, '05-hero-quote-dialog');
+  checks.add({
+    id: 'hero-cta:Nhận báo giá cho quán', title: 'hero "Nhận báo giá cho quán" opens the quote dialog',
+    pass: heroQuoteVisible, expected: 'dialog#quote-dialog visible', actual: { visible: heroQuoteVisible }, evidence: heroQuoteShots.map(rel),
+  });
   await ctx.close();
 
   // ---- nav-mobile-menu (390x844) ------------------------------------------
@@ -161,7 +172,7 @@ export async function run({ browser, dir, netlog, request }) {
   await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
   const mOpen = await menu.isVisible();
   const mShots = await capture(mpage, dir, '06-mobile-menu-open');
-  const mLinks = mOpen ? (await menu.getByRole('link').allInnerTexts()).map((t) => t.trim()) : [];
+  const mLinks = mOpen ? (await menu.getByRole('link').allInnerTexts()).map((t) => t.replace('→', '').trim()) : [];
   checks.add({ id: 'mobile-menu-opens', title: 'mobile "Menu" button opens the menu with the nav links', pass: mOpen && HEADER_NAV.every((l) => mLinks.includes(l)), expected: HEADER_NAV, actual: { visible: mOpen, links: mLinks }, evidence: mShots.map(rel) });
   if (mOpen) {
     const before = mrec.documents.length;
