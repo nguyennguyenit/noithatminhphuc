@@ -2,9 +2,13 @@
 // without a server. Order:
 //   parse (form-urlencoded / multipart or JSON) → honeypot filled: fake OK, nothing sent/stored →
 //   validate (400 + per-field errors) → store config → same submission_id already delivered:
-//   same receipt → rate limit HMAC(LEAD_IP_SALT, ip) 5 / 10 min (429) → receipt code →
+//   same receipt → rate limit HMAC(LEAD_IP_SALT, clientIp) 5 / 10 min, or one shared "unknown"
+//   bucket of 20 / 10 min when the platform gave no IP (429) → receipt code →
 //   breaker count → POS (only LEAD_POS_WRITE=on with a key, breaker closed) → Telegram, always,
 //   with the POS flag.
+// The client IP is never read from request headers (cf-connecting-ip, x-forwarded-for, x-real-ip
+// are client-controlled unless the platform overwrites them): the route adapter passes the address
+// its platform adapter trusts (Astro `context.clientAddress`).
 // The lead counts as received when Telegram or POS got it. Neither → 503 with the Zalo/hotline
 // fallback, never a fake OK. JSON request → JSON `{ok, receipt}`; form without JS → 303 to
 // /cam-on?ma=<receipt> (errors → 303 /lien-he?loi=1).
@@ -19,6 +23,10 @@ import { PosLeadError, resolvePosLeadConfig, writeLeadToPos } from './pos-lead-c
 import { TelegramLeadError, isTelegramConfigured, sendTelegramLead } from './telegram-lead.ts';
 
 export const RATE_LIMIT_MAX = 5;
+/** Total for every request without a client IP, all sharing one bucket. */
+export const UNKNOWN_IP_RATE_LIMIT_MAX = 20;
+// Never equal to an HMAC hex key.
+const UNKNOWN_IP_RATE_KEY = 'ip:unknown';
 export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_BODY_BYTES = 16 * 1024;
 export const ZALO_URL = `https://zalo.me/${HOTLINE}`;
@@ -36,10 +44,10 @@ export interface HandleLeadOptions {
   store?: LeadStore;
   now?: () => number;
   /**
-   * Client IP resolved by the adapter (cf-connecting-ip on Cloudflare). When omitted, read from
-   * the request headers with `clientIpFrom`.
+   * Client IP from the platform adapter (Astro `context.clientAddress`), never from request
+   * headers. null/empty → the shared "unknown" rate-limit bucket.
    */
-  clientIp?: string | null;
+  clientIp: string | null;
   log?: LeadLog;
   posTimeoutMs?: number;
   telegramTimeoutMs?: number;
@@ -59,18 +67,6 @@ export function makeReceiptCode(): string {
   let code = '';
   for (const byte of crypto.getRandomValues(new Uint8Array(6))) code += RECEIPT_ALPHABET[byte & 31];
   return `MP-${code}`;
-}
-
-/** cf-connecting-ip (Cloudflare), then x-forwarded-for (first hop), then x-real-ip, then `fallback`. */
-export function clientIpFrom(request: Request, fallback?: string | null): string {
-  const h = request.headers;
-  return (
-    h.get('cf-connecting-ip')?.trim() ||
-    h.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    h.get('x-real-ip')?.trim() ||
-    fallback?.trim() ||
-    'unknown'
-  );
 }
 
 async function ipKey(ip: string, salt: string | undefined): Promise<string> {
@@ -188,8 +184,9 @@ export async function handleLead({
   }
 
   const t = now();
-  const rateKey = await ipKey(clientIp?.trim() || clientIpFrom(request), env.LEAD_IP_SALT);
-  if (!(await store.hitRateLimit(rateKey, t, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+  const ip = clientIp?.trim();
+  const rateKey = ip ? await ipKey(ip, env.LEAD_IP_SALT) : UNKNOWN_IP_RATE_KEY;
+  if (!(await store.hitRateLimit(rateKey, t, ip ? RATE_LIMIT_MAX : UNKNOWN_IP_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
     return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
   }
 

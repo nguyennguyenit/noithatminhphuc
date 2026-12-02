@@ -6,11 +6,12 @@
 //     import.meta.env.<NAME> into the bundle at build time, baking the POS key and bot token into
 //     the code). Locally (`astro dev`), export the variables in the shell: a .env file is not
 //     loaded into process.env.
-//   - client IP: cf-connecting-ip (Cloudflare), then x-forwarded-for / x-real-ip, then the
-//     server's socket address.
+//   - client IP: only Astro `context.clientAddress`, which the platform adapter takes from its
+//     trusted source. IP request headers are never read here (a client can set them). No address
+//     → null, and the handler puts the request in one shared, tighter rate-limit bucket.
 // Missing env never throws at import or build time; the handler answers 503 at request time.
 import type { APIRoute } from 'astro';
-import { clientIpFrom, handleLead, type LeadEnv } from '../../lib/lead/handler.ts';
+import { handleLead, type LeadEnv } from '../../lib/lead/handler.ts';
 
 export const prerender = false;
 
@@ -41,17 +42,13 @@ function readLeadEnv(locals: unknown): LeadEnv {
 }
 
 export const POST: APIRoute = (context) => {
-  let address: string | null = null;
+  let clientIp: string | null = null;
   try {
-    address = context.clientAddress;
+    clientIp = context.clientAddress || null;
   } catch {
-    // clientAddress throws when the adapter cannot tell; headers are used first anyway
+    // the adapter cannot tell: shared "unknown" bucket
   }
-  return handleLead({
-    request: context.request,
-    env: readLeadEnv(context.locals),
-    clientIp: clientIpFrom(context.request, address),
-  });
+  return handleLead({ request: context.request, env: readLeadEnv(context.locals), clientIp });
 };
 
 export const ALL: APIRoute = () =>

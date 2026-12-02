@@ -48,16 +48,17 @@ function fakeBackends({ pos = {}, telegram } = {}) {
 
 const lead = (extra = {}) => ({ name: 'Chị Lan', phone: '0799 169 486', note: 'cần 20 ghế', product: 'ghe-cafe-go', product_name: 'Ghế cafe gỗ', page_url: '/san-pham/ghe-cafe/ghe-cafe-go', consent: 'on', submission_id: UUID(), website: '', ...extra });
 
-function jsonRequest(body, ip = '203.0.113.7') {
-  return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `${ip}, 10.0.0.1` }, body: JSON.stringify(body) });
+// Spoofable IP headers on purpose: the handler must never read them (the platform IP comes in as `clientIp`).
+function jsonRequest(body, spoof = '203.0.113.7') {
+  return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `${spoof}, 10.0.0.1` }, body: JSON.stringify(body) });
 }
-function formRequest(body, ip = '203.0.113.7') {
-  return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': ip }, body: new URLSearchParams(body).toString() });
+function formRequest(body, spoof = '203.0.113.7') {
+  return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': spoof }, body: new URLSearchParams(body).toString() });
 }
 
-async function run(request, { env = ENV, backends = fakeBackends(), store = new MemoryLeadStore(), now = () => T0, posTimeoutMs } = {}) {
+async function run(request, { env = ENV, backends = fakeBackends(), store = new MemoryLeadStore(), now = () => T0, posTimeoutMs, clientIp = '203.0.113.7' } = {}) {
   const logs = [];
-  const res = await handleLead({ request, env, fetchImpl: backends.fetchImpl, store, now, log: (level, msg) => logs.push(`${level} ${msg}`), posTimeoutMs, telegramTimeoutMs: 200 });
+  const res = await handleLead({ request, env, fetchImpl: backends.fetchImpl, store, now, clientIp, log: (level, msg) => logs.push(`${level} ${msg}`), posTimeoutMs, telegramTimeoutMs: 200 });
   const text = await res.text();
   return { res, text, body: text ? JSON.parse(text) : null, logs, backends, store };
 }
@@ -222,42 +223,43 @@ test('Telegram fails + POS fails → 503 lead-delivery-failed', async () => {
   assert.ok(body.message.includes('0799169486'));
 });
 
-test('rate limit: 6th lead from one IP within 10 minutes → 429; other IPs unaffected', async () => {
+test('rate limit: 6th lead from one client IP within 10 minutes → 429; other IPs unaffected', async () => {
   const store = new MemoryLeadStore();
   const backends = fakeBackends();
+  const ip = '198.51.100.1';
   for (let i = 0; i < 5; i++) {
-    const { res } = await run(jsonRequest(lead(), '198.51.100.1'), { env: POS_OFF, store, backends, now: () => T0 + i * 1000 });
+    const { res } = await run(jsonRequest(lead()), { env: POS_OFF, store, backends, now: () => T0 + i * 1000, clientIp: ip });
     assert.equal(res.status, 200, `lead ${i + 1}`);
   }
-  const sixth = await run(jsonRequest(lead(), '198.51.100.1'), { env: POS_OFF, store, backends, now: () => T0 + 9 * 60 * 1000 });
+  const sixth = await run(jsonRequest(lead()), { env: POS_OFF, store, backends, now: () => T0 + 9 * 60 * 1000, clientIp: ip });
   assert.equal(sixth.res.status, 429);
   assert.equal(sixth.body.error, 'rate-limited');
   assert.equal(backends.tg().length, 5);
-  assert.equal((await run(jsonRequest(lead(), '198.51.100.2'), { env: POS_OFF, store, backends, now: () => T0 + 9 * 60 * 1000 })).res.status, 200);
-  assert.equal((await run(jsonRequest(lead(), '198.51.100.1'), { env: POS_OFF, store, backends, now: () => T0 + 11 * 60 * 1000 })).res.status, 200);
+  assert.equal((await run(jsonRequest(lead()), { env: POS_OFF, store, backends, now: () => T0 + 9 * 60 * 1000, clientIp: '198.51.100.2' })).res.status, 200);
+  assert.equal((await run(jsonRequest(lead()), { env: POS_OFF, store, backends, now: () => T0 + 11 * 60 * 1000, clientIp: ip })).res.status, 200);
 });
 
 test('breaker: 31st lead within an hour → no POS call, Telegram flag "cầu dao" + warning; sticky until LEAD_POS_BREAKER_RESET changes', async () => {
   const store = new MemoryLeadStore();
   const backends = fakeBackends();
   for (let i = 0; i < 30; i++) {
-    const { res } = await run(jsonRequest(lead(), `192.0.2.${i}`), { store, backends, now: () => T0 + i * 60 * 1000 });
+    const { res } = await run(jsonRequest(lead()), { store, backends, now: () => T0 + i * 60 * 1000, clientIp: `192.0.2.${i}` });
     assert.equal(res.status, 200);
   }
   const posBefore = backends.pos().length;
   assert.equal(posBefore, 30 * 3);
-  const { res } = await run(jsonRequest(lead(), '192.0.2.200'), { store, backends, now: () => T0 + 31 * 60 * 1000 });
+  const { res } = await run(jsonRequest(lead()), { store, backends, now: () => T0 + 31 * 60 * 1000, clientIp: '192.0.2.200' });
   assert.equal(res.status, 200);
   assert.equal(backends.pos().length, posBefore);
   const text = tgText(backends, 30);
   assert.match(text, /^POS: tạm khoá \(cầu dao\)$/m);
   assert.match(text, /CẢNH BÁO: cầu dao POS vừa mở/);
 
-  await run(jsonRequest(lead(), '192.0.2.201'), { store, backends, now: () => T0 + 5 * 60 * 60 * 1000 });
+  await run(jsonRequest(lead()), { store, backends, now: () => T0 + 5 * 60 * 60 * 1000, clientIp: '192.0.2.201' });
   assert.equal(backends.pos().length, posBefore, 'still open hours later');
   assert.match(tgText(backends, 31), /^POS: tạm khoá \(cầu dao\)$/m);
 
-  await run(jsonRequest(lead(), '192.0.2.202'), { env: { ...ENV, LEAD_POS_BREAKER_RESET: '2026-12-03' }, store, backends, now: () => T0 + 5 * 60 * 60 * 1000 + 1 });
+  await run(jsonRequest(lead()), { env: { ...ENV, LEAD_POS_BREAKER_RESET: '2026-12-03' }, store, backends, now: () => T0 + 5 * 60 * 60 * 1000 + 1, clientIp: '192.0.2.202' });
   assert.equal(backends.pos().length, posBefore + 3, 'reset re-enables POS');
 });
 
@@ -301,7 +303,7 @@ test('canary key and token never appear in Telegram bodies, logs, console or err
     { env: { ...ENV, PANCAKE_POS_BASE_URL: `https://evil.test/?k=${KEY}` }, backends: fakeBackends() },
   ];
   for (const scenario of scenarios) {
-    const r = await handleLead({ request: jsonRequest(lead(), '203.0.113.99'), env: scenario.env ?? ENV, fetchImpl: scenario.backends.fetchImpl, store: new MemoryLeadStore(), now: () => T0, posTimeoutMs: 50, telegramTimeoutMs: 50 });
+    const r = await handleLead({ request: jsonRequest(lead()), env: scenario.env ?? ENV, fetchImpl: scenario.backends.fetchImpl, store: new MemoryLeadStore(), now: () => T0, clientIp: '203.0.113.99', posTimeoutMs: 50, telegramTimeoutMs: 50 });
     outputs.push(await r.text(), JSON.stringify(r.headers.get('location')));
     for (const c of scenario.backends.tg()) outputs.push(JSON.stringify(c.body));
     for (const c of scenario.backends.pos()) outputs.push(JSON.stringify(c.body ?? null));
@@ -314,16 +316,47 @@ test('canary key and token never appear in Telegram bodies, logs, console or err
   for (const line of consoleLines) assert.ok(!line.includes('0799169486') && !line.includes('Chị Lan'), `PII in console: ${line}`);
 });
 
-test('rate limit keys on cf-connecting-ip before x-forwarded-for; works without LEAD_IP_SALT', async () => {
+/** A request whose IP headers change on every call, like an attacker rotating fake IPs. */
+function spoofedRequest(i) {
+  return new Request('https://noithatminhphuc.vn/api/lead', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': `198.18.${i >> 8}.${i & 255}`, 'x-forwarded-for': `198.19.0.${i & 255}`, 'x-real-ip': `198.20.0.${i & 255}` },
+    body: JSON.stringify(lead()),
+  });
+}
+
+test('rotating fake cf-connecting-ip / x-forwarded-for / x-real-ip, same clientIp → 429 on the 6th; works without LEAD_IP_SALT', async () => {
   const store = new MemoryLeadStore();
   const backends = fakeBackends();
   const env = { ...POS_OFF, LEAD_IP_SALT: undefined };
-  const req = (cf, xff) => new Request('https://noithatminhphuc.vn/api/lead', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'cf-connecting-ip': cf, 'x-forwarded-for': xff },
-    body: JSON.stringify(lead()),
-  });
-  for (let i = 0; i < 5; i++) assert.equal((await run(req('198.51.100.50', `10.0.0.${i}`), { env, store, backends })).res.status, 200);
-  assert.equal((await run(req('198.51.100.50', '10.0.0.99'), { env, store, backends })).res.status, 429, 'same cf-connecting-ip, different x-forwarded-for');
-  assert.equal((await run(req('198.51.100.51', '10.0.0.0'), { env, store, backends })).res.status, 200);
+  for (let i = 0; i < 5; i++) assert.equal((await run(spoofedRequest(i), { env, store, backends, clientIp: '198.51.100.50' })).res.status, 200, `lead ${i + 1}`);
+  assert.equal((await run(spoofedRequest(5), { env, store, backends, clientIp: '198.51.100.50' })).res.status, 429);
+  assert.equal((await run(spoofedRequest(6), { env, store, backends, clientIp: '198.51.100.51' })).res.status, 200);
+});
+
+test('no clientIp (platform cannot tell) + fake IP headers → one shared "unknown" bucket of 20 per 10 minutes', async () => {
+  for (const clientIp of [null, '', '  ']) {
+    const store = new MemoryLeadStore();
+    const backends = fakeBackends();
+    for (let i = 0; i < 20; i++) assert.equal((await run(spoofedRequest(i), { env: POS_OFF, store, backends, clientIp })).res.status, 200, `lead ${i + 1}`);
+    assert.equal((await run(spoofedRequest(20), { env: POS_OFF, store, backends, clientIp })).res.status, 429);
+    assert.equal(backends.tg().length, 20);
+    // A client with a real IP is not affected by the shared bucket.
+    assert.equal((await run(spoofedRequest(21), { env: POS_OFF, store, backends, clientIp: '198.51.100.60' })).res.status, 200);
+  }
+});
+
+test('one client rotating fake IP headers cannot open the POS breaker: 40 requests → breaker closed, POS writes within the rate limit', async () => {
+  for (const clientIp of ['198.51.100.70', null]) {
+    const store = new MemoryLeadStore();
+    const backends = fakeBackends();
+    const statuses = [];
+    for (let i = 0; i < 40; i++) statuses.push((await run(spoofedRequest(i), { store, backends, now: () => T0 + i * 1000, clientIp })).res.status);
+    const accepted = clientIp ? 5 : 20;
+    assert.equal(statuses.filter((s) => s === 200).length, accepted);
+    assert.equal(statuses.filter((s) => s === 429).length, 40 - accepted);
+    assert.equal(backends.pos().length, accepted * 3, 'search + create + note per accepted lead only');
+    assert.ok(backends.tg().every((c) => !/cầu dao/.test(c.body.text)), 'breaker never opened');
+    assert.equal((await store.getBreaker())?.open ?? false, false);
+  }
 });
