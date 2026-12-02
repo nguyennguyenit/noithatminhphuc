@@ -1,6 +1,6 @@
 // POST /api/lead as a pure function of (request, env, fetch, store, clock) so it is testable
 // without a server. Order:
-//   parse (form-urlencoded / multipart or JSON) → honeypot filled: fake OK, nothing sent/stored →
+//   parse (JSON or form-urlencoded, ≤ 16 KB counted in bytes while streaming) → honeypot filled: fake OK, nothing sent/stored →
 //   validate (400 + per-field errors) → store config → same submission_id already delivered:
 //   same receipt → rate limit HMAC(LEAD_IP_SALT, clientIp) 5 / 10 min, or one shared "unknown"
 //   bucket of 20 / 10 min when the platform gave no IP (429) → receipt code →
@@ -86,27 +86,62 @@ async function ipKey(ip: string, salt: string | undefined): Promise<string> {
 
 type Parsed = { ok: true; fields: RawLead; json: boolean } | { ok: false; status: 400 | 413 | 415; json: boolean };
 
+const FORM_TYPE = 'application/x-www-form-urlencoded';
+const JSON_TYPE = 'application/json';
+
+/**
+ * Reads the body as UTF-8 text, counting bytes as they stream in: past `MAX_BODY_BYTES` the stream
+ * is cancelled (never read to the end) whatever content-length claimed. Invalid UTF-8 → 400.
+ */
+async function readBodyText(body: ReadableStream<Uint8Array> | null): Promise<{ text: string } | { status: 400 | 413 }> {
+  if (!body) return { text: '' };
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let bytes = 0;
+  let text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return { status: 413 };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return { text: text + decoder.decode() };
+  } catch {
+    await reader.cancel().catch(() => {});
+    return { status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+// Only JSON (the form with JS) and urlencoded (the form without JS) are accepted; multipart and
+// anything else, or no content type, → 415 without reading the body.
 async function parse(request: Request): Promise<Parsed> {
   const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-  // Only a browser form submit (urlencoded/multipart) gets redirects; everything else gets JSON.
-  const json = type !== 'application/x-www-form-urlencoded' && type !== 'multipart/form-data';
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return { ok: false, status: 413, json };
+  // Only a browser form submit (urlencoded) gets redirects; everything else gets JSON.
+  const json = type !== FORM_TYPE;
+  if (type !== JSON_TYPE && type !== FORM_TYPE) return { ok: false, status: 415, json };
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+    await request.body?.cancel().catch(() => {});
+    return { ok: false, status: 413, json };
+  }
+  const read = await readBodyText(request.body);
+  if ('status' in read) return { ok: false, status: read.status, json };
+  const { text } = read;
+  if (!json) return { ok: true, fields: Object.fromEntries(new URLSearchParams(text)), json };
+  let value: unknown;
   try {
-    if (type === 'multipart/form-data') {
-      const fields: RawLead = {};
-      for (const [k, v] of await request.formData()) if (typeof v === 'string') fields[k] = v;
-      return { ok: true, fields, json };
-    }
-    if (type !== 'application/json' && type !== 'application/x-www-form-urlencoded') return { ok: false, status: 415, json };
-    const body = await request.text();
-    if (body.length > MAX_BODY_BYTES) return { ok: false, status: 413, json };
-    if (!json) return { ok: true, fields: Object.fromEntries(new URLSearchParams(body)), json };
-    const value: unknown = JSON.parse(body);
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, status: 400, json };
-    return { ok: true, fields: value as RawLead, json };
+    value = JSON.parse(text);
   } catch {
     return { ok: false, status: 400, json };
   }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, status: 400, json };
+  return { ok: true, fields: value as RawLead, json };
 }
 
 const NO_STORE = { 'cache-control': 'no-store' };

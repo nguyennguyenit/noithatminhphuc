@@ -360,3 +360,77 @@ test('one client rotating fake IP headers cannot open the POS breaker: 40 reques
     assert.equal((await store.getBreaker())?.open ?? false, false);
   }
 });
+
+const API_URL = 'https://noithatminhphuc.vn/api/lead';
+
+/** Streamed body without content-length: `chunks` chunks of `size` bytes, counting pulls and cancel. */
+function countingStream(chunks, size) {
+  const state = { pulled: 0, cancelled: false };
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (state.pulled >= chunks) return controller.close();
+      state.pulled++;
+      controller.enqueue(new Uint8Array(size).fill(0x20));
+    },
+    cancel() {
+      state.cancelled = true;
+    },
+  }, { highWaterMark: 0 });
+  return { stream, state };
+}
+
+test('chunked body over 16 KB without content-length → 413, stream cancelled before it is read to the end', async () => {
+  for (const type of ['application/json', 'application/x-www-form-urlencoded']) {
+    const { stream, state } = countingStream(64, 1024);
+    const backends = fakeBackends();
+    const request = new Request(API_URL, { method: 'POST', headers: { 'content-type': type }, body: stream, duplex: 'half' });
+    assert.equal(request.headers.get('content-length'), null);
+    const { res } = await run(request, { backends });
+    assert.equal(res.status, type === 'application/json' ? 413 : 303);
+    assert.ok(state.cancelled, `${type}: stream cancelled`);
+    assert.ok(state.pulled <= 20, `${type}: pulled ${state.pulled} of 64 chunks`);
+    assert.equal(backends.calls.length, 0);
+  }
+});
+
+test('content-length over 16 KB → 413 without reading the body', async () => {
+  const { stream, state } = countingStream(64, 1024);
+  const request = new Request(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(64 * 1024) }, body: stream, duplex: 'half' });
+  assert.equal((await run(request)).res.status, 413);
+  assert.ok(state.pulled <= 1, `pulled ${state.pulled}`);
+});
+
+test('body size counts bytes, not UTF-16 units: 6000 × "ệ" (18000 bytes) → 413', async () => {
+  const body = new TextEncoder().encode(JSON.stringify(lead({ note: 'ệ'.repeat(6000) })));
+  assert.ok(body.byteLength > 16384);
+  const backends = fakeBackends();
+  const { res } = await run(new Request(API_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body }), { backends });
+  assert.equal(res.status, 413);
+  assert.equal(backends.calls.length, 0);
+});
+
+test('multipart, text/plain, other or missing content type → 415, nothing sent', async () => {
+  const backends = fakeBackends();
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(lead())) fd.set(k, v);
+  const multipart = new Request(API_URL, { method: 'POST', body: fd });
+  assert.match(multipart.headers.get('content-type'), /^multipart\/form-data/);
+  assert.equal((await run(multipart, { backends })).res.status, 415);
+  for (const type of ['text/plain', 'application/xml', 'application/jsonp']) {
+    assert.equal((await run(new Request(API_URL, { method: 'POST', headers: { 'content-type': type }, body: JSON.stringify(lead()) }), { backends })).res.status, 415, type);
+  }
+  const untyped = new Request(API_URL, { method: 'POST', body: new TextEncoder().encode(JSON.stringify(lead())) });
+  assert.equal(untyped.headers.get('content-type'), null);
+  assert.equal((await run(untyped, { backends })).res.status, 415);
+  assert.equal(backends.calls.length, 0);
+});
+
+test('JSON and urlencoded with charset / any case still accepted; multi-byte text decoded intact', async () => {
+  const backends = fakeBackends();
+  const asJson = new Request(API_URL, { method: 'POST', headers: { 'content-type': 'Application/JSON; charset=UTF-8' }, body: JSON.stringify(lead({ name: 'Nguyễn Thị Ánh' })) });
+  assert.equal((await run(asJson, { env: POS_OFF, backends })).res.status, 200);
+  assert.ok(tgText(backends, 0).includes('Nguyễn Thị Ánh'));
+  const asForm = new Request(API_URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=utf-8' }, body: new URLSearchParams(lead({ name: 'Trần Văn Đức' })).toString() });
+  assert.equal((await run(asForm, { env: POS_OFF, backends })).res.status, 303);
+  assert.ok(tgText(backends, 1).includes('Trần Văn Đức'));
+});
