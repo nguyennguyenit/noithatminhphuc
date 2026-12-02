@@ -9,6 +9,9 @@
   "main": "./dist/_worker.js/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Deploys keep the plain variables set on the dashboard (secrets are kept anyway); without
+  // this, every `wrangler deploy` would delete them.
+  "keep_vars": true,
   "assets": {
     "binding": "ASSETS",
     "directory": "./dist"

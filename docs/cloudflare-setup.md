@@ -22,6 +22,8 @@ Build và runtime là hai chỗ khác nhau; biến cần ở cả hai thì khai 
 - Build: Settings > Build > Build variables and secrets.
 - Runtime: Settings > Variables and Secrets.
 
+Biến thường (plain) khai trên Dashboard được giữ qua mỗi lần deploy nhờ `"keep_vars": true` trong `wrangler.jsonc`; không có dòng này thì mỗi lần Workers Builds chạy `npx wrangler deploy` sẽ xoá chúng. Secret vốn luôn được giữ. `wrangler.jsonc` không khai `vars`, nên Dashboard là nguồn duy nhất của biến runtime.
+
 Chỉ ghi tên, giá trị lấy từ chỗ anh đang giữ (Vercel, POS, Telegram). Bảng đầy đủ: README, mục "Cloudflare".
 
 | Tên | Build | Runtime | Ghi chú |

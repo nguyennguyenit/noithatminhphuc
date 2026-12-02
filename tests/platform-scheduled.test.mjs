@@ -3,13 +3,12 @@
 // nothing, and no env value reaches the log.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { CRON_JOBS, runScheduled } from '../src/lib/platform/scheduled.ts';
 import { startLoopback, captureConsole } from './helpers/loopback-server.mjs';
+import { wranglerConfig } from './helpers/wrangler-config.mjs';
 
 const HOOK_PATH = '/client/v4/workers/builds/deploy_hooks/HOOK-CANARY-TOKEN';
-// wrangler.jsonc: comments sit on their own lines (`//`), so dropping those lines leaves JSON.
-const wrangler = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n'));
+const wrangler = wranglerConfig();
 
 let hook;
 before(async () => {
