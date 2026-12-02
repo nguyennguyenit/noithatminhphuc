@@ -10,6 +10,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
 import { headersFor, parseHeaders } from '../helpers/cloudflare-rules.mjs';
+import { CONFIG_FILE } from '../helpers/build-output.mjs';
 
 assertFreshBuild();
 
@@ -30,7 +31,7 @@ const API_ROUTES = ['/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cro
 const publicBytes = readFileSync(path.join(STATIC, 'catalog-public.json'));
 const info = JSON.parse(readFileSync(path.join(STATIC, 'build-info.json'), 'utf8'));
 const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
-const outputConfig = JSON.parse(readFileSync(path.join(REPO, '.vercel/output/config.json'), 'utf8'));
+const outputConfig = JSON.parse(readFileSync(path.join(REPO, CONFIG_FILE), 'utf8'));
 
 test('hand-written constants cover the 29 models', () => {
   assert.equal(Object.keys(PRICE_FROM).length, 29);
@@ -65,7 +66,7 @@ test('/build-info.json: exactly 7 keys with the snapshot values', () => {
   assert.equal(info.variationCount, 101);
   assert.match(info.builtAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   const built = Date.parse(info.builtAt);
-  const configMtime = statSync(path.join(REPO, '.vercel/output/config.json')).mtimeMs;
+  const configMtime = statSync(path.join(REPO, CONFIG_FILE)).mtimeMs;
   assert.ok(built >= configMtime - 10 * 60 * 1000 && built <= Date.now(), info.builtAt);
 });
 
