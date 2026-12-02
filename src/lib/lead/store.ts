@@ -20,16 +20,14 @@
 
 export type ChannelState = 'pending' | 'sent' | 'failed' | 'skipped';
 
+/**
+ * Delivery state of one lead. No customer data (name, phone, note, product, page): nothing reads
+ * it back, the lead itself lives in Telegram/POS.
+ */
 export interface LeadRecord {
   receipt: string;
   submissionId: string;
   createdAt: number;
-  name: string;
-  phone: string;
-  note: string;
-  productSlug: string | null;
-  productName: string | null;
-  pageUrl: string | null;
   telegram: ChannelState;
   pos: ChannelState;
   /** Short code only (`pos-http-500`, `tg-timeout`…), never a response body or URL. */
@@ -51,9 +49,13 @@ export interface BreakerState {
 }
 
 export interface LeadStore {
-  saveLead(record: LeadRecord): Promise<void>;
+  /**
+   * Saves `record` unless a lead with the same submissionId is delivered (a channel `sent`) or still
+   * in progress (a channel `pending`): then returns that lead and saves nothing. Check and save are
+   * one atomic step, so two concurrent submits of one form cannot both be delivered.
+   */
+  claimSubmission(record: LeadRecord): Promise<LeadRecord | null>;
   updateLead(receipt: string, patch: LeadRecordPatch): Promise<void>;
-  findBySubmissionId(submissionId: string): Promise<LeadRecord | null>;
   /**
    * Records one hit for `key` at `now` and reports whether it is within `limit` hits in the
    * trailing `windowMs`. A rejected hit is not recorded.
@@ -61,6 +63,11 @@ export interface LeadStore {
   hitRateLimit(key: string, now: number, limit: number, windowMs: number): Promise<boolean>;
   /** Appends an event (`lead` or `pos-write`) for breaker counting. */
   recordEvent(kind: BreakerEventKind, now: number): Promise<void>;
+  /**
+   * Atomically records `count` events at `now` when the events in [since, now] plus `count` stay
+   * within `limit`; otherwise records nothing and returns false.
+   */
+  recordEventsWithin(kind: BreakerEventKind, count: number, since: number, now: number, limit: number): Promise<boolean>;
   /** Number of `kind` events in [since, now]. */
   countEvents(kind: BreakerEventKind, since: number, now: number): Promise<number>;
   getBreaker(): Promise<BreakerState | null>;
@@ -71,8 +78,11 @@ export type BreakerEventKind = 'lead' | 'pos-write';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_LEADS_KEPT = 500;
-const RATE_KEYS_SWEEP_AT = 5000;
+/** Rate-limit keys kept per instance; past it expired keys are swept, then the oldest dropped. */
+const MAX_RATE_KEYS = 10_000;
 
+// Every method body below is synchronous up to its return: in one isolate no other request can
+// run between a check and the write that follows it.
 export class MemoryLeadStore implements LeadStore {
   #leads = new Map<string, LeadRecord>();
   #bySubmission = new Map<string, string>();
@@ -80,16 +90,19 @@ export class MemoryLeadStore implements LeadStore {
   #events: Record<BreakerEventKind, number[]> = { lead: [], 'pos-write': [] };
   #breaker: BreakerState | null = null;
 
-  async saveLead(record: LeadRecord): Promise<void> {
+  async claimSubmission(record: LeadRecord): Promise<LeadRecord | null> {
+    const existingReceipt = this.#bySubmission.get(record.submissionId);
+    const existing = existingReceipt ? this.#leads.get(existingReceipt) : undefined;
+    if (existing && [existing.telegram, existing.pos].some((s) => s === 'sent' || s === 'pending')) return { ...existing };
     this.#leads.set(record.receipt, { ...record });
     this.#bySubmission.set(record.submissionId, record.receipt);
-    // Bounded: PII stays in memory only for the most recent leads of this instance.
     while (this.#leads.size > MAX_LEADS_KEPT) {
-      const oldest = this.#leads.keys().next().value as string;
-      const dropped = this.#leads.get(oldest);
+      const [oldest, dropped] = this.#leads.entries().next().value as [string, LeadRecord];
       this.#leads.delete(oldest);
-      if (dropped) this.#bySubmission.delete(dropped.submissionId);
+      // Only when the mapping still points at the dropped lead (a retry may have replaced it).
+      if (this.#bySubmission.get(dropped.submissionId) === oldest) this.#bySubmission.delete(dropped.submissionId);
     }
+    return null;
   }
 
   async updateLead(receipt: string, patch: LeadRecordPatch): Promise<void> {
@@ -97,15 +110,13 @@ export class MemoryLeadStore implements LeadStore {
     if (current) this.#leads.set(receipt, { ...current, ...patch });
   }
 
-  async findBySubmissionId(submissionId: string): Promise<LeadRecord | null> {
-    const receipt = this.#bySubmission.get(submissionId);
-    const record = receipt ? this.#leads.get(receipt) : undefined;
-    return record ? { ...record } : null;
-  }
-
   async hitRateLimit(key: string, now: number, limit: number, windowMs: number): Promise<boolean> {
-    if (this.#hits.size > RATE_KEYS_SWEEP_AT) {
+    if (!this.#hits.has(key) && this.#hits.size >= MAX_RATE_KEYS) {
       for (const [k, times] of this.#hits) if (!times.some((t) => t > now - windowMs)) this.#hits.delete(k);
+      for (const k of this.#hits.keys()) {
+        if (this.#hits.size < MAX_RATE_KEYS) break;
+        this.#hits.delete(k);
+      }
     }
     const recent = (this.#hits.get(key) ?? []).filter((t) => t > now - windowMs);
     if (recent.length >= limit) {
@@ -121,6 +132,14 @@ export class MemoryLeadStore implements LeadStore {
     const list = this.#events[kind].filter((t) => t > now - DAY_MS);
     list.push(now);
     this.#events[kind] = list;
+  }
+
+  async recordEventsWithin(kind: BreakerEventKind, count: number, since: number, now: number, limit: number): Promise<boolean> {
+    const list = this.#events[kind].filter((t) => t > now - DAY_MS);
+    this.#events[kind] = list;
+    if (list.filter((t) => t >= since && t <= now).length + count > limit) return false;
+    for (let i = 0; i < count; i++) list.push(now);
+    return true;
   }
 
   async countEvents(kind: BreakerEventKind, since: number, now: number): Promise<number> {

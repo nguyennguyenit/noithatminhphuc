@@ -60,12 +60,16 @@ export async function registerLead(store: LeadStore, resetMarker: string, now: n
   return { open: false, justOpened: false, reason: null };
 }
 
-/** Call right before a POS write: counts the attempt, or opens the breaker instead of it. */
-export async function registerPosWrite(store: LeadStore, resetMarker: string, now: number): Promise<BreakerCheck> {
+/**
+ * Call after the POS lookup, right before writing: reserves `writes` POS writes (2 = create the
+ * customer + note, 1 = note only) in one atomic step, or opens the breaker instead and nothing
+ * may be written.
+ */
+export async function registerPosWrite(store: LeadStore, resetMarker: string, now: number, writes = 1): Promise<BreakerCheck> {
   const state = await current(store, resetMarker, now);
   if (state.open) return { open: true, justOpened: false, reason: state.reason };
-  const writes = await store.countEvents('pos-write', Math.max(state.countSince, now - DAY_MS), now);
-  if (writes + 1 > POS_WRITES_PER_DAY_LIMIT) return open(store, state, 'pos-writes-per-day', now);
-  await store.recordEvent('pos-write', now);
-  return { open: false, justOpened: false, reason: null };
+  if (await store.recordEventsWithin('pos-write', writes, Math.max(state.countSince, now - DAY_MS), now, POS_WRITES_PER_DAY_LIMIT)) {
+    return { open: false, justOpened: false, reason: null };
+  }
+  return open(store, state, 'pos-writes-per-day', now);
 }

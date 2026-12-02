@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleLead } from '../src/lib/lead/handler.ts';
 import { MemoryLeadStore } from '../src/lib/lead/store.ts';
+import { registerPosWrite } from '../src/lib/lead/breaker.ts';
 
 const KEY = 'KEY-CANARY-TEST';
 const TOKEN = 'TG-CANARY-TOKEN-TEST';
@@ -505,4 +506,41 @@ test('empty note → "Ghi chú: —" on one line', async () => {
   const backends = fakeBackends();
   await run(jsonRequest(lead({ note: '' })), { env: POS_OFF, backends });
   assert.match(tgText(backends), /^Ghi chú: —$/m);
+});
+
+test('same submission_id sent twice at the same time → delivered once', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  const body = lead();
+  const [a, b] = await Promise.all([run(jsonRequest(body), { env: POS_OFF, store, backends }), run(jsonRequest(body), { env: POS_OFF, store, backends })]);
+  assert.equal(backends.tg().length, 1);
+  assert.deepEqual([a.res.status, b.res.status].sort(), [200, 409]);
+});
+
+test('a rate-limited submission can be retried with the same submission_id later', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  for (let i = 0; i < 5; i++) await run(jsonRequest(lead()), { env: POS_OFF, store, backends, clientIp: '198.51.100.90' });
+  const body = lead();
+  assert.equal((await run(jsonRequest(body), { env: POS_OFF, store, backends, clientIp: '198.51.100.90' })).res.status, 429);
+  const later = await run(jsonRequest(body), { env: POS_OFF, store, backends, clientIp: '198.51.100.90', now: () => T0 + 11 * 60 * 1000 });
+  assert.equal(later.res.status, 200);
+});
+
+test('POS write budget: a new customer needs 2 writes; with 1 left the breaker opens before any POS write', async () => {
+  const store = new MemoryLeadStore();
+  for (let i = 0; i < 99; i++) await registerPosWrite(store, '', T0);
+  const backends = fakeBackends();
+  const { res } = await run(jsonRequest(lead()), { store, backends });
+  assert.equal(res.status, 200);
+  assert.deepEqual(backends.pos().map((c) => c.method), ['GET'], 'lookup only, no create, no note');
+  assert.match(tgText(backends), /^POS: tạm khoá \(cầu dao\)$/m);
+  assert.match(tgText(backends), /CẢNH BÁO: cầu dao POS vừa mở \(quá 100 lần ghi POS\/ngày\)/);
+
+  const existing = new MemoryLeadStore();
+  for (let i = 0; i < 99; i++) await registerPosWrite(existing, '', T0);
+  const known = fakeBackends({ pos: { search: () => json(200, { data: [{ id: 'cus-9', phone_numbers: ['0799169486'] }] }) } });
+  await run(jsonRequest(lead()), { store: existing, backends: known });
+  assert.deepEqual(known.pos().map((c) => c.method), ['GET', 'POST'], 'existing customer: the note is the 100th write');
+  assert.match(tgText(known), /^POS: đã ghi chú khách cus-9$/m);
 });

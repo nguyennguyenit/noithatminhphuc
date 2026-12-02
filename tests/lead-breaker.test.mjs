@@ -52,3 +52,40 @@ test('LEAD_STORE: empty or memory → shared memory store; anything else unsuppo
   assert.equal(a.store, b.store);
   assert.deepEqual(resolveLeadStore('postgres://x'), { ok: false, code: 'lead-store-unsupported' });
 });
+
+test('POS writes are counted per real write and reserved atomically: concurrent reservations never pass the daily limit', async () => {
+  const store = new MemoryLeadStore();
+  for (let i = 0; i < POS_WRITES_PER_DAY_LIMIT - 2; i++) assert.equal((await registerPosWrite(store, '', T0)).open, false);
+  // 98 used: a new customer (create + note = 2) still fits, the next one does not.
+  assert.equal((await registerPosWrite(store, '', T0, 2)).open, false);
+  assert.equal((await registerPosWrite(store, '', T0, 1)).open, true);
+
+  const racing = new MemoryLeadStore();
+  for (let i = 0; i < POS_WRITES_PER_DAY_LIMIT - 1; i++) await registerPosWrite(racing, '', T0);
+  const results = await Promise.all([registerPosWrite(racing, '', T0), registerPosWrite(racing, '', T0), registerPosWrite(racing, '', T0)]);
+  assert.equal(results.filter((r) => !r.open).length, 1, 'only one of the racing writes gets the last slot');
+  assert.equal(await racing.countEvents('pos-write', 0, T0), POS_WRITES_PER_DAY_LIMIT);
+});
+
+const record = (receipt, submissionId) => ({ receipt, submissionId, createdAt: T0, telegram: 'pending', pos: 'pending', posError: null, telegramError: null, posCustomerId: null });
+
+test('claimSubmission: pending or delivered blocks a second claim; failed or skipped can be claimed again', async () => {
+  const store = new MemoryLeadStore();
+  assert.equal(await store.claimSubmission(record('MP-AAAAAA', 'sub-1')), null);
+  assert.equal((await store.claimSubmission(record('MP-BBBBBB', 'sub-1'))).receipt, 'MP-AAAAAA', 'pending');
+  await store.updateLead('MP-AAAAAA', { telegram: 'sent', pos: 'skipped' });
+  assert.equal((await store.claimSubmission(record('MP-BBBBBB', 'sub-1'))).receipt, 'MP-AAAAAA', 'delivered');
+  assert.equal(await store.claimSubmission(record('MP-CCCCCC', 'sub-2')), null);
+  await store.updateLead('MP-CCCCCC', { telegram: 'failed', pos: 'skipped' });
+  assert.equal(await store.claimSubmission(record('MP-DDDDDD', 'sub-2')), null, 'failed → retry allowed');
+});
+
+test('evicting an old lead does not drop the retry mapping of a newer lead with the same submission id', async () => {
+  const store = new MemoryLeadStore();
+  await store.claimSubmission(record('MP-OLD000', 'sub-x'));
+  await store.updateLead('MP-OLD000', { telegram: 'failed', pos: 'failed' });
+  assert.equal(await store.claimSubmission(record('MP-NEW000', 'sub-x')), null);
+  await store.updateLead('MP-NEW000', { telegram: 'sent' });
+  for (let i = 0; i < 499; i++) await store.claimSubmission(record(`MP-F${i}`, `filler-${i}`));
+  assert.equal((await store.claimSubmission(record('MP-RETRY0', 'sub-x')))?.receipt, 'MP-NEW000');
+});

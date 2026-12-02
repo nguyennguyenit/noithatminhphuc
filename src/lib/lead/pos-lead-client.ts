@@ -83,6 +83,11 @@ export interface WriteLeadOptions {
   message: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /**
+   * Called once after the lookup, before the first write, with the number of writes about to be
+   * made (2 = create customer + note, 1 = note). false → nothing is written, the result is null.
+   */
+  reserveWrites?: (writes: 1 | 2) => Promise<boolean>;
 }
 
 export interface WriteLeadResult {
@@ -127,8 +132,11 @@ function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
-/** Finds-or-creates the customer by phone, then adds `message` as a note. Throws PosLeadError. */
-export async function writeLeadToPos({ config, name, phone, message, fetchImpl = fetch, timeoutMs = POS_REQUEST_TIMEOUT_MS }: WriteLeadOptions): Promise<WriteLeadResult> {
+/**
+ * Finds-or-creates the customer by phone, then adds `message` as a note. Throws PosLeadError.
+ * null when `reserveWrites` refused (nothing was written).
+ */
+export async function writeLeadToPos({ config, name, phone, message, fetchImpl = fetch, timeoutMs = POS_REQUEST_TIMEOUT_MS, reserveWrites }: WriteLeadOptions): Promise<WriteLeadResult | null> {
   const ctx = { config, fetchImpl, timeoutMs };
 
   const found = record(await call(ctx, 'GET', '/customers', { search: phone, page_size: '20' }));
@@ -143,6 +151,8 @@ export async function writeLeadToPos({ config, name, phone, message, fetchImpl =
       break;
     }
   }
+
+  if (reserveWrites && !(await reserveWrites(customerId ? 1 : 2))) return null;
 
   let created = false;
   if (!customerId) {

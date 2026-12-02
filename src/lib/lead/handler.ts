@@ -17,7 +17,7 @@
 // crypto.subtle, crypto.getRandomValues/randomUUID, TextEncoder); no node:*, no process.env.
 // Env arrives as a parameter; the route adapter (src/pages/api/lead.ts) decides where it comes from.
 import { HOTLINE, isHoneypotFilled, validateLead, type RawLead, type ValidLead } from './validate.ts';
-import { resolveLeadStore, type LeadRecord, type LeadStore } from './store.ts';
+import { resolveLeadStore, type LeadStore } from './store.ts';
 import { registerLead, registerPosWrite, type BreakerCheck } from './breaker.ts';
 import { PosLeadError, resolvePosLeadConfig, writeLeadToPos } from './pos-lead-client.ts';
 import { TelegramLeadError, isTelegramConfigured, sendTelegramLead } from './telegram-lead.ts';
@@ -224,37 +224,29 @@ export async function handleLead({
   }
   const store = injectedStore ?? resolved.store;
 
-  if (lead.submissionId) {
-    const previous = await store.findBySubmissionId(lead.submissionId);
-    if (previous && (previous.telegram === 'sent' || previous.pos === 'sent')) return success(json, previous.receipt);
-    if (previous && (previous.telegram === 'pending' || previous.pos === 'pending')) return failure(json, 409, 'in-progress');
-  }
-
+  // Claim the submission id (atomic check-and-save): a second submit of the same form gets the
+  // first receipt once delivered, or 409 while the first is in progress, never a second delivery.
   const t = now();
-  const ip = clientIp?.trim();
-  const rateKey = ip ? await ipKey(ip, env.LEAD_IP_SALT) : UNKNOWN_IP_RATE_KEY;
-  if (!(await store.hitRateLimit(rateKey, t, ip ? RATE_LIMIT_MAX : UNKNOWN_IP_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
-    return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
-  }
-
   const receipt = makeReceiptCode();
-  const record: LeadRecord = {
+  const previous = await store.claimSubmission({
     receipt,
     submissionId: lead.submissionId ?? crypto.randomUUID(),
     createdAt: t,
-    name: lead.name,
-    phone: lead.phone,
-    note: lead.note,
-    productSlug: lead.productSlug,
-    productName: lead.productName,
-    pageUrl: lead.pageUrl,
     telegram: 'pending',
     pos: 'pending',
     posError: null,
     telegramError: null,
     posCustomerId: null,
-  };
-  await store.saveLead(record);
+  });
+  if (previous) return previous.telegram === 'sent' || previous.pos === 'sent' ? success(json, previous.receipt) : failure(json, 409, 'in-progress');
+
+  const ip = clientIp?.trim();
+  const rateKey = ip ? await ipKey(ip, env.LEAD_IP_SALT) : UNKNOWN_IP_RATE_KEY;
+  if (!(await store.hitRateLimit(rateKey, t, ip ? RATE_LIMIT_MAX : UNKNOWN_IP_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+    // Released: the same form may be sent again once the window has passed.
+    await store.updateLead(receipt, { telegram: 'skipped', pos: 'skipped' });
+    return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
+  }
 
   const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
   let breaker = await registerLead(store, resetMarker, t);
@@ -274,28 +266,32 @@ export async function handleLead({
       posFlag = `LỖI ${config.code}`;
       await store.updateLead(receipt, { pos: 'failed', posError: config.code });
     } else {
-      const write = await registerPosWrite(store, resetMarker, t);
-      if (write.open) {
-        breaker = write;
-        posFlag = 'tạm khoá (cầu dao)';
-        await store.updateLead(receipt, { pos: 'skipped' });
-      } else {
-        try {
-          const message = [
-            `Lead từ web, chưa xác minh — mã ${receipt}`,
-            `Sản phẩm: ${productLine(lead)}`,
-            ...noteLines(lead.note),
-            `Trang: ${lead.pageUrl ?? '—'}`,
-          ].join('\n');
-          const result = await writeLeadToPos({ config: config.config, name: lead.name, phone: lead.phone, message, fetchImpl, timeoutMs: posTimeoutMs });
+      try {
+        const message = [
+          `Lead từ web, chưa xác minh — mã ${receipt}`,
+          `Sản phẩm: ${productLine(lead)}`,
+          ...noteLines(lead.note),
+          `Trang: ${lead.pageUrl ?? '—'}`,
+        ].join('\n');
+        // Counts each real POS write (create + note, or note only) before it happens.
+        const reserveWrites = async (writes: 1 | 2) => {
+          const write = await registerPosWrite(store, resetMarker, t, writes);
+          if (write.open) breaker = write;
+          return !write.open;
+        };
+        const result = await writeLeadToPos({ config: config.config, name: lead.name, phone: lead.phone, message, fetchImpl, timeoutMs: posTimeoutMs, reserveWrites });
+        if (!result) {
+          posFlag = 'tạm khoá (cầu dao)';
+          await store.updateLead(receipt, { pos: 'skipped' });
+        } else {
           posOk = true;
           posFlag = result.created ? `đã tạo khách ${result.customerId} + ghi chú` : `đã ghi chú khách ${result.customerId}`;
           await store.updateLead(receipt, { pos: 'sent', posCustomerId: result.customerId });
-        } catch (error) {
-          const code = error instanceof PosLeadError ? error.code : 'pos-unexpected';
-          posFlag = `LỖI ${code}`;
-          await store.updateLead(receipt, { pos: 'failed', posError: code });
         }
+      } catch (error) {
+        const code = error instanceof PosLeadError ? error.code : 'pos-unexpected';
+        posFlag = `LỖI ${code}`;
+        await store.updateLead(receipt, { pos: 'failed', posError: code });
       }
     }
   }
