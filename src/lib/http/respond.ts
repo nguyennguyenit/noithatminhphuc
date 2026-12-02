@@ -6,3 +6,11 @@ export function textResponse(status: number, body = ''): Response {
     headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
   });
 }
+
+/** Outcome of a job that can also run without HTTP (a scheduled handler): status code and fixed body. */
+export interface TextResult {
+  status: number;
+  body: string;
+}
+
+export const resultResponse = ({ status, body }: TextResult): Response => textResponse(status, body);
