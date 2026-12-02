@@ -4,7 +4,7 @@
 // Hermetic: a fake `pnpm` on PATH stands in for `pnpm build` and `pnpm dlx lighthouse`.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -65,6 +65,21 @@ function runScript(env) {
   });
 }
 
+// A PATH with the fake pnpm and the commands the script runs, but no lsof: the port check must
+// not depend on it (a missing lsof once read as "port free").
+function pathWithoutLsof(envLog) {
+  const bin = tmp('ntmp-lh-bin-');
+  fs.symlinkSync(process.execPath, path.join(bin, 'node'));
+  for (const cmd of ['bash', 'dirname', 'mkdir', 'rm', 'date', 'env', 'curl', 'tr', 'grep', 'seq', 'sleep', 'jq', 'cat']) {
+    const r = spawnSync('/bin/sh', ['-c', `command -v ${cmd}`], { encoding: 'utf8' });
+    const target = r.stdout.trim();
+    if (r.status === 0 && target.startsWith('/')) fs.symlinkSync(target, path.join(bin, cmd));
+  }
+  const PATH = `${fakePnpm(envLog)}${path.delimiter}${bin}`;
+  assert.notEqual(spawnSync('/bin/sh', ['-c', 'command -v lsof'], { env: { PATH } }).status, 0, 'lsof is still on the test PATH');
+  return PATH;
+}
+
 test('a port that already has a listener is refused before building or measuring', async () => {
   const old = http.createServer((q, s) => { s.writeHead(200); s.end('<title>old build</title>'); });
   await new Promise((r) => old.listen(0, '127.0.0.1', r));
@@ -78,6 +93,37 @@ test('a port that already has a listener is refused before building or measuring
   } finally {
     await new Promise((r) => old.close(r));
   }
+});
+
+test('without lsof on PATH, a port that already has a listener is still refused before building', async () => {
+  const old = http.createServer((q, s) => { s.writeHead(200); s.end('<title>old build</title>'); });
+  await new Promise((r) => old.listen(0, '127.0.0.1', r));
+  const port = old.address().port;
+  const envLog = path.join(tmp('ntmp-lh-envlog-'), 'env.txt');
+  try {
+    const r = await runScript({ ...process.env, PATH: pathWithoutLsof(envLog), LIGHTHOUSE_PORT: String(port) });
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.out, new RegExp(`port ${port} already has a listener`));
+    assert.equal(fs.existsSync(envLog), false, 'nothing was built');
+  } finally {
+    await new Promise((r) => old.close(r));
+  }
+});
+
+test('without lsof on PATH, a free port passes the port check and the build runs', async () => {
+  const port = await freePort();
+  const envLog = path.join(tmp('ntmp-lh-envlog-'), 'env.txt');
+  const r = await runScript({ ...process.env, PATH: pathWithoutLsof(envLog), LIGHTHOUSE_PORT: String(port) });
+  assert.doesNotMatch(r.out, /already has a listener|cannot check port/, r.out);
+  assert.ok(fs.existsSync(envLog), `the build ran:\n${r.out}`);
+});
+
+test('a port that cannot be checked is refused before building', async () => {
+  const envLog = path.join(tmp('ntmp-lh-envlog-'), 'env.txt');
+  const r = await runScript({ ...process.env, PATH: `${fakePnpm(envLog)}${path.delimiter}${process.env.PATH}`, LIGHTHOUSE_PORT: 'not-a-port' });
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /cannot check port not-a-port/);
+  assert.equal(fs.existsSync(envLog), false, 'nothing was built');
 });
 
 test('the measured build drops production switches and the POS key, pins the snapshot', async () => {

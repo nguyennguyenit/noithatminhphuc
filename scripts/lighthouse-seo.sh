@@ -3,7 +3,8 @@
 #   scripts/lighthouse-seo.sh <evidence-dir>          (port: LIGHTHOUSE_PORT, default 4380)
 # Builds from the committed snapshot with PUBLIC_SITE_URL on the loopback origin (canonicals on
 # the measured host), serves the static output (STATIC_DIR in tests/helpers/build-output.mjs) on 127.0.0.1:<port>, runs lighthouse@13.6.0
-# per page and checks score == 1. Refuses (exit 2) when the port already has a listener, and
+# per page and checks score == 1. Refuses (exit 2) before building when the port already has a
+# listener or cannot be checked (Node connects to and binds 127.0.0.1:<port>; no lsof needed), and
 # measures only after the server answers with this run's token, so an older server is never
 # measured. Rebuild with the default site afterwards before `pnpm test:dist`. A local score is
 # not the live score; measure live after deploy with the same lighthouse command.
@@ -14,8 +15,27 @@ ORIGIN="http://127.0.0.1:$PORT"
 PAGES=(/ /san-pham/ /san-pham/ghe-cafe/ /san-pham/ghe-cafe/ghe-camping/ /bo-suu-tap/)
 cd "$(dirname "$0")/.."
 
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN > /dev/null 2>&1; then
+# Exit 0: nothing answers and the port binds. 10: something listens. Anything else (no node,
+# a bad port, another bind error): the check did not run, so refuse rather than build.
+node -e '
+const net = require("node:net");
+const port = Number(process.argv[1]);
+const broken = (e) => { console.error(`port check failed: ${e.message}`); process.exit(11); };
+const c = net.connect(port, "127.0.0.1");
+c.once("connect", () => { c.destroy(); process.exit(10); });
+c.once("error", (e) => {
+  if (e.code !== "ECONNREFUSED") return broken(e);
+  const s = net.createServer();
+  s.once("error", (e2) => (e2.code === "EADDRINUSE" ? process.exit(10) : broken(e2)));
+  s.listen(port, "127.0.0.1", () => s.close(() => process.exit(0)));
+});
+' "$PORT"
+rc=$?
+if [ "$rc" = 10 ]; then
   echo "port $PORT already has a listener; refusing to measure a server this script did not start (set LIGHTHOUSE_PORT)"
+  exit 2
+elif [ "$rc" != 0 ]; then
+  echo "cannot check port $PORT (exit $rc); refusing to build or measure"
   exit 2
 fi
 
