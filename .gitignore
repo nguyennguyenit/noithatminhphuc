@@ -33,3 +33,7 @@ pnpm-debug.log*
 
 # Build artifacts
 .pnpm-allowed-builds
+
+# Cloudflare (wrangler local state, local secrets)
+.wrangler/
+.dev.vars*
