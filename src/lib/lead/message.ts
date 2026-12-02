@@ -30,7 +30,7 @@ export function defang(text: string): string {
 
 export function productLine(lead: Pick<ValidLead, 'productSlug' | 'productName'>): string {
   if (!lead.productSlug && !lead.productName) return '—';
-  if (lead.productSlug && lead.productName) return `${lead.productName} (${lead.productSlug})`;
+  if (lead.productSlug && lead.productName && lead.productName !== lead.productSlug) return `${lead.productName} (${lead.productSlug})`;
   return lead.productName ?? lead.productSlug ?? '—';
 }
 

@@ -87,7 +87,7 @@ const field =
   </button>
 
   <p role="status" aria-live="polite" class="text-sm text-charcoal-800" data-lead-status></p>
-  <div hidden data-lead-error class="space-y-3">
+  <div hidden data-lead-error role="alert" class="space-y-3">
     <p class="text-sm text-terra-500" data-lead-error-text></p>
     <ZaloButton />
   </div>
@@ -118,10 +118,9 @@ const field =
       const row = form.querySelector<HTMLElement>('[data-lead-product-row]');
       const display = form.querySelector<HTMLInputElement>('[data-lead-product-display]');
       const productInput = input('product');
-      const productName = input('product_name');
-      if (SLUG.test(slug) && row && display && productInput && productName) {
+      if (SLUG.test(slug) && row && display && productInput) {
+        // Only the slug is known here (no catalog lookup): product_name stays empty.
         productInput.value = slug;
-        productName.value = slug;
         display.value = slug;
         row.hidden = false;
       }

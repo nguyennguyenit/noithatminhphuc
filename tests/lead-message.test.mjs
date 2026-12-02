@@ -40,3 +40,10 @@ test('the Trang: line is defanged too', () => {
   const text = composeTelegramText({ receipt: 'MP-AAAAAA', posFlag: 'tắt', warning: null, lead: { ...base, note: '', pageUrl: '/https://evil.example/x' } });
   assert.match(text, /^Trang: \/hxxps:\/\/evil\.example\/x$/m);
 });
+
+test('product line never repeats the slug: "slug (slug)" → "slug"', () => {
+  const text = composeTelegramText({ receipt: 'MP-AAAAAA', posFlag: 'tắt', warning: null, lead: { ...base, note: '', productSlug: 'ghe-go', productName: 'ghe-go' } });
+  assert.match(text, /^Sản phẩm: ghe-go$/m);
+  const named = composeTelegramText({ receipt: 'MP-AAAAAA', posFlag: 'tắt', warning: null, lead: { ...base, note: '' } });
+  assert.match(named, /^Sản phẩm: Ghế gỗ \(ghe-go\)$/m);
+});
