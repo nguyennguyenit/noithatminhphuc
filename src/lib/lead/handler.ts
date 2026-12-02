@@ -1,5 +1,5 @@
 // POST /api/lead as a pure function of (request, env, fetch, store, clock) so it is testable
-// without a server. Order:
+// without a server. Order: cross-site (Origin not this site / Sec-Fetch-Site: cross-site) → 403 →
 //   parse (JSON or form-urlencoded, ≤ 16 KB counted in bytes while streaming) → honeypot filled: fake OK, nothing sent/stored →
 //   validate (400 + per-field errors) → store config → same submission_id already delivered:
 //   same receipt → rate limit HMAC(LEAD_IP_SALT, clientIp) 5 / 10 min, or one shared "unknown"
@@ -16,7 +16,7 @@
 // Platform-neutral (Cloudflare Workers, Node, tests): only Web APIs (Request/Response, fetch, URL,
 // crypto.subtle, crypto.getRandomValues/randomUUID, TextEncoder); no node:*, no process.env.
 // Env arrives as a parameter; the route adapter (src/pages/api/lead.ts) decides where it comes from.
-import { HOTLINE, isHoneypotFilled, validateLead, type RawLead, type ValidLead } from './validate.ts';
+import { HOTLINE, SITE_ORIGINS, isHoneypotFilled, validateLead, type RawLead, type ValidLead } from './validate.ts';
 import { resolveLeadStore, type LeadStore } from './store.ts';
 import { registerLead, registerPosWrite, type BreakerCheck } from './breaker.ts';
 import { PosLeadError, resolvePosLeadConfig, writeLeadToPos } from './pos-lead-client.ts';
@@ -201,18 +201,25 @@ export async function handleLead({
   posTimeoutMs,
   telegramTimeoutMs,
 }: HandleLeadOptions): Promise<Response> {
-  const parsed = await parse(request);
-  if (!parsed.ok) return failure(parsed.json, parsed.status, 'bad-request');
-  const { fields, json } = parsed;
-
-  if (isHoneypotFilled(fields)) return success(json, makeReceiptCode());
-
   let requestOrigin: string[] = [];
   try {
     requestOrigin = [new URL(request.url).origin];
   } catch {
     // relative/invalid request URL: only the site origins count
   }
+  // A form on another site posting here: browsers send Origin and/or Sec-Fetch-Site. Requests with
+  // neither (curl, very old browsers submitting the form without JS) are still accepted.
+  const origin = request.headers.get('origin');
+  if (request.headers.get('sec-fetch-site') === 'cross-site' || (origin !== null && !SITE_ORIGINS.includes(origin) && !requestOrigin.includes(origin))) {
+    return jsonResponse(403, { ok: false, error: 'forbidden-origin' });
+  }
+
+  const parsed = await parse(request);
+  if (!parsed.ok) return failure(parsed.json, parsed.status, 'bad-request');
+  const { fields, json } = parsed;
+
+  if (isHoneypotFilled(fields)) return success(json, makeReceiptCode());
+
   const checked = validateLead(fields, { extraOrigins: requestOrigin });
   if (!checked.ok) return failure(json, 400, 'invalid', { fields: checked.errors });
   const lead = checked.lead;

@@ -544,3 +544,33 @@ test('POS write budget: a new customer needs 2 writes; with 1 left the breaker o
   assert.deepEqual(known.pos().map((c) => c.method), ['GET', 'POST'], 'existing customer: the note is the 100th write');
   assert.match(tgText(known), /^POS: đã ghi chú khách cus-9$/m);
 });
+
+test('cross-site submits → 403 before anything is read or sent; same origin, site origins, or no Origin/Sec-Fetch-Site still pass', async () => {
+  const backends = fakeBackends();
+  const req = (headers) => new Request(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(lead()) });
+  for (const headers of [
+    { origin: 'https://evil.example' },
+    { origin: 'null' },
+    { origin: 'http://noithatminhphuc.vn' },
+    { 'sec-fetch-site': 'cross-site' },
+    { origin: 'https://noithatminhphuc.vn', 'sec-fetch-site': 'cross-site' },
+  ]) {
+    const { res, body } = await run(req(headers), { env: POS_OFF, backends });
+    assert.equal(res.status, 403, JSON.stringify(headers));
+    assert.equal(body.error, 'forbidden-origin');
+  }
+  const form = await run(new Request(API_URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example' }, body: new URLSearchParams(lead()).toString() }), { env: POS_OFF, backends });
+  assert.equal(form.res.status, 403);
+  assert.equal(backends.calls.length, 0);
+
+  for (const headers of [
+    {},
+    { origin: 'https://noithatminhphuc.vn', 'sec-fetch-site': 'same-origin' },
+    { origin: 'https://www.noithatminhphuc.vn', 'sec-fetch-site': 'same-site' },
+    { 'sec-fetch-site': 'none' },
+  ]) {
+    assert.equal((await run(req(headers), { env: POS_OFF, backends })).res.status, 200, JSON.stringify(headers));
+  }
+  const preview = new Request('https://mh-form-lead.vercel.app/api/lead', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://mh-form-lead.vercel.app' }, body: JSON.stringify(lead()) });
+  assert.equal((await run(preview, { env: POS_OFF, backends })).res.status, 200, 'request origin itself is allowed');
+});
