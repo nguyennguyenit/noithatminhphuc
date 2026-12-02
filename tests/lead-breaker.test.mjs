@@ -64,7 +64,7 @@ test('POS writes are counted per real write and reserved atomically: concurrent 
   for (let i = 0; i < POS_WRITES_PER_DAY_LIMIT - 1; i++) await registerPosWrite(racing, '', T0);
   const results = await Promise.all([registerPosWrite(racing, '', T0), registerPosWrite(racing, '', T0), registerPosWrite(racing, '', T0)]);
   assert.equal(results.filter((r) => !r.open).length, 1, 'only one of the racing writes gets the last slot');
-  assert.equal(await racing.countEvents('pos-write', 0, T0), POS_WRITES_PER_DAY_LIMIT);
+  assert.equal(await racing.countEvents('pos-write', 0), POS_WRITES_PER_DAY_LIMIT);
 });
 
 const record = (receipt, submissionId) => ({ receipt, submissionId, createdAt: T0, telegram: 'pending', pos: 'pending', posError: null, telegramError: null, posCustomerId: null });
@@ -99,4 +99,12 @@ test('store eviction drops undelivered leads before delivered ones', async () =>
     await store.updateLead(`MP-X${i}`, { telegram: 'failed', pos: 'skipped' });
   }
   assert.equal((await store.claimSubmission(record('MP-RETRY1', 'sub-sent')))?.receipt, 'MP-SENT00');
+});
+
+test('a reservation made with an older timestamp still sees later reservations: never more than 100 POS writes', async () => {
+  const store = new MemoryLeadStore();
+  for (let i = 0; i < POS_WRITES_PER_DAY_LIMIT - 2; i++) await registerPosWrite(store, '', T0);
+  assert.equal((await registerPosWrite(store, '', T0 + 5000, 1)).open, false, 'newer request takes the 99th');
+  assert.equal((await registerPosWrite(store, '', T0, 2)).open, true, 'older request may not take 100th + 101st');
+  assert.equal(await store.countEvents('pos-write', 0), POS_WRITES_PER_DAY_LIMIT - 1);
 });

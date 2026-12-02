@@ -280,9 +280,10 @@ export async function handleLead({
           ...noteLines(lead.note),
           `Trang: ${lead.pageUrl ?? '—'}`,
         ].join('\n');
-        // Counts each real POS write (create + note, or note only) before it happens.
+        // Counts each real POS write (create + note, or note only) before it happens, stamped
+        // with the clock read now, not when the request started.
         const reserveWrites = async (writes: 1 | 2) => {
-          const write = await registerPosWrite(store, resetMarker, t, writes);
+          const write = await registerPosWrite(store, resetMarker, now(), writes);
           if (write.open) breaker = write;
           return !write.open;
         };

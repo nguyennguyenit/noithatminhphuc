@@ -55,7 +55,7 @@ export async function registerLead(store: LeadStore, resetMarker: string, now: n
   const state = await current(store, resetMarker, now);
   await store.recordEvent('lead', now);
   if (state.open) return { open: true, justOpened: false, reason: state.reason };
-  const leads = await store.countEvents('lead', Math.max(state.countSince, now - HOUR_MS), now);
+  const leads = await store.countEvents('lead', Math.max(state.countSince, now - HOUR_MS));
   if (leads > LEADS_PER_HOUR_LIMIT) return open(store, state, 'leads-per-hour', now);
   return { open: false, justOpened: false, reason: null };
 }

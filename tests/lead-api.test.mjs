@@ -594,3 +594,22 @@ test('a flood of 429s from another IP does not evict a delivered lead: same subm
   assert.equal(backends.tg().filter((c) => c.body.text.includes(first.body.receipt)).length, 1);
   assert.equal(backends.tg().length, 1 + 5);
 });
+
+test('concurrent leads finishing out of order with skewed clocks never pass 100 real POS writes a day', async () => {
+  for (const existing of [false, true]) {
+    const store = new MemoryLeadStore();
+    for (let i = 0; i < 95; i++) await registerPosWrite(store, '', T0);
+    const backends = fakeBackends(existing ? { pos: { search: () => json(200, { data: [{ id: 'cus-9', phone_numbers: ['0799169486'] }] }) } } : {});
+    // Request i starts late but reserves "early": its clock goes backwards between calls.
+    const clock = (i) => {
+      let calls = 0;
+      return () => T0 + (calls++ === 0 ? (10 - i) * 1000 : i * 100);
+    };
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => run(jsonRequest(lead()), { store, backends, now: clock(i), clientIp: `192.0.2.${100 + i}` })));
+    assert.ok(results.every((r) => r.res.status === 200));
+    const writes = backends.pos().filter((c) => c.method === 'POST').length;
+    assert.ok(95 + writes <= 100, `${existing ? 'existing' : 'new'} customers: ${95 + writes} POS writes`);
+    assert.equal(writes, existing ? 5 : 4);
+    assert.equal(await store.countEvents('pos-write', 0), 95 + writes);
+  }
+});

@@ -64,12 +64,13 @@ export interface LeadStore {
   /** Appends an event (`lead` or `pos-write`) for breaker counting. */
   recordEvent(kind: BreakerEventKind, now: number): Promise<void>;
   /**
-   * Atomically records `count` events at `now` when the events in [since, now] plus `count` stay
-   * within `limit`; otherwise records nothing and returns false.
+   * Atomically records `count` events at `now` when the events at or after `since` plus `count`
+   * stay within `limit`; otherwise records nothing and returns false. Events stamped later than
+   * `now` (a concurrent request that read the clock later) count too.
    */
   recordEventsWithin(kind: BreakerEventKind, count: number, since: number, now: number, limit: number): Promise<boolean>;
-  /** Number of `kind` events in [since, now]. */
-  countEvents(kind: BreakerEventKind, since: number, now: number): Promise<number>;
+  /** Number of `kind` events at or after `since` (later timestamps included). */
+  countEvents(kind: BreakerEventKind, since: number): Promise<number>;
   getBreaker(): Promise<BreakerState | null>;
   setBreaker(state: BreakerState): Promise<void>;
 }
@@ -146,13 +147,13 @@ export class MemoryLeadStore implements LeadStore {
   async recordEventsWithin(kind: BreakerEventKind, count: number, since: number, now: number, limit: number): Promise<boolean> {
     const list = this.#events[kind].filter((t) => t > now - DAY_MS);
     this.#events[kind] = list;
-    if (list.filter((t) => t >= since && t <= now).length + count > limit) return false;
+    if (list.filter((t) => t >= since).length + count > limit) return false;
     for (let i = 0; i < count; i++) list.push(now);
     return true;
   }
 
-  async countEvents(kind: BreakerEventKind, since: number, now: number): Promise<number> {
-    return this.#events[kind].filter((t) => t >= since && t <= now).length;
+  async countEvents(kind: BreakerEventKind, since: number): Promise<number> {
+    return this.#events[kind].filter((t) => t >= since).length;
   }
 
   async getBreaker(): Promise<BreakerState | null> {
