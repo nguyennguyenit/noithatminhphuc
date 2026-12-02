@@ -97,7 +97,16 @@ export class MemoryLeadStore implements LeadStore {
     this.#leads.set(record.receipt, { ...record });
     this.#bySubmission.set(record.submissionId, record.receipt);
     while (this.#leads.size > MAX_LEADS_KEPT) {
-      const [oldest, dropped] = this.#leads.entries().next().value as [string, LeadRecord];
+      // Oldest lead not delivered on any channel goes first; a delivered lead (the idempotency
+      // answer for a retry) only when every kept lead is delivered.
+      let victim: [string, LeadRecord] | undefined;
+      for (const entry of this.#leads) {
+        if (entry[1].telegram !== 'sent' && entry[1].pos !== 'sent') {
+          victim = entry;
+          break;
+        }
+      }
+      const [oldest, dropped] = victim ?? (this.#leads.entries().next().value as [string, LeadRecord]);
       this.#leads.delete(oldest);
       // Only when the mapping still points at the dropped lead (a retry may have replaced it).
       if (this.#bySubmission.get(dropped.submissionId) === oldest) this.#bySubmission.delete(dropped.submissionId);

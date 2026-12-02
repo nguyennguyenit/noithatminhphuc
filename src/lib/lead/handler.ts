@@ -1,9 +1,9 @@
 // POST /api/lead as a pure function of (request, env, fetch, store, clock) so it is testable
 // without a server. Order: cross-site (Origin not this site / Sec-Fetch-Site: cross-site) → 403 →
 //   parse (JSON or form-urlencoded, ≤ 16 KB counted in bytes while streaming) → honeypot filled: fake OK, nothing sent/stored →
-//   validate (400 + per-field errors) → store config → same submission_id already delivered:
-//   same receipt → rate limit HMAC(LEAD_IP_SALT, clientIp) 5 / 10 min, or one shared "unknown"
-//   bucket of 20 / 10 min when the platform gave no IP (429) → receipt code →
+//   validate (400 + per-field errors) → store config → rate limit HMAC(LEAD_IP_SALT, clientIp)
+//   5 / 10 min, or one shared "unknown" bucket of 20 / 10 min when the platform gave no IP (429) →
+//   claim submission_id (already delivered: same receipt; in progress: 409) → receipt code →
 //   breaker count → POS (only LEAD_POS_WRITE=on with a key, breaker closed) → Telegram, always,
 //   with the POS flag.
 // The client IP is never read from request headers (cf-connecting-ip, x-forwarded-for, x-real-ip
@@ -231,9 +231,17 @@ export async function handleLead({
   }
   const store = injectedStore ?? resolved.store;
 
+  // Rate limit first: a rejected request never writes to the store, so a flood of 429s cannot
+  // push delivered leads (the answer to a retry) out of it.
+  const t = now();
+  const ip = clientIp?.trim();
+  const rateKey = ip ? await ipKey(ip, env.LEAD_IP_SALT) : UNKNOWN_IP_RATE_KEY;
+  if (!(await store.hitRateLimit(rateKey, t, ip ? RATE_LIMIT_MAX : UNKNOWN_IP_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+    return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
+  }
+
   // Claim the submission id (atomic check-and-save): a second submit of the same form gets the
   // first receipt once delivered, or 409 while the first is in progress, never a second delivery.
-  const t = now();
   const receipt = makeReceiptCode();
   const previous = await store.claimSubmission({
     receipt,
@@ -246,14 +254,6 @@ export async function handleLead({
     posCustomerId: null,
   });
   if (previous) return previous.telegram === 'sent' || previous.pos === 'sent' ? success(json, previous.receipt) : failure(json, 409, 'in-progress');
-
-  const ip = clientIp?.trim();
-  const rateKey = ip ? await ipKey(ip, env.LEAD_IP_SALT) : UNKNOWN_IP_RATE_KEY;
-  if (!(await store.hitRateLimit(rateKey, t, ip ? RATE_LIMIT_MAX : UNKNOWN_IP_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
-    // Released: the same form may be sent again once the window has passed.
-    await store.updateLead(receipt, { telegram: 'skipped', pos: 'skipped' });
-    return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
-  }
 
   const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
   let breaker = await registerLead(store, resetMarker, t);

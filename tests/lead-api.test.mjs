@@ -514,7 +514,10 @@ test('same submission_id sent twice at the same time → delivered once', async 
   const body = lead();
   const [a, b] = await Promise.all([run(jsonRequest(body), { env: POS_OFF, store, backends }), run(jsonRequest(body), { env: POS_OFF, store, backends })]);
   assert.equal(backends.tg().length, 1);
-  assert.deepEqual([a.res.status, b.res.status].sort(), [200, 409]);
+  // The loser either sees the first one in progress (409) or already delivered (same receipt).
+  const loser = a.body.receipt === undefined ? a : b;
+  if (loser.res.status === 409) assert.equal((loser === a ? b : a).res.status, 200);
+  else assert.equal(a.body.receipt, b.body.receipt);
 });
 
 test('a rate-limited submission can be retried with the same submission_id later', async () => {
@@ -573,4 +576,21 @@ test('cross-site submits → 403 before anything is read or sent; same origin, s
   }
   const preview = new Request('https://mh-form-lead.vercel.app/api/lead', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://mh-form-lead.vercel.app' }, body: JSON.stringify(lead()) });
   assert.equal((await run(preview, { env: POS_OFF, backends })).res.status, 200, 'request origin itself is allowed');
+});
+
+test('a flood of 429s from another IP does not evict a delivered lead: same submission_id → same receipt, no second Telegram', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  const bodyA = lead();
+  const first = await run(jsonRequest(bodyA), { env: POS_OFF, store, backends, clientIp: '198.51.100.100' });
+  assert.equal(first.res.status, 200);
+  const statuses = [];
+  for (let i = 0; i < 519; i++) statuses.push((await run(jsonRequest(lead()), { env: POS_OFF, store, backends, clientIp: '203.0.113.200' })).res.status);
+  assert.equal(statuses.filter((s) => s === 200).length, 5);
+  assert.equal(statuses.filter((s) => s === 429).length, 514);
+  const again = await run(jsonRequest(bodyA), { env: POS_OFF, store, backends, clientIp: '198.51.100.100' });
+  assert.equal(again.res.status, 200);
+  assert.equal(again.body.receipt, first.body.receipt);
+  assert.equal(backends.tg().filter((c) => c.body.text.includes(first.body.receipt)).length, 1);
+  assert.equal(backends.tg().length, 1 + 5);
 });

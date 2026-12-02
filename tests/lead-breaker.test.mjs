@@ -89,3 +89,14 @@ test('evicting an old lead does not drop the retry mapping of a newer lead with 
   for (let i = 0; i < 499; i++) await store.claimSubmission(record(`MP-F${i}`, `filler-${i}`));
   assert.equal((await store.claimSubmission(record('MP-RETRY0', 'sub-x')))?.receipt, 'MP-NEW000');
 });
+
+test('store eviction drops undelivered leads before delivered ones', async () => {
+  const store = new MemoryLeadStore();
+  await store.claimSubmission(record('MP-SENT00', 'sub-sent'));
+  await store.updateLead('MP-SENT00', { telegram: 'sent', pos: 'skipped' });
+  for (let i = 0; i < 600; i++) {
+    await store.claimSubmission(record(`MP-X${i}`, `x-${i}`));
+    await store.updateLead(`MP-X${i}`, { telegram: 'failed', pos: 'skipped' });
+  }
+  assert.equal((await store.claimSubmission(record('MP-RETRY1', 'sub-sent')))?.receipt, 'MP-SENT00');
+});
