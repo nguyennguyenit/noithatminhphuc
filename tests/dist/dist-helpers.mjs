@@ -24,7 +24,8 @@ export function assertFreshBuild() {
     throw new Error('no static build at .vercel/output: run `env -u PANCAKE_POS_SHOP_API_KEY pnpm build` first');
   }
   const built = statSync(config).mtimeMs;
-  const sources = ['src', 'public', 'astro.config.mjs', 'vercel.json', 'package.json'];
+  // public/_redirects and public/_headers (Cloudflare rules) are sources too; listed for clarity.
+  const sources = ['src', 'public', 'public/_redirects', 'public/_headers', 'astro.config.mjs', 'vercel.json', 'package.json'];
   const newest = Math.max(...sources.map(newestMtime));
   if (newest > built) throw new Error('static build is older than the sources: rebuild before pnpm test:dist');
 }

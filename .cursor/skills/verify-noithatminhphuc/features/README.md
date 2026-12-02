@@ -25,7 +25,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Severity `bug` or `precondition` fails the feature. Severity `observation` is recorded but never fails it. A journey step whose element is missing records its check as a failed `precondition`.
 - `drive` exits with 0 when every check passes, 1 when the app failed checks, and 2 on a harness error. A failing check with a screenshot is a successful verification.
 - Report an unreachable path with the attempted command and the unmet precondition. Do not report a skipped entry point as verified through a different path.
-- Check ids that existed only for the removed demo pages are listed in `../ledger-dynamic-removed.json` (id, URL, reason, expected 404 or 301 with destination). `tests/dist/dist-catalog.test.mjs` checks each entry against the build output and `vercel.json`.
+- Check ids that existed only for the removed demo pages are listed in `../ledger-dynamic-removed.json` (id, URL, reason, expected 404 or 301 with destination). `tests/dist/dist-catalog.test.mjs` checks each entry against the build output and `public/_redirects`.
 
 ## Feature entry contract
 

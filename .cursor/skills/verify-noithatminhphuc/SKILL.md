@@ -76,7 +76,7 @@ node $V/bin/verify.mjs static-build               # pnpm build from the snapshot
 
 Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`, `getByRole('button', { name: 'Gửi tin nhắn' })`, `header nav` links, `header` → `button "Menu"`, `footer form` → `Đăng ký`, `form#contact-form`, `#mobile-menu`, `#product-grid` and `[data-product-count]`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
 
-- [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and dropdown, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `vercel.json` redirect targets.
+- [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and dropdown, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `public/_redirects` redirect targets.
 - [contact-lead-form](features/contact-lead-form.md): `/lien-he` form (empty, bad email, whitespace-only, and valid fake lead), form action target, footer newsletter, and the no-real-egress invariant.
 - [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, home featured products, the product URL set of the 4 category pages, supplier codes on every catalog page, and no POS request during the run.
 
@@ -138,9 +138,9 @@ To add a feature, write `drives/<id>.mjs` exporting `run({ browser, dir, netlog,
 
 ## Stand-in limits
 
-The browser proof runs against `astro dev` on a Mac, not the Vercel deployment. `static-build` adds the production build output (`.vercel/output/static`: pages, sitemap, JSON-LD) and checks `vercel.json` redirects and CSP as configuration. These stay unverified until a run against a deployment covers them:
+The browser proof runs against `astro dev` on a Mac, not the deployment. `static-build` adds the production build output (`.vercel/output/static`: pages, sitemap, JSON-LD) and checks `public/_redirects` and `public/_headers` (Cloudflare syntax: redirects, CSP and other headers) as configuration. These stay unverified until a run against a deployment covers them:
 
-- `vercel.json` redirects and response headers/CSP as Vercel serves them;
+- redirects and response headers/CSP as the host serves them (`public/_redirects`, `public/_headers`; `vercel.json` mirrors them while the site is on Vercel);
 - a production build reading live POS (needs the key, Production only);
 - a real Formspree response or thank-you page;
 - Vercel Web Analytics and GA4.

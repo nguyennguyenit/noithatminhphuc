@@ -1,7 +1,7 @@
 // Feature: home page and navigation (see features/home-navigation.md).
-import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Checks } from '../lib/checks.mjs';
 import { newContext, observe, capture, settle, lastDocStatus, jsConsoleErrors } from '../lib/browser.mjs';
 import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs';
@@ -264,20 +264,21 @@ export async function run({ browser, dir, netlog, request }) {
   }
   writeJson(path.join(dir, 'link-checks.json'), Object.fromEntries(linkResults));
 
-  // ---- prod-redirects: where vercel.json sends users in production --------
-  // The dev server does not apply vercel.json, so resolve each destination directly.
-  const vercel = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'vercel.json'), 'utf8'));
-  for (const r of vercel.redirects || []) {
+  // ---- prod-redirects: where public/_redirects sends users in production ---
+  // The dev server does not apply public/_redirects, so resolve each destination directly.
+  const { parseRedirects } = await import(pathToFileURL(path.join(REPO_DIR, 'tests/helpers/cloudflare-rules.mjs')).href);
+  const redirects = parseRedirects();
+  for (const r of redirects) {
     const res = await resolvePath(request, r.destination);
     checks.add({
       id: `prod-redirect:${r.source}`, title: `production redirect ${r.source} -> ${r.destination} lands on a real page`,
       pass: res.ok, expected: `${r.destination} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
       evidence: ['prod-redirects.json'],
-      repro: res.ok ? undefined : `vercel.json redirects ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
+      repro: res.ok ? undefined : `public/_redirects line ${r.line}: ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
     });
     r.resolved = res;
   }
-  writeJson(path.join(dir, 'prod-redirects.json'), vercel.redirects || []);
+  writeJson(path.join(dir, 'prod-redirects.json'), redirects);
 
   return checks;
 }

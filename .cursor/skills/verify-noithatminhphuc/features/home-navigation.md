@@ -16,7 +16,7 @@ The home page `/` renders the hero ("Bàn ghế cafe Minh Phúc"), the 4 product
 - `mobile-menu-opens` and `mobile-menu-navigates` cover a 390×844 viewport, the `Menu` button, the `#mobile-menu` links, and opening `Liên hệ`.
 - `crawl:<path>` visits each reachable internal page, up to depth 3 and 60 pages, once per path (`/x`, `/x/` and `/x?query` count as one page), in a real browser. It expects status 200, no JS console errors, and no broken same-origin assets. Links found there are resolved too.
 - `crawl-complete` requires the crawl to have visited every product page (`node scripts/catalog.mjs urls`), the hub, the 4 categories, `/bo-suu-tap`, `/lien-he` and `/blog`, and to have stopped with an empty queue.
-- `prod-redirect:<source>` covers each `vercel.json` redirect. The dev server does not apply these redirects, so the destination is resolved directly.
+- `prod-redirect:<source>` covers each `public/_redirects` rule. The dev server does not apply these redirects, so the destination is resolved directly.
 
 ## How to get to it (user POV)
 
@@ -40,12 +40,12 @@ Preconditions:
 - **Dropdown.** The drive hovers the `Sản phẩm` link and then clicks `getByRole('link', { name: 'Ghế cafe', exact: true })` inside `header nav`. Proof is `03-header-dropdown-open.png` and `04-header-dropdown-ghe-cafe.png`. A dropdown that never shows records `header-dropdown:Ghế cafe` as a failed precondition.
 - **Mobile menu.** In a 390×844 context the drive clicks `page.locator('header').getByRole('button', { name: 'Menu' })`. It asserts that `#mobile-menu` is visible with all four nav links, then clicks `Liên hệ`. Proof is `06-mobile-menu-open.png` and `07-mobile-menu-lien-he.png`. A menu that never opens records `mobile-menu-navigates` as a failed precondition.
 - **Crawl.** The drive visits every page reachable from `/` (depth 3). Proof is `crawl.json`, with per-page status, JS console errors, and same-origin asset errors; `crawl-complete` lists any expected page that was not visited.
-- **Production redirects.** The drive reads `vercel.json` and resolves each `destination`. Proof is `prod-redirects.json`.
+- **Production redirects.** The drive reads `public/_redirects` (via `tests/helpers/cloudflare-rules.mjs`) and resolves each `destination`. Proof is `prod-redirects.json`.
 
 ## Gotchas
 
 - `astro dev` injects the Astro dev toolbar, which has its own button named `Menu`. Always scope the hamburger to `header`, or the click hits a strict-mode violation.
-- The dev server ignores `vercel.json`. The 301s for the removed demo URLs (`/san-pham/ghe`, `/san-pham/ban-ghe-ngoai-troi/*`, `/studio/*`) are checked as configuration by `tests/dist/dist-catalog.test.mjs` (run by the static-build step), and `prod-redirect:*` checks their destinations render.
+- The dev server ignores `public/_redirects`. The 301s for the removed demo URLs (`/san-pham/ghe`, `/san-pham/ban-ghe-ngoai-troi/*`, `/studio/*`) are checked as configuration by `tests/dist/dist-catalog.test.mjs` (run by the static-build step), and `prod-redirect:*` checks their destinations render.
 - Product pages link `/lien-he?san-pham=<slug>`. Each such link gets its own `link:` check, but the crawl visits `/lien-he` once.
 - With `webAnalytics` enabled, the Vercel adapter injects `cdn.vercel-insights.com/v1/script.debug.js` in dev. The egress policy blocks it and records it as an observation, not a bug.
 - Do not shorten the 60s request timeouts: the first render after launch compiles every route.

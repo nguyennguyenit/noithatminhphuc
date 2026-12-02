@@ -1,11 +1,10 @@
-// The one Content-Security-Policy for the site (vercel.json) and the static output agree:
+// The one Content-Security-Policy for the site (public/_headers) and the static output agree:
 // no Sanity, no 'unsafe-eval', GA4 allowed, every external origin the pages load is allowed.
 // Acceptance: reports/fable-acceptance-dot2.md B11 (Red Team #16).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { REPO, assertFreshBuild, htmlPages, page } from './dist-helpers.mjs';
+import { headersFor, parseHeaders } from '../helpers/cloudflare-rules.mjs';
+import { assertFreshBuild, htmlPages, page } from './dist-helpers.mjs';
 
 assertFreshBuild();
 
@@ -19,8 +18,7 @@ const EXPECTED = {
   'frame-ancestors': ["'none'"],
 };
 
-const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
-const csp = vercel.headers?.find((h) => h.source === '/(.*)')?.headers.find((h) => h.key === 'Content-Security-Policy')?.value;
+const csp = headersFor('/')['content-security-policy'];
 const directives = Object.fromEntries(
   (csp ?? '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
     const [name, ...values] = d.split(/\s+/);
@@ -29,7 +27,29 @@ const directives = Object.fromEntries(
 );
 
 test('the site-wide CSP header exists', () => {
-  assert.ok(csp, 'Content-Security-Policy on source /(.*)');
+  assert.ok(csp, 'Content-Security-Policy on /*');
+});
+
+const SECURITY = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'x-xss-protection': '1; mode=block',
+};
+
+test('public/_headers: security headers on every path; /images/* is immutable once, after /*, no other Cache-Control', () => {
+  const rules = parseHeaders();
+  assert.deepEqual(rules.map((r) => r.pattern), ['/*', '/images/*']);
+  for (const p of ['/', '/san-pham/', '/san-pham/ghe-cafe/ghe-camping/', '/images/logo.png']) {
+    const h = headersFor(p);
+    for (const [name, value] of Object.entries(SECURITY)) assert.equal(h[name], value, `${p}: ${name}`);
+    assert.equal(h['content-security-policy'], csp, p);
+  }
+  assert.equal(headersFor('/images/logo.png')['cache-control'], 'public, max-age=31536000, immutable');
+  assert.equal(headersFor('/')['cache-control'], undefined, 'pages keep the host default Cache-Control');
+  // Cloudflare joins a repeated header with ", ": a /*-wide Cache-Control would leak into /images/*
+  // unless /images/* detaches it first. The detach holds against such a rule.
+  const withWide = [{ ...rules[0], set: [...rules[0].set, ['cache-control', 'public, max-age=0']] }, rules[1]];
+  assert.equal(headersFor('/images/logo.png', withWide)['cache-control'], 'public, max-age=31536000, immutable');
 });
 
 test('CSP has exactly the agreed directives and sources', () => {

@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
-import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
+import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
 
 assertFreshBuild();
 
@@ -186,10 +187,33 @@ test('no fabricated claim in what visitors or crawlers read (visible text, meta,
   assert.deepEqual(hits, []);
 });
 
-const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
-const redirectFor = (p) => (vercel.redirects ?? []).filter((r) => {
-  const re = new RegExp(`^${r.source.replace(/[.]/g, '\\.').replace(/\/:path\*$/, '(?:/.*)?')}/?$`);
-  return re.test(p);
+const redirects = parseRedirects();
+
+test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, splats paired, copied to the output', () => {
+  assert.deepEqual(redirects.map((r) => r.source).sort(), [
+    '/san-pham/ban-ghe-ngoai-troi', '/san-pham/ban-ghe-ngoai-troi/*', '/san-pham/ghe', '/san-pham/ghe/', '/studio', '/studio/*',
+  ]);
+  for (const r of redirects) {
+    assert.equal(r.status, 301, `${r.raw}: status must be written (Cloudflare default is 302)`);
+    assert.doesNotMatch(r.raw, /:path\*|\(\.\*\)/, r.raw);
+    if (r.source.endsWith('/*')) {
+      const base = redirects.find((b) => b.source === r.source.slice(0, -2));
+      assert.ok(base, `${r.source} has no ${r.source.slice(0, -2)} line`);
+      assert.equal(base.destination, r.destination, r.source);
+    }
+  }
+  for (const name of ['_redirects', '_headers']) {
+    assert.equal(readStatic(name), readFileSync(path.join(REPO, 'public', name), 'utf8'), `${name} in the static output`);
+  }
+});
+
+test('redirects land on a page in one hop and never cover a page that exists (no loop)', () => {
+  for (const r of redirects) {
+    assert.ok(existsInOutput(r.destination), `${r.source} -> ${r.destination} missing`);
+    assert.equal(redirectFor(r.destination), null, `${r.source} -> ${r.destination} redirects again`);
+  }
+  const shadowed = htmlPages().map(pathOfFile).filter((p) => redirectFor(p));
+  assert.deepEqual(shadowed, []);
 });
 
 test('every internal link in the static output reaches a page, the SSR contact page or a redirect', () => {
@@ -199,7 +223,7 @@ test('every internal link in the static output reaches a page, the SSR contact p
       const href = a.getAttribute('href');
       if (href.startsWith('//')) continue;
       const p = href.split(/[?#]/)[0];
-      if (/^\/lien-he\/?$/.test(p) || existsInOutput(p) || redirectFor(p).length) continue;
+      if (/^\/lien-he\/?$/.test(p) || existsInOutput(p) || redirectFor(p)) continue;
       broken.push(`${f}: ${href}`);
     }
   }
@@ -241,19 +265,15 @@ test('removed demo URLs (ledger) answer 404 or a single 301 to a real page', () 
     assert.equal(e.id.replace(/^(link|crawl):/, ''), e.url, e.id);
     assert.ok(e.reason?.trim(), e.id);
     assert.ok(!existsInOutput(`${e.url}/`) && !existsInOutput(e.url), `${e.url} still has a page`);
-    const matches = redirectFor(e.url);
+    const r = redirectFor(e.url);
     if (e.expect === '301') {
-      assert.equal(matches.length, 1, e.url);
-      const [r] = matches;
-      assert.equal(r.statusCode, 301, e.url);
-      assert.ok(!('permanent' in r), e.url);
+      assert.ok(r, e.url);
+      assert.equal(r.status, 301, e.url);
       assert.equal(r.destination, e.destination, e.url);
       assert.ok(existsInOutput(r.destination), `${e.url} -> ${r.destination}`);
     } else {
       assert.equal(e.expect, '404', e.id);
-      assert.deepEqual(matches, [], e.url);
+      assert.equal(r, null, e.url);
     }
   }
-  assert.deepEqual(vercel.redirects.map((r) => r.source).sort(), ['/san-pham/ban-ghe-ngoai-troi/:path*', '/san-pham/ghe', '/studio/:path*']);
-  assert.ok(vercel.redirects.every((r) => r.statusCode === 301 && !('permanent' in r)));
 });
