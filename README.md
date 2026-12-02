@@ -50,7 +50,7 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 | `DEPLOY_ENV` | build, `production` on Production only | Production | `src/lib/deploy-env.ts` |
 | `CATALOG_SOURCE` | build | no | `snapshot` forces the committed snapshot |
 | `PUBLIC_GA4_ID` | build | no | |
-| `FORMSPREE_ENDPOINT` | build and runtime | yes | newsletter (build), `/lien-he` (runtime) |
+| `FORMSPREE_ENDPOINT` | build **and** runtime (plain variable, same value) | yes | build: footer newsletter on every prerendered page; runtime: `/lien-he` (Worker, `process.env`, falls back to the build value). Missing build value hides the newsletter; missing both disables the contact form |
 | `POS_WEBHOOK_SECRET` | runtime secret | Production | ≥ 32 characters |
 | `DEPLOY_HOOK_URL` | runtime secret | Production | Workers Builds Deploy Hook (any https URL); `VERCEL_DEPLOY_HOOK_URL` is read when it is empty |
 | `CRON_SECRET` | runtime secret | no | only for calling `GET /api/*-cron` by hand; the Cron Triggers do not use it |
