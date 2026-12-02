@@ -5,7 +5,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FUTURE_SKEW_MS, MAX_CATALOG_AGE_MS, assessFreshness, freshnessAlertText } from '../src/lib/rebuild/freshness.ts';
-import { isDailySchedule } from '../src/lib/rebuild/cron.ts';
+import { isDailySchedule, runFreshnessCron, runRebuildCron } from '../src/lib/rebuild/cron.ts';
 import * as rebuildRoute from '../src/pages/api/rebuild-cron.ts';
 import * as freshnessRoute from '../src/pages/api/freshness-cron.ts';
 import { startLoopback, captureConsole } from './helpers/loopback-server.mjs';
@@ -227,4 +227,61 @@ test('freshness cron: a foreign BUILD_INFO_URL is refused without a request', as
   const res = await freshnessRoute.GET({ request: req('/api/freshness-cron', bearer()) });
   assert.equal(res.status, 503);
   assert.equal(site.requests.length + tg.requests.length, 0);
+});
+
+// ---- the jobs without HTTP (what a scheduled handler calls): env in, { status, body } out ----
+
+/** Runs `fn` with the global Request constructor disabled, proving the job never builds one. */
+async function withoutRequest(fn) {
+  const original = globalThis.Request;
+  globalThis.Request = new Proxy(original, { construct: () => { throw new Error('the job built a Request'); } });
+  try {
+    return await fn();
+  } finally {
+    globalThis.Request = original;
+  }
+}
+
+const jobEnv = (extra = {}) => ({
+  TELEGRAM_BOT_TOKEN: 'TG-CANARY',
+  TELEGRAM_CHAT_ID: 'CHAT-CANARY',
+  TELEGRAM_API_BASE_URL: tg.origin,
+  BUILD_INFO_URL: `${site.origin}/build-info.json`,
+  ...extra,
+});
+
+test('runRebuildCron: env only, no Request and no CRON_SECRET needed → hook called once, nothing else', async () => {
+  for (const k of ['CRON_SECRET', 'DEPLOY_HOOK_URL']) delete process.env[k];
+  const { result, lines } = await captureConsole(() => withoutRequest(() => runRebuildCron({ env: { DEPLOY_HOOK_URL: hook.origin + HOOK_PATH }, sleep: async () => {} })));
+  assert.deepEqual(result, { status: 200, body: 'rebuild requested' });
+  assert.equal(hook.requests.length, 1);
+  assert.equal(hook.requests[0].method, 'POST');
+  assert.equal(hook.requests[0].path, HOOK_PATH);
+  assert.equal(tg.requests.length + site.requests.length, 0);
+  for (const l of lines) assert.ok(!l.includes('HOOK'), l);
+  assert.deepEqual(await runRebuildCron({ env: {} }), { status: 503, body: 'deploy hook not configured' });
+  assert.equal(hook.requests.length, 1);
+});
+
+test('runFreshnessCron: env only, no Request → fresh / stale / unreadable, never the Deploy Hook', async () => {
+  for (const k of ['CRON_SECRET', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'BUILD_INFO_URL']) delete process.env[k];
+  const run = () => withoutRequest(() => runFreshnessCron({ env: jobEnv({ DEPLOY_HOOK_URL: hook.origin + HOOK_PATH }), now: () => NOW }));
+
+  siteResponse = () => ({ status: 200, body: info(ago(2 * H)) });
+  assert.deepEqual(await run(), { status: 200, body: 'fresh' });
+  assert.equal(tg.requests.length, 0);
+
+  siteResponse = () => ({ status: 200, body: info(ago(27 * H)) });
+  assert.deepEqual(await run(), { status: 200, body: 'stale-alerted' });
+  assert.equal(tg.requests.length, 1);
+  assert.match(JSON.parse(tg.requests[0].body).text, /build catalog không lên live/);
+
+  siteResponse = () => ({ status: 404 });
+  assert.deepEqual(await run(), { status: 200, body: 'unreadable-alerted' });
+  assert.equal(tg.requests.length, 2);
+  assert.ok(JSON.parse(tg.requests[1].body).text.includes('http-404'));
+
+  assert.equal(site.requests.length, 3);
+  assert.equal(hook.requests.length, 0);
+  assert.deepEqual(await runFreshnessCron({ env: jobEnv({ TELEGRAM_CHAT_ID: '' }) }), { status: 503, body: 'alert-not-configured' });
 });

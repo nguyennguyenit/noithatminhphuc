@@ -12,7 +12,7 @@
 //    the last net. The body is never logged or forwarded.
 // Env is read at request time from process.env (never Vite's build-time env: secrets stay out of the
 // bundle). Acceptance: reports/fable-acceptance-dot3.md D4.
-import { textResponse } from '../http/respond.ts';
+import { resultResponse, textResponse, type TextResult } from '../http/respond.ts';
 import { checkSecret } from '../http/secret-auth.ts';
 import { DeployHookError, deployHookUrlFromEnv, triggerDeployHook } from './trigger.ts';
 
@@ -35,17 +35,17 @@ function shapeOf(body: unknown): string {
   return `keys=[${top}] data.record=[${record}]`;
 }
 
-/** Requests a rebuild and maps the outcome to a response (shared with the rebuild cron). */
-export async function requestRebuild(deps: RebuildDeps, label: string, okStatus: number): Promise<Response> {
+/** Requests a rebuild and maps the outcome to a status and body (shared with the rebuild cron; no Request). */
+export async function requestRebuild(deps: RebuildDeps, label: string, okStatus: number): Promise<TextResult> {
   try {
     const { status, attempts } = await triggerDeployHook({ url: deployHookUrlFromEnv(deps.env), fetchImpl: deps.fetchImpl, sleep: deps.sleep, timeoutMs: deps.timeoutMs });
     console.log(`[${label}] deploy hook accepted (status ${status}, attempts ${attempts})`);
-    return textResponse(okStatus, 'rebuild requested');
+    return { status: okStatus, body: 'rebuild requested' };
   } catch (error) {
     if (!(error instanceof DeployHookError)) throw error;
     console.error(`[${label}] ${error.message}`);
     const notConfigured = error.code === 'hook-not-configured' || error.code === 'hook-url-invalid';
-    return textResponse(notConfigured ? 503 : 502, notConfigured ? 'deploy hook not configured' : 'deploy hook failed');
+    return notConfigured ? { status: 503, body: 'deploy hook not configured' } : { status: 502, body: 'deploy hook failed' };
   }
 }
 
@@ -64,5 +64,5 @@ export async function handlePosWebhook(request: Request, deps: RebuildDeps): Pro
     console.log(`[pos-webhook] ignored: not a products payload ${shapeOf(body)}`);
     return textResponse(204);
   }
-  return requestRebuild(deps, 'pos-webhook', 202);
+  return resultResponse(await requestRebuild(deps, 'pos-webhook', 202));
 }
