@@ -24,19 +24,23 @@ flowchart LR
 - Cờ POS trong tin Telegram: `đã tạo khách <id> + ghi chú` | `đã ghi chú khách <id>` | `LỖI <mã>` | `tắt` | `tạm khoá (cầu dao)`.
 - Ghi chú POS: `Lead từ web, chưa xác minh — mã <MP-…>` + sản phẩm, ghi chú, trang.
 - Form không JS: 303 `/cam-on?ma=<mã>`; lỗi → 303 `/lien-he?loi=1`.
-- Cầu dao (dính): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi redeploy.
+- Cầu dao (dính): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi deploy lại Worker.
 - Log chỉ có mã tiếp nhận + mã lỗi ngắn; không tên, SĐT, key, token.
 
 ## Giới hạn hiện tại
 
-- `LEAD_STORE` chỉ hỗ trợ trống/`memory`: lưu trong RAM **từng instance** serverless, mất khi cold start/redeploy, rate limit và cầu dao tính riêng từng instance. Giá trị khác → 503 `lead-store-unsupported`. Kho bền (Neon, A5) chưa làm.
+- `LEAD_STORE` chỉ hỗ trợ trống/`memory`: lưu trong RAM **từng isolate** Cloudflare Worker, mất khi isolate bị thu hồi/deploy lại, rate limit và cầu dao tính riêng từng isolate (và từng vị trí edge). Giá trị khác → 503 `lead-store-unsupported`. Kho bền (adapter D1/KV) mới để TODO trong `store.ts`, chưa có binding.
 - Không retry/outbox: POS lỗi thì chỉ báo `LỖI <mã>` trong Telegram, anh nhập tay.
-- Thiếu `LEAD_IP_SALT` → vẫn rate limit, khoá HMAC bằng salt ngẫu nhiên sinh lúc khởi động instance (không đảo ngược được, không lưu IP thô).
-- Env đọc từ `process.env` lúc request (không `import.meta.env`, tránh Vite nhúng key vào bundle lúc build). Chạy `astro dev` cục bộ thì export env trong shell; file `.env` không được nạp vào `process.env`.
+- Thiếu `LEAD_IP_SALT` → vẫn rate limit, khoá HMAC-SHA256 (Web Crypto) bằng salt ngẫu nhiên sinh lần đầu dùng trong isolate (không đảo ngược được, không lưu IP thô).
+- Logic `src/lib/lead/**` chỉ dùng Web API chuẩn (Request/Response, fetch, URL, `crypto.subtle`, `crypto.getRandomValues`/`randomUUID`, TextEncoder), không `node:*`, không đọc env toàn cục: handler nhận `env` qua tham số.
+- `src/pages/api/lead.ts` là adapter mỏng: env lấy từ `locals.runtime.env` (Cloudflare) nếu có, không thì `process.env` (có guard `typeof process`); không dùng `import.meta.env` (Vite nhúng giá trị vào bundle lúc build). IP: `cf-connecting-ip` → `x-forwarded-for` → `x-real-ip` → địa chỉ socket. Chạy `astro dev` cục bộ thì export env trong shell; file `.env` không được nạp vào `process.env`.
+- Nhánh này vẫn build bằng `@astrojs/vercel` (chưa đổi `astro.config.mjs`/`package.json`); chuyển sang `@astrojs/cloudflare` là việc riêng.
 - Mỗi request POS timeout 4 s, Telegram 5 s; tối đa 3 request POS + 1 Telegram nối tiếp.
 - `/cam-on` hiện nằm trong sitemap (filter sitemap ở `astro.config.mjs`, file đang khoá).
 
-## Env cần anh thêm (Vercel, không ghi giá trị ở đây)
+## Env cần anh thêm (Cloudflare Worker: Variables/Secrets, không ghi giá trị ở đây)
+
+Key và token đặt dạng Secret (`wrangler secret put` hoặc dashboard), đọc qua runtime env của Worker.
 
 | Tên | Bắt buộc | Ghi chú |
 |---|---|---|

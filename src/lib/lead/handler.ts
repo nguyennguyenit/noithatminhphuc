@@ -9,7 +9,9 @@
 // fallback, never a fake OK. JSON request → JSON `{ok, receipt}`; form without JS → 303 to
 // /cam-on?ma=<receipt> (errors → 303 /lien-he?loi=1).
 // Logs carry only the receipt and short codes: no name, phone, note, key or token.
-import { createHmac, randomBytes } from 'node:crypto';
+// Platform-neutral (Cloudflare Workers, Node, tests): only Web APIs (Request/Response, fetch, URL,
+// crypto.subtle, crypto.getRandomValues/randomUUID, TextEncoder); no node:*, no process.env.
+// Env arrives as a parameter; the route adapter (src/pages/api/lead.ts) decides where it comes from.
 import { HOTLINE, isHoneypotFilled, validateLead, type RawLead, type ValidLead } from './validate.ts';
 import { resolveLeadStore, type LeadRecord, type LeadStore } from './store.ts';
 import { registerLead, registerPosWrite, type BreakerCheck } from './breaker.ts';
@@ -33,34 +35,57 @@ export interface HandleLeadOptions {
   /** Defaults to the store selected by LEAD_STORE. */
   store?: LeadStore;
   now?: () => number;
-  /** Socket address from the server, used only when no proxy header is present. */
-  clientAddress?: string | null;
+  /**
+   * Client IP resolved by the adapter (cf-connecting-ip on Cloudflare). When omitted, read from
+   * the request headers with `clientIpFrom`.
+   */
+  clientIp?: string | null;
   log?: LeadLog;
   posTimeoutMs?: number;
   telegramTimeoutMs?: number;
 }
 
 // When LEAD_IP_SALT is missing the rate limit still runs, keyed by an HMAC with a random salt
-// made at cold start: the hash cannot be reversed offline, and the memory store is per instance
-// anyway, so nothing is lost by the salt changing between instances.
-const INSTANCE_SALT = new Uint8Array(randomBytes(32));
+// made on first use in this isolate/instance: the hash cannot be reversed offline, and the
+// memory store is per instance anyway, so nothing is lost by the salt changing between instances.
+// Made lazily: Workers forbid generating random values at global scope.
+let instanceSalt: Uint8Array<ArrayBuffer> | null = null;
+const hmacKeys = new Map<string, Promise<CryptoKey>>();
 
 const RECEIPT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no I/O/0/1
 
 /** Short receipt code shown to the customer and written in Telegram and the POS note: `MP-XXXXXX`. */
 export function makeReceiptCode(): string {
   let code = '';
-  for (const byte of randomBytes(6)) code += RECEIPT_ALPHABET[byte & 31];
+  for (const byte of crypto.getRandomValues(new Uint8Array(6))) code += RECEIPT_ALPHABET[byte & 31];
   return `MP-${code}`;
 }
 
-function clientIp(request: Request, clientAddress: string | null | undefined): string {
-  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || request.headers.get('x-real-ip')?.trim() || clientAddress?.trim() || 'unknown';
+/** cf-connecting-ip (Cloudflare), then x-forwarded-for (first hop), then x-real-ip, then `fallback`. */
+export function clientIpFrom(request: Request, fallback?: string | null): string {
+  const h = request.headers;
+  return (
+    h.get('cf-connecting-ip')?.trim() ||
+    h.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    h.get('x-real-ip')?.trim() ||
+    fallback?.trim() ||
+    'unknown'
+  );
 }
 
-function ipKey(ip: string, salt: string | undefined): string {
-  return createHmac('sha256', salt?.trim() ? salt.trim() : INSTANCE_SALT).update(ip).digest('hex').slice(0, 32);
+async function ipKey(ip: string, salt: string | undefined): Promise<string> {
+  const configured = salt?.trim();
+  const cacheKey = configured ? `env:${configured}` : 'instance';
+  let key = hmacKeys.get(cacheKey);
+  if (!key) {
+    const raw = configured ? new TextEncoder().encode(configured) : (instanceSalt ??= crypto.getRandomValues(new Uint8Array(32)));
+    key = crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    hmacKeys.set(cacheKey, key);
+  }
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', await key, new TextEncoder().encode(ip)));
+  let hex = '';
+  for (const byte of mac.subarray(0, 16)) hex += byte.toString(16).padStart(2, '0');
+  return hex;
 }
 
 type Parsed = { ok: true; fields: RawLead; json: boolean } | { ok: false; status: 400 | 413 | 415; json: boolean };
@@ -128,7 +153,7 @@ export async function handleLead({
   fetchImpl = fetch,
   store: injectedStore,
   now = Date.now,
-  clientAddress,
+  clientIp,
   log = defaultLog,
   posTimeoutMs,
   telegramTimeoutMs,
@@ -163,7 +188,8 @@ export async function handleLead({
   }
 
   const t = now();
-  if (!(await store.hitRateLimit(ipKey(clientIp(request, clientAddress), env.LEAD_IP_SALT), t, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+  const rateKey = await ipKey(clientIp?.trim() || clientIpFrom(request), env.LEAD_IP_SALT);
+  if (!(await store.hitRateLimit(rateKey, t, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
     return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
   }
 

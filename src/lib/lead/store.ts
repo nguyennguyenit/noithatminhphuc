@@ -1,15 +1,22 @@
 // Where leads, delivery status, rate-limit hits and circuit-breaker counters live.
-// The handler only talks to the `LeadStore` interface, so a durable store (Postgres/Redis, see
-// plans phase 08) can replace the in-memory one without touching the handler.
+// The handler only talks to the `LeadStore` interface, so a durable store can replace the
+// in-memory one without touching the handler. Platform-neutral: no node:*, fs or DB driver.
 //
-// `LEAD_STORE` empty or `memory` → `MemoryLeadStore`, one per server instance:
-//   - NOT durable: a cold start or redeploy forgets every lead, counter and breaker state;
-//   - NOT shared: on Vercel each concurrent function instance has its own copy, so the rate
-//     limit (5 / 10 min / IP) and the breaker (30 leads/hour, 100 POS writes/day) hold per
-//     instance only, and an attacker spread over many instances can exceed them;
+// `LEAD_STORE` empty or `memory` → `MemoryLeadStore`, one per isolate/instance:
+//   - NOT durable: an isolate eviction, cold start or redeploy forgets every lead, counter and
+//     breaker state;
+//   - NOT shared: on Cloudflare Workers each isolate (and each location) has its own copy, so the
+//     rate limit (5 / 10 min / IP) and the breaker (30 leads/hour, 100 POS writes/day) hold per
+//     isolate only, and an attacker spread over many isolates can exceed them;
 //   - the lead itself is never only here: success requires Telegram or POS to have received it.
 // Any other `LEAD_STORE` value is "not supported yet": `resolveLeadStore` returns an error code
 // and the handler answers 503 instead of silently falling back to memory.
+//
+// TODO: Cloudflare adapter (`LEAD_STORE=d1` and/or `kv`): implement `LeadStore` on a D1 binding
+// (leads, deliveries, rate-limit and breaker tables; atomic counters via single statements) or KV
+// (rate limit/breaker only; eventually consistent, so not exact). Needs a binding in the Worker
+// config, which this branch does not add. The binding object would come from the runtime env
+// through the route adapter, not from a global.
 
 export type ChannelState = 'pending' | 'sent' | 'failed' | 'skipped';
 

@@ -1,11 +1,16 @@
-// POST /api/lead: lead form endpoint (server function; the rest of the site stays as configured).
-// Env is read from process.env on every request, never through import.meta.env: Vite inlines
-// import.meta.env.<NAME> into the bundle at build time, which would bake the POS key and the bot
-// token into the function code and ignore later env changes. Locally, export the variables in
-// the shell that runs `astro dev`/`astro preview` (a .env file is not loaded into process.env).
+// POST /api/lead: thin adapter between the hosting platform and the platform-neutral handler
+// (src/lib/lead/handler.ts). Everything platform-specific lives here, nothing else reads env:
+//   - env: Cloudflare Workers runtime env (`locals.runtime.env`, Astro Cloudflare adapter) when
+//     present; otherwise `process.env`, guarded with `typeof process` so Workers without nodejs
+//     compat never touch it. Read on every request, never via import.meta.env (Vite would inline
+//     import.meta.env.<NAME> into the bundle at build time, baking the POS key and bot token into
+//     the code). Locally (`astro dev`), export the variables in the shell: a .env file is not
+//     loaded into process.env.
+//   - client IP: cf-connecting-ip (Cloudflare), then x-forwarded-for / x-real-ip, then the
+//     server's socket address.
 // Missing env never throws at import or build time; the handler answers 503 at request time.
 import type { APIRoute } from 'astro';
-import { handleLead, type LeadEnv } from '../../lib/lead/handler.ts';
+import { clientIpFrom, handleLead, type LeadEnv } from '../../lib/lead/handler.ts';
 
 export const prerender = false;
 
@@ -22,10 +27,16 @@ const LEAD_ENV_KEYS = [
   'LEAD_POS_BREAKER_RESET',
 ] as const;
 
-function readLeadEnv(): LeadEnv {
-  const source = globalThis.process?.env ?? {};
+type RuntimeLocals = { runtime?: { env?: Record<string, unknown> } };
+
+function readLeadEnv(locals: unknown): LeadEnv {
+  const runtimeEnv = (locals as RuntimeLocals | undefined)?.runtime?.env;
+  const source: Record<string, unknown> = runtimeEnv ?? (typeof process !== 'undefined' && process.env ? process.env : {});
   const env: LeadEnv = {};
-  for (const key of LEAD_ENV_KEYS) env[key] = source[key];
+  for (const key of LEAD_ENV_KEYS) {
+    const value = source[key];
+    env[key] = typeof value === 'string' ? value : undefined;
+  }
   return env;
 }
 
@@ -34,9 +45,13 @@ export const POST: APIRoute = (context) => {
   try {
     address = context.clientAddress;
   } catch {
-    // clientAddress throws when the adapter cannot tell; proxy headers are used first anyway
+    // clientAddress throws when the adapter cannot tell; headers are used first anyway
   }
-  return handleLead({ request: context.request, env: readLeadEnv(), clientAddress: address });
+  return handleLead({
+    request: context.request,
+    env: readLeadEnv(context.locals),
+    clientIp: clientIpFrom(context.request, address),
+  });
 };
 
 export const ALL: APIRoute = () =>

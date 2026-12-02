@@ -313,3 +313,17 @@ test('canary key and token never appear in Telegram bodies, logs, console or err
   }
   for (const line of consoleLines) assert.ok(!line.includes('0799169486') && !line.includes('Chị Lan'), `PII in console: ${line}`);
 });
+
+test('rate limit keys on cf-connecting-ip before x-forwarded-for; works without LEAD_IP_SALT', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  const env = { ...POS_OFF, LEAD_IP_SALT: undefined };
+  const req = (cf, xff) => new Request('https://noithatminhphuc.vn/api/lead', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': cf, 'x-forwarded-for': xff },
+    body: JSON.stringify(lead()),
+  });
+  for (let i = 0; i < 5; i++) assert.equal((await run(req('198.51.100.50', `10.0.0.${i}`), { env, store, backends })).res.status, 200);
+  assert.equal((await run(req('198.51.100.50', '10.0.0.99'), { env, store, backends })).res.status, 429, 'same cf-connecting-ip, different x-forwarded-for');
+  assert.equal((await run(req('198.51.100.51', '10.0.0.0'), { env, store, backends })).res.status, 200);
+});
