@@ -17,31 +17,55 @@ function assertNoCanary(err, canaries = ['HOOKCANARY', 'HOOK-CANARY']) {
   assert.equal(err.cause, undefined);
 }
 
-test('allowed hook URLs: any https host and path (port allowed), or an http loopback stand-in', () => {
+test('allowed hook URLs: Vercel or Cloudflare Deploy Hook on the default port, or an http loopback stand-in', () => {
   for (const ok of [
     'https://api.vercel.com/v1/integrations/deploy/prj_x/y',
     'https://api.vercel.com/v1/integrations/deploy/prj_x/y?buildCache=false',
-    'https://evil.test/x',
-    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc',
-    'https://hooks.example.test:8443/deploy/a/b',
-    'https://127.0.0.1:9/x',
+    'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/abc123',
+    'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/abc123?source=pos',
+    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc-def',
+    'https://api.cloudflare.com:443/client/v4/pages/webhooks/deploy_hooks/abc-def',
     'http://127.0.0.1:9/x',
     'http://localhost:9/x',
     'http://[::1]:9/x',
   ]) assert.equal(typeof resolveDeployHookUrl(ok), 'string', ok);
 
   for (const bad of [
+    // Vercel lookalikes and other hosts.
+    'https://evil.test/x',
+    'https://127.0.0.1:9/x',
+    'https://localhost:9/x',
+    'https://api.vercel.com.evil.test/v1/integrations/deploy/a/b',
+    'https://api.vercel.com/v2/other',
+    'https://api.vercel.com/v1/integrations/deployx/a',
+    'https://api.vercel.com:8443/v1/integrations/deploy/a/b',
     'http://api.vercel.com/v1/integrations/deploy/a/b',
+    'https://u:p@api.vercel.com/v1/integrations/deploy/a/b',
+    'https://HOOK-CANARY@api.vercel.com/v1/integrations/deploy/a/b',
+    'https://:HOOK-CANARY@api.vercel.com/v1/integrations/deploy/a/b',
+    'https://api.vercel.com/v1/integrations/deploy/a/b#HOOK-CANARY',
+    'https://api.vercel.com/v1/integrations/deploy/a/HOOK-CANARY#',
+    'https://hooks.example.test/deploy/a/b',
+    // Cloudflare lookalikes, other ports, other API paths.
+    'https://api.cloudflare.com.evil.test/client/v4/workers/builds/deploy_hooks/abc',
+    'https://cloudflare.com/client/v4/workers/builds/deploy_hooks/abc',
+    'https://api.cloudflare.com:8443/client/v4/workers/builds/deploy_hooks/abc',
+    'http://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc',
+    'https://u:p@api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc',
+    'https://api.cloudflare.com/client/v4/accounts/acc/pages/projects/p/deployments',
+    'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/',
+    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks',
+    'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/abc/extra',
+    'https://api.cloudflare.com/client/v4/workers/builds/triggers/abc',
+    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc#HOOK-CANARY',
+    // Loopback: http on the three names only, no credentials or fragment.
     'http://evil.test/HOOK-CANARY',
     'http://0.0.0.0:9/x',
     'http://127.0.0.2:9/x',
-    'https://u:p@api.vercel.com/v1/integrations/deploy/a/b',
-    'https://HOOK-CANARY@hooks.example.test/x',
-    'https://:HOOK-CANARY@hooks.example.test/x',
     'http://u:p@127.0.0.1:9/x',
-    'https://hooks.example.test/x#HOOK-CANARY',
     'http://127.0.0.1:9/x#frag',
-    'ftp://hooks.example.test/x',
+    'http://127.0.0.1:9/HOOK-CANARY#',
+    'ftp://api.vercel.com/v1/integrations/deploy/a/b',
     'not a url HOOK-CANARY',
   ]) {
     assert.throws(() => resolveDeployHookUrl(bad), (e) => {
@@ -59,13 +83,15 @@ test('allowed hook URLs: any https host and path (port allowed), or an http loop
 test('an invalid URL makes no request at all', async () => {
   let calls = 0;
   const fetchImpl = async () => { calls++; return new Response(''); };
-  await assert.rejects(triggerDeployHook({ url: 'http://evil.test/HOOK-CANARY', fetchImpl, sleep: noSleep }), (e) => e.code === 'hook-url-invalid');
+  for (const bad of ['https://evil.test/x', 'https://127.0.0.1:9/x', 'https://api.vercel.com:8443/v1/integrations/deploy/a/b', 'http://0.0.0.0:9/x', 'not a url HOOK-CANARY', 'https://api.cloudflare.com/client/v4/accounts/HOOK-CANARY']) {
+    await assert.rejects(triggerDeployHook({ url: bad, fetchImpl, sleep: noSleep }), (e) => { assert.equal(e.code, 'hook-url-invalid', bad); assertNoCanary(e); return true; });
+  }
   await assert.rejects(triggerDeployHook({ url: undefined, fetchImpl, sleep: noSleep }), (e) => e.code === 'hook-not-configured');
   assert.equal(calls, 0);
 });
 
 test('hook URL from env: DEPLOY_HOOK_URL first, VERCEL_DEPLOY_HOOK_URL as fallback, neither → hook-not-configured', async () => {
-  const primary = 'https://hooks.example.test/deploy/PRIMARY';
+  const primary = 'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/PRIMARY';
   const fallback = 'https://api.vercel.com/v1/integrations/deploy/prj_x/FALLBACK';
   assert.equal(deployHookUrlFromEnv({ DEPLOY_HOOK_URL: primary, VERCEL_DEPLOY_HOOK_URL: fallback }), primary);
   assert.equal(deployHookUrlFromEnv({ VERCEL_DEPLOY_HOOK_URL: fallback }), fallback);
@@ -178,4 +204,34 @@ test('a retry that succeeds reports two attempts', async () => {
   } finally {
     await hook.close();
   }
+});
+
+/** A real 200/5xx Response whose body.cancel() rejects with an error quoting the hook URL. */
+function responseWithFailingCancel(status, url) {
+  const res = new Response('payload', { status });
+  Object.defineProperty(res, 'body', { value: { cancel: () => Promise.reject(new TypeError(`cancel failed ${url}`, { cause: new Error(url) })) } });
+  return res;
+}
+
+test('a body.cancel() that rejects does not turn a 200 into an error', async () => {
+  const url = `https://api.vercel.com${CANARY_PATH}`;
+  let calls = 0;
+  const fetchImpl = async (u) => { calls++; return responseWithFailingCancel(200, u); };
+  const { result, lines } = await captureConsole(() => triggerDeployHook({ url, fetchImpl, sleep: noSleep }));
+  assert.deepEqual(result, { status: 200, attempts: 1 });
+  assert.equal(calls, 1);
+  for (const l of lines) assert.ok(!l.includes('HOOK'), l);
+});
+
+test('a body.cancel() that rejects on a 5xx still fails as hook-http without the URL', async () => {
+  const url = `https://api.vercel.com${CANARY_PATH}`;
+  let calls = 0;
+  const fetchImpl = async (u) => { calls++; return responseWithFailingCancel(502, u); };
+  const { result: err, lines } = await captureConsole(() => triggerDeployHook({ url, fetchImpl, sleep: noSleep }).then(() => null, (e) => e));
+  assert.ok(err instanceof DeployHookError);
+  assert.equal(err.code, 'hook-http');
+  assert.equal(err.status, 502);
+  assert.equal(calls, 2);
+  assertNoCanary(err);
+  for (const l of lines) assert.ok(!l.includes('HOOK'), l);
 });

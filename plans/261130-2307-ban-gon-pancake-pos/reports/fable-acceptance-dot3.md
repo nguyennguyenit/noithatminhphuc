@@ -193,17 +193,20 @@ Hằng số `MIN_SECRET_LENGTH = 32`. So sánh bằng `timingSafeEqual` trên di
 
 ### D5 — `src/lib/rebuild/trigger.ts` (gọi Deploy Hook)
 
-- **Host cho phép**, so trên `URL` đã parse:
+- **Host cho phép**, so trên `URL` đã parse (host production: `https:`, cổng mặc định, không user/password, không fragment kể cả `#` rỗng):
 
   | Nhận | Từ chối |
   |---|---|
   | `https://api.vercel.com/v1/integrations/deploy/prj_x/y` | `http://api.vercel.com/v1/integrations/deploy/a/b` |
   | như trên kèm `?buildCache=false` | `https://api.vercel.com.evil.test/v1/integrations/deploy/a/b` |
-  | `http://127.0.0.1:9/x` | `https://api.vercel.com/v2/other` |
-  | `http://localhost:9/x` | `https://u:p@api.vercel.com/v1/integrations/deploy/a/b` |
-  | `http://[::1]:9/x` | `https://api.vercel.com:8443/v1/integrations/deploy/a/b` |
-  | | `https://evil.test/x`, `http://0.0.0.0:9/x`, `https://127.0.0.1:9/x` |
-  | | `not a url HOOK-CANARY`, chuỗi rỗng |
+  | `https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>` (Workers Builds) | `https://api.vercel.com/v2/other` |
+  | `https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<id>` (Pages) | `https://u:p@api.vercel.com/v1/integrations/deploy/a/b` |
+  | `http://127.0.0.1:9/x` | `https://api.vercel.com:8443/v1/integrations/deploy/a/b` |
+  | `http://localhost:9/x` | `https://evil.test/x`, `http://0.0.0.0:9/x`, `https://127.0.0.1:9/x` |
+  | `http://[::1]:9/x` | `not a url HOOK-CANARY`, chuỗi rỗng |
+  | | `http://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc`, `https://api.cloudflare.com:8443/…/deploy_hooks/abc` |
+  | | `https://api.cloudflare.com.evil.test/client/v4/workers/builds/deploy_hooks/abc`, `https://u:p@api.cloudflare.com/…/deploy_hooks/abc` |
+  | | `https://api.cloudflare.com/client/v4/accounts/…` (path API khác), `…/deploy_hooks/` (thiếu id), `…/deploy_hooks/abc/extra` |
 
 - Bị từ chối thì trả mã `hook-url-invalid` (rỗng là `hook-not-configured`), 0 request.
 - **Cách gọi:**
