@@ -1,0 +1,15 @@
+---
+// h2/h3 renderer for astro-portabletext that adds an id, so the table of contents
+// ("Mục lục") can link to each heading.
+import type { Block, Props as $ } from 'astro-portabletext/types';
+import { headingId } from '@lib/utils';
+
+export type Props = $<Block>;
+
+const { node } = Astro.props;
+const Tag = node.style === 'h3' ? 'h3' : 'h2';
+const text = node.children.map((child) => ('text' in child && typeof child.text === 'string' ? child.text : '')).join('');
+const id = headingId(text);
+---
+
+<Tag id={id}><slot /></Tag>

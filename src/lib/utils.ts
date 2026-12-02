@@ -47,6 +47,26 @@ export function slugify(text: string): string {
 }
 
 /**
+ * Anchor id for an article heading (used by the blog table of contents).
+ */
+export function headingId(text: string): string {
+  return `muc-${slugify(text) || 'tieu-de'}`;
+}
+
+/**
+ * Table of contents entries from Portable Text h2/h3 blocks.
+ */
+export function tableOfContents(
+  body: { _type?: string; style?: string; children?: { text?: string }[] }[] | undefined,
+): { id: string; text: string; level: 2 | 3 }[] {
+  return (body ?? []).flatMap((block) => {
+    if (block._type !== 'block' || (block.style !== 'h2' && block.style !== 'h3')) return [];
+    const text = (block.children ?? []).map((child) => child.text ?? '').join('').trim();
+    return text ? [{ id: headingId(text), text, level: block.style === 'h2' ? 2 : 3 }] : [];
+  });
+}
+
+/**
  * Truncate text with ellipsis
  */
 export function truncate(text: string, length: number): string {
