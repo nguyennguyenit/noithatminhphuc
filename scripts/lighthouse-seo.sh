@@ -2,7 +2,8 @@
 # Lighthouse SEO score of the static pages, measured locally (plan phase 05).
 #   scripts/lighthouse-seo.sh <evidence-dir>          (port: LIGHTHOUSE_PORT, default 4380)
 # Builds from the committed snapshot with PUBLIC_SITE_URL on the loopback origin (canonicals on
-# the measured host), serves .vercel/output/static on 127.0.0.1:<port>, runs lighthouse@13.6.0
+# the measured host), serves the static output (dist/, tests/helpers/build-output.mjs) on
+# 127.0.0.1:<port>, runs lighthouse@13.6.0
 # per page and checks score == 1. Refuses (exit 2) when the port already has a listener, and
 # measures only after the server answers with this run's token, so an older server is never
 # measured. Rebuild with the default site afterwards before `pnpm test:dist`. A local score is
@@ -29,7 +30,8 @@ env -u VERCEL_ENV -u PANCAKE_POS_SHOP_API_KEY -u PANCAKE_POS_BASE_URL \
 BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%S)
 
 TOKEN="$(node -e "console.log(require('node:crypto').randomBytes(12).toString('hex'))")"
-SERVE_STATIC_TOKEN="$TOKEN" node scripts/serve-static.mjs .vercel/output/static "$PORT" > "$E/serve-static.log" 2>&1 &
+STATIC_DIR="$(node --input-type=module -e "import { buildOutput } from './tests/helpers/build-output.mjs'; console.log(buildOutput(process.cwd()).staticDir)")"
+SERVE_STATIC_TOKEN="$TOKEN" node scripts/serve-static.mjs "$STATIC_DIR" "$PORT" > "$E/serve-static.log" 2>&1 &
 SERVER=$!
 trap 'kill "$SERVER" 2>/dev/null; wait "$SERVER" 2>/dev/null' EXIT
 ours=0

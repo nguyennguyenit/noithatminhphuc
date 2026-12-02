@@ -1,8 +1,9 @@
 // Real `astro build` runs proving the catalog guard sits inside the build: POS failures, an
 // empty or unknown catalog and a price jump fail it; production never falls back to the
 // snapshot; preview never uses the key; keys never reach the output or the log.
-// Runs sequentially on a throwaway copy of the working tree (the Vercel adapter writes
-// .vercel/output under the project root). Acceptance: reports/fable-acceptance-dot2.md B12.
+// Runs sequentially on a throwaway copy of the working tree (the Cloudflare adapter writes
+// dist/ under the project root: static files plus dist/_worker.js, see
+// tests/helpers/build-output.mjs). Acceptance: reports/fable-acceptance-dot2.md B12.
 // Run: pnpm test:build
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO, buildOutput, grepTree } from '../helpers/build-output.mjs';
 import { parse } from 'node-html-parser';
 import { startMockPos } from '../helpers/mock-pos-server.mjs';
 import { normalizeName } from '../../src/lib/catalog/normalize.ts';
@@ -20,11 +21,9 @@ import { createBuildInfo } from '../../src/lib/catalog/build-info.ts';
 import { baselineFromVariations } from '../../src/lib/catalog/guard.ts';
 import { parseSnapshot } from '../../src/lib/catalog/snapshot.ts';
 
-const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const KEY = 'KEY-CANARY-123';
 const recording = JSON.parse(readFileSync(path.join(REPO, 'tests/fixtures/pos/pos-public-variations-2026-12-01.json'), 'utf8'));
-const REPO_OUTPUT_CONFIG = path.join(REPO, '.vercel/output/config.json');
-const repoOutputMtime = () => (existsSync(REPO_OUTPUT_CONFIG) ? statSync(REPO_OUTPUT_CONFIG).mtimeMs : null);
+const repoOutputMtime = () => (existsSync(buildOutput(REPO).stamp) ? statSync(buildOutput(REPO).stamp).mtimeMs : null);
 
 let root;
 let repoMtimeBefore;
@@ -44,13 +43,12 @@ before(() => {
 
 after(() => {
   rmSync(root, { recursive: true, force: true });
-  assert.equal(repoOutputMtime(), repoMtimeBefore, "the repo's own .vercel/output was not touched");
+  assert.equal(repoOutputMtime(), repoMtimeBefore, "the repo's own dist/ was not touched");
   for (const { label, log } of logs) assert.ok(!log.includes('KEY-CANARY'), `${label}: key in build log`);
 });
 
 /** Runs a build in the copy with exactly `env` (nothing inherited from the shell). */
 function build(label, env, command = ['node_modules/.bin/astro', 'build']) {
-  rmSync(path.join(root, '.vercel'), { recursive: true, force: true });
   rmSync(path.join(root, 'dist'), { recursive: true, force: true });
   const child = spawn(command[0], command.slice(1), {
     cwd: root,
@@ -79,16 +77,9 @@ async function withMock(options, fn) {
 
 const live = (mock) => ({ CATALOG_SOURCE: 'live', PANCAKE_POS_SHOP_API_KEY: KEY, PANCAKE_POS_BASE_URL: mock.baseUrl });
 const productPages = () => {
-  const dir = path.join(root, '.vercel/output/static/san-pham');
+  const dir = path.join(buildOutput(root).staticDir, 'san-pham');
   return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory())
     .flatMap((c) => readdirSync(path.join(dir, c.name), { withFileTypes: true }).filter((e) => e.isDirectory() && existsSync(path.join(dir, c.name, e.name, 'index.html'))).map((e) => `${c.name}/${e.name}`));
-};
-const grepTree = (dir, needle) => {
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.isFile())
-    .map((e) => path.join(e.parentPath, e.name))
-    .filter((f) => readFileSync(f).includes(needle));
 };
 
 test('a: live POS that answers builds every product page with one listing read (positive control)', async () => {
@@ -98,7 +89,7 @@ test('a: live POS that answers builds every product page with one listing read (
     assert.equal(productPages().length, 29);
     assert.ok(mock.requests.length > 0 && mock.requests.every((r) => r.query.api_key === KEY), 'mock saw the key');
     assert.equal(mock.requests.length, 3, 'one shop read + two variation pages, not one read per page');
-    assert.deepEqual(grepTree(path.join(root, '.vercel/output/functions'), 'products/variations'), [], 'the SSR function bundles no POS client');
+    assert.deepEqual(grepTree(buildOutput(root).workerDir, 'products/variations'), [], 'the Worker bundles no POS client');
   });
 });
 
@@ -150,10 +141,10 @@ test('e: preview never uses the key, keys never reach output or log, and a hosti
       const run = await build('e', { VERCEL_ENV: 'preview', PANCAKE_POS_SHOP_API_KEY: KEY, TELEGRAM_BOT_TOKEN: 'TG-CANARY', PANCAKE_POS_BASE_URL: mock.baseUrl });
       assert.equal(run.code, 0, run.log.slice(-3000));
       assert.equal(mock.requests.length, 0, 'preview builds from the snapshot');
-      for (const dir of ['.vercel/output', 'dist']) assert.deepEqual(grepTree(path.join(root, dir), 'CANARY'), [], dir);
+      assert.deepEqual(grepTree(buildOutput(root).dir, 'CANARY'), [], 'dist/ (static files and Worker)');
       assert.ok(!run.log.includes('CANARY'));
 
-      const page = (p) => readFileSync(path.join(root, '.vercel/output/static/san-pham', p, 'index.html'), 'utf8');
+      const page = (p) => readFileSync(path.join(buildOutput(root).staticDir, 'san-pham', p, 'index.html'), 'utf8');
       const hostile = page('ban-cafe/ban-cnc-canh-vuong');
       const normal = page('ban-cafe/ban-cnc');
       const scripts = (html) => (html.match(/<script/gi) ?? []).length;
@@ -222,7 +213,7 @@ test('g: production reads the live build-info baseline, publishes both files, le
   assert.ok(pos.length > 0 && pos.every((r) => r.query.api_key === KEY), 'production read POS with the key');
   assert.ok(JSON.stringify(sensitive).includes('CANARY-SENSITIVE'), 'positive control: POS served sensitive fields');
 
-  const out = (rel) => readFileSync(path.join(root, '.vercel/output/static', rel));
+  const out = (rel) => readFileSync(path.join(buildOutput(root).staticDir, rel));
   const publicCatalog = out('catalog-public.json');
   assert.equal(createHash('sha256').update(publicCatalog).digest('hex'), SNAPSHOT_SHA256, 'same bytes as the committed snapshot');
   const info = JSON.parse(out('build-info.json').toString('utf8'));
@@ -231,10 +222,10 @@ test('g: production reads the live build-info baseline, publishes both files, le
   const fetchedAt = Date.parse(info.catalogFetchedAt);
   assert.ok(fetchedAt >= started && fetchedAt <= ended, info.catalogFetchedAt);
 
-  for (const dir of ['.vercel/output', 'dist']) assert.deepEqual(grepTree(path.join(root, dir), 'CANARY'), [], dir);
+  assert.deepEqual(grepTree(buildOutput(root).dir, 'CANARY'), [], 'dist/ (static files and Worker)');
   assert.ok(!run.log.includes('CANARY'), 'no canary in the build log');
-  assert.deepEqual(grepTree(path.join(root, '.vercel/output/functions'), 'products/variations'), [], 'functions bundle no POS client');
-  assert.ok(grepTree(path.join(root, '.vercel/output/functions'), 'api.telegram.org').length >= 1, 'positive control: the alert code is in a function');
+  assert.deepEqual(grepTree(buildOutput(root).workerDir, 'products/variations'), [], 'the Worker bundles no POS client');
+  assert.ok(grepTree(buildOutput(root).workerDir, 'api.telegram.org').length >= 1, 'positive control: the alert code is in the Worker');
 });
 
 test('h: a live baseline lower than POS by more than 30% fails the production build', async () => {

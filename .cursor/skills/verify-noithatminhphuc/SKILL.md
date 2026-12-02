@@ -138,9 +138,9 @@ To add a feature, write `drives/<id>.mjs` exporting `run({ browser, dir, netlog,
 
 ## Stand-in limits
 
-The browser proof runs against `astro dev` on a Mac, not the Vercel deployment. `static-build` adds the production build output (`.vercel/output/static`: pages, sitemap, JSON-LD) and checks `vercel.json` redirects and CSP as configuration. These stay unverified until a run against a deployment covers them:
+The browser proof runs against `astro dev` on a Mac, not the Cloudflare deployment. `static-build` adds the production build output (`dist/` without the Worker bundle `dist/_worker.js`, see `tests/helpers/build-output.mjs`: pages, sitemap, JSON-LD, the Worker's on-demand routes) and checks the static redirects and CSP as configuration (`vercel.json` until they move to `public/_redirects` and `public/_headers`). These stay unverified until a run against a deployment covers them:
 
-- `vercel.json` redirects and response headers/CSP as Vercel serves them;
+- redirects and response headers/CSP as Cloudflare serves them (static assets and Worker responses);
 - a production build reading live POS (needs the key, Production only);
 - a real Formspree response or thank-you page;
-- Vercel Web Analytics and GA4.
+- GA4.

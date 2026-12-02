@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
+import { OUTPUT, REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
+import { onDemandRoutes } from '../helpers/build-output.mjs';
 
 assertFreshBuild();
 
@@ -29,7 +30,7 @@ const API_ROUTES = ['/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cro
 const publicBytes = readFileSync(path.join(STATIC, 'catalog-public.json'));
 const info = JSON.parse(readFileSync(path.join(STATIC, 'build-info.json'), 'utf8'));
 const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
-const outputConfig = JSON.parse(readFileSync(path.join(REPO, '.vercel/output/config.json'), 'utf8'));
+const onDemand = onDemandRoutes();
 
 test('hand-written constants cover the 29 models', () => {
   assert.equal(Object.keys(PRICE_FROM).length, 29);
@@ -64,8 +65,8 @@ test('/build-info.json: exactly 7 keys with the snapshot values', () => {
   assert.equal(info.variationCount, 101);
   assert.match(info.builtAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   const built = Date.parse(info.builtAt);
-  const configMtime = statSync(path.join(REPO, '.vercel/output/config.json')).mtimeMs;
-  assert.ok(built >= configMtime - 10 * 60 * 1000 && built <= Date.now(), info.builtAt);
+  const builtMtime = statSync(OUTPUT.stamp).mtimeMs;
+  assert.ok(built >= builtMtime - 10 * 60 * 1000 && built <= Date.now(), info.builtAt);
 });
 
 test('/build-info.json models: sorted by slug, prices equal the hand-written constants and each page', () => {
@@ -102,9 +103,11 @@ test('no long cache rule applies to the two JSON files', () => {
   }
 });
 
-test('the three API routes are served on demand, none as a static file', () => {
-  const routes = (outputConfig.routes ?? []).filter((r) => r.dest === '_render').map((r) => r.src);
-  for (const p of API_ROUTES) assert.ok(routes.includes(`^${p}/?$`), `${p} → _render`);
+test('the three API routes are served on demand by the Worker, none as a static file', () => {
+  const endpoints = onDemand.filter((r) => r.type === 'endpoint').map((r) => r.route);
+  for (const p of API_ROUTES) assert.ok(endpoints.includes(p), `${p} is an on-demand endpoint of the Worker manifest`);
+  assert.ok(onDemand.some((r) => r.route === '/lien-he' && r.type === 'page'), 'positive control: /lien-he is on demand');
+  assert.ok(!onDemand.some((r) => r.route === '/'), 'negative control: the home page is prerendered');
   assert.deepEqual(staticFiles().filter((f) => f.startsWith('api/')), []);
 });
 

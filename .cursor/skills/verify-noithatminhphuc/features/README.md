@@ -40,5 +40,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 ## Not yet mapped
 
 - Blog posts: `/blog` is an empty `noindex` page until the blog batch adds posts.
-- Production-only behavior: Vercel headers/CSP and redirects as served (the static-build step checks them as configuration), a production build reading live POS, and a real Formspree response.
+- Production-only behavior: Cloudflare headers/CSP and redirects as served (the static-build step checks them as configuration), a production build reading live POS, and a real Formspree response.
 - Rebuild endpoints and files: `/api/pos-webhook`, `/api/rebuild-cron`, `/api/freshness-cron`, `/build-info.json`, `/catalog-public.json` have no browser journey (machines call them). They are covered by `pnpm test` (`tests/rebuild-*.test.mjs`: secret, Deploy Hook, Telegram, freshness, baseline), `pnpm test:build` (production builds g, h, i) and the static-build step (`tests/dist/dist-rebuild.test.mjs`).
