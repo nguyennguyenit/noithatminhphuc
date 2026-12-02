@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
-import { CONFIG_FILE, OUTPUT_DIR, SERVER_DIR, STATIC_DIR } from '../helpers/build-output.mjs';
+import { BUILD_STAMP_FILE, OUTPUT_DIR, SERVER_DIR, STATIC_DIR } from '../helpers/build-output.mjs';
 import { startMockPos } from '../helpers/mock-pos-server.mjs';
 import { normalizeName } from '../../src/lib/catalog/normalize.ts';
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ import { parseSnapshot } from '../../src/lib/catalog/snapshot.ts';
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const KEY = 'KEY-CANARY-123';
 const recording = JSON.parse(readFileSync(path.join(REPO, 'tests/fixtures/pos/pos-public-variations-2026-12-01.json'), 'utf8'));
-const REPO_OUTPUT_CONFIG = path.join(REPO, CONFIG_FILE);
+const REPO_OUTPUT_CONFIG = path.join(REPO, BUILD_STAMP_FILE);
 const repoOutputMtime = () => (existsSync(REPO_OUTPUT_CONFIG) ? statSync(REPO_OUTPUT_CONFIG).mtimeMs : null);
 
 let root;

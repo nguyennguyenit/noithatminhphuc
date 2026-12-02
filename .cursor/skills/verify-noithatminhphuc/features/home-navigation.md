@@ -7,7 +7,7 @@ The home page `/` renders the hero ("Bàn ghế cafe Minh Phúc"), the 4 product
 - `home-load` returns `/` with status 200, title `Nội Thất Minh Phúc`, and an h1 matching `Bàn ghế cafe`.
 - `home-console` means no JS console errors or uncaught exceptions on `/`.
 - `home-assets` means every same-origin asset on `/` (images, scripts, CSS) returns a status below 400.
-- `home-third-party-requests` (observation) lists third-party requests the egress policy blocked, such as Vercel Insights.
+- `home-third-party-requests` (observation) lists third-party requests the egress policy blocked.
 - `link:<path>` resolves every internal `<a href>` on `/` and on every crawled page (header, mobile menu, main, footer) to 200 at a non-`/404` URL. Redirect chains are recorded.
 - `header-click:<label>` clicks each desktop header item (`Sản phẩm`, `Bộ sưu tập`, `Blog`, `Liên hệ`) like a user and expects a 200 document.
 - `header-dropdown-opens` and `header-dropdown:Ghế cafe` cover hovering `Sản phẩm` to reveal categories and choosing `Ghế cafe`, which must land at exactly `/san-pham/ghe-cafe/`.
@@ -47,6 +47,5 @@ Preconditions:
 - `astro dev` injects the Astro dev toolbar, which has its own button named `Menu`. Always scope the hamburger to `header`, or the click hits a strict-mode violation.
 - The dev server ignores `public/_redirects`. The 301s for the removed demo URLs (`/san-pham/ghe` → `/san-pham/ghe-cafe/`, old product URLs `/san-pham/ban-ghe-ngoai-troi/<slug>` → the outdoor category page, `/studio/*` → `/`) are checked as configuration by `tests/dist/dist-catalog.test.mjs` (run by the static-build step), and `prod-redirect:*` checks their destinations render.
 - Product pages link `/lien-he?san-pham=<slug>`. Each such link gets its own `link:` check, but the crawl visits `/lien-he` once.
-- With `webAnalytics` enabled, the Vercel adapter injects `cdn.vercel-insights.com/v1/script.debug.js` in dev. The egress policy blocks it and records it as an observation, not a bug.
 - Do not shorten the 60s request timeouts: the first render after launch compiles every route.
 - Image 404s show up both as `httpErrors` (`home-assets`) and as console `Failed to load resource` lines. JS console checks exclude the latter to avoid double-counting.
