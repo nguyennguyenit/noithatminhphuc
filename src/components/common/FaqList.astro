@@ -1,0 +1,28 @@
+---
+// Frequently asked questions as native disclosure widgets (first one open).
+import { faqs } from '@/config/site';
+
+interface Props {
+  title?: string;
+  /** Heading level of the block title. */
+  as?: 'h2' | 'h3';
+}
+
+const { title = 'Câu hỏi thường gặp', as = 'h2' } = Astro.props as Props;
+const Heading = as;
+---
+
+<div class="flex flex-col gap-4">
+  <Heading class="heading-display text-[26px] md:text-[32px]">{title}</Heading>
+  <div class="border-t border-line">
+    {faqs.map((faq, index) => (
+      <details class="group border-b border-line" open={index === 0}>
+        <summary class="flex min-h-[60px] cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold md:text-[17px]">
+          {faq.q}
+          <span aria-hidden="true" class="text-xl group-open:hidden">+</span><span aria-hidden="true" class="hidden text-xl group-open:inline">−</span>
+        </summary>
+        <p class="pb-5 text-[15px] leading-relaxed text-ink-muted md:text-base">{faq.a}</p>
+      </details>
+    ))}
+  </div>
+</div>
