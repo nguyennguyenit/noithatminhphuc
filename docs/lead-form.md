@@ -44,12 +44,17 @@ flowchart LR
 Bất biến: một `submission_id` không bao giờ làm Telegram hay POS nhận 2 lần.
 
 - Store khoá theo `submission_id` (mã tiếp nhận chỉ để hiển thị). Rate limit chạy trước; request bị 429 hay lỗi trước bước giữ chỗ (400, 403, 408, 413, 415, honeypot) không ghi gì vào store.
-- Giữ chỗ là một bước nguyên tử. Bản ghi sống trong cửa sổ `DEDUPE_TTL_MS` = 24 giờ kể từ lúc giữ chỗ và không bao giờ bị xoá trong cửa sổ đó.
-- Store tối đa 500 bản ghi. Đầy thì chỉ dọn bản ghi đã xong (không `pending`) đã quá 24 giờ, cũ nhất trước, mỗi lần một bản ghi. Không dọn được thì request mới nhận 503 `lead-store-full` với lời nhắn Zalo/0799169486, không gửi Telegram/POS, không xoá bản ghi nào. Bản ghi vừa giữ chỗ không bao giờ bị chính nó hay request song song loại.
+- Giữ chỗ là một bước nguyên tử. Bản ghi sống trong cửa sổ `DEDUPE_TTL_MS` = 24 giờ kể từ lúc giữ chỗ; trong cửa sổ đó chỉ bản ghi chắc chắn chưa gửi (dưới đây) mới có thể bị dọn.
+- Store tối đa 500 bản ghi. Đầy thì dọn đúng một bản ghi cho lần giữ chỗ mới, theo thứ tự:
+  1. bản ghi chắc chắn chưa gửi: mọi kênh `failed`/`skipped` và không có mã khách POS, cũ nhất trước, kể cả trong 24 giờ. Bản ghi này không bảo vệ gì (gửi lại cùng mã vẫn được giữ chỗ lại), nên dọn nó không phá bất biến; nhờ vậy request bị Telegram từ chối (4xx) dồn đầy store không khoá form của khách thật;
+  2. nếu không có: bản ghi đã xong (không `pending`) đã quá 24 giờ, cũ nhất trước;
+  3. vẫn không có: request mới nhận 503 `lead-store-full` với lời nhắn Zalo/0799169486, không gửi Telegram/POS, không xoá bản ghi nào.
+
+  Không bao giờ dọn trong 24 giờ: bản ghi `sent`, `unknown`, `pending`, và mọi bản ghi có mã khách POS (kể cả `failed`). Bản ghi `pending` không bị dọn kể cả quá 24 giờ. Bản ghi vừa giữ chỗ (`pending`) không bao giờ bị chính nó hay request song song loại.
 - Gửi lại cùng mã: đã giao → mã cũ (200); đang xử lý → 409; mọi trường hợp khác có thể đã có gì đi ra → 503, không gửi lại. Chỉ cho giữ chỗ lại khi chắc chắn chưa có gì đi ra: mọi kênh `failed`/`skipped` và POS chưa có khách.
 - Kênh `unknown`: request đã đi mà không biết kết quả (Telegram timeout, lỗi mạng, 5xx, không đọc được trả lời; POS lỗi sau khi đã giữ chỗ ghi). Kênh này chặn gửi lại như `sent`. Telegram 4xx, thiếu cấu hình, lỗi lúc tìm khách POS mới là "chắc chắn chưa gửi".
 - Các đường có thể làm mất bản ghi chống trùng đã rà:
-  - evict: chỉ bỏ bản ghi quá TTL và không `pending`;
+  - evict: bản ghi chắc chắn chưa gửi (mọi kênh `failed`/`skipped`, không mã khách POS) trước, rồi bản ghi quá TTL và không `pending`;
   - ghi đè khi giữ chỗ lại: chỉ khi chưa có gì đi ra;
   - 429 và lỗi trước giữ chỗ: không ghi gì;
   - lỗi ngoài dự kiến sau giữ chỗ: `try/catch` chốt bản ghi theo tiến độ thật (giữ ngoài store), kênh chưa thử → `failed`, đã gửi → `sent`, chưa rõ → `unknown`;
