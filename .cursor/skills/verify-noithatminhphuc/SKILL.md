@@ -124,7 +124,7 @@ node $V/bin/verify.mjs cleanup
 - Removes `<repo>/.astro/`, the dev-generated and gitignored types dir, only when launch created it.
 - Writes `cleanup.json` with the count of evidence files retained.
 - Never kills by process name. With no state file it only reports who holds the ports and stops nothing.
-- `prove` runs cleanup in a `finally` only when `!refused` and the state file's `launchToken` is the token this `prove` passed to its own `launch`, then runs the static steps (`astro build` must not share the project with `astro dev`). A refused `prove` (exit 3) never signals another session's PIDs, never deletes its state and runs no static step. After any manual or interrupted run of *this* instance, run `cleanup` yourself.
+- `prove` runs cleanup in a `finally` only when `!refused` and the state file's `launchToken` is the token this `prove` passed to its own `launch`, then runs the static steps (`astro build` must not share the project with `astro dev`). A refused `prove` (exit 3) never signals another session's PIDs, never deletes its state, runs no static step and creates or writes nothing in its run's evidence dir (no log, no `prove.json`: with the same `VERIFY_RUN_ID` and `VERIFY_EVIDENCE_DIR` that dir is the live session's). After any manual or interrupted run of *this* instance, run `cleanup` yourself.
 
 ## Helpers
 

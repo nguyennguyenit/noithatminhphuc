@@ -4,6 +4,7 @@
 //   0 ok · 1 checks failed (app bug found) · 2 harness/launch error · 3 refused (port busy / instance exists)
 // prove exits 0 only when every feature, static-check and static-build pass.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -307,14 +308,20 @@ async function cleanup() {
 async function prove(featureArgs) {
   const runId = process.env.VERIFY_RUN_ID || newRunId();
   const launchToken = newLaunchToken();
-  const ev = ensureDir(evidenceDirFor(runId));
+  const ev = evidenceDirFor(runId);
+  // The launch step logs to a scratch dir: a refused launch means a live session may own this
+  // run's evidence dir (same VERIFY_RUN_ID and VERIFY_EVIDENCE_DIR), so a refused prove creates
+  // and writes nothing there. Past the refusal, the launch log moves into the evidence dir.
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-prove-'));
+  let logRoot = scratch;
   const env = { ...process.env, VERIFY_RUN_ID: runId, VERIFY_LAUNCH_TOKEN: launchToken };
   const steps = [];
   const t0 = Date.now();
   const step = async (name, args) => {
     log(`=== step ${name}: bin/verify.mjs ${args.join(' ')}`);
-    const r = await runLogged(process.execPath, [SELF, ...args], { cwd: SKILL_DIR, env, logFile: path.join(ev, 'logs', `step-${steps.length + 1}-${name}.log`) });
-    steps.push({ name, command: `node .cursor/skills/verify-noithatminhphuc/bin/verify.mjs ${args.join(' ')}`, exitCode: r.code, ms: r.ms, log: `logs/step-${steps.length + 1}-${name}.log` });
+    const rel = `logs/step-${steps.length + 1}-${name}.log`;
+    const r = await runLogged(process.execPath, [SELF, ...args], { cwd: SKILL_DIR, env, logFile: path.join(logRoot, rel) });
+    steps.push({ name, command: `node .cursor/skills/verify-noithatminhphuc/bin/verify.mjs ${args.join(' ')}`, exitCode: r.code, ms: r.ms, log: rel });
     return r.code;
   };
   const weOwnState = () => readState()?.launchToken === launchToken;
@@ -327,6 +334,10 @@ async function prove(featureArgs) {
     if (lc === 3) {
       refused = true;
     } else {
+      const launchLog = steps[0].log;
+      ensureDir(path.join(ev, 'logs'));
+      fs.appendFileSync(path.join(ev, launchLog), fs.readFileSync(path.join(scratch, launchLog)));
+      logRoot = ev;
       launchedByThisProcess = weOwnState();
       if (lc === 0) {
         const dc = await step('doctor', ['doctor']);
@@ -336,13 +347,17 @@ async function prove(featureArgs) {
       }
     }
   } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
     if (!refused && launchedByThisProcess && weOwnState()) await step('cleanup', ['cleanup']);
   }
   // Static steps run after cleanup: `astro build` must not share the project with `astro dev`.
-  // A refused prove builds nothing: the other session's `astro dev` still uses the project.
+  // A refused prove builds nothing (the other session's `astro dev` still uses the project)
+  // and writes no report: the evidence dir of this run ID may be that session's.
   if (refused) {
-    log('launch refused: another instance is recorded; static steps not run, that instance left alone');
-  } else if (process.env.VERIFY_SKIP_STATIC === '1') {
+    log(`launch refused: another instance is recorded; static steps not run, that instance left alone, nothing written to ${ev}`);
+    return 3;
+  }
+  if (process.env.VERIFY_SKIP_STATIC === '1') {
     log('VERIFY_SKIP_STATIC=1: static-check and static-build not run; prove cannot pass without them');
   } else {
     await step('static-check', ['static-check']);
@@ -365,7 +380,6 @@ async function prove(featureArgs) {
   };
   writeJson(path.join(ev, 'prove.json'), result);
   log(`prove done in ${result.wallClockMs}ms: harnessCompleted=${result.harnessCompleted} features=${JSON.stringify(result.features)} static=${result.staticCheck} static-build=${result.staticBuild} evidence=${files.length} files (${pngs.length} png) in ${ev}`);
-  if (refused) return 3;
   if (!result.harnessCompleted || !result.evidenceSurvivedCleanup) return 2;
   const featuresPass = Object.values(result.features).every((v) => v === 'pass');
   const staticPass = result.staticCheck === 'pass' && result.staticBuild === 'pass';
