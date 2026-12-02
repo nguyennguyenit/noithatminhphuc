@@ -34,7 +34,8 @@ const field =
     <input type="text" id={`${uid}-hp`} name="contact_hp_field" tabindex="-1" autocomplete="off" value="" />
   </div>
   <input type="hidden" name="submission_id" value="" />
-  <input type="hidden" name="page_url" value="" />
+  <!-- Rendered with the page path so a submit without JS carries it too; the script refreshes it. -->
+  <input type="hidden" name="page_url" value={Astro.url.pathname} />
   <input type="hidden" name="product" value={product?.slug ?? ''} />
   <input type="hidden" name="product_name" value={product?.name ?? ''} />
 
@@ -130,11 +131,12 @@ const field =
       }
     }
 
-    // Native `required` accepts whitespace-only text; flag it so the browser blocks the submit.
+    // Native `required` accepts whitespace-only text; flag that case so the browser blocks the
+    // submit. An empty field keeps the browser's own "required" message.
     form.addEventListener('input', (event) => {
       const el = event.target;
       if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.required || el.type === 'checkbox') return;
-      el.setCustomValidity(el.value.trim() ? '' : 'Vui lòng nhập nội dung, không chỉ khoảng trắng');
+      el.setCustomValidity(el.value !== '' && el.value.trim() === '' ? 'Vui lòng nhập nội dung, không chỉ khoảng trắng' : '');
     });
 
     const showError = (message: string) => {
