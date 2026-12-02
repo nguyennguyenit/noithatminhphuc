@@ -1,18 +1,16 @@
 ---
-// Related products section with horizontal scroll on mobile
+// "Ghép bộ cho quán": other products from the same category, as product cards.
 import ProductCard from './ProductCard.astro';
 
 interface Product {
   _id: string;
   name: string;
-  slug: { current: string };
+  slug?: { current?: string | null } | null;
   category?: string;
-  categorySlug?: string;
+  categorySlug?: string | null;
   images?: any[];
-  price: number;
-  originalPrice?: number;
+  price?: number | null;
   badges?: string[];
-  isNew?: boolean;
 }
 
 interface Props {
@@ -20,31 +18,26 @@ interface Props {
   title?: string;
 }
 
-const { products, title = 'Sản phẩm liên quan' } = Astro.props;
-
-// Don't render if no products
-if (!products || products.length === 0) return null;
+const { products, title = 'Ghép bộ cho quán' } = Astro.props;
 ---
 
-<section class="mt-12 pt-12 border-t border-sand-200">
-  <h2 class="text-2xl font-bold text-charcoal-800 mb-6">{title}</h2>
-
-  <!-- Desktop: Grid, Mobile: Horizontal scroll -->
-  <div class="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4 lg:mx-0 lg:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible scrollbar-hide">
-    {products.map((product) => (
-      <div class="flex-shrink-0 w-[200px] lg:w-auto">
-        <ProductCard product={product} />
+{products.length > 0 && (
+  <section class="bg-surface py-16 md:py-[88px]">
+    <div class="wrap flex flex-col gap-9">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-3">
+          <span class="eyebrow">Dùng kèm</span>
+          <h2 class="heading-display text-[26px] md:text-[40px] md:leading-[1.1]">{title}</h2>
+        </div>
+        <a href="/san-pham/" class="font-semibold no-underline">Xem thêm →</a>
       </div>
-    ))}
-  </div>
-</section>
-
-<style>
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-</style>
+      <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible">
+        {products.map((product) => (
+          <div class="w-[156px] shrink-0 lg:w-auto">
+            <ProductCard product={product} />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

@@ -1,5 +1,5 @@
 ---
-// Product specifications table
+// Product specifications ("Thông số"). Rows without data are left out.
 interface Props {
   material?: string;
   dimensions?: string;
@@ -16,17 +16,17 @@ const specs = [
 ---
 
 {specs.length > 0 && (
-  <div class="bg-cream-50 rounded-xl p-4 lg:p-6">
-    <h3 class="font-semibold text-charcoal-800 mb-4">Thông số kỹ thuật</h3>
-    <table class="w-full">
-      <tbody>
-        {specs.map((spec, index) => (
-          <tr class:list={[{ "border-t border-sand-200": index > 0 }]}>
-            <td class="py-3 text-charcoal-800/60 w-1/3">{spec.label}</td>
-            <td class="py-3 text-charcoal-800 font-medium">{spec.value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+  <details class="group border-t border-line" open>
+    <summary class="flex min-h-[60px] cursor-pointer list-none items-center justify-between border-b border-line font-semibold">
+      Thông số<span aria-hidden="true" class="text-xl group-open:hidden">+</span><span aria-hidden="true" class="hidden text-xl group-open:inline">−</span>
+    </summary>
+    <dl>
+      {specs.map((spec) => (
+        <div class="grid grid-cols-[1fr_2fr] gap-4 border-b border-line py-3.5 text-[15px]">
+          <dt class="text-ink-subtle">{spec.label}</dt>
+          <dd>{spec.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </details>
 )}
