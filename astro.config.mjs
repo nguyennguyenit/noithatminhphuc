@@ -2,17 +2,19 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
-import vercel from '@astrojs/vercel';
+import cloudflare from '@astrojs/cloudflare';
 import { resolveSiteUrl } from './src/lib/seo/site-url.ts';
 
 // Every page is prerendered from the catalog (src/lib/catalog/build-catalog.ts) except
-// /lien-he, rendered on demand for its form endpoint. `site` is the www origin; see
-// src/lib/seo/site-url.ts for the local-measurement override.
+// /lien-he and the three /api/* endpoints, rendered on demand by the Cloudflare Worker
+// (wrangler.jsonc). `site` is the www origin; see src/lib/seo/site-url.ts for the
+// local-measurement override.
 export default defineConfig({
   site: resolveSiteUrl(process.env),
   output: 'static',
-  adapter: vercel({
-    webAnalytics: { enabled: true },
+  adapter: cloudflare({
+    // No astro:assets images today: sharp at build time only, nothing at runtime (the default).
+    imageService: 'compile',
   }),
   integrations: [
     sitemap({
