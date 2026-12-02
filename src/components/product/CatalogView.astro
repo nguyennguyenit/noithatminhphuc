@@ -1,0 +1,186 @@
+---
+// Product listing shared by /san-pham and /san-pham/<category>: title, quick filters by
+// chair/table type (matched on the product name), sort, product grid and empty states.
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import ProductCard from '@components/product/ProductCard.astro';
+import { productCategories } from '@/config/site';
+import { productDetailHref } from '@lib/utils';
+
+interface Product {
+  _id: string;
+  name: string;
+  slug?: { current?: string | null } | null;
+  category?: string;
+  categorySlug?: string | null;
+  images?: any[];
+  price?: number | null;
+  material?: string;
+  badges?: string[];
+}
+
+interface Props {
+  title: string;
+  description: string;
+  products: Product[];
+  /** href of the active category in src/config/site.ts. */
+  activeHref: string;
+  breadcrumb: { label: string; href?: string }[];
+}
+
+const { title, description, products, activeHref, breadcrumb } = Astro.props;
+const listed = products.filter((p) => productDetailHref(p));
+
+// Quick filters: a product matches when its name (lowercase, without diacritics)
+// contains one of the keywords.
+const quickFilters = [
+  { label: 'Ghế nhựa', keywords: ['ghe nhua'] },
+  { label: 'Ghế lưới / lò xo', keywords: ['ghe luoi', 'lo xo'] },
+  { label: 'Ghế inox', keywords: ['inox'] },
+  { label: 'Ghế vải bố / dù', keywords: ['vai bo', 'vai du', 'ghe du'] },
+  { label: 'Ghế tựa', keywords: ['ghe tua', 'lung tua'] },
+  { label: 'Ghế xếp', keywords: ['ghe xep', 'xep gon'] },
+  { label: 'Bàn tròn', keywords: ['ban tron'] },
+  { label: 'Bàn vuông', keywords: ['ban vuong'] },
+];
+
+function normalize(text: string): string {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+}
+---
+
+<div class="wrap flex flex-col gap-6 pb-9 pt-6 md:pt-8">
+  <Breadcrumb items={breadcrumb} />
+  <div class="flex max-w-3xl flex-col gap-3.5">
+    <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
+    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{description}</p>
+  </div>
+  {listed.length > 0 && (
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">
+      <span class="mr-1 text-sm font-semibold">Lọc nhanh:</span>
+      <button type="button" class="filter-chip" aria-pressed="true" data-filter-all>Tất cả</button>
+      {quickFilters.map((filter) => (
+        <button type="button" class="filter-chip" aria-pressed="false" data-filter-chip={filter.keywords.join('|')}>{filter.label}</button>
+      ))}
+    </div>
+  )}
+</div>
+
+<div class="wrap flex flex-wrap items-start gap-12 pb-20 md:pb-24">
+  <aside aria-label="Danh mục" class="hidden w-full max-w-[280px] flex-[1_1_240px] flex-col lg:flex">
+    <h2 class="border-b border-ink pb-3 text-base font-bold">Danh mục</h2>
+    <ul class="flex flex-col gap-3 border-b border-line py-5">
+      {productCategories.map((cat) => (
+        <li>
+          <a
+            href={cat.href}
+            class:list={['no-underline', cat.href === activeHref ? 'font-semibold text-brand' : 'text-[#3D342D] hover:text-brand']}
+            aria-current={cat.href === activeHref ? 'page' : undefined}
+          >{cat.label}</a>
+        </li>
+      ))}
+    </ul>
+    <div class="mt-4 flex flex-col gap-2.5 rounded-lg bg-ink p-5 text-cream">
+      <span class="heading-display text-[22px]">Setup cả quán?</span>
+      <span class="text-sm leading-relaxed text-cream/85">Gửi số lượng ghế, bàn cần mua để nhận báo giá trọn bộ.</span>
+      <button type="button" class="btn btn-light min-h-11" data-quote-open data-quote-product="Setup trọn bộ bàn ghế cho quán">Nhận báo giá</button>
+    </div>
+  </aside>
+
+  <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
+    {listed.length === 0 ? (
+      <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
+        <h2 class="heading-display text-h3">Danh mục đang được cập nhật</h2>
+        <p class="max-w-md text-ink-muted">Gọi hoặc nhắn Zalo để được tư vấn mẫu phù hợp và nhận báo giá cho quán.</p>
+        <button type="button" class="btn btn-primary" data-quote-open data-quote-product={`Tư vấn ${title.toLowerCase()}`}>Nhận báo giá</button>
+      </div>
+    ) : (
+      <>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <p class="text-[15px] text-ink-muted">Hiển thị <strong class="text-ink" data-product-count>{listed.length}</strong> mẫu</p>
+          <label class="inline-flex items-center gap-2 text-sm text-ink-muted">Sắp xếp
+            <select class="h-11 rounded-pill border border-line-strong bg-surface px-3.5 text-sm text-ink" data-sort>
+              <option value="newest">Mới nhất</option>
+              <option value="price-asc">Giá thấp → cao</option>
+              <option value="price-desc">Giá cao → thấp</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-9 xl:grid-cols-3" id="product-grid">
+          {listed.map((product, index) => (
+            <div data-product-item data-name={normalize(product.name)} data-price={product.price ?? ''} data-order={index}>
+              <ProductCard product={product} showCategory={false} />
+            </div>
+          ))}
+        </div>
+        <p class="hidden text-ink-muted" id="empty-state">
+          Chưa có mẫu khớp bộ lọc. <button type="button" class="cursor-pointer text-brand underline" data-filter-reset>Xóa lọc</button>
+        </p>
+      </>
+    )}
+  </div>
+</div>
+
+<section class="bg-sand">
+  <div class="wrap flex flex-wrap items-center justify-between gap-6 py-12">
+    <div class="flex flex-col gap-2">
+      <h2 class="heading-display text-[26px] md:text-[30px]">Chưa biết chọn ghế nào cho quán?</h2>
+      <p class="text-ink-muted">Gửi ảnh mặt bằng qua Zalo, chúng tôi gợi ý mẫu và số lượng bàn ghế phù hợp.</p>
+    </div>
+    <button type="button" class="btn bg-ink text-cream hover:bg-ink-deep" data-quote-open data-quote-product="Tư vấn chọn mẫu theo mặt bằng">Nhận tư vấn</button>
+  </div>
+</section>
+
+<style>
+  @reference "../../styles/global.css";
+
+  .filter-chip {
+    @apply min-h-10 cursor-pointer rounded-pill border border-line-strong bg-surface px-4 text-sm font-semibold text-ink;
+  }
+  .filter-chip[aria-pressed='true'] {
+    @apply border-ink bg-ink text-cream;
+  }
+</style>
+
+<script>
+  const grid = document.getElementById('product-grid');
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-product-item]'));
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-chip]'));
+  const allChip = document.querySelector<HTMLButtonElement>('[data-filter-all]');
+  const count = document.querySelector('[data-product-count]');
+  const empty = document.getElementById('empty-state');
+  const sort = document.querySelector<HTMLSelectElement>('[data-sort]');
+
+  function apply() {
+    const active = chips.filter((c) => c.getAttribute('aria-pressed') === 'true');
+    const keywords = active.flatMap((c) => (c.dataset.filterChip || '').split('|'));
+    allChip?.setAttribute('aria-pressed', String(active.length === 0));
+    let visible = 0;
+    for (const item of items) {
+      const show = keywords.length === 0 || keywords.some((k) => (item.dataset.name || '').includes(k));
+      item.hidden = !show;
+      if (show) visible++;
+    }
+    if (count) count.textContent = String(visible);
+    empty?.classList.toggle('hidden', visible > 0);
+  }
+
+  function reorder() {
+    const mode = sort?.value || 'newest';
+    const price = (el: HTMLElement) => Number(el.dataset.price) || Number.POSITIVE_INFINITY;
+    const sorted = [...items].sort((a, b) => {
+      if (mode === 'price-asc') return price(a) - price(b);
+      if (mode === 'price-desc') return (Number(b.dataset.price) || 0) - (Number(a.dataset.price) || 0);
+      return Number(a.dataset.order) - Number(b.dataset.order);
+    });
+    sorted.forEach((el) => grid?.appendChild(el));
+  }
+
+  chips.forEach((chip) => chip.addEventListener('click', () => {
+    chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+    apply();
+  }));
+  const reset = () => { chips.forEach((c) => c.setAttribute('aria-pressed', 'false')); apply(); };
+  allChip?.addEventListener('click', reset);
+  document.querySelector('[data-filter-reset]')?.addEventListener('click', reset);
+  sort?.addEventListener('change', reorder);
+</script>
