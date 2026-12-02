@@ -34,6 +34,8 @@ export default defineConfig({
   site: resolveSiteUrl(process.env),
   output: 'static',
   adapter: cloudflare({
+    // fetch from the adapter's handler plus `scheduled` for the Cron Triggers (wrangler.jsonc).
+    workerEntryPoint: { path: 'src/worker.ts' },
     // No astro:assets images today: sharp at build time only, nothing at runtime (the default).
     imageService: 'compile',
   }),

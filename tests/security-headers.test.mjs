@@ -1,0 +1,50 @@
+// Security headers the Worker adds to on-demand responses (src/lib/http/security-headers.ts):
+// exactly what public/_headers attaches to those paths (Cloudflare applies that file to static
+// assets only), never overriding a route's own value. public/_redirects has no rule for those
+// paths, so the middleware needs no redirect.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SECURITY_HEADERS, withSecurityHeaders } from '../src/lib/http/security-headers.ts';
+import { headersFor, redirectFor } from './helpers/cloudflare-rules.mjs';
+
+// Routes rendered by the Worker (tests/dist/dist-rebuild.test.mjs checks the built manifest).
+const ON_DEMAND = ['/lien-he', '/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cron'];
+
+test('the constants equal what public/_headers attaches to every on-demand path', () => {
+  const expected = Object.fromEntries(SECURITY_HEADERS.map(([k, v]) => [k.toLowerCase(), v]));
+  for (const p of ON_DEMAND) {
+    assert.deepEqual(headersFor(p), expected, p);
+    assert.deepEqual(headersFor(`${p}/`), expected, `${p}/`);
+  }
+  // Positive control: a narrower rule is seen, so the equality above is not vacuous.
+  assert.ok('cache-control' in headersFor('/images/x.jpg'));
+});
+
+test('no rule of public/_redirects matches an on-demand path', () => {
+  for (const p of ON_DEMAND) {
+    assert.equal(redirectFor(p), null, p);
+    assert.equal(redirectFor(`${p}/`), null, `${p}/`);
+  }
+  assert.ok(redirectFor('/studio/x'), 'positive control: a splat rule matches');
+});
+
+test('adds every header to a response that has none', () => {
+  const res = withSecurityHeaders(new Response('ok', { headers: { 'content-type': 'text/plain' } }));
+  for (const [k, v] of SECURITY_HEADERS) assert.equal(res.headers.get(k), v, k);
+  assert.equal(res.headers.get('content-type'), 'text/plain');
+});
+
+test("keeps a route's own value", () => {
+  const res = withSecurityHeaders(new Response('ok', { headers: { 'X-Frame-Options': 'SAMEORIGIN' } }));
+  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+});
+
+test('immutable headers (Response.redirect): copied, status and Location kept', () => {
+  const original = Response.redirect('https://www.noithatminhphuc.com/', 301);
+  assert.throws(() => original.headers.set('x-test', '1'), 'positive control: headers are immutable');
+  const res = withSecurityHeaders(original);
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get('location'), 'https://www.noithatminhphuc.com/');
+  for (const [k, v] of SECURITY_HEADERS) assert.equal(res.headers.get(k), v, k);
+});
