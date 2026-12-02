@@ -68,21 +68,9 @@ PUBLIC_GA4_ID=G-XXXXXXXXXX
 - If the variable is empty or missing, no tracking scripts are injected
 - This prevents errors in development environments without GA4 configured
 
-## Vercel Deployment
+## Cloudflare Workers Deployment
 
-The project uses `@astrojs/vercel` adapter with Web Analytics enabled.
-
-### Configuration (astro.config.mjs)
-```javascript
-adapter: vercel({
-  webAnalytics: { enabled: true },
-}),
-```
-
-### Deploy Steps
-1. Connect your GitHub repository to Vercel
-2. Set environment variables in Vercel dashboard
-3. Deploy via git push or Vercel CLI
+The project uses the `@astrojs/cloudflare` 12 adapter (`astro.config.mjs`, entry `src/worker.ts`) and deploys as the Worker in `wrangler.jsonc` through Workers Builds (`pnpm build`, then `npx wrangler deploy`). Static redirects and headers: `public/_redirects`, `public/_headers`. Variables, Deploy Hook, domains, checks and rollback: [cloudflare-setup.md](cloudflare-setup.md). `vercel.json` stays as the way back to Vercel.
 
 ## Build Commands
 
