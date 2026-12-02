@@ -9,17 +9,18 @@ Trạng thái: đã có endpoint `/api/lead`, component form, trang `/cam-on`. *
 flowchart LR
   F[LeadForm] -->|POST JSON / form| G{Origin lạ hoặc Sec-Fetch-Site: cross-site?}
   G -->|có| E403[403]
-  G -->|không| B{body ≤ 16 KB, JSON/urlencoded?}
-  B -->|quá| E413[413]
+  G -->|không| B{body ≤ 16 KB trong 5 s, JSON/urlencoded?}
+  B -->|quá cỡ| E413["413 (form: 303 /lien-he?loi=1)"]
+  B -->|quá giờ| E408["408 (form: 303 /lien-he?loi=1)"]
   B -->|sai loại| E415[415]
   B --> H{honeypot?}
   H -->|có| OK0[OK giả, không gửi gì]
   H -->|không| V[validate] -->|sai| E400[400 + lỗi từng trường]
-  V --> S{submission_id đã giao / đang xử lý?}
+  V --> R[rate limit] -->|quá| E429[429, không ghi gì vào store]
+  R --> S{submission_id đã giao / đang xử lý?}
   S -->|đã giao| OK1[mã cũ]
   S -->|đang xử lý| E409[409]
-  S -->|chưa| R[rate limit] -->|quá| E429[429]
-  R --> C[mã MP-XXXXXX + cầu dao]
+  S -->|chưa| C[mã MP-XXXXXX + cầu dao nếu LEAD_POS_WRITE=on]
   C --> P[POS: tìm SĐT → giữ chỗ 1-2 lần ghi → tạo nếu chưa có → create_note]
   P --> T[Telegram: luôn gửi, kèm cờ POS]
   T --> D{Telegram hoặc POS nhận?}
@@ -27,22 +28,23 @@ flowchart LR
   D -->|không| E503[503 + Zalo/hotline]
 ```
 
-- Code: `src/lib/lead/{validate,store,breaker,pos-lead-client,telegram-lead,handler}.ts`, `src/pages/api/lead.ts`, `src/components/lead/{LeadForm,ZaloButton}.astro`, `src/pages/cam-on.astro`.
-- Cờ POS trong tin Telegram: `đã tạo khách <id> + ghi chú` | `đã ghi chú khách <id>` | `LỖI <mã>` | `tắt` | `tạm khoá (cầu dao)`.
+- Code: `src/lib/lead/{validate,store,breaker,pos-lead-client,telegram-lead,message,handler}.ts`, `src/pages/api/lead.ts`, `src/components/lead/{LeadForm,ZaloButton}.astro`, `src/pages/cam-on.astro`.
+- Cờ POS trong tin Telegram: `đã tạo khách <id> + ghi chú` | `đã ghi chú khách <id>` | `LỖI <mã>` | `LỖI <mã> (đã tạo khách <id>)` / `LỖI <mã> (khách <id>)` khi chỉ bước ghi chú lỗi | `tắt` | `tạm khoá (cầu dao)`.
+- Tin Telegram (`message.ts`): dòng mã, `POS:` và cảnh báo cầu dao đứng đầu, không bao giờ bị cắt; rồi tên, SĐT, sản phẩm, khối ghi chú, trang. Tổng ≤ 4000 ký tự UTF-16 (Telegram giới hạn 4096): phần khách nhập bị cắt sau khi defang, theo code point, gắn `…`. Sản phẩm chỉ có slug (từ `?san-pham=`) hiện một lần, không `slug (slug)`.
 - Ghi chú POS: `Lead từ web, chưa xác minh — mã <MP-…>` + sản phẩm, khối ghi chú, trang.
-- Form không JS: 303 `/cam-on?ma=<mã>`; lỗi → 303 `/lien-he?loi=1`. `/cam-on` khi tắt JS có câu `<noscript>` chỉ mã nằm sau `?ma=` trên thanh địa chỉ.
-- Cầu dao (dính): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi deploy lại Worker. Đếm theo lần ghi thật: khách mới = 2 (tạo khách + note), khách cũ = 1; giữ chỗ nguyên tử sau bước tìm khách, trước lần ghi đầu, nên không có khách tạo dở mà thiếu note.
-- Log chỉ có mã tiếp nhận + mã lỗi ngắn; không tên, SĐT, key, token. Store trong RAM chỉ giữ mã, submission_id, trạng thái giao, không giữ tên/SĐT/ghi chú.
+- Form không JS: 303 `/cam-on?ma=<mã>`; mọi lỗi (400, 408, 413, 429, 503…) → 303 `/lien-he?loi=1`, kể cả body urlencoded quá 16 KB (không trả 413 cho form). `/cam-on` khi tắt JS có câu `<noscript>` chỉ mã nằm sau `?ma=` trên thanh địa chỉ.
+- Cầu dao (dính, chỉ khi `LEAD_POS_WRITE=on`): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. POS tắt thì cầu dao không đếm lead, không cảnh báo, nên bật POS lên không bị kẹt mở sẵn. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi deploy lại Worker. Đếm theo lần ghi thật: khách mới = 2 (tạo khách + note), khách cũ = 1; giữ chỗ nguyên tử sau bước tìm khách, trước lần ghi đầu, đóng dấu bằng giờ lúc giữ chỗ; mọi lần ghi trong 24 giờ đều tính kể cả của request đọc giờ muộn hơn, nên request hoàn tất lệch thứ tự không vượt được 100.
+- Log chỉ có mã tiếp nhận + mã lỗi ngắn; không tên, SĐT, key, token. Store trong RAM chỉ giữ mã, submission_id, trạng thái giao, không giữ tên/SĐT/ghi chú; quá 500 bản ghi thì bỏ bản ghi chưa giao cũ nhất trước, bản ghi đã giao chỉ bị bỏ khi mọi bản ghi đều đã giao.
 
 ## Chống lạm dụng và chèn nội dung
 
 - **IP**: chỉ lấy từ adapter nền tảng (`context.clientAddress` của Astro), handler nhận qua tham số `clientIp`. Không đọc `cf-connecting-ip`, `x-forwarded-for`, `x-real-ip` (client tự đặt được). Rate limit 5 lần/10 phút/IP (khoá HMAC). Không có IP → mọi request đó chung một bucket `unknown` 20 lần/10 phút.
-- **Body**: đọc stream, đếm byte, quá 16 KB (16384 byte) thì huỷ stream và trả 413, kể cả khi không có `content-length`. Chỉ nhận `application/json` và `application/x-www-form-urlencoded` (bỏ qua charset, không phân biệt hoa thường); multipart, loại khác, thiếu Content-Type → 415.
+- **Body**: đọc stream, đếm byte, quá 16 KB (16384 byte) thì huỷ stream và trả 413, kể cả khi không có `content-length`; đọc cả body quá 5 s thì huỷ stream, trả 408. Chỉ nhận `application/json` và `application/x-www-form-urlencoded` (bỏ qua charset, không phân biệt hoa thường); multipart, loại khác, thiếu Content-Type → 415.
 - **Gửi chéo trang**: có `Origin` mà không phải origin của chính request, `https://noithatminhphuc.vn` hay `https://www.noithatminhphuc.vn` → 403; `Sec-Fetch-Site: cross-site` → 403. Thiếu cả hai (curl, trình duyệt cũ) vẫn qua.
-- **Ký tự điều khiển**: trường một dòng (`name`, `phone`, `product`, `product_name`, `submission_id`) có ký tự Cc (`\r \n \t` NUL…), Cf (bidi, zero-width, BOM…), U+2028/2029 → 400 lỗi theo trường. `note` giữ xuống dòng (`\r\n` → `\n`), bỏ ký tự điều khiển/định dạng khác, tối đa 1000.
-- **Khối ghi chú**: trong Telegram và ghi chú POS, note nằm dưới dòng `Ghi chú:`, mỗi dòng có tiền tố `> `, nên không giả được dòng hệ thống `POS:`/`Mã:`. Telegram plain text, tắt link preview, `http(s)://` trong tên/sản phẩm/note đổi thành `hxxp(s)://`; POS giữ URL gốc trong khối `> `.
-- **page_url**: `new URL(value, https://noithatminhphuc.vn)`, chỉ nhận path tương đối hoặc cùng origin (site, www, origin request), chỉ giữ pathname (bỏ query/hash); origin lạ hoặc có khoảng trắng/ký tự điều khiển → bỏ (không lỗi). Form gửi `location.pathname`.
-- **submission_id**: giữ chỗ nguyên tử trong store (kiểm + lưu một bước): hai request song song cùng mã chỉ giao một lần; request bị 429 nhả chỗ để gửi lại sau.
+- **Ký tự điều khiển**: trường một dòng (`name`, `phone`, `product`, `product_name`, `submission_id`) có ký tự Cc (`\r \n \t` NUL…), Cf (bidi, zero-width, BOM…), U+2028/2029, U+034F → 400 lỗi theo trường. `note` giữ xuống dòng (`\r\n` → `\n`), bỏ ký tự điều khiển/định dạng khác, tối đa 1000. Dấu kết hợp khác (Mn) vẫn nhận vì tiếng Việt dạng tổ hợp cần; chưa có ví dụ Mn nào giả được dòng.
+- **Khối ghi chú**: trong Telegram và ghi chú POS, note nằm dưới dòng `Ghi chú:`, mỗi dòng có tiền tố `> `, nên không giả được dòng hệ thống `POS:`/`Mã:`. Telegram plain text, tắt link preview, `http(s)://` trong tên/sản phẩm/note/trang đổi thành `hxxp(s)://`; POS giữ URL gốc trong khối `> `.
+- **page_url**: `new URL(value, https://noithatminhphuc.vn)`, chỉ http/https, chỉ path tương đối hoặc cùng origin (site, www, origin request), chỉ giữ pathname (bỏ query/hash); pathname sau percent-encode dài hơn 200, có `:` hoặc `//`, origin lạ, có khoảng trắng/ký tự điều khiển → bỏ (không lỗi). Form gửi `location.pathname`.
+- **submission_id**: rate limit chạy trước, request bị 429 không ghi gì vào store; qua rate limit mới giữ chỗ nguyên tử (kiểm + lưu một bước): hai request song song cùng mã chỉ giao một lần. Gửi lại lead đã giao cũng tính một lượt rate limit.
 - **Honeypot**: field `contact_hp_field` (nhãn "Để trống ô này", `autocomplete=off`, ẩn); trước là `website`, dễ bị trình duyệt tự điền.
 - **SĐT**: form không có `pattern` phía client; server (`normalizeVnPhone`) quyết định, lỗi theo trường hiện trên form (có JS).
 
