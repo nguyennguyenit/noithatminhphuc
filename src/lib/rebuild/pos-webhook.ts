@@ -14,7 +14,7 @@
 // bundle). Acceptance: reports/fable-acceptance-dot3.md D4.
 import { textResponse } from '../http/respond.ts';
 import { checkSecret } from '../http/secret-auth.ts';
-import { DeployHookError, triggerDeployHook } from './trigger.ts';
+import { DeployHookError, deployHookUrlFromEnv, triggerDeployHook } from './trigger.ts';
 
 export const POS_WEBHOOK_HEADER = 'x-pos-webhook-secret';
 
@@ -38,7 +38,7 @@ function shapeOf(body: unknown): string {
 /** Requests a rebuild and maps the outcome to a response (shared with the rebuild cron). */
 export async function requestRebuild(deps: RebuildDeps, label: string, okStatus: number): Promise<Response> {
   try {
-    const { status, attempts } = await triggerDeployHook({ url: deps.env.VERCEL_DEPLOY_HOOK_URL, fetchImpl: deps.fetchImpl, sleep: deps.sleep, timeoutMs: deps.timeoutMs });
+    const { status, attempts } = await triggerDeployHook({ url: deployHookUrlFromEnv(deps.env), fetchImpl: deps.fetchImpl, sleep: deps.sleep, timeoutMs: deps.timeoutMs });
     console.log(`[${label}] deploy hook accepted (status ${status}, attempts ${attempts})`);
     return textResponse(okStatus, 'rebuild requested');
   } catch (error) {

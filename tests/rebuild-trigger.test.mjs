@@ -1,10 +1,10 @@
-// Calling the Vercel Deploy Hook: allowed hosts, retries, timeout, and the hook URL (a secret:
+// Calling the Deploy Hook: which env variable, allowed URLs, retries, timeout, and the hook URL (a secret:
 // anyone holding it can trigger deployments) never leaking through errors or logs.
 // Acceptance: reports/fable-acceptance-dot3.md D5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
-import { DeployHookError, resolveDeployHookUrl, triggerDeployHook } from '../src/lib/rebuild/trigger.ts';
+import { DeployHookError, deployHookUrlFromEnv, resolveDeployHookUrl, triggerDeployHook } from '../src/lib/rebuild/trigger.ts';
 import { startLoopback, captureConsole } from './helpers/loopback-server.mjs';
 
 const CANARY_PATH = '/v1/integrations/deploy/prj_HOOKCANARY/HOOK-CANARY-TOKEN';
@@ -17,10 +17,14 @@ function assertNoCanary(err, canaries = ['HOOKCANARY', 'HOOK-CANARY']) {
   assert.equal(err.cause, undefined);
 }
 
-test('allowed hook URLs: the Vercel deploy-hook path over https, or an http loopback stand-in', () => {
+test('allowed hook URLs: any https host and path (port allowed), or an http loopback stand-in', () => {
   for (const ok of [
     'https://api.vercel.com/v1/integrations/deploy/prj_x/y',
     'https://api.vercel.com/v1/integrations/deploy/prj_x/y?buildCache=false',
+    'https://evil.test/x',
+    'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/abc',
+    'https://hooks.example.test:8443/deploy/a/b',
+    'https://127.0.0.1:9/x',
     'http://127.0.0.1:9/x',
     'http://localhost:9/x',
     'http://[::1]:9/x',
@@ -28,13 +32,16 @@ test('allowed hook URLs: the Vercel deploy-hook path over https, or an http loop
 
   for (const bad of [
     'http://api.vercel.com/v1/integrations/deploy/a/b',
-    'https://api.vercel.com.evil.test/v1/integrations/deploy/a/b',
-    'https://api.vercel.com/v2/other',
-    'https://u:p@api.vercel.com/v1/integrations/deploy/a/b',
-    'https://api.vercel.com:8443/v1/integrations/deploy/a/b',
-    'https://evil.test/x',
+    'http://evil.test/HOOK-CANARY',
     'http://0.0.0.0:9/x',
-    'https://127.0.0.1:9/x',
+    'http://127.0.0.2:9/x',
+    'https://u:p@api.vercel.com/v1/integrations/deploy/a/b',
+    'https://HOOK-CANARY@hooks.example.test/x',
+    'https://:HOOK-CANARY@hooks.example.test/x',
+    'http://u:p@127.0.0.1:9/x',
+    'https://hooks.example.test/x#HOOK-CANARY',
+    'http://127.0.0.1:9/x#frag',
+    'ftp://hooks.example.test/x',
     'not a url HOOK-CANARY',
   ]) {
     assert.throws(() => resolveDeployHookUrl(bad), (e) => {
@@ -52,9 +59,28 @@ test('allowed hook URLs: the Vercel deploy-hook path over https, or an http loop
 test('an invalid URL makes no request at all', async () => {
   let calls = 0;
   const fetchImpl = async () => { calls++; return new Response(''); };
-  await assert.rejects(triggerDeployHook({ url: 'https://evil.test/HOOK-CANARY', fetchImpl, sleep: noSleep }), (e) => e.code === 'hook-url-invalid');
+  await assert.rejects(triggerDeployHook({ url: 'http://evil.test/HOOK-CANARY', fetchImpl, sleep: noSleep }), (e) => e.code === 'hook-url-invalid');
   await assert.rejects(triggerDeployHook({ url: undefined, fetchImpl, sleep: noSleep }), (e) => e.code === 'hook-not-configured');
   assert.equal(calls, 0);
+});
+
+test('hook URL from env: DEPLOY_HOOK_URL first, VERCEL_DEPLOY_HOOK_URL as fallback, neither → hook-not-configured', async () => {
+  const primary = 'https://hooks.example.test/deploy/PRIMARY';
+  const fallback = 'https://api.vercel.com/v1/integrations/deploy/prj_x/FALLBACK';
+  assert.equal(deployHookUrlFromEnv({ DEPLOY_HOOK_URL: primary, VERCEL_DEPLOY_HOOK_URL: fallback }), primary);
+  assert.equal(deployHookUrlFromEnv({ VERCEL_DEPLOY_HOOK_URL: fallback }), fallback);
+  assert.equal(deployHookUrlFromEnv({ DEPLOY_HOOK_URL: '  ', VERCEL_DEPLOY_HOOK_URL: fallback }), fallback, 'a blank DEPLOY_HOOK_URL is empty');
+
+  const seen = [];
+  const fetchImpl = async (u) => { seen.push(u); return new Response(null, { status: 201 }); };
+  await triggerDeployHook({ url: deployHookUrlFromEnv({ DEPLOY_HOOK_URL: primary, VERCEL_DEPLOY_HOOK_URL: fallback }), fetchImpl, sleep: noSleep });
+  await triggerDeployHook({ url: deployHookUrlFromEnv({ VERCEL_DEPLOY_HOOK_URL: fallback }), fetchImpl, sleep: noSleep });
+  assert.deepEqual(seen, [primary, fallback]);
+
+  for (const env of [{}, { DEPLOY_HOOK_URL: '', VERCEL_DEPLOY_HOOK_URL: '' }, { DEPLOY_HOOK_URL: ' ', VERCEL_DEPLOY_HOOK_URL: undefined }]) {
+    await assert.rejects(triggerDeployHook({ url: deployHookUrlFromEnv(env), fetchImpl, sleep: noSleep }), (e) => e instanceof DeployHookError && e.code === 'hook-not-configured', JSON.stringify(env));
+  }
+  assert.equal(seen.length, 2);
 });
 
 test('success: one POST without a body reaches the hook path (positive control for the leak checks)', async () => {

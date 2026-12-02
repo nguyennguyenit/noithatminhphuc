@@ -20,7 +20,7 @@ const saved = {};
 const allLines = [];
 
 before(async () => {
-  for (const k of ['POS_WEBHOOK_SECRET', 'VERCEL_DEPLOY_HOOK_URL']) saved[k] = process.env[k];
+  for (const k of ['POS_WEBHOOK_SECRET', 'DEPLOY_HOOK_URL', 'VERCEL_DEPLOY_HOOK_URL']) saved[k] = process.env[k];
   hook = await startLoopback((...a) => hookResponse(...a));
 });
 after(async () => {
@@ -30,6 +30,7 @@ after(async () => {
 });
 beforeEach(() => {
   process.env.POS_WEBHOOK_SECRET = SECRET;
+  delete process.env.DEPLOY_HOOK_URL;
   process.env.VERCEL_DEPLOY_HOOK_URL = hook.origin + HOOK_PATH;
   hookResponse = () => ({ status: 201, body: { job: { id: 'j', state: 'PENDING' } } });
   hook.requests.length = 0;
@@ -132,12 +133,30 @@ test('case 11: GET with the right header is not handled (no GET export) and call
   assert.equal(hook.requests.length, 0);
 });
 
-test('case 12: hook URL missing → 503', async () => {
+test('case 12: hook URL missing or not allowed → 503', async () => {
   delete process.env.VERCEL_DEPLOY_HOOK_URL;
   assert.equal((await call(post())).status, 503);
-  process.env.VERCEL_DEPLOY_HOOK_URL = 'https://evil.test/HOOK-CANARY-TOKEN';
-  assert.equal((await call(post())).status, 503);
+  for (const bad of ['http://evil.test/HOOK-CANARY-TOKEN', 'https://user:HOOK-CANARY-TOKEN@evil.test/x', 'https://evil.test/x#HOOK-CANARY-TOKEN']) {
+    process.env.VERCEL_DEPLOY_HOOK_URL = bad;
+    assert.equal((await call(post())).status, 503, 'VERCEL_DEPLOY_HOOK_URL');
+    delete process.env.VERCEL_DEPLOY_HOOK_URL;
+    process.env.DEPLOY_HOOK_URL = bad;
+    assert.equal((await call(post())).status, 503, 'DEPLOY_HOOK_URL');
+    delete process.env.DEPLOY_HOOK_URL;
+  }
   assert.equal(hook.requests.length, 0);
+});
+
+test('case 12b: DEPLOY_HOOK_URL wins over VERCEL_DEPLOY_HOOK_URL', async () => {
+  const other = await startLoopback(() => ({ status: 201, body: {} }));
+  try {
+    process.env.DEPLOY_HOOK_URL = other.origin + HOOK_PATH;
+    assert.equal((await call(post())).status, 202);
+    assert.equal(other.requests.length, 1);
+    assert.equal(hook.requests.length, 0, 'VERCEL_DEPLOY_HOOK_URL is only the fallback');
+  } finally {
+    await other.close();
+  }
 });
 
 test('case 13: hook answers 500 → 502 after at most 2 calls', async () => {
