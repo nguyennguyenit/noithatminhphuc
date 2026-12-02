@@ -1,71 +1,38 @@
 ---
-// Category grid section - Fetches from Sanity
-import { sanityFetch, urlFor } from '@lib/sanity';
-import { ALL_CATEGORIES } from '@lib/queries';
-import { PLANNED_CATEGORIES } from '@lib/navigation';
+// "Chọn theo loại": the six café categories from src/config/site.ts.
+import { productCategories } from '@/config/site';
 
-interface Category {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  image?: any;
-  description?: string;
+interface Props {
+  /** Heading level: h2 on the home page, h1 when the grid is the page itself. */
+  as?: 'h1' | 'h2';
+  title?: string;
 }
 
-const categories = await sanityFetch<Category[]>(ALL_CATEGORIES);
-
-// Fallback when Sanity has no categories: only the planned ones (no invented categories)
-const fallbackCategories = PLANNED_CATEGORIES;
-
-const displayCategories = categories.length > 0 ? categories : fallbackCategories;
+const { as = 'h2', title = 'Chọn theo loại' } = Astro.props as Props;
+const Heading = as;
 ---
 
-<section class="py-20 bg-cream-50">
-  <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-    <!-- Section Header -->
-    <div class="text-center mb-12">
-      <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
-        Danh mục
-      </span>
-      <h2 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-4">
-        Khám phá sản phẩm
-      </h2>
-      <p class="text-charcoal-800/60 max-w-xl mx-auto">
-        Đa dạng các loại nội thất phong cách Bắc Âu cho mọi không gian sống
-      </p>
+<section class="bg-surface py-16 md:py-[88px]">
+  <div class="wrap flex flex-col gap-10">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-3">
+        <span class="eyebrow">Danh mục</span>
+        <Heading class="heading-display text-[30px] md:text-h1">{title}</Heading>
+      </div>
+      <a href="/san-pham/" class="font-semibold no-underline">Xem tất cả bàn ghế cafe →</a>
     </div>
-
-    <!-- Category Grid -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
-      {displayCategories.map((cat: any) => (
-        <a
-          href={`/san-pham/${cat.slug?.current || cat.slug}`}
-          class="group relative bg-white rounded-2xl p-6 text-center shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
-        >
-          {/* Category Image or Icon */}
-          <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-oak-200 flex items-center justify-center overflow-hidden">
-            {cat.image ? (
-              <img
-                src={urlFor(cat.image).width(64).height(64).url()}
-                alt={cat.name}
-                class="w-full h-full object-cover"
-                width="64"
-                height="64"
-                loading="lazy"
-              />
-            ) : (
-              <span class="text-2xl">{cat.icon || '📦'}</span>
-            )}
-          </div>
-
-          <h3 class="font-semibold text-charcoal-800 group-hover:text-walnut-700 transition-colors">
-            {cat.name}
-          </h3>
-
-          {/* Hover indicator */}
-          <div class="absolute bottom-0 left-0 right-0 h-1 bg-walnut-700 rounded-b-2xl scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
-        </a>
+    <ul class="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-6">
+      {productCategories.map((cat) => (
+        <li>
+          <a href={cat.href} class="flex flex-col gap-3 text-ink no-underline">
+            <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true">
+              <svg class="h-12 w-12" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5h10.5c1.6 0 1.6 3.2 0 3.2H11" /><path d="M10 7.7l1.6 9.3" /><path d="M11.6 17c3.2-.7 8.2-.9 11.2 0" /><path d="M12.2 17.2L10 28" /><path d="M15.5 18v10" /><path d="M22.4 17.6l1.1 9.4" /></svg>
+            </div>
+            <span class="text-base font-semibold leading-snug">{cat.label}</span>
+            <span class="text-[13px] text-ink-subtle">{cat.hint}</span>
+          </a>
+        </li>
       ))}
-    </div>
+    </ul>
   </div>
 </section>

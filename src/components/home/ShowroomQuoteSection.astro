@@ -1,0 +1,31 @@
+---
+// Dark closing block: store locations plus "Nhận báo giá", call and Zalo actions.
+import { contact, locations, mapsHref, storeFacts } from '@/config/site';
+---
+
+<section id="bao-gia" class="bg-ink py-16 text-cream md:py-24">
+  <div class="wrap grid grid-cols-1 items-start gap-10 md:grid-cols-2 md:gap-16">
+    <div class="flex flex-col gap-6">
+      <span class="eyebrow text-clay-light">{storeFacts.showroomCount} showroom</span>
+      <h2 class="heading-display text-[30px] md:text-[48px] md:leading-[1.1]">Đến ngồi thử trước khi đặt cho quán</h2>
+      <ul class="border-t border-cream/20">
+        {locations.map((location) => (
+          <li class="flex flex-col gap-1 border-b border-cream/20 py-4 md:flex-row md:justify-between md:gap-4">
+            <span class="font-semibold">{location.area}</span>
+            <a href={mapsHref(location.address)} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:underline md:text-right">{location.address}</a>
+          </li>
+        ))}
+      </ul>
+      <span class="text-cream/80">Giờ mở cửa: {contact.workingHours}</span>
+    </div>
+    <div class="flex flex-col gap-4 rounded-xl border border-cream/20 bg-white/5 p-7 md:p-9">
+      <h3 class="heading-display text-[28px]">Nhận báo giá cho quán</h3>
+      <p class="leading-relaxed text-cream/80">Cho chúng tôi biết mẫu, số lượng và khu vực. Chúng tôi gọi lại hoặc nhắn Zalo báo giá trong giờ làm việc.</p>
+      <button type="button" class="btn btn-light min-h-[52px]" data-quote-open data-quote-product="Setup bàn ghế cho quán">Gửi yêu cầu báo giá</button>
+      <div class="grid grid-cols-2 gap-3">
+        <a href={contact.hotlineHref} class="btn btn-outline-light">Gọi {contact.hotline}</a>
+        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Nhắn Zalo</a>
+      </div>
+    </div>
+  </div>
+</section>

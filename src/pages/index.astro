@@ -1,179 +1,87 @@
 ---
-// Homepage with all sections
-// Server-rendered for dynamic Sanity content
+// Home page for café furniture buyers (cafe, trà sữa, quán vỉa hè owners).
+// Server-rendered for live Sanity content.
 export const prerender = false;
 
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import AboutIntroSection from '@components/home/AboutIntroSection.astro';
 import CategoryGridSection from '@components/home/CategoryGridSection.astro';
 import FeaturedProductsSection from '@components/home/FeaturedProductsSection.astro';
 import WhyChooseUsSection from '@components/home/WhyChooseUsSection.astro';
-import TestimonialsSection from '@components/home/TestimonialsSection.astro';
+import ShopTypesSection from '@components/home/ShopTypesSection.astro';
+import ProjectsSection from '@components/home/ProjectsSection.astro';
 import BlogPreviewSection from '@components/home/BlogPreviewSection.astro';
-import CtaSection from '@components/home/CtaSection.astro';
+import ShowroomQuoteSection from '@components/home/ShowroomQuoteSection.astro';
+import { contact, locations, storeFacts } from '@/config/site';
+
+const stats = [
+  { value: storeFacts.warranty, label: 'Bảo hành' },
+  { value: storeFacts.deliveryFee, label: 'Giao & lắp đặt' },
+  { value: String(storeFacts.showroomCount), label: 'Showroom HCM & Hà Nội' },
+];
+
+const storeSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FurnitureStore',
+  name: 'Nội Thất Minh Phúc',
+  image: 'https://noithatminhphuc.vn/images/logo.png',
+  url: 'https://noithatminhphuc.vn',
+  telephone: `+84${contact.hotlineHref.replace('tel:0', '')}`,
+  email: contact.email,
+  description: 'Bàn ghế quán cafe cho chủ quán cafe, trà sữa, quán vỉa hè: ghế nhựa, ghế lưới, ghế inox, ghế xếp, bàn tròn, bàn vuông, xe quầy cafe.',
+  address: locations.map((location) => ({
+    '@type': 'PostalAddress',
+    streetAddress: location.address,
+    addressCountry: 'VN',
+  })),
+  priceRange: '$$',
+};
 ---
 
 <BaseLayout title="Nội Thất Minh Phúc">
-  <!-- LocalBusiness Schema for SEO -->
-  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "FurnitureStore",
-    "name": "Nội Thất Minh Phúc",
-    "image": "https://noithatminhphuc.vn/images/logo.png",
-    "url": "https://noithatminhphuc.vn",
-    "telephone": "+84799169486",
-    "email": "noithatminhphuc.nc@gmail.com",
-    "description": "Nội thất phong cách Bắc Âu - Chất lượng cao, giá tốt. Gỗ thật 100%, bảo hành 5 năm, giao hàng miễn phí toàn quốc.",
-    "address": [
-      {
-        "@type": "PostalAddress",
-        "streetAddress": "69 đường 39 Van Phuc City, Hiệp Bình Phước",
-        "addressLocality": "Thủ Đức",
-        "addressRegion": "Hồ Chí Minh",
-        "postalCode": "700000",
-        "addressCountry": "VN"
-      },
-      {
-        "@type": "PostalAddress",
-        "streetAddress": "Vĩnh Lộc B",
-        "addressLocality": "Bình Chánh",
-        "addressRegion": "Hồ Chí Minh",
-        "postalCode": "700000",
-        "addressCountry": "VN"
-      },
-      {
-        "@type": "PostalAddress",
-        "streetAddress": "Liên Hà",
-        "addressLocality": "Đông Anh",
-        "addressRegion": "Hà Nội",
-        "postalCode": "100000",
-        "addressCountry": "VN"
-      }
-    ],
-    "openingHoursSpecification": {
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-      "opens": "08:00",
-      "closes": "18:00"
-    },
-    "priceRange": "$$"
-  })} />
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(storeSchema)} />
 
   <Header slot="header" />
 
-  <!-- Hero Section -->
-  <section class="bg-cream-50 min-h-[80vh] flex items-center py-16">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 w-full">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-        <!-- Text Content -->
-        <div class="order-2 lg:order-1 space-y-6">
-          <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full">
-            Phong cách Bắc Âu
-          </span>
-
-          <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold text-charcoal-800 leading-tight">
-            Nội thất đẹp,<br />
-            <span class="text-walnut-700">giá tốt</span>
-          </h1>
-
-          <p class="text-lg text-charcoal-800/70 max-w-lg">
-            Thiết kế Bắc Âu, chất lượng Việt Nam. Gỗ thật 100%, bảo hành 5 năm,
-            giao hàng miễn phí toàn quốc.
-          </p>
-
-          <div class="flex flex-wrap gap-4">
-            <a
-              href="/san-pham"
-              class="inline-flex items-center gap-2 bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-3 rounded-lg transition-colors"
-            >
-              Xem sản phẩm
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-              </svg>
-            </a>
-            <a
-              href="/lien-he"
-              class="inline-flex items-center gap-2 border-2 border-walnut-700 text-walnut-700 hover:bg-oak-200 font-medium px-6 py-3 rounded-lg transition-colors"
-            >
-              Liên hệ tư vấn
-            </a>
-          </div>
+  <!-- Hero -->
+  <section class="wrap pb-16 pt-7 md:pb-[88px] md:pt-14">
+    <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-[5fr_6fr] md:gap-16">
+      <div class="flex flex-col gap-5 md:gap-6">
+        <span class="eyebrow">Cho quán cafe · trà sữa · quán vỉa hè</span>
+        <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">
+          Bàn ghế quán cafe <em class="text-brand">đúng chất</em> quán bạn
+        </h1>
+        <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg">
+          Ghế nhựa, ghế lưới, ghế inox, ghế xếp, bàn tròn, bàn vuông và xe quầy — chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.
+        </p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a href="/san-pham/" class="btn btn-primary">Xem mẫu bàn ghế <span aria-hidden="true">→</span></a>
+          <button type="button" class="btn btn-outline" data-quote-open data-quote-product="Tư vấn chọn mẫu cho quán">Nhận báo giá cho quán</button>
         </div>
-
-        <!-- Hero Image -->
-        <div class="order-1 lg:order-2">
-          <div class="aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl bg-oak-200 flex items-center justify-center text-charcoal-800/30">
-            {/* TODO(cần anh cung cấp): ảnh thật public/images/hero-living-room.jpg (800×600, 4:3).
-                Có file thì thay icon dưới bằng:
-                <img src="/images/hero-living-room.jpg" alt="Phòng khách phong cách Bắc Âu" class="w-full h-full object-cover" width="800" height="600" loading="eager" /> */}
-            <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-        </div>
+        <dl class="mt-2 grid grid-cols-3 gap-4 border-t border-line pt-5 md:flex md:gap-7">
+          {stats.map((stat) => (
+            <div class="flex flex-col gap-0.5">
+              <dt class="order-2 text-[13px] text-ink-subtle">{stat.label}</dt>
+              <dd class="heading-display order-1 text-[22px] md:text-[28px]">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div class="img-placeholder aspect-[4/5] rounded-t-xl rounded-bl-xl rounded-br-[140px] md:aspect-[5/6] md:rounded-br-[200px]" aria-hidden="true">
+        {/* TODO(cần anh cung cấp): ảnh quán cafe vỉa hè đông khách (dọc 5:6). */}
+        <svg class="h-16 w-16" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5h10.5c1.6 0 1.6 3.2 0 3.2H11" /><path d="M10 7.7l1.6 9.3" /><path d="M11.6 17c3.2-.7 8.2-.9 11.2 0" /><path d="M12.2 17.2L10 28" /><path d="M15.5 18v10" /><path d="M22.4 17.6l1.1 9.4" /></svg>
       </div>
     </div>
   </section>
 
-  <!-- USP Section -->
-  <section class="py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="text-center space-y-3">
-          <div class="w-16 h-16 mx-auto bg-sage-500/10 rounded-full flex items-center justify-center">
-            <svg class="w-8 h-8 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-          </div>
-          <h3 class="text-lg font-semibold text-charcoal-800">Gỗ thật 100%</h3>
-          <p class="text-charcoal-800/60 text-sm">Chất liệu gỗ tự nhiên cao cấp, không ván công nghiệp</p>
-        </div>
-
-        <div class="text-center space-y-3">
-          <div class="w-16 h-16 mx-auto bg-sage-500/10 rounded-full flex items-center justify-center">
-            <svg class="w-8 h-8 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-          </div>
-          <h3 class="text-lg font-semibold text-charcoal-800">Bảo hành 5 năm</h3>
-          <p class="text-charcoal-800/60 text-sm">Cam kết bảo hành dài hạn, hỗ trợ bảo trì trọn đời</p>
-        </div>
-
-        <div class="text-center space-y-3">
-          <div class="w-16 h-16 mx-auto bg-sage-500/10 rounded-full flex items-center justify-center">
-            <svg class="w-8 h-8 text-walnut-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-            </svg>
-          </div>
-          <h3 class="text-lg font-semibold text-charcoal-800">Giao hàng miễn phí</h3>
-          <p class="text-charcoal-800/60 text-sm">Miễn phí vận chuyển toàn quốc, lắp đặt tận nơi</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- About Intro Section -->
-  <AboutIntroSection />
-
-  <!-- Category Grid Section -->
   <CategoryGridSection />
-
-  <!-- Featured Products Section -->
   <FeaturedProductsSection />
-
-  <!-- Why Choose Us Section -->
   <WhyChooseUsSection />
-
-  <!-- Testimonials Section -->
-  <TestimonialsSection />
-
-  <!-- Blog Preview Section -->
+  <ShopTypesSection />
+  <ProjectsSection />
   <BlogPreviewSection />
-
-  <!-- CTA Section -->
-  <CtaSection />
+  <ShowroomQuoteSection />
 
   <Footer slot="footer" />
 </BaseLayout>

@@ -1,0 +1,49 @@
+---
+// "Quán đã setup cùng Minh Phúc": real projects from src/config/projects.ts plus the
+// first Sanity testimonial. Hidden when there is neither (no placeholder shops).
+import { projects } from '@/config/projects';
+import { sanityFetch } from '@lib/sanity';
+import { ALL_TESTIMONIALS } from '@lib/queries';
+
+interface Testimonial {
+  _id: string;
+  name: string;
+  content: string;
+}
+
+const testimonial = (await sanityFetch<Testimonial[]>(ALL_TESTIMONIALS).catch(() => []))[0];
+const shown = projects.slice(0, 3);
+---
+
+{(shown.length > 0 || testimonial) && (
+  <section class="wrap flex flex-col gap-10 py-16 md:py-24">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-3">
+        <span class="eyebrow">Công trình</span>
+        <h2 class="heading-display text-[30px] md:text-h1">Quán đã setup cùng Minh Phúc</h2>
+      </div>
+      <a href="/cong-trinh" class="font-semibold no-underline">Xem tất cả công trình →</a>
+    </div>
+    {shown.length > 0 && (
+      <ul class="grid grid-cols-1 gap-8 md:grid-cols-3">
+        {shown.map((project) => (
+          <li class="flex flex-col gap-3">
+            {project.image ? (
+              <img src={project.image} alt={project.name} class="aspect-[4/3] w-full rounded-lg object-cover" loading="lazy" />
+            ) : (
+              <div class="img-placeholder aspect-[4/3] rounded-lg" aria-hidden="true"></div>
+            )}
+            <span class="text-label font-semibold">{project.name}</span>
+            <span class="text-sm text-ink-subtle">{project.shopType} · {project.area} · {project.items}</span>
+          </li>
+        ))}
+      </ul>
+    )}
+    {testimonial && (
+      <figure class="flex flex-col items-center gap-5 pt-6 text-center">
+        <blockquote class="heading-display max-w-[24em] text-2xl italic leading-snug md:text-[32px]">“{testimonial.content}”</blockquote>
+        <figcaption class="font-semibold">{testimonial.name}</figcaption>
+      </figure>
+    )}
+  </section>
+)}
