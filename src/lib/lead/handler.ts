@@ -30,7 +30,6 @@ const UNKNOWN_IP_RATE_KEY = 'ip:unknown';
 export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_BODY_BYTES = 16 * 1024;
 export const ZALO_URL = `https://zalo.me/${HOTLINE}`;
-const SITE_ORIGINS = ['https://noithatminhphuc.vn', 'https://www.noithatminhphuc.vn'];
 const FALLBACK_MESSAGE = `Chưa gửi được yêu cầu. Anh/chị vui lòng nhắn Zalo hoặc gọi ${HOTLINE} để được báo giá ngay.`;
 
 export type LeadEnv = Record<string, string | undefined>;
@@ -170,6 +169,19 @@ function productLine(lead: ValidLead): string {
   return lead.productName ?? lead.productSlug ?? '—';
 }
 
+/**
+ * The note as a quoted block: a fixed "Ghi chú:" line, then every note line prefixed with "> ",
+ * so customer text can never pose as a system line ("POS: …", "Mã: …").
+ */
+function noteLines(note: string, show: (line: string) => string = (line) => line): string[] {
+  return note ? ['Ghi chú:', ...note.split('\n').map((line) => `> ${show(line)}`)] : ['Ghi chú: —'];
+}
+
+/** `http(s)://` → `hxxp(s)://` in customer text shown in Telegram, so it is not a clickable link. */
+function defang(text: string): string {
+  return text.replace(/\bhttp(s?):\/\//gi, 'hxxp$1://');
+}
+
 function breakerWarning(check: BreakerCheck): string | null {
   if (!check.open) return null;
   const why = check.reason === 'pos-writes-per-day' ? 'quá 100 lần ghi POS/ngày' : 'quá 30 lead/giờ';
@@ -195,13 +207,13 @@ export async function handleLead({
 
   if (isHoneypotFilled(fields)) return success(json, makeReceiptCode());
 
-  let siteOrigins = SITE_ORIGINS;
+  let requestOrigin: string[] = [];
   try {
-    siteOrigins = [new URL(request.url).origin, ...SITE_ORIGINS];
+    requestOrigin = [new URL(request.url).origin];
   } catch {
-    // relative/invalid request URL: only the known site origins count
+    // relative/invalid request URL: only the site origins count
   }
-  const checked = validateLead(fields, { siteOrigins });
+  const checked = validateLead(fields, { extraOrigins: requestOrigin });
   if (!checked.ok) return failure(json, 400, 'invalid', { fields: checked.errors });
   const lead = checked.lead;
 
@@ -272,7 +284,7 @@ export async function handleLead({
           const message = [
             `Lead từ web, chưa xác minh — mã ${receipt}`,
             `Sản phẩm: ${productLine(lead)}`,
-            `Ghi chú: ${lead.note || '—'}`,
+            ...noteLines(lead.note),
             `Trang: ${lead.pageUrl ?? '—'}`,
           ].join('\n');
           const result = await writeLeadToPos({ config: config.config, name: lead.name, phone: lead.phone, message, fetchImpl, timeoutMs: posTimeoutMs });
@@ -290,10 +302,10 @@ export async function handleLead({
 
   const lines = [
     `Lead web mới — mã ${receipt}`,
-    `Tên: ${lead.name}`,
+    `Tên: ${defang(lead.name)}`,
     `SĐT: ${lead.phone}`,
-    `Sản phẩm: ${productLine(lead)}`,
-    `Ghi chú: ${lead.note || '—'}`,
+    `Sản phẩm: ${defang(productLine(lead))}`,
+    ...noteLines(lead.note, defang),
     `Trang: ${lead.pageUrl ?? '—'}`,
     `POS: ${posFlag}`,
   ];

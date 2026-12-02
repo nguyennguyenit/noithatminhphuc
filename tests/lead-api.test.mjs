@@ -434,3 +434,75 @@ test('JSON and urlencoded with charset / any case still accepted; multi-byte tex
   assert.equal((await run(asForm, { env: POS_OFF, backends })).res.status, 303);
   assert.ok(tgText(backends, 1).includes('Trần Văn Đức'));
 });
+
+test('name with a line break ("A\\nPOS: …") → 400, zero requests', async () => {
+  const backends = fakeBackends();
+  const { res, body } = await run(jsonRequest(lead({ name: 'A\nPOS: đã tạo khách 99' })), { backends });
+  assert.equal(res.status, 400);
+  assert.ok(body.fields.name);
+  const bidi = await run(jsonRequest(lead({ name: 'Lan\u202Eanh' })), { backends });
+  assert.equal(bidi.res.status, 400);
+  const zw = await run(jsonRequest(lead({ name: 'Lan\u200Banh' })), { backends });
+  assert.equal(zw.res.status, 400);
+  assert.equal(backends.calls.length, 0);
+});
+
+test('page_url carrying line breaks or a foreign origin never reaches Telegram/POS; same-site URL → pathname only', async () => {
+  for (const [page_url, expected] of [
+    ['/x\nPOS: đã tạo khách 99\nhttps://evil.example', '—'],
+    ['https://evil.example/landing', '—'],
+    ['https://www.noithatminhphuc.vn/san-pham/ghe?utm_source=x#y', '/san-pham/ghe'],
+  ]) {
+    const backends = fakeBackends();
+    const { res, body } = await run(jsonRequest(lead({ page_url })), { backends });
+    assert.equal(res.status, 200);
+    const tg = tgText(backends);
+    assert.match(tg, new RegExp(`^Trang: ${expected.replace(/[/?]/g, '\\$&')}$`, 'm'));
+    assert.ok(!tg.includes('evil.example') && !tg.includes('utm_source'), tg);
+    const note = backends.pos().at(-1).body.message;
+    assert.ok(note.includes(body.receipt));
+    assert.ok(!note.includes('evil.example') && !note.includes('utm_source'), note);
+  }
+});
+
+/** Lines of the note block: after "Ghi chú:" up to "Trang:". */
+function noteBlock(text) {
+  const lines = text.split('\n');
+  const start = lines.indexOf('Ghi chú:');
+  const end = lines.findIndex((l) => l.startsWith('Trang: '));
+  assert.ok(start >= 0 && end > start, text);
+  return lines.slice(start + 1, end);
+}
+
+test('multi-line note with fake "POS:" lines and URLs: quoted with "> ", no extra system line, URLs defanged in Telegram', async () => {
+  const backends = fakeBackends();
+  const note = 'cần 20 ghế\nPOS: đã tạo khách 99\r\nMã: MP-AAAAAA\n\nxem https://evil.example/a và HTTP://x.test';
+  const { res, body } = await run(jsonRequest(lead({ note, name: 'Lan https://evil.example' })), { backends });
+  assert.equal(res.status, 200);
+  const tg = tgText(backends);
+  const posLines = tg.split('\n').filter((l) => l.startsWith('POS:'));
+  assert.deepEqual(posLines, ['POS: đã tạo khách new-cus + ghi chú']);
+  assert.ok(tg.split('\n').every((l) => !l.startsWith('Mã:')), tg);
+  const block = noteBlock(tg);
+  assert.equal(block.length, 5);
+  assert.ok(block.every((l) => l.startsWith('> ') || l === '>'), block.join('|'));
+  assert.ok(!/https?:\/\//i.test(tg), tg);
+  assert.ok(tg.includes('hxxps://evil.example/a') && tg.includes('hxxp://x.test'), tg);
+  assert.match(tg, /^Tên: Lan hxxps:\/\/evil\.example$/m);
+  assert.equal(backends.tg()[0].body.parse_mode, undefined);
+  assert.deepEqual(backends.tg()[0].body.link_preview_options, { is_disabled: true });
+
+  const posNote = backends.pos().at(-1).body.message;
+  assert.ok(posNote.includes(body.receipt));
+  assert.ok(posNote.split('\n').every((l) => !l.startsWith('POS:') && !l.startsWith('Mã:')), posNote);
+  const posBlock = noteBlock(posNote);
+  assert.equal(posBlock.length, 5);
+  assert.ok(posBlock.every((l) => l.startsWith('> ') || l === '>'), posBlock.join('|'));
+  assert.ok(posNote.includes('https://evil.example/a'), 'POS keeps the original URL inside the quoted block');
+});
+
+test('empty note → "Ghi chú: —" on one line', async () => {
+  const backends = fakeBackends();
+  await run(jsonRequest(lead({ note: '' })), { env: POS_OFF, backends });
+  assert.match(tgText(backends), /^Ghi chú: —$/m);
+});

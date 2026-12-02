@@ -111,7 +111,7 @@ const phonePattern = '(\\+?84|0)[\\s.\\-]*[35789]([\\s.\\-]*[0-9]){8}';
     };
     newSubmissionId();
     const pageUrl = input('page_url');
-    if (pageUrl) pageUrl.value = `${location.pathname}${location.search}`;
+    if (pageUrl) pageUrl.value = location.pathname;
 
     if (!form.dataset.hasProduct) {
       const slug = new URLSearchParams(location.search).get('san-pham') ?? '';

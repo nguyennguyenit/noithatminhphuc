@@ -37,6 +37,22 @@ const PHONE_SEPARATORS = /[\s.\-()]/g;
 const SLUG = /^[a-z0-9-]+$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Characters that can break a one-line field into several lines or reorder/hide text in the
+// Telegram message and the POS note: every control character (Cc: \r \n \t NUL, DEL, C1…), line
+// and paragraph separators (U+2028/2029), and every format character (Cf: bidi overrides and
+// isolates, LRM/RLM, zero-width space/joiners, word joiner, BOM…).
+const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+// In the note: everything above except \n, which is kept (\r\n and U+2028/2029 become \n first).
+const NOTE_FORBIDDEN = /\p{Cf}|(?!\n)\p{Cc}/gu;
+
+/** Origins whose URLs `page_url` may carry; relative paths resolve against the first. */
+export const SITE_ORIGINS: readonly string[] = ['https://noithatminhphuc.vn', 'https://www.noithatminhphuc.vn'];
+
+/** True when a one-line field carries a control, line-break or format character. */
+export function hasForbiddenChars(raw: unknown): boolean {
+  return typeof raw === 'string' && SINGLE_LINE_FORBIDDEN.test(raw);
+}
+
 /**
  * `0799169486`, `+84799169486`, `84 799 169 486`, `0799.169.486`, `0799-169-486` → `0799169486`.
  * Anything else (letters, too short/long, landline or unknown prefix) → null.
@@ -53,6 +69,12 @@ function text(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim() : '';
 }
 
+/** Multi-line note: line breaks normalised to \n, tabs to spaces, other control/format characters dropped. */
+export function cleanNote(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/\r\n|[\u2028\u2029]/g, '\n').replace(/\t/g, ' ').replace(NOTE_FORBIDDEN, '').trim();
+}
+
 /** True when the hidden honeypot field carries any value (a bot filled every input). */
 export function isHoneypotFilled(raw: RawLead): boolean {
   const value = raw[HONEYPOT_FIELD];
@@ -60,46 +82,50 @@ export function isHoneypotFilled(raw: RawLead): boolean {
 }
 
 /**
- * Keeps `page_url` only when it points at this site: a path starting with a single `/`, or an
- * absolute http(s) URL whose origin is one of `siteOrigins`. Anything else is dropped (not an
- * error): it is context for the shop, not something the customer typed.
+ * Keeps only the pathname of `page_url` when it points at this site: a relative path, or an absolute
+ * URL whose origin is a site origin or one of `extraOrigins` (the request's own origin). Anything
+ * else, or a value carrying whitespace/control characters, is dropped (not an error): it is context
+ * for the shop, not something the customer typed. Query and hash are never kept.
  */
-export function sanitizePageUrl(raw: unknown, siteOrigins: readonly string[]): string | null {
-  const value = text(raw);
-  if (!value || value.length > PAGE_URL_MAX) return null;
-  if (value.startsWith('/')) return value.startsWith('//') || value.startsWith('/\\') ? null : value;
+export function sanitizePageUrl(raw: unknown, extraOrigins: readonly string[] = []): string | null {
+  if (typeof raw !== 'string' || SINGLE_LINE_FORBIDDEN.test(raw)) return null;
+  const value = raw.trim();
+  if (!value || value.length > PAGE_URL_MAX || /\s/.test(value)) return null;
   let url: URL;
   try {
-    url = new URL(value);
+    url = new URL(value, SITE_ORIGINS[0]);
   } catch {
     return null;
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
   if (url.username || url.password) return null;
-  return siteOrigins.includes(url.origin) ? url.href : null;
+  if (!SITE_ORIGINS.includes(url.origin) && !extraOrigins.includes(url.origin)) return null;
+  return url.pathname;
 }
 
-export function validateLead(raw: RawLead, { siteOrigins = [] }: { siteOrigins?: readonly string[] } = {}): ValidationResult {
+export function validateLead(raw: RawLead, { extraOrigins = [] }: { extraOrigins?: readonly string[] } = {}): ValidationResult {
   const errors: FieldErrors = {};
+  const lineBreak = 'chứa ký tự xuống dòng hoặc ký tự điều khiển';
 
   const name = text(raw.name);
   if (!name) errors.name = 'Vui lòng nhập họ tên';
+  else if (hasForbiddenChars(raw.name)) errors.name = `Họ tên ${lineBreak}`;
   else if (name.length > NAME_MAX) errors.name = `Họ tên tối đa ${NAME_MAX} ký tự`;
 
-  const phone = normalizeVnPhone(raw.phone);
+  const phone = hasForbiddenChars(raw.phone) ? null : normalizeVnPhone(raw.phone);
   if (!phone) errors.phone = 'Số điện thoại di động Việt Nam không hợp lệ (vd 0799 169 486)';
 
-  const note = text(raw.note);
+  const note = cleanNote(raw.note);
   if (note.length > NOTE_MAX) errors.note = `Ghi chú tối đa ${NOTE_MAX} ký tự`;
 
   const productSlug = text(raw.product);
-  if (productSlug && (productSlug.length > PRODUCT_SLUG_MAX || !SLUG.test(productSlug))) errors.product = 'Mã sản phẩm không hợp lệ';
+  if (hasForbiddenChars(raw.product) || (productSlug && (productSlug.length > PRODUCT_SLUG_MAX || !SLUG.test(productSlug)))) errors.product = 'Mã sản phẩm không hợp lệ';
 
   const productName = text(raw.product_name);
-  if (productName.length > PRODUCT_NAME_MAX) errors.product_name = `Tên sản phẩm tối đa ${PRODUCT_NAME_MAX} ký tự`;
+  if (hasForbiddenChars(raw.product_name)) errors.product_name = `Tên sản phẩm ${lineBreak}`;
+  else if (productName.length > PRODUCT_NAME_MAX) errors.product_name = `Tên sản phẩm tối đa ${PRODUCT_NAME_MAX} ký tự`;
 
   const submissionId = text(raw.submission_id);
-  if (submissionId && !UUID.test(submissionId)) errors.submission_id = 'Mã lần gửi không hợp lệ';
+  if (hasForbiddenChars(raw.submission_id) || (submissionId && !UUID.test(submissionId))) errors.submission_id = 'Mã lần gửi không hợp lệ';
 
   if (raw.consent !== 'on') errors.consent = 'Vui lòng đồng ý để Minh Phúc liên hệ báo giá';
 
@@ -112,7 +138,7 @@ export function validateLead(raw: RawLead, { siteOrigins = [] }: { siteOrigins?:
       note,
       productSlug: productSlug || null,
       productName: productName || null,
-      pageUrl: sanitizePageUrl(raw.page_url, siteOrigins),
+      pageUrl: sanitizePageUrl(raw.page_url, extraOrigins),
       submissionId: submissionId ? submissionId.toLowerCase() : null,
     },
   };
