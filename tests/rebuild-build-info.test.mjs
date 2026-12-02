@@ -214,10 +214,26 @@ test('D11: no live read for a snapshot source or a live read outside production'
   const snap = await baselineWith(() => ({ status: 200, body: liveInfo() }), { source: 'snapshot' });
   assert.equal(snap.baseline, null, 'snapshot source runs the hard layer only, as before');
   assert.equal(snap.requests.length, 0);
-  for (const VERCEL_ENV of [undefined, 'preview', 'development']) {
-    const r = await baselineWith(() => ({ status: 200, body: liveInfo() }), { env: { VERCEL_ENV } });
-    assert.deepEqual(r.baseline, SNAPSHOT_BASELINE);
-    assert.equal(r.requests.length, 0, String(VERCEL_ENV));
+  // Neither switch set, or set to anything but "production": the snapshot, without a live read.
+  for (const env of [
+    { VERCEL_ENV: undefined },
+    { VERCEL_ENV: 'preview' },
+    { VERCEL_ENV: 'development' },
+    { VERCEL_ENV: undefined, DEPLOY_ENV: 'preview' },
+    { VERCEL_ENV: undefined, DEPLOY_ENV: 'Production' },
+    { VERCEL_ENV: 'preview', DEPLOY_ENV: 'staging' },
+  ]) {
+    const r = await baselineWith(() => ({ status: 200, body: liveInfo() }), { env });
+    assert.deepEqual(r.baseline, SNAPSHOT_BASELINE, JSON.stringify(env));
+    assert.equal(r.requests.length, 0, JSON.stringify(env));
+  }
+});
+
+test('D11: DEPLOY_ENV=production or VERCEL_ENV=production reads the live file', async () => {
+  for (const env of [{ VERCEL_ENV: 'production' }, { VERCEL_ENV: undefined, DEPLOY_ENV: 'production' }, { VERCEL_ENV: 'preview', DEPLOY_ENV: 'production' }]) {
+    const r = await baselineWith(() => ({ status: 200, body: liveInfo({ prices: { [BAR]: 180000 } }) }), { env });
+    assert.equal(r.requests.length, 1, JSON.stringify(env));
+    assert.equal(r.baseline.priceFrom[BAR], 180000, JSON.stringify(env));
   }
 });
 
