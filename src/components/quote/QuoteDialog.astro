@@ -1,0 +1,91 @@
+---
+// "Nhận báo giá" dialog, shared by every page. Any element with `data-quote-open`
+// opens it; `data-quote-product` names the product (or request) being quoted.
+// The form posts to the existing lead endpoint (FORMSPREE_ENDPOINT, same as the contact
+// form); when the endpoint is not configured the form is disabled and the visitor is
+// pointed to the hotline and Zalo instead.
+import { X } from 'lucide-astro';
+import { getLeadEndpoint } from '@lib/lead-endpoint';
+import { contact, quoteAreas } from '@/config/site';
+
+const leadEndpoint = getLeadEndpoint();
+---
+
+<dialog
+  id="quote-dialog"
+  aria-labelledby="quote-dialog-title"
+  class="m-auto w-[calc(100%-24px)] max-w-[480px] rounded-xl bg-surface p-0 text-ink shadow-float backdrop:bg-ink/55"
+>
+  <div class="flex flex-col gap-3.5 p-5 sm:p-7">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="quote-dialog-title" class="heading-display text-2xl sm:text-[28px]">Nhận báo giá</h2>
+      <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-pill border border-line text-ink" aria-label="Đóng" data-quote-close>
+        <X class="h-5 w-5" />
+      </button>
+    </div>
+    <p class="text-[15px] text-ink-muted">Sản phẩm: <strong class="text-ink" data-quote-product-label></strong></p>
+
+    <form method="POST" action={leadEndpoint ?? undefined} class="flex flex-col gap-3" id="quote-form">
+      {!leadEndpoint && (
+        <p class="text-sm text-error" role="status">Form tạm thời chưa nhận yêu cầu, vui lòng gọi hoặc nhắn Zalo {contact.hotline}.</p>
+      )}
+      <fieldset disabled={!leadEndpoint} class="flex flex-col gap-3">
+        <input type="hidden" name="subject" value="Nhận báo giá" />
+        <input type="hidden" name="product" value="" data-quote-product-input />
+        <!-- Honeypot: bots fill it, Formspree drops those submissions -->
+        <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <label class="field">Họ và tên
+          <input class="field-control" type="text" name="name" required autocomplete="name" placeholder="Nguyễn Văn A" />
+        </label>
+        <label class="field">Số điện thoại / Zalo
+          <input class="field-control" type="tel" name="phone" required autocomplete="tel" placeholder="09xx xxx xxx" />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="field">Số lượng
+            <input class="field-control" type="text" name="quantity" placeholder="Ví dụ: 20" />
+          </label>
+          <div class="field">
+            <label for="quote-area">Khu vực</label>
+            <select class="field-control" id="quote-area" name="area">
+              {quoteAreas.map((area) => <option value={area}>{area}</option>)}
+            </select>
+          </div>
+        </div>
+        <label class="field">Ghi chú
+          <textarea class="field-control min-h-[72px] py-2.5" name="message" rows="3" placeholder="Màu, kiểu quán, thời gian cần hàng…"></textarea>
+        </label>
+        <button type="submit" class="btn btn-primary min-h-[52px] w-full">Gửi yêu cầu báo giá</button>
+      </fieldset>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a href={contact.hotlineHref} class="btn btn-outline">Gọi ngay</a>
+        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('quote-dialog') as HTMLDialogElement | null;
+  const label = dialog?.querySelector('[data-quote-product-label]');
+  const input = dialog?.querySelector<HTMLInputElement>('[data-quote-product-input]');
+
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const opener = target?.closest<HTMLElement>('[data-quote-open]');
+    if (opener && dialog) {
+      const product = opener.dataset.quoteProduct || 'Tư vấn chọn mẫu cho quán';
+      if (label) label.textContent = product;
+      if (input) input.value = product;
+      dialog.showModal();
+      return;
+    }
+    if (target?.closest('[data-quote-close]') || target === dialog) dialog?.close();
+  });
+
+  // Native `required` accepts whitespace-only input; flag it so the browser blocks the submit.
+  dialog?.querySelector('form')?.addEventListener('input', (event) => {
+    const el = event.target;
+    if (!(el instanceof HTMLInputElement) || !el.required) return;
+    el.setCustomValidity(el.value.trim() ? '' : 'Vui lòng nhập thông tin, không chỉ khoảng trắng');
+  });
+</script>

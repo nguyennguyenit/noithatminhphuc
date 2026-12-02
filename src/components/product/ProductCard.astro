@@ -1,89 +1,58 @@
 ---
-// Reusable product card component with badges and price display
+// Product card: photo, optional material badge, name, "Từ X đ" price and a
+// "Nhận báo giá" button that opens the shared quote dialog.
 import { urlFor } from '@lib/sanity';
-import { formatPrice, getDiscountPercentage } from '@lib/utils';
+import { formatPriceFrom, productDetailHref } from '@lib/utils';
 
 interface Props {
   product: {
     _id: string;
     name: string;
-    slug: { current: string } | string;
+    slug?: { current?: string | null } | null;
     category?: string;
-    categorySlug?: string;
+    categorySlug?: string | null;
     images?: any[];
-    price: number;
-    originalPrice?: number;
+    price?: number | null;
+    material?: string;
     badges?: string[];
-    isNew?: boolean;
   };
   showCategory?: boolean;
 }
 
 const { product, showCategory = true } = Astro.props;
-const slug = typeof product.slug === 'string' ? product.slug : product.slug?.current;
-const discount = product.originalPrice ? getDiscountPercentage(product.price, product.originalPrice) : 0;
-const href = product.categorySlug
-  ? `/san-pham/${product.categorySlug}/${slug}`
-  : `/san-pham/${slug}`;
+const href = productDetailHref(product);
+const outOfStock = product.badges?.includes('out-of-stock');
 ---
 
-<a
-  href={href}
-  class="group block bg-cream-50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300"
->
-  <!-- Product Image -->
-  <div class="aspect-square relative overflow-hidden bg-sand-100">
-    {product.images?.[0] ? (
-      <img
-        src={urlFor(product.images[0]).width(400).height(400).url()}
-        alt={product.name}
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        width="400"
-        height="400"
-        loading="lazy"
-      />
-    ) : (
-      <div class="w-full h-full flex items-center justify-center text-charcoal-800/30">
-        <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
+{href && (
+  <article class="flex flex-col gap-2.5" data-product-card>
+    <a href={href} class="group flex flex-col gap-3 text-ink no-underline">
+      <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-oak">
+        {product.images?.[0] ? (
+          <img
+            src={urlFor(product.images[0]).width(480).height(600).url()}
+            alt={product.name}
+            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            width="480"
+            height="600"
+            loading="lazy"
+          />
+        ) : (
+          <div class="img-placeholder h-full w-full" aria-hidden="true">
+            <svg class="h-14 w-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+          </div>
+        )}
+        {product.material && (
+          <span class="absolute left-3 top-3 rounded-pill bg-moss px-2.5 py-1.5 text-xs font-semibold text-white">{product.material}</span>
+        )}
+        {outOfStock && (
+          <span class="absolute bottom-3 left-3 rounded-pill bg-ink px-2.5 py-1.5 text-xs font-semibold text-cream">Tạm hết hàng</span>
+        )}
       </div>
-    )}
-
-    <!-- Badges -->
-    <div class="absolute top-3 left-3 flex flex-col gap-2">
-      {product.isNew && (
-        <span class="bg-sage-500 text-white text-xs font-medium px-2 py-1 rounded">MỚI</span>
-      )}
-      {discount > 0 && (
-        <span class="bg-terra-500 text-white text-xs font-medium px-2 py-1 rounded">-{discount}%</span>
-      )}
-      {product.badges?.includes('bestseller') && (
-        <span class="bg-walnut-700 text-white text-xs font-medium px-2 py-1 rounded">BÁN CHẠY</span>
-      )}
-    </div>
-
-    <!-- Out of stock overlay -->
-    {product.badges?.includes('out-of-stock') && (
-      <div class="absolute inset-0 bg-charcoal-800/50 flex items-center justify-center">
-        <span class="bg-charcoal-800 text-white text-sm font-medium px-4 py-2 rounded">HẾT HÀNG</span>
-      </div>
-    )}
-  </div>
-
-  <!-- Product Info -->
-  <div class="p-4">
-    {showCategory && product.category && (
-      <span class="text-xs text-charcoal-800/50 uppercase tracking-wide">{product.category}</span>
-    )}
-    <h3 class="font-medium text-charcoal-800 group-hover:text-walnut-700 transition-colors mt-1 line-clamp-2">
-      {product.name}
-    </h3>
-    <div class="mt-2 flex items-center gap-2 flex-wrap">
-      <span class="font-bold text-walnut-700">{formatPrice(product.price)}</span>
-      {product.originalPrice && product.originalPrice > product.price && (
-        <span class="text-sm text-charcoal-800/40 line-through">{formatPrice(product.originalPrice)}</span>
-      )}
-    </div>
-  </div>
-</a>
+      {showCategory && product.category && <span class="text-[13px] text-ink-subtle">{product.category}</span>}
+      <h3 class="text-label font-semibold group-hover:text-brand">{product.name}</h3>
+    </a>
+    <span class="text-[15px] font-semibold text-brand">{formatPriceFrom(product.price)}</span>
+    <button type="button" class="btn btn-outline min-h-11" data-quote-open data-quote-product={product.name}>Nhận báo giá</button>
+  </article>
+)}

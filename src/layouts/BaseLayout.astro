@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import QuoteDialog from '@components/quote/QuoteDialog.astro';
 
 interface Props {
   title: string;
@@ -12,7 +13,7 @@ interface Props {
 
 const {
   title,
-  description = 'Nội thất phong cách Bắc Âu - Chất lượng cao, giá tốt. Giao hàng miễn phí toàn quốc.',
+  description = 'Bàn ghế quán cafe cho chủ quán cafe, trà sữa, quán vỉa hè: ghế nhựa, ghế lưới, ghế inox, ghế xếp, bàn tròn, bàn vuông, xe quầy. Nhận báo giá qua điện thoại hoặc Zalo.',
   image = '/images/og-image.jpg',
   canonical,
   noindex = false,
@@ -59,11 +60,11 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={image} />
 
-    <!-- Fonts - Be Vietnam Pro -->
+    <!-- Fonts: Be Vietnam Pro (text) + Playfair Display (headings), both with Vietnamese glyphs -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap"
       rel="stylesheet"
     />
 
@@ -83,7 +84,7 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
       </>
     )}
   </head>
-  <body class="min-h-screen flex flex-col">
+  <body class="flex min-h-screen flex-col">
     <slot name="header" />
 
     <main class="flex-1">
@@ -91,5 +92,6 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     </main>
 
     <slot name="footer" />
+    <QuoteDialog />
   </body>
 </html>

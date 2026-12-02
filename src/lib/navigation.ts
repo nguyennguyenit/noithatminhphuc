@@ -9,11 +9,16 @@ export interface NavCategory {
   icon?: string;
 }
 
-// Planned category shown before it exists in Sanity; its page renders an empty state.
-// Kept because the storefront verification suite pins a menu link named exactly "Ghế".
-// Its label stays fixed even when the CMS later creates the same slug.
-// TODO(cần anh cung cấp): tạo danh mục "ghe" trên Sanity hoặc thay bằng danh mục thật.
-export const PLANNED_CATEGORIES: NavCategory[] = [{ slug: 'ghe', name: 'Ghế', icon: '🪑' }];
+// Categories in the café menu (src/config/site.ts) that may not exist in Sanity yet; their
+// pages render an empty, noindex state until the CMS creates the same slug. Labels stay
+// fixed even after the CMS creates the category.
+// TODO(cần anh cung cấp): tạo các danh mục này trên Sanity (slug giữ nguyên).
+export const PLANNED_CATEGORIES: NavCategory[] = [
+  { slug: 'ghe-cafe', name: 'Ghế cafe' },
+  { slug: 'ban-cafe', name: 'Bàn cafe' },
+  { slug: 'xe-quay-cafe', name: 'Xe quầy cafe' },
+  { slug: 'phu-kien', name: 'Phụ kiện' },
+];
 
 const NAV_FETCH_TIMEOUT_MS = 2500;
 

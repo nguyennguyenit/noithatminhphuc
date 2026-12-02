@@ -9,6 +9,18 @@ export function formatPrice(price: number): string {
   }).format(price);
 }
 
+/** Text shown instead of a price when the product has none yet. */
+export const PRICE_PLACEHOLDER = 'Liên hệ báo giá';
+
+/**
+ * Price label "Từ 120.000 đ" from the product's price, or the placeholder when the
+ * product has no usable price yet.
+ */
+export function formatPriceFrom(price: number | null | undefined): string {
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) return PRICE_PLACEHOLDER;
+  return `Từ ${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(price)} đ`;
+}
+
 /**
  * Format date in Vietnamese locale
  */
