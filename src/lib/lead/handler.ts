@@ -237,13 +237,16 @@ export async function handleLead({
   });
   if (previous) return previous.telegram === 'sent' || previous.pos === 'sent' ? success(json, previous.receipt) : failure(json, 409, 'in-progress');
 
+  // The breaker guards POS writes only: with LEAD_POS_WRITE off it neither counts leads nor warns,
+  // so it is not already open when POS is switched on.
+  const posWrite = env.LEAD_POS_WRITE === 'on';
   const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
-  let breaker = await registerLead(store, resetMarker, t);
+  let breaker: BreakerCheck = posWrite ? await registerLead(store, resetMarker, t) : { open: false, justOpened: false, reason: null };
 
   // POS first: the Telegram message reports what happened there.
   let posFlag: string;
   let posOk = false;
-  if (env.LEAD_POS_WRITE !== 'on') {
+  if (!posWrite) {
     posFlag = 'tắt';
     await store.updateLead(receipt, { pos: 'skipped' });
   } else if (breaker.open) {

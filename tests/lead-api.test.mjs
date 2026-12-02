@@ -643,3 +643,20 @@ test('every field at its maximum, breaker open → message < 4096 with POS line,
     assert.ok(t.length < 4096 && /^POS: tắt$/m.test(t));
   }
 });
+
+test('LEAD_POS_WRITE off: the breaker neither counts nor warns; turning POS on later starts with it closed', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  for (let i = 0; i < 32; i++) {
+    const { res } = await run(jsonRequest(lead()), { env: POS_OFF, store, backends, now: () => T0 + i * 60 * 1000, clientIp: `192.0.2.${i}` });
+    assert.equal(res.status, 200);
+  }
+  for (const c of backends.tg()) {
+    assert.match(c.body.text, /^POS: tắt$/m);
+    assert.ok(!/cầu dao/i.test(c.body.text), c.body.text);
+  }
+  const on = await run(jsonRequest(lead()), { store, backends, now: () => T0 + 33 * 60 * 1000, clientIp: '192.0.2.99' });
+  assert.equal(on.res.status, 200);
+  assert.match(tgText(backends, 32), /^POS: đã tạo khách new-cus \+ ghi chú$/m);
+  assert.equal(backends.pos().length, 3);
+});
