@@ -1,9 +1,30 @@
 // @ts-check
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import { resolveSiteUrl } from './src/lib/seo/site-url.ts';
+
+// Paths of the built pages that carry `<meta name="robots" content="noindex...">`: the blog before
+// its first post, and any category with no model yet (the page decides that from its model count,
+// so a category leaves this set as soon as a model is mapped to it). Filled from the built HTML
+// in `astro:build:done`, which runs before the sitemap integration's (integrations run in order).
+const noindexPaths = new Set();
+/** @returns {import('astro').AstroIntegration} */
+const collectNoindexPages = () => ({
+  name: 'collect-noindex-pages',
+  hooks: {
+    'astro:build:done': ({ dir, pages }) => {
+      for (const { pathname } of pages) {
+        const file = new URL(`${pathname}index.html`, dir);
+        if (existsSync(file) && /<meta name="robots" content="[^"]*noindex/.test(readFileSync(file, 'utf8'))) {
+          noindexPaths.add(`/${pathname}`);
+        }
+      }
+    },
+  },
+});
 
 // Every page is prerendered from the catalog (src/lib/catalog/build-catalog.ts) except
 // /lien-he, rendered on demand for its form endpoint. `site` is the www origin; see
@@ -15,11 +36,12 @@ export default defineConfig({
     webAnalytics: { enabled: true },
   }),
   integrations: [
+    collectNoindexPages(),
     sitemap({
       changefreq: 'weekly',
       priority: 0.7,
-      // The blog has no posts yet (noindex placeholder).
-      filter: (page) => !/\/blog(\/|$)/.test(new URL(page).pathname),
+      // A noindex page is never listed.
+      filter: (page) => !noindexPaths.has(new URL(page).pathname),
     }),
   ],
   vite: {

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
+import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, SITE, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
 
 assertFreshBuild();
@@ -19,6 +20,8 @@ const PRICES = {
   'ban-cafe/ban-gia-day': 135000, 'ban-cafe/ban-da-giac': 155000, 'xe-quay-cafe/xe-quay-cafe': 2972000, 'phu-kien/luoi-ghe-lo-xo-cao': 55000,
 };
 const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện', 'ban-ghe-ngoai-troi': 'Bàn ghế ngoài trời' };
+// Breadcrumb parent of each category: the cafe hub, or "Sản phẩm" for the outdoor peer group.
+const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe', 'ban-ghe-ngoai-troi': 'Sản phẩm' };
 const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
 const productFiles = Object.keys(PRICES).map((k) => `san-pham/${k}/index.html`);
 const nodesOf = (root) => jsonLdBlocks(root).flatMap(jsonLdNodes);
@@ -70,7 +73,7 @@ test('each product page has exactly one Product with one Offer at the displayed 
   }
 });
 
-test('product breadcrumbs: Trang chủ > Bàn ghế cafe > category > model, positions 1..4, URLs on the site', () => {
+test('product breadcrumbs: Trang chủ > category parent > category > model, positions 1..4, URLs on the site', () => {
   for (const f of htmlPages()) {
     for (const b of ofType(page(f), 'BreadcrumbList')) {
       assert.deepEqual(b.itemListElement.map((i) => i.position), b.itemListElement.map((_, i) => i + 1), f);
@@ -83,10 +86,27 @@ test('product breadcrumbs: Trang chủ > Bàn ghế cafe > category > model, pos
     assert.equal(lists.length, 1, key);
     const [cat] = key.split('/');
     const h1 = root.querySelector('h1').text.trim();
-    assert.deepEqual(lists[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Bàn ghế cafe', CATEGORY_NAMES[cat], h1], key);
+    assert.deepEqual(lists[0].itemListElement.map((i) => i.name), ['Trang chủ', CATEGORY_PARENT[cat], CATEGORY_NAMES[cat], h1], key);
     const visible = root.querySelectorAll('nav[aria-label="Breadcrumb"] li').map((li) => li.text.replace(/\s+/g, ' ').trim());
-    assert.deepEqual(visible, ['Trang chủ', 'Bàn ghế cafe', CATEGORY_NAMES[cat], h1], `${key}: visible breadcrumb`);
+    assert.deepEqual(visible, ['Trang chủ', CATEGORY_PARENT[cat], CATEGORY_NAMES[cat], h1], `${key}: visible breadcrumb`);
   }
+});
+
+test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor under "Sản phẩm"; visible and JSON-LD agree', () => {
+  assert.deepEqual(Object.keys(CATEGORIES).sort(), Object.keys(CATEGORY_NAMES).sort());
+  for (const [cat, name] of Object.entries(CATEGORY_NAMES)) {
+    const root = page(`san-pham/${cat}/index.html`);
+    const lists = ofType(root, 'BreadcrumbList');
+    assert.equal(lists.length, 1, cat);
+    const want = ['Trang chủ', CATEGORY_PARENT[cat], name];
+    assert.deepEqual(lists[0].itemListElement.map((i) => i.name), want, cat);
+    assert.deepEqual(lists[0].itemListElement.map((i) => i.item), [`${SITE}/`, `${SITE}/san-pham/`, `${SITE}/san-pham/${cat}/`], cat);
+    const visible = root.querySelectorAll('nav[aria-label="Breadcrumb"] li').map((li) => li.text.replace(/\s+/g, ' ').trim());
+    assert.deepEqual(visible, want, `${cat}: visible breadcrumb`);
+    assert.equal(root.querySelector('nav[aria-label="Breadcrumb"] a[href="/san-pham/"]')?.text.trim(), CATEGORY_PARENT[cat], `${cat}: parent links the hub page`);
+  }
+  const outdoor = page('san-pham/ban-ghe-ngoai-troi/index.html');
+  assert.deepEqual(ofType(outdoor, 'BreadcrumbList')[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Sản phẩm', 'Bàn ghế ngoài trời']);
 });
 
 test('one Organization, on the home page only, with name, url, logo and telephone', () => {
@@ -114,16 +134,17 @@ test('every page has exactly one canonical pointing at itself on the www host; o
 });
 
 const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const sitemapParts = () => locs(readStatic('sitemap-index.xml'));
+const sitemapUrls = () => sitemapParts().flatMap((u) => locs(readStatic(toOutputPath(u).slice(1))));
+const robotsOf = (f) => page(f).querySelector('meta[name="robots"]')?.getAttribute('content') ?? null;
+// Model count of each category, read from the product pages built under it.
+const modelCount = (cat) => htmlPages().filter((f) => f.startsWith(`san-pham/${cat}/`) && f !== `san-pham/${cat}/index.html`).length;
 
 test('sitemap lists every indexable page on the www host: the 29 products exactly, no blog yet', () => {
-  const index = readStatic('sitemap-index.xml');
-  const parts = locs(index);
+  const parts = sitemapParts();
   assert.ok(parts.length >= 1);
-  const urls = parts.flatMap((u) => {
-    const p = toOutputPath(u);
-    assert.ok(staticFiles().includes(p.slice(1)), `${u} missing`);
-    return locs(readStatic(p.slice(1)));
-  });
+  for (const u of parts) assert.ok(staticFiles().includes(toOutputPath(u).slice(1)), `${u} missing`);
+  const urls = sitemapUrls();
   const allUrls = parts.flatMap((u) => [...readStatic(toOutputPath(u).slice(1)).matchAll(/https?:\/\/[^\s"<]+/g)].map((m) => m[0])).filter((u) => !u.startsWith('http://www.sitemaps.org') && !u.startsWith('http://www.w3.org') && !u.startsWith('http://www.google.com'));
   for (const u of [...urls, ...allUrls]) assert.ok(u.startsWith(`${SITE}/`), u);
 
@@ -133,9 +154,29 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   assert.deepEqual(productLocs, cli);
 
   assert.ok(!urls.some((u) => /\/(blog|studio)(\/|$)|\/404/.test(new URL(u).pathname)), 'no blog, studio or 404');
-  const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(page(f).querySelector('meta[name="robots"]')?.getAttribute('content') ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
+  const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(robotsOf(f) ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
-  assert.equal(urls.length, 38, 'this branch: /, hub, 5 categories (one still empty), 29 products, /bo-suu-tap/, /lien-he/');
+  // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/.
+  const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).length;
+  assert.equal(urls.length, 2 + listedCategories + 29 + 2, `categories with models: ${listedCategories}`);
+});
+
+test('a category with no model is built but noindex,follow and out of the sitemap; with models it is indexed and listed', () => {
+  const urls = sitemapUrls();
+  for (const cat of Object.keys(CATEGORIES)) {
+    const f = `san-pham/${cat}/index.html`;
+    assert.ok(staticFiles().includes(f), `${cat}: page is built`);
+    const n = modelCount(cat);
+    assert.equal(page(f).querySelector('[data-product-count]').text.trim(), String(n), cat);
+    const listed = urls.includes(`${SITE}/san-pham/${cat}/`);
+    if (n === 0) {
+      assert.equal(robotsOf(f), 'noindex,follow', `${cat}: empty category robots`);
+      assert.equal(listed, false, `${cat}: empty category not in the sitemap`);
+    } else {
+      assert.equal(robotsOf(f), null, `${cat}: ${n} models, no robots meta`);
+      assert.equal(listed, true, `${cat}: ${n} models, in the sitemap`);
+    }
+  }
 });
 
 test('robots.txt allows crawling and points at the www sitemap', () => {

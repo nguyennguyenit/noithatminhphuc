@@ -6,7 +6,7 @@ import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
-import { CATEGORIES, CATEGORY_ORDER, HUB_NAME } from '@lib/catalog/taxonomy';
+import { CATEGORIES, CATEGORY_ORDER, categoryTrail } from '@lib/catalog/taxonomy';
 import type { CategorySlug } from '@lib/catalog/types';
 import { NAV_CATEGORIES } from '@lib/navigation';
 import { formatPrice } from '@lib/utils';
@@ -21,7 +21,9 @@ const models = (await getBuiltCatalog()).byCategory[slug];
 const sections = category.subgroups
   .map((subgroup) => ({ ...subgroup, models: models.filter((m) => m.subgroup === subgroup.slug) }))
   .filter((s) => s.models.length > 0);
-// A category may have no model yet (Bàn ghế ngoài trời): no "giá từ" then.
+// A category may have no model yet (Bàn ghế ngoài trời): no "giá từ" then, and the page stays
+// out of search results (noindex,follow; astro.config.mjs keeps noindex pages out of the sitemap)
+// until a model is mapped to it.
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
 const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} mẫu, giá từ ${formatPrice(from)}`;
 ---
@@ -29,12 +31,13 @@ const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} m
 <BaseLayout
   title={category.name}
   description={`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
+  noindex={models.length === 0}
 >
   <Header slot="header" />
 
   <div class="bg-white py-8 lg:py-12">
     <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <Breadcrumb items={[{ label: HUB_NAME, href: '/san-pham/' }, { label: category.name, href: `/san-pham/${slug}/` }]} />
+      <Breadcrumb items={categoryTrail(slug)} />
 
       <div class="mb-8">
         <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{category.name}</h1>

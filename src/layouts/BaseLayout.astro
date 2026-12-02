@@ -7,7 +7,8 @@ interface Props {
   description?: string;
   /** Absolute or site-relative image for link previews. */
   image?: string;
-  /** Keep placeholder pages (e.g. the blog before its first post) out of search results. */
+  /** Keep placeholder pages (the blog before its first post, a category with no model yet) out of
+   *  search results; their links are still followed (`noindex,follow`). */
   noindex?: boolean;
 }
 
@@ -39,7 +40,7 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta name="title" content={fullTitle} />
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {noindex && <meta name="robots" content="noindex,follow" />}
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/images/logo.png" />

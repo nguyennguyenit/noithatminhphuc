@@ -9,7 +9,7 @@ import ProductImageGallery from '@components/product/ProductImageGallery.astro';
 import RelatedProducts from '@components/product/RelatedProducts.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { productPath } from '@lib/catalog/public-urls';
-import { CATEGORIES, HUB_NAME } from '@lib/catalog/taxonomy';
+import { CATEGORIES, categoryTrail } from '@lib/catalog/taxonomy';
 import type { PublicModel } from '@lib/catalog/types';
 import { jsonLd } from '@lib/seo/json-ld-escape';
 import { productJsonLd } from '@lib/seo/json-ld';
@@ -37,13 +37,7 @@ const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 
   <div class="bg-white py-8 lg:py-12">
     <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <Breadcrumb
-        items={[
-          { label: HUB_NAME, href: '/san-pham/' },
-          { label: categoryName, href: `/san-pham/${model.category}/` },
-          { label: model.title, href: productPath(model) },
-        ]}
-      />
+      <Breadcrumb items={[...categoryTrail(model.category), { label: model.title, href: productPath(model) }]} />
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
         <div>
