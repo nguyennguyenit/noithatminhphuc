@@ -70,7 +70,7 @@ test('alert text: the stale message names the build, the fetch time, the age and
 
 // ---- route handlers (real route modules, env read from process.env at request time) ----
 
-const ENV_KEYS = ['CRON_SECRET', 'VERCEL_DEPLOY_HOOK_URL', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_API_BASE_URL', 'BUILD_INFO_URL'];
+const ENV_KEYS = ['CRON_SECRET', 'DEPLOY_HOOK_URL', 'VERCEL_DEPLOY_HOOK_URL', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_API_BASE_URL', 'BUILD_INFO_URL'];
 let hook;
 let tg;
 let site;
@@ -89,7 +89,8 @@ after(async () => {
 });
 beforeEach(() => {
   process.env.CRON_SECRET = CRON;
-  process.env.VERCEL_DEPLOY_HOOK_URL = hook.origin + HOOK_PATH;
+  process.env.DEPLOY_HOOK_URL = hook.origin + HOOK_PATH;
+  delete process.env.VERCEL_DEPLOY_HOOK_URL;
   process.env.TELEGRAM_BOT_TOKEN = 'TG-CANARY';
   process.env.TELEGRAM_CHAT_ID = 'CHAT-CANARY';
   process.env.TELEGRAM_API_BASE_URL = tg.origin;
@@ -136,16 +137,21 @@ test('rebuild cron: secret missing/short → 503, missing/wrong Bearer → 401, 
   assert.equal(tg.requests.length + site.requests.length, 0, 'the rebuild cron does not scan freshness');
 });
 
-test('rebuild cron: hook failure → 502; hook URL missing → 503', async () => {
+test('rebuild cron: hook failure → 502; hook URL missing → 503; VERCEL_DEPLOY_HOOK_URL is the fallback', async () => {
   const bad = await startLoopback(() => ({ status: 500 }));
   try {
-    process.env.VERCEL_DEPLOY_HOOK_URL = bad.origin + HOOK_PATH;
+    process.env.DEPLOY_HOOK_URL = bad.origin + HOOK_PATH;
+    process.env.VERCEL_DEPLOY_HOOK_URL = hook.origin + HOOK_PATH;
     const res = await rebuildRoute.GET({ request: req('/api/rebuild-cron', bearer()) });
-    assert.equal(res.status, 502);
+    assert.equal(res.status, 502, 'DEPLOY_HOOK_URL is used first');
     assert.ok(!(await res.text()).includes('HOOK'));
+    assert.equal(hook.requests.length, 0);
   } finally {
     await bad.close();
   }
+  delete process.env.DEPLOY_HOOK_URL;
+  assert.equal((await rebuildRoute.GET({ request: req('/api/rebuild-cron', bearer()) })).status, 200);
+  assert.equal(hook.requests.length, 1, 'VERCEL_DEPLOY_HOOK_URL alone is used');
   delete process.env.VERCEL_DEPLOY_HOOK_URL;
   assert.equal((await rebuildRoute.GET({ request: req('/api/rebuild-cron', bearer()) })).status, 503);
 });

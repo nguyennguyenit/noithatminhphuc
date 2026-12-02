@@ -176,6 +176,7 @@ const SNAPSHOT_SHA256 = '454428bdb56daee99fc8fda3a5344a5f9bd0f0bc6fcaf96499183ce
 const RUNTIME_CANARIES = {
   POS_WEBHOOK_SECRET: 'WH-CANARY-0123456789abcdefghijklmnop',
   CRON_SECRET: 'CRON-CANARY-0123456789abcdefghijklm',
+  DEPLOY_HOOK_URL: 'https://hooks.example.test/deploy/prj_CANARY/HOOK-CANARY',
   VERCEL_DEPLOY_HOOK_URL: 'https://api.vercel.com/v1/integrations/deploy/prj_CANARY/HOOK-CANARY',
   TELEGRAM_BOT_TOKEN: 'TG-CANARY',
   TELEGRAM_CHAT_ID: 'CHAT-CANARY',
