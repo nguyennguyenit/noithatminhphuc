@@ -35,3 +35,8 @@ test('a note that fits is kept whole, without "…"', () => {
   assert.deepEqual(noteLinesOf(text), ['> a', '> b']);
   assert.ok(!text.includes('…'));
 });
+
+test('the Trang: line is defanged too', () => {
+  const text = composeTelegramText({ receipt: 'MP-AAAAAA', posFlag: 'tắt', warning: null, lead: { ...base, note: '', pageUrl: '/https://evil.example/x' } });
+  assert.match(text, /^Trang: \/hxxps:\/\/evil\.example\/x$/m);
+});

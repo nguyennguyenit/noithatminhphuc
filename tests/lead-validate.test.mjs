@@ -124,3 +124,19 @@ test('honeypot counts as filled only when it has a value', () => {
   // A browser autofilling a "website" field is not a bot any more.
   assert.equal(isHoneypotFilled({ website: 'https://example.com' }), false);
 });
+
+test('page_url: only http(s) URLs; pathnames with ":" or "//" are dropped; long encoded pathnames are dropped', () => {
+  const origins = ['https://noithatminhphuc.vn'];
+  for (const raw of ['blob:https://noithatminhphuc.vn/x', '/https://evil.example/x', '/a//b', '/a:b', `/${'ệ'.repeat(30)}`]) {
+    assert.equal(sanitizePageUrl(raw, origins), null, raw);
+  }
+  assert.equal(sanitizePageUrl(`/${'a'.repeat(199)}`, origins), `/${'a'.repeat(199)}`);
+  assert.equal(sanitizePageUrl(`/${'a'.repeat(200)}`, origins), null);
+});
+
+test('U+034F (combining grapheme joiner) is rejected in one-line fields and dropped from the note', () => {
+  assert.ok(validateLead({ ...base, name: 'Lan\u034FAnh' }).errors.name);
+  assert.equal(validateLead({ ...base, note: 'a\u034Fb' }).lead.note, 'ab');
+  // Ordinary combining marks (decomposed Vietnamese) stay valid.
+  assert.equal(validateLead({ ...base, name: 'Nguye\u0302\u0303n' }).ok, true);
+});

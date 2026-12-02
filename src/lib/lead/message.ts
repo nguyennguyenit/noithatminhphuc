@@ -75,7 +75,7 @@ export function composeTelegramText({ receipt, posFlag, warning, lead }: Telegra
     `SĐT: ${lead.phone}`,
     `Sản phẩm: ${fitText(defang(productLine(lead)), PRODUCT_SHOWN_MAX)}`,
   ];
-  const page = `Trang: ${lead.pageUrl ? fitText(lead.pageUrl, PAGE_SHOWN_MAX) : '—'}`;
+  const page = `Trang: ${lead.pageUrl ? fitText(defang(lead.pageUrl), PAGE_SHOWN_MAX) : '—'}`;
   // Two newlines join the note block to the lines around it.
   const noteBudget = TELEGRAM_TEXT_BUDGET - [...status, ...customer, page].join('\n').length - 2;
   return [...status, ...customer, ...noteLines(lead.note, defang, noteBudget), page].join('\n');

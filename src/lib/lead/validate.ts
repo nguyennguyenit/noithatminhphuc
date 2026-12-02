@@ -42,11 +42,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Characters that can break a one-line field into several lines or reorder/hide text in the
 // Telegram message and the POS note: every control character (Cc: \r \n \t NUL, DEL, C1…), line
-// and paragraph separators (U+2028/2029), and every format character (Cf: bidi overrides and
-// isolates, LRM/RLM, zero-width space/joiners, word joiner, BOM…).
-const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+// and paragraph separators (U+2028/2029), every format character (Cf: bidi overrides and
+// isolates, LRM/RLM, zero-width space/joiners, word joiner, BOM…), and U+034F (combining grapheme
+// joiner, invisible). Other combining marks (Mn) stay: decomposed Vietnamese needs them.
+const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u034F]/u;
 // In the note: everything above except \n, which is kept (\r\n and U+2028/2029 become \n first).
-const NOTE_FORBIDDEN = /\p{Cf}|(?!\n)\p{Cc}/gu;
+const NOTE_FORBIDDEN = /\p{Cf}|\u034F|(?!\n)\p{Cc}/gu;
 
 /** Origins whose URLs `page_url` may carry; relative paths resolve against the first. */
 export const SITE_ORIGINS: readonly string[] = ['https://noithatminhphuc.vn', 'https://www.noithatminhphuc.vn'];
@@ -100,9 +101,12 @@ export function sanitizePageUrl(raw: unknown, extraOrigins: readonly string[] = 
   } catch {
     return null;
   }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
   if (url.username || url.password) return null;
   if (!SITE_ORIGINS.includes(url.origin) && !extraOrigins.includes(url.origin)) return null;
-  return url.pathname.length > PAGE_PATH_MAX ? null : url.pathname;
+  // ":" or "//" in a path can only be an embedded URL, never a page of this site.
+  if (url.pathname.length > PAGE_PATH_MAX || url.pathname.includes(':') || url.pathname.includes('//')) return null;
+  return url.pathname;
 }
 
 export function validateLead(raw: RawLead, { extraOrigins = [] }: { extraOrigins?: readonly string[] } = {}): ValidationResult {
