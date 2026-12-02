@@ -45,7 +45,7 @@ Biến `LEAD_*` thuộc PR form lead, không khai ở đây.
 
 Worker > Settings > Builds > Deploy Hooks: nhập tên, chọn nhánh `main`, Create, copy URL (dạng `https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<ID>`). URL là credential: dán vào secret runtime `DEPLOY_HOOK_URL`, không gửi qua chat. Cần Worker đã nối Git.
 
-Code đọc `DEPLOY_HOOK_URL` (URL https bất kỳ, không user/password, không `#`); trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Thiếu cả hai: webhook POS và cron rebuild trả/ghi 503 `deploy hook not configured`.
+Code đọc `DEPLOY_HOOK_URL`; trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Chỉ nhận Deploy Hook của Cloudflare (`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>`, hoặc `…/pages/webhooks/deploy_hooks/<id>`) hay của Vercel (`https://api.vercel.com/v1/integrations/deploy/…`): https, cổng mặc định, không user/password, không `#`; URL khác bị từ chối (`hook-url-invalid`, 503). http chỉ nhận trên loopback, cho test. Thiếu cả hai biến: webhook POS và cron rebuild trả/ghi 503 `deploy hook not configured`.
 
 ## 4. Tên miền
 
