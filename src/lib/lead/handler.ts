@@ -30,6 +30,8 @@ export const UNKNOWN_IP_RATE_LIMIT_MAX = 20;
 const UNKNOWN_IP_RATE_KEY = 'ip:unknown';
 export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_BODY_BYTES = 16 * 1024;
+/** Whole-body read deadline: a client trickling or stalling its body gets 408. */
+export const BODY_READ_TIMEOUT_MS = 5000;
 export const ZALO_URL = `https://zalo.me/${HOTLINE}`;
 const FALLBACK_MESSAGE = `Chưa gửi được yêu cầu. Anh/chị vui lòng nhắn Zalo hoặc gọi ${HOTLINE} để được báo giá ngay.`;
 
@@ -51,6 +53,7 @@ export interface HandleLeadOptions {
   log?: LeadLog;
   posTimeoutMs?: number;
   telegramTimeoutMs?: number;
+  bodyTimeoutMs?: number;
 }
 
 // When LEAD_IP_SALT is missing the rate limit still runs, keyed by an HMAC with a random salt
@@ -84,44 +87,52 @@ async function ipKey(ip: string, salt: string | undefined): Promise<string> {
   return hex;
 }
 
-type Parsed = { ok: true; fields: RawLead; json: boolean } | { ok: false; status: 400 | 413 | 415; json: boolean };
+type Parsed = { ok: true; fields: RawLead; json: boolean } | { ok: false; status: 400 | 408 | 413 | 415; json: boolean };
 
 const FORM_TYPE = 'application/x-www-form-urlencoded';
 const JSON_TYPE = 'application/json';
 
 /**
  * Reads the body as UTF-8 text, counting bytes as they stream in: past `MAX_BODY_BYTES` the stream
- * is cancelled (never read to the end) whatever content-length claimed. Invalid UTF-8 → 400.
+ * is cancelled (never read to the end) whatever content-length claimed → 413. Not finished within
+ * `timeoutMs` → cancelled, 408. Invalid UTF-8 → 400.
  */
-async function readBodyText(body: ReadableStream<Uint8Array> | null): Promise<{ text: string } | { status: 400 | 413 }> {
+async function readBodyText(body: ReadableStream<Uint8Array> | null, timeoutMs: number): Promise<{ text: string } | { status: 400 | 408 | 413 }> {
   if (!body) return { text: '' };
   const reader = body.getReader();
   const decoder = new TextDecoder('utf-8', { fatal: true });
+  const deadline = Promise.withResolvers<'timeout'>();
+  const timer = setTimeout(() => deadline.resolve('timeout'), timeoutMs);
   let bytes = 0;
   let text = '';
   try {
     for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
+      const next = await Promise.race([reader.read(), deadline.promise]);
+      if (next === 'timeout') {
+        await reader.cancel().catch(() => {});
+        return { status: 408 };
+      }
+      if (next.done) break;
+      bytes += next.value.byteLength;
       if (bytes > MAX_BODY_BYTES) {
         await reader.cancel().catch(() => {});
         return { status: 413 };
       }
-      text += decoder.decode(value, { stream: true });
+      text += decoder.decode(next.value, { stream: true });
     }
     return { text: text + decoder.decode() };
   } catch {
     await reader.cancel().catch(() => {});
     return { status: 400 };
   } finally {
+    clearTimeout(timer);
     reader.releaseLock();
   }
 }
 
 // Only JSON (the form with JS) and urlencoded (the form without JS) are accepted; multipart and
 // anything else, or no content type, → 415 without reading the body.
-async function parse(request: Request): Promise<Parsed> {
+async function parse(request: Request, bodyTimeoutMs: number): Promise<Parsed> {
   const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
   // Only a browser form submit (urlencoded) gets redirects; everything else gets JSON.
   const json = type !== FORM_TYPE;
@@ -130,7 +141,7 @@ async function parse(request: Request): Promise<Parsed> {
     await request.body?.cancel().catch(() => {});
     return { ok: false, status: 413, json };
   }
-  const read = await readBodyText(request.body);
+  const read = await readBodyText(request.body, bodyTimeoutMs);
   if ('status' in read) return { ok: false, status: read.status, json };
   const { text } = read;
   if (!json) return { ok: true, fields: Object.fromEntries(new URLSearchParams(text)), json };
@@ -182,6 +193,7 @@ export async function handleLead({
   log = defaultLog,
   posTimeoutMs,
   telegramTimeoutMs,
+  bodyTimeoutMs = BODY_READ_TIMEOUT_MS,
 }: HandleLeadOptions): Promise<Response> {
   let requestOrigin: string[] = [];
   try {
@@ -196,7 +208,7 @@ export async function handleLead({
     return jsonResponse(403, { ok: false, error: 'forbidden-origin' });
   }
 
-  const parsed = await parse(request);
+  const parsed = await parse(request, bodyTimeoutMs);
   if (!parsed.ok) return failure(parsed.json, parsed.status, 'bad-request');
   const { fields, json } = parsed;
 

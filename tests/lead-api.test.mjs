@@ -57,9 +57,9 @@ function formRequest(body, spoof = '203.0.113.7') {
   return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': spoof }, body: new URLSearchParams(body).toString() });
 }
 
-async function run(request, { env = ENV, backends = fakeBackends(), store = new MemoryLeadStore(), now = () => T0, posTimeoutMs, clientIp = '203.0.113.7' } = {}) {
+async function run(request, { env = ENV, backends = fakeBackends(), store = new MemoryLeadStore(), now = () => T0, posTimeoutMs, clientIp = '203.0.113.7', bodyTimeoutMs } = {}) {
   const logs = [];
-  const res = await handleLead({ request, env, fetchImpl: backends.fetchImpl, store, now, clientIp, log: (level, msg) => logs.push(`${level} ${msg}`), posTimeoutMs, telegramTimeoutMs: 200 });
+  const res = await handleLead({ request, env, fetchImpl: backends.fetchImpl, store, now, clientIp, log: (level, msg) => logs.push(`${level} ${msg}`), posTimeoutMs, telegramTimeoutMs: 200, bodyTimeoutMs });
   const text = await res.text();
   return { res, text, body: text ? JSON.parse(text) : null, logs, backends, store };
 }
@@ -671,4 +671,30 @@ test('create_note fails after the customer exists → Telegram flag keeps the cu
   const failedSearch = fakeBackends({ pos: { search: () => json(500, {}) } });
   await run(jsonRequest(lead()), { backends: failedSearch, clientIp: '192.0.2.242' });
   assert.match(tgText(failedSearch), /^POS: LỖI pos-http-500$/m);
+});
+
+test('a body that stalls mid-stream → 408 after the read timeout, stream cancelled, nothing sent', async () => {
+  for (const type of ['application/json', 'application/x-www-form-urlencoded']) {
+    let cancelled = false;
+    let sent = false;
+    const stream = new ReadableStream({
+      pull(controller) {
+        if (!sent) {
+          sent = true;
+          controller.enqueue(new TextEncoder().encode('{"name":'));
+        }
+        return new Promise(() => {}); // never sends the rest
+      },
+      cancel() {
+        cancelled = true;
+      },
+    }, { highWaterMark: 0 });
+    const backends = fakeBackends();
+    const started = Date.now();
+    const { res } = await run(new Request(API_URL, { method: 'POST', headers: { 'content-type': type }, body: stream, duplex: 'half' }), { backends, bodyTimeoutMs: 50 });
+    assert.equal(res.status, type === 'application/json' ? 408 : 303);
+    assert.ok(Date.now() - started < 2000);
+    assert.ok(cancelled, `${type}: stream cancelled`);
+    assert.equal(backends.calls.length, 0);
+  }
 });
