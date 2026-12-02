@@ -91,11 +91,15 @@ const field =
     <p class="text-sm text-terra-500" data-lead-error-text></p>
     <ZaloButton />
   </div>
+  <noscript>
+    <p class="text-sm text-charcoal-800">Gửi không được? Anh/chị nhắn Zalo hoặc gọi 0799169486 để được báo giá ngay.</p>
+  </noscript>
 </form>
 
 <script>
   const SLUG = /^[a-z0-9-]{1,120}$/;
   const FALLBACK = 'Chưa gửi được yêu cầu. Anh/chị vui lòng nhắn Zalo hoặc gọi 0799169486.';
+  const STORE_FULL = 'Hệ thống đang nhận quá nhiều yêu cầu nên chưa lưu được yêu cầu của anh/chị. Anh/chị vui lòng nhắn Zalo hoặc gọi 0799169486.';
 
   for (const form of document.querySelectorAll<HTMLFormElement>('form[data-lead-form]')) {
     const input = (name: string) => form.querySelector<HTMLInputElement>(`[name="${name}"]`);
@@ -138,6 +142,10 @@ const field =
       if (errorText) errorText.textContent = message;
       if (errorBox) errorBox.hidden = false;
     };
+
+    // Form sent without JS and refused: /api/lead redirected back here with ?loi=<code>.
+    const formError = new URLSearchParams(location.search).get('loi');
+    if (formError) showError(formError === 'store-full' ? STORE_FULL : FALLBACK);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();

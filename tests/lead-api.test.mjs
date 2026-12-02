@@ -713,3 +713,136 @@ test('a stalled body whose cancel() never settles still gets its 408 (cancel is 
     clearTimeout(guard);
   }
 });
+
+// ---- Idempotency: one submission_id never reaches Telegram or POS twice ----
+const DAY = 24 * 60 * 60 * 1000;
+
+async function fillDelivered(store, backends, n = 500) {
+  const bodies = [];
+  for (let i = 0; i < n; i++) {
+    const body = lead();
+    bodies.push(body);
+    const { res } = await run(jsonRequest(body), { env: POS_OFF, store, backends, clientIp: `10.${i >> 8}.${i & 255}.1` });
+    assert.equal(res.status, 200, `lead ${i + 1}`);
+  }
+  return bodies;
+}
+
+test('store full of delivered leads (inside the 24 h window): lead 501 → 503 lead-store-full with Zalo/hotline, nothing sent; retries never duplicate', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  const bodies = await fillDelivered(store, backends);
+  const first = await run(jsonRequest(bodies[0]), { env: POS_OFF, store, backends, clientIp: '10.9.9.1' });
+  assert.equal(first.res.status, 200);
+  const extra = lead();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await run(jsonRequest(extra), { env: POS_OFF, store, backends, clientIp: `10.9.9.${2 + attempt}` });
+    assert.equal(r.res.status, 503);
+    assert.equal(r.body.error, 'lead-store-full');
+    assert.match(r.body.message, /Zalo/);
+    assert.match(r.body.message, /0799169486/);
+  }
+  const form = await run(formRequest(extra), { env: POS_OFF, store, backends, clientIp: '10.9.9.5' });
+  assert.equal(form.res.status, 303);
+  assert.equal(form.res.headers.get('location'), '/lien-he?loi=store-full');
+  assert.equal(backends.tg().length, 500, 'no Telegram for refused leads, none twice');
+  for (const i of [0, 250, 499]) {
+    const again = await run(jsonRequest(bodies[i]), { env: POS_OFF, store, backends, clientIp: `10.8.0.${i & 255}` });
+    assert.equal(again.res.status, 200);
+  }
+  assert.equal(backends.tg().length, 500);
+});
+
+test('store full while a 429 flood runs: nothing removed, old leads still answer with their receipt', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  const bodies = await fillDelivered(store, backends);
+  const statuses = [];
+  for (let i = 0; i < 30; i++) statuses.push((await run(jsonRequest(lead()), { env: POS_OFF, store, backends, clientIp: '203.0.113.66' })).res.status);
+  assert.deepEqual([...new Set(statuses.slice(0, 5))], [503]);
+  assert.deepEqual([...new Set(statuses.slice(5))], [429]);
+  const again = await run(jsonRequest(bodies[0]), { env: POS_OFF, store, backends, clientIp: '10.7.0.1' });
+  assert.equal(again.res.status, 200);
+  assert.equal(backends.tg().length, 500);
+});
+
+test('store full past the 24 h window: the oldest expired lead makes room; the new lead is delivered once', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  await fillDelivered(store, backends);
+  const later = () => T0 + DAY + 1000;
+  const body = lead();
+  const first = await run(jsonRequest(body), { env: POS_OFF, store, backends, now: later, clientIp: '10.6.0.1' });
+  assert.equal(first.res.status, 200);
+  const again = await run(jsonRequest(body), { env: POS_OFF, store, backends, now: later, clientIp: '10.6.0.2' });
+  assert.equal(again.body.receipt, first.body.receipt);
+  assert.equal(backends.tg().length, 501);
+});
+
+/** MemoryLeadStore whose chosen method throws `times` times when `when(args)` holds. */
+function faultyStore(method, when, times = 1) {
+  const store = new MemoryLeadStore();
+  const original = store[method].bind(store);
+  let left = times;
+  store[method] = async (...args) => {
+    if (left > 0 && when(...args)) {
+      left--;
+      throw new Error('store failure');
+    }
+    return original(...args);
+  };
+  return store;
+}
+
+test('unexpected error after the claim never leads to a second delivery on retry', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(console, 'info', () => {});
+  const cases = [
+    // Telegram delivered, recording it fails once: the retry must see it as delivered.
+    { name: 'record sent fails once', store: () => faultyStore('updateLead', (_id, patch) => patch.telegram === 'sent'), env: POS_OFF },
+    // Recording keeps failing: the lead stays in progress (409), never sent again.
+    { name: 'record sent always fails', store: () => faultyStore('updateLead', (_id, patch) => patch.telegram !== undefined, 99), env: POS_OFF },
+    // Fails before anything is sent: the retry may deliver, once.
+    { name: 'breaker read fails', store: () => faultyStore('getBreaker', () => true), env: ENV },
+  ];
+  for (const c of cases) {
+    const store = c.store();
+    const backends = fakeBackends();
+    const body = lead();
+    const first = await run(jsonRequest(body), { env: c.env, store, backends, clientIp: '10.5.0.1' });
+    const retry = await run(jsonRequest(body), { env: c.env, store, backends, clientIp: '10.5.0.2' });
+    const third = await run(jsonRequest(body), { env: c.env, store, backends, clientIp: '10.5.0.3' });
+    assert.ok(backends.tg().length <= 1, `${c.name}: Telegram ${backends.tg().length}`);
+    assert.ok(backends.pos().filter((p) => p.method === 'POST' && p.path.endsWith('/customers')).length <= 1, `${c.name}: POS create`);
+    assert.ok([first, retry, third].some((r) => r.res.status === 200), `${c.name}: delivered once at some point (${[first, retry, third].map((r) => r.res.status)})`);
+    if (c.name === 'record sent always fails') assert.equal(retry.res.status, 409);
+  }
+});
+
+test('outcome unknown (Telegram timeout / POS write timeout) → retries never send again; a certain refusal (4xx) may be retried', async () => {
+  const hang = (call) => new Promise((_r, reject) => call.signal.addEventListener('abort', () => reject(call.signal.reason)));
+  // Telegram timed out (may have arrived), POS off.
+  const store = new MemoryLeadStore();
+  const tgHang = fakeBackends({ telegram: hang });
+  const body = lead();
+  for (let i = 0; i < 3; i++) assert.equal((await run(jsonRequest(body), { env: POS_OFF, store, backends: tgHang, clientIp: `10.4.0.${i}` })).res.status, 503);
+  assert.equal(tgHang.tg().length, 1, 'Telegram called once');
+
+  // POS create timed out (customer may exist) and Telegram refused: neither retried.
+  const store2 = new MemoryLeadStore();
+  const posHang = fakeBackends({ pos: { create: hang }, telegram: () => json(400, { ok: false }) });
+  const body2 = lead();
+  for (let i = 0; i < 3; i++) await run(jsonRequest(body2), { store: store2, backends: posHang, clientIp: `10.4.1.${i}`, posTimeoutMs: 20 });
+  assert.equal(posHang.pos().filter((c) => c.method === 'POST').length, 1, 'POS create attempted once');
+
+  // Telegram 400 (certainly not delivered), POS off: the retry may deliver.
+  const store3 = new MemoryLeadStore();
+  let calls = 0;
+  const refusedOnce = fakeBackends({ telegram: () => (calls++ === 0 ? json(400, { ok: false }) : json(200, { ok: true, result: {} })) });
+  const body3 = lead();
+  assert.equal((await run(jsonRequest(body3), { env: POS_OFF, store: store3, backends: refusedOnce, clientIp: '10.4.2.1' })).res.status, 503);
+  assert.equal((await run(jsonRequest(body3), { env: POS_OFF, store: store3, backends: refusedOnce, clientIp: '10.4.2.2' })).res.status, 200);
+  assert.equal((await run(jsonRequest(body3), { env: POS_OFF, store: store3, backends: refusedOnce, clientIp: '10.4.2.3' })).res.status, 200);
+  assert.equal(refusedOnce.tg().length, 2);
+});

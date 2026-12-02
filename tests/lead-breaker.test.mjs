@@ -67,40 +67,6 @@ test('POS writes are counted per real write and reserved atomically: concurrent 
   assert.equal(await racing.countEvents('pos-write', 0), POS_WRITES_PER_DAY_LIMIT);
 });
 
-const record = (receipt, submissionId) => ({ receipt, submissionId, createdAt: T0, telegram: 'pending', pos: 'pending', posError: null, telegramError: null, posCustomerId: null });
-
-test('claimSubmission: pending or delivered blocks a second claim; failed or skipped can be claimed again', async () => {
-  const store = new MemoryLeadStore();
-  assert.equal(await store.claimSubmission(record('MP-AAAAAA', 'sub-1')), null);
-  assert.equal((await store.claimSubmission(record('MP-BBBBBB', 'sub-1'))).receipt, 'MP-AAAAAA', 'pending');
-  await store.updateLead('MP-AAAAAA', { telegram: 'sent', pos: 'skipped' });
-  assert.equal((await store.claimSubmission(record('MP-BBBBBB', 'sub-1'))).receipt, 'MP-AAAAAA', 'delivered');
-  assert.equal(await store.claimSubmission(record('MP-CCCCCC', 'sub-2')), null);
-  await store.updateLead('MP-CCCCCC', { telegram: 'failed', pos: 'skipped' });
-  assert.equal(await store.claimSubmission(record('MP-DDDDDD', 'sub-2')), null, 'failed → retry allowed');
-});
-
-test('evicting an old lead does not drop the retry mapping of a newer lead with the same submission id', async () => {
-  const store = new MemoryLeadStore();
-  await store.claimSubmission(record('MP-OLD000', 'sub-x'));
-  await store.updateLead('MP-OLD000', { telegram: 'failed', pos: 'failed' });
-  assert.equal(await store.claimSubmission(record('MP-NEW000', 'sub-x')), null);
-  await store.updateLead('MP-NEW000', { telegram: 'sent' });
-  for (let i = 0; i < 499; i++) await store.claimSubmission(record(`MP-F${i}`, `filler-${i}`));
-  assert.equal((await store.claimSubmission(record('MP-RETRY0', 'sub-x')))?.receipt, 'MP-NEW000');
-});
-
-test('store eviction drops undelivered leads before delivered ones', async () => {
-  const store = new MemoryLeadStore();
-  await store.claimSubmission(record('MP-SENT00', 'sub-sent'));
-  await store.updateLead('MP-SENT00', { telegram: 'sent', pos: 'skipped' });
-  for (let i = 0; i < 600; i++) {
-    await store.claimSubmission(record(`MP-X${i}`, `x-${i}`));
-    await store.updateLead(`MP-X${i}`, { telegram: 'failed', pos: 'skipped' });
-  }
-  assert.equal((await store.claimSubmission(record('MP-RETRY1', 'sub-sent')))?.receipt, 'MP-SENT00');
-});
-
 test('a reservation made with an older timestamp still sees later reservations: never more than 100 POS writes', async () => {
   const store = new MemoryLeadStore();
   for (let i = 0; i < POS_WRITES_PER_DAY_LIMIT - 2; i++) await registerPosWrite(store, '', T0);

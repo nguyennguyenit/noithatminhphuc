@@ -18,7 +18,7 @@
 // Env arrives as a parameter; the route adapter (src/pages/api/lead.ts) decides where it comes from.
 import { HOTLINE, SITE_ORIGINS, isHoneypotFilled, validateLead, type RawLead } from './validate.ts';
 import { composePosNote, composeTelegramText } from './message.ts';
-import { resolveLeadStore, type LeadStore } from './store.ts';
+import { resolveLeadStore, type ChannelState, type LeadStore } from './store.ts';
 import { registerLead, registerPosWrite, type BreakerCheck } from './breaker.ts';
 import { PosLeadError, resolvePosLeadConfig, writeLeadToPos } from './pos-lead-client.ts';
 import { TelegramLeadError, isTelegramConfigured, sendTelegramLead } from './telegram-lead.ts';
@@ -34,6 +34,7 @@ export const MAX_BODY_BYTES = 16 * 1024;
 export const BODY_READ_TIMEOUT_MS = 5000;
 export const ZALO_URL = `https://zalo.me/${HOTLINE}`;
 const FALLBACK_MESSAGE = `Chưa gửi được yêu cầu. Anh/chị vui lòng nhắn Zalo hoặc gọi ${HOTLINE} để được báo giá ngay.`;
+const STORE_FULL_MESSAGE = `Hệ thống đang nhận quá nhiều yêu cầu nên chưa lưu được yêu cầu của anh/chị. Anh/chị vui lòng nhắn Zalo hoặc gọi ${HOTLINE} để được báo giá ngay.`;
 
 export type LeadEnv = Record<string, string | undefined>;
 export type LeadLog = (level: 'info' | 'warn' | 'error', message: string) => void;
@@ -169,10 +170,23 @@ function success(json: boolean, receipt: string): Response {
   return json ? jsonResponse(200, { ok: true, receipt }) : redirect(`/cam-on?ma=${encodeURIComponent(receipt)}`);
 }
 
-function failure(json: boolean, status: number, error: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}): Response {
+interface FailureOptions {
+  extra?: Record<string, unknown>;
+  headers?: Record<string, string>;
+  /** `?loi=` value for the form without JS (LeadForm shows the matching message). */
+  formError?: string;
+}
+
+function failure(json: boolean, status: number, error: string, { extra = {}, headers = {}, formError = '1' }: FailureOptions = {}): Response {
   return json
     ? jsonResponse(status, { ok: false, error, message: FALLBACK_MESSAGE, zalo: ZALO_URL, hotline: HOTLINE, ...extra }, headers)
-    : redirect('/lien-he?loi=1');
+    : redirect(`/lien-he?loi=${formError}`);
+}
+
+// Telegram errors raised before anything was sent, or a 4xx refusal: the message certainly did not
+// arrive. Any other error (timeout, network, 5xx, unreadable reply) may hide a delivered message.
+function telegramCertainlyNotSent(code: string): boolean {
+  return code === 'tg-not-configured' || code === 'tg-config' || /^tg-http-4\d\d$/.test(code);
 }
 
 function breakerWarning(check: BreakerCheck): string | null {
@@ -215,7 +229,7 @@ export async function handleLead({
   if (isHoneypotFilled(fields)) return success(json, makeReceiptCode());
 
   const checked = validateLead(fields, { extraOrigins: requestOrigin });
-  if (!checked.ok) return failure(json, 400, 'invalid', { fields: checked.errors });
+  if (!checked.ok) return failure(json, 400, 'invalid', { extra: { fields: checked.errors } });
   const lead = checked.lead;
 
   const resolved = resolveLeadStore(env.LEAD_STORE);
@@ -231,93 +245,116 @@ export async function handleLead({
   const ip = clientIp?.trim();
   const rateKey = ip ? await ipKey(ip, env.LEAD_IP_SALT) : UNKNOWN_IP_RATE_KEY;
   if (!(await store.hitRateLimit(rateKey, t, ip ? RATE_LIMIT_MAX : UNKNOWN_IP_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
-    return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
+    return failure(json, 429, 'rate-limited', { headers: { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) } });
   }
 
-  // Claim the submission id (atomic check-and-save): a second submit of the same form gets the
-  // first receipt once delivered, or 409 while the first is in progress, never a second delivery.
+  // Claim the submission id (atomic check-and-save). Delivered → same receipt; in progress → 409;
+  // anything possibly written (unknown outcome, POS customer without note) → 503, never sent again.
   const receipt = makeReceiptCode();
-  const previous = await store.claimSubmission({
-    receipt,
-    submissionId: lead.submissionId ?? crypto.randomUUID(),
-    createdAt: t,
-    telegram: 'pending',
-    pos: 'pending',
-    posError: null,
-    telegramError: null,
-    posCustomerId: null,
-  });
-  if (previous) return previous.telegram === 'sent' || previous.pos === 'sent' ? success(json, previous.receipt) : failure(json, 409, 'in-progress');
+  const submissionId = lead.submissionId ?? crypto.randomUUID();
+  const claim = await store.claimSubmission(
+    { receipt, submissionId, createdAt: t, telegram: 'pending', pos: 'pending', posError: null, telegramError: null, posCustomerId: null },
+    t,
+  );
+  if (claim.kind === 'store-full') {
+    log('warn', 'lead: store full, request refused (lead-store-full)');
+    return failure(json, 503, 'lead-store-full', { extra: { message: STORE_FULL_MESSAGE }, formError: 'store-full' });
+  }
+  if (claim.kind === 'existing') {
+    const previous = claim.record;
+    if (previous.telegram === 'sent' || previous.pos === 'sent') return success(json, previous.receipt);
+    if (previous.telegram === 'pending' || previous.pos === 'pending') return failure(json, 409, 'in-progress');
+    return failure(json, 503, 'lead-delivery-failed');
+  }
 
-  // The breaker guards POS writes only: with LEAD_POS_WRITE off it neither counts leads nor warns,
-  // so it is not already open when POS is switched on.
-  const posWrite = env.LEAD_POS_WRITE === 'on';
-  const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
-  let breaker: BreakerCheck = posWrite ? await registerLead(store, resetMarker, t) : { open: false, justOpened: false, reason: null };
+  // What really went out, kept outside the store: if anything below throws, the record is settled
+  // from this, so a channel that may have received the lead is never left claimable.
+  //   pending = not attempted; unknown = request sent, outcome not known.
+  const progress: { telegram: ChannelState; pos: ChannelState; posCustomerId: string | null } = { telegram: 'pending', pos: 'pending', posCustomerId: null };
+  try {
+    // The breaker guards POS writes only: with LEAD_POS_WRITE off it neither counts leads nor warns,
+    // so it is not already open when POS is switched on.
+    const posWrite = env.LEAD_POS_WRITE === 'on';
+    const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
+    let breaker: BreakerCheck = posWrite ? await registerLead(store, resetMarker, t) : { open: false, justOpened: false, reason: null };
 
-  // POS first: the Telegram message reports what happened there.
-  let posFlag: string;
-  let posOk = false;
-  if (!posWrite) {
-    posFlag = 'tắt';
-    await store.updateLead(receipt, { pos: 'skipped' });
-  } else if (breaker.open) {
-    posFlag = 'tạm khoá (cầu dao)';
-    await store.updateLead(receipt, { pos: 'skipped' });
-  } else {
-    const config = resolvePosLeadConfig(env);
-    if (!config.ok) {
-      posFlag = `LỖI ${config.code}`;
-      await store.updateLead(receipt, { pos: 'failed', posError: config.code });
+    // POS first: the Telegram message reports what happened there.
+    let posFlag: string;
+    let posError: string | null = null;
+    if (!posWrite) {
+      posFlag = 'tắt';
+      progress.pos = 'skipped';
+    } else if (breaker.open) {
+      posFlag = 'tạm khoá (cầu dao)';
+      progress.pos = 'skipped';
     } else {
-      try {
-        const message = composePosNote(receipt, lead);
-        // Counts each real POS write (create + note, or note only) before it happens, stamped
-        // with the clock read now, not when the request started.
-        const reserveWrites = async (writes: 1 | 2) => {
-          const write = await registerPosWrite(store, resetMarker, now(), writes);
-          if (write.open) breaker = write;
-          return !write.open;
-        };
-        const result = await writeLeadToPos({ config: config.config, name: lead.name, phone: lead.phone, message, fetchImpl, timeoutMs: posTimeoutMs, reserveWrites });
-        if (!result) {
-          posFlag = 'tạm khoá (cầu dao)';
-          await store.updateLead(receipt, { pos: 'skipped' });
-        } else {
-          posOk = true;
-          posFlag = result.created ? `đã tạo khách ${result.customerId} + ghi chú` : `đã ghi chú khách ${result.customerId}`;
-          await store.updateLead(receipt, { pos: 'sent', posCustomerId: result.customerId });
+      const config = resolvePosLeadConfig(env);
+      if (!config.ok) {
+        posFlag = `LỖI ${config.code}`;
+        posError = config.code;
+        progress.pos = 'failed';
+      } else {
+        try {
+          const message = composePosNote(receipt, lead);
+          // Counts each real POS write (create + note, or note only) before it happens, stamped
+          // with the clock read now, not when the request started.
+          const reserveWrites = async (writes: 1 | 2) => {
+            const write = await registerPosWrite(store, resetMarker, now(), writes);
+            if (write.open) breaker = write;
+            else progress.pos = 'unknown';
+            return !write.open;
+          };
+          const result = await writeLeadToPos({ config: config.config, name: lead.name, phone: lead.phone, message, fetchImpl, timeoutMs: posTimeoutMs, reserveWrites });
+          if (!result) {
+            posFlag = 'tạm khoá (cầu dao)';
+            progress.pos = 'skipped';
+          } else {
+            progress.pos = 'sent';
+            progress.posCustomerId = result.customerId;
+            posFlag = result.created ? `đã tạo khách ${result.customerId} + ghi chú` : `đã ghi chú khách ${result.customerId}`;
+          }
+        } catch (error) {
+          posError = error instanceof PosLeadError ? error.code : 'pos-unexpected';
+          const customer = error instanceof PosLeadError ? error.customer : null;
+          if (customer) progress.posCustomerId = customer.customerId;
+          // A write was under way (reserved) → its outcome is unknown; a failed lookup wrote nothing.
+          if (progress.pos !== 'unknown') progress.pos = 'failed';
+          posFlag = customer ? `LỖI ${posError} (${customer.created ? 'đã tạo khách' : 'khách'} ${customer.customerId})` : `LỖI ${posError}`;
         }
-      } catch (error) {
-        const code = error instanceof PosLeadError ? error.code : 'pos-unexpected';
-        const customer = error instanceof PosLeadError ? error.customer : null;
-        posFlag = customer ? `LỖI ${code} (${customer.created ? 'đã tạo khách' : 'khách'} ${customer.customerId})` : `LỖI ${code}`;
-        await store.updateLead(receipt, { pos: 'failed', posError: code, posCustomerId: customer?.customerId ?? null });
       }
     }
-  }
+    await store.updateLead(submissionId, { pos: progress.pos, posError, posCustomerId: progress.posCustomerId });
 
-  const text = composeTelegramText({ receipt, posFlag, warning: breakerWarning(breaker), lead });
+    const text = composeTelegramText({ receipt, posFlag, warning: breakerWarning(breaker), lead });
+    let telegramCode: string | null = null;
+    try {
+      await sendTelegramLead({ env, text, fetchImpl, timeoutMs: telegramTimeoutMs });
+      progress.telegram = 'sent';
+    } catch (error) {
+      telegramCode = error instanceof TelegramLeadError ? error.code : 'tg-unexpected';
+      progress.telegram = telegramCertainlyNotSent(telegramCode) ? 'failed' : 'unknown';
+    }
+    await store.updateLead(submissionId, { telegram: progress.telegram, telegramError: telegramCode });
 
-  let telegramOk = false;
-  let telegramCode: string | null = null;
-  try {
-    await sendTelegramLead({ env, text, fetchImpl, timeoutMs: telegramTimeoutMs });
-    telegramOk = true;
-    await store.updateLead(receipt, { telegram: 'sent' });
-  } catch (error) {
-    telegramCode = error instanceof TelegramLeadError ? error.code : 'tg-unexpected';
-    await store.updateLead(receipt, { telegram: 'failed', telegramError: telegramCode });
+    const telegramOk = progress.telegram === 'sent';
+    const posOk = progress.pos === 'sent';
+    const posState = posOk ? 'sent' : posFlag;
+    if (telegramOk || posOk) {
+      log(telegramOk ? 'info' : 'warn', `lead ${receipt}: telegram=${telegramOk ? 'sent' : telegramCode} pos=${posState}`);
+      return success(json, receipt);
+    }
+    log('error', `lead ${receipt}: not delivered, telegram=${telegramCode} pos=${posState}`);
+    const notConfigured = !isTelegramConfigured(env);
+    return failure(json, 503, notConfigured ? 'lead-not-configured' : 'lead-delivery-failed');
+  } catch {
+    log('error', `lead ${receipt}: unexpected error after claim`);
+    const settle = (s: ChannelState): ChannelState => (s === 'pending' ? 'failed' : s);
+    // If this also fails the record stays pending: retries get 409, never a second delivery.
+    await store
+      .updateLead(submissionId, { telegram: settle(progress.telegram), pos: settle(progress.pos), posCustomerId: progress.posCustomerId })
+      .catch(() => {});
+    return progress.telegram === 'sent' || progress.pos === 'sent' ? success(json, receipt) : failure(json, 503, 'lead-delivery-failed');
   }
-
-  const posState = posOk ? 'sent' : posFlag;
-  if (telegramOk || posOk) {
-    log(telegramOk ? 'info' : 'warn', `lead ${receipt}: telegram=${telegramOk ? 'sent' : telegramCode} pos=${posState}`);
-    return success(json, receipt);
-  }
-  log('error', `lead ${receipt}: not delivered, telegram=${telegramCode} pos=${posState}`);
-  const notConfigured = !isTelegramConfigured(env);
-  return failure(json, 503, notConfigured ? 'lead-not-configured' : 'lead-delivery-failed');
 }
 
 function defaultLog(level: 'info' | 'warn' | 'error', message: string): void {

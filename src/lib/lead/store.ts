@@ -18,25 +18,37 @@
 // config, which this branch does not add. The binding object would come from the runtime env
 // through the route adapter, not from a global.
 
-export type ChannelState = 'pending' | 'sent' | 'failed' | 'skipped';
+/** `unknown`: the request went out but its outcome is not known (timeout, network, 5xx). */
+export type ChannelState = 'pending' | 'sent' | 'failed' | 'skipped' | 'unknown';
 
 /**
- * Delivery state of one lead. No customer data (name, phone, note, product, page): nothing reads
- * it back, the lead itself lives in Telegram/POS.
+ * Delivery state of one lead, keyed by its submission id (the receipt is only shown to people).
+ * No customer data (name, phone, note, product, page): nothing reads it back, the lead itself
+ * lives in Telegram/POS.
  */
 export interface LeadRecord {
   receipt: string;
   submissionId: string;
+  /** When it was claimed; the duplicate guard holds for DEDUPE_TTL_MS from here. */
   createdAt: number;
   telegram: ChannelState;
   pos: ChannelState;
   /** Short code only (`pos-http-500`, `tg-timeout`…), never a response body or URL. */
   posError: string | null;
   telegramError: string | null;
+  /** Set once POS holds a customer for this lead (found or created), even if the note failed. */
   posCustomerId: string | null;
 }
 
 export type LeadRecordPatch = Partial<Pick<LeadRecord, 'telegram' | 'pos' | 'posError' | 'telegramError' | 'posCustomerId'>>;
+
+export type ClaimResult =
+  /** Saved: this request owns the submission id and may deliver it. */
+  | { kind: 'claimed' }
+  /** Already delivered, in progress, or partly written: do not deliver again. */
+  | { kind: 'existing'; record: LeadRecord }
+  /** No room without dropping a lead still inside its window: nothing saved, nothing removed. */
+  | { kind: 'store-full' };
 
 /** Sticky POS breaker. `resetMarker` = value of LEAD_POS_BREAKER_RESET when it opened. */
 export interface BreakerState {
@@ -50,12 +62,13 @@ export interface BreakerState {
 
 export interface LeadStore {
   /**
-   * Saves `record` unless a lead with the same submissionId is delivered (a channel `sent`) or still
-   * in progress (a channel `pending`): then returns that lead and saves nothing. Check and save are
-   * one atomic step, so two concurrent submits of one form cannot both be delivered.
+   * Claims `record.submissionId` at `now`, in one atomic step. An existing entry answers instead
+   * (`existing`) unless nothing was written for it anywhere (no channel sent or pending, no POS
+   * customer): then it is replaced, the retry may deliver. Entries are never removed inside
+   * their DEDUPE_TTL_MS window; when full and nothing can go, the claim is `store-full`.
    */
-  claimSubmission(record: LeadRecord): Promise<LeadRecord | null>;
-  updateLead(receipt: string, patch: LeadRecordPatch): Promise<void>;
+  claimSubmission(record: LeadRecord, now: number): Promise<ClaimResult>;
+  updateLead(submissionId: string, patch: LeadRecordPatch): Promise<void>;
   /**
    * Records one hit for `key` at `now` and reports whether it is within `limit` hits in the
    * trailing `windowMs`. A rejected hit is not recorded.
@@ -78,46 +91,47 @@ export interface LeadStore {
 export type BreakerEventKind = 'lead' | 'pos-write';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_LEADS_KEPT = 500;
+/** Leads kept per instance. */
+export const MAX_LEADS_KEPT = 500;
+/** How long a submission id stays guarded against a second delivery (from its claim). */
+export const DEDUPE_TTL_MS = DAY_MS;
 /** Rate-limit keys kept per instance; past it expired keys are swept, then the oldest dropped. */
 const MAX_RATE_KEYS = 10_000;
 
 // Every method body below is synchronous up to its return: in one isolate no other request can
 // run between a check and the write that follows it.
 export class MemoryLeadStore implements LeadStore {
+  /** By submission id, in claim order (a replaced entry moves to the end). */
   #leads = new Map<string, LeadRecord>();
-  #bySubmission = new Map<string, string>();
   #hits = new Map<string, number[]>();
   #events: Record<BreakerEventKind, number[]> = { lead: [], 'pos-write': [] };
   #breaker: BreakerState | null = null;
 
-  async claimSubmission(record: LeadRecord): Promise<LeadRecord | null> {
-    const existingReceipt = this.#bySubmission.get(record.submissionId);
-    const existing = existingReceipt ? this.#leads.get(existingReceipt) : undefined;
-    if (existing && [existing.telegram, existing.pos].some((s) => s === 'sent' || s === 'pending')) return { ...existing };
-    this.#leads.set(record.receipt, { ...record });
-    this.#bySubmission.set(record.submissionId, record.receipt);
-    while (this.#leads.size > MAX_LEADS_KEPT) {
-      // Oldest lead not delivered on any channel goes first; a delivered lead (the idempotency
-      // answer for a retry) only when every kept lead is delivered.
-      let victim: [string, LeadRecord] | undefined;
-      for (const entry of this.#leads) {
-        if (entry[1].telegram !== 'sent' && entry[1].pos !== 'sent') {
-          victim = entry;
+  async claimSubmission(record: LeadRecord, now: number): Promise<ClaimResult> {
+    const existing = this.#leads.get(record.submissionId);
+    if (existing) {
+      const nothingWritten = [existing.telegram, existing.pos].every((s) => s === 'failed' || s === 'skipped') && existing.posCustomerId === null;
+      if (!nothingWritten) return { kind: 'existing', record: { ...existing } };
+      this.#leads.delete(record.submissionId);
+    } else if (this.#leads.size >= MAX_LEADS_KEPT) {
+      // Oldest first: a settled lead (not pending) whose window is over. Never one inside it.
+      let victim: string | null = null;
+      for (const [id, r] of this.#leads) {
+        if (r.createdAt + DEDUPE_TTL_MS <= now && r.telegram !== 'pending' && r.pos !== 'pending') {
+          victim = id;
           break;
         }
       }
-      const [oldest, dropped] = victim ?? (this.#leads.entries().next().value as [string, LeadRecord]);
-      this.#leads.delete(oldest);
-      // Only when the mapping still points at the dropped lead (a retry may have replaced it).
-      if (this.#bySubmission.get(dropped.submissionId) === oldest) this.#bySubmission.delete(dropped.submissionId);
+      if (victim === null) return { kind: 'store-full' };
+      this.#leads.delete(victim);
     }
-    return null;
+    this.#leads.set(record.submissionId, { ...record });
+    return { kind: 'claimed' };
   }
 
-  async updateLead(receipt: string, patch: LeadRecordPatch): Promise<void> {
-    const current = this.#leads.get(receipt);
-    if (current) this.#leads.set(receipt, { ...current, ...patch });
+  async updateLead(submissionId: string, patch: LeadRecordPatch): Promise<void> {
+    const current = this.#leads.get(submissionId);
+    if (current) this.#leads.set(submissionId, { ...current, ...patch });
   }
 
   async hitRateLimit(key: string, now: number, limit: number, windowMs: number): Promise<boolean> {
