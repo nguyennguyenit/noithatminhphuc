@@ -52,6 +52,10 @@ Code đọc `DEPLOY_HOOK_URL` (URL https bất kỳ, không user/password, khôn
 1. Worker > Settings > Domains & Routes > Add > Custom Domain: `www.noithatminhphuc.com`. Phải xoá bản ghi CNAME `www` đang trỏ Vercel trước, nếu không không tạo được. Cloudflare tự tạo DNS và chứng chỉ.
 2. Apex `noithatminhphuc.com`: cần bản ghi DNS proxied, ví dụ gắn apex làm Custom Domain của cùng Worker (chưa chắc là cách tối ưu).
 3. Rules > Redirect Rules, tạo rule apex -> www: Wildcard pattern, Request URL `https://noithatminhphuc.com/*`, Target URL `https://www.noithatminhphuc.com/${1}`, 301, bật Preserve query string. Bật Always Use HTTPS để cả `http://` cũng chuyển.
+4. Tắt Vercel ngay khi Cloudflare chạy (để không build đôi, không báo Telegram đôi):
+   - Cron: từ bản merge này `vercel.json` không còn `crons`, nên deployment Vercel build từ main mới không có cron. Nhưng deployment production cũ trên Vercel vẫn mang cron của nó cho tới khi bị thay. Vào project Vercel > Settings > Cron Jobs, kiểm không còn cron nào chạy; còn thì bấm Disable (chưa chắc tên nút).
+   - Build: ngắt Git (Settings > Git > Disconnect) hoặc tạm dừng project (chưa chắc tên mục) để `main` không còn build lên Vercel. Bản build từ main sau merge trên Vercel không có SSR (`/lien-he`, `/api/*`), không dùng được.
+   - Giữ nguyên project Vercel và các deployment cũ: đó là đường lui ở §6.
 
 ## 5. Kiểm tra sau khi lên
 
@@ -80,5 +84,10 @@ wrangler 4.59.2 dùng đường `/__scheduled`; tài liệu mới ghi `/cdn-cgi/
 
 ## 6. Đường lui
 
-- Bản deploy lỗi: Workers & Pages > Worker > Deployments, chọn version cũ (hoặc `wrangler rollback`).
-- Về lại Vercel: project Vercel và `vercel.json` vẫn giữ. Gỡ Custom Domain trên Worker, tạo lại CNAME `www` trỏ Vercel (giá trị anh có ở Vercel), tắt Redirect Rule apex nếu Vercel lo apex. Chưa kiểm cụ thể.
+- Bản deploy Cloudflare lỗi, vẫn ở Cloudflare: Workers & Pages > Worker > Deployments, chọn version cũ (hoặc `wrangler rollback`).
+- Về lại Vercel (chỉ dùng deployment CŨ, build trước khi merge PR này bằng `@astrojs/vercel`; build mới từ main không còn SSR trên Vercel):
+  1. Vercel > project > Deployments: chọn deployment production cuối cùng trước merge, Promote to Production (chưa chắc tên nút).
+  2. Tắt cron Cloudflare trước khi cron Vercel chạy lại (deployment cũ mang cron Vercel của nó; mỗi lúc chỉ một nền tảng chạy cron): Worker > Settings > Triggers, xoá hai Cron Trigger (chưa chắc tên mục). Lần deploy Cloudflare kế tiếp sẽ đặt lại cron theo `wrangler.jsonc`, nên nếu còn build lên Cloudflare thì phải có PR bỏ `triggers` khỏi `wrangler.jsonc`.
+  3. Trỏ domain về Vercel: gỡ Custom Domain `www` (và apex nếu đã gắn) trên Worker, tạo lại bản ghi DNS `www` theo giá trị Vercel hiển thị ở project > Settings > Domains; tắt Redirect Rule apex nếu Vercel lo apex.
+  4. Kiểm: `curl -sI https://www.noithatminhphuc.com/lien-he` (200, có form), `curl -s -o /dev/null -w '%{http_code}\n' https://www.noithatminhphuc.com/api/rebuild-cron` (401 hoặc 503, không phải 404: route SSR còn sống), Vercel > Settings > Cron Jobs có lại 2 cron.
+  5. Nếu đã ngắt Git ở §4: nối lại chỉ khi `main` đã quay về `@astrojs/vercel`; nếu không, mọi build mới trên Vercel lại mất SSR.

@@ -16,7 +16,7 @@
     "binding": "ASSETS",
     "directory": "./dist"
   },
-  // UTC, same schedules as the Vercel crons: 03:00 VN rebuild, 07:00 VN freshness.
+  // UTC: 03:00 VN rebuild, 07:00 VN freshness. The only cron source: vercel.json has none.
   "triggers": {
     "crons": ["0 20 * * *", "0 0 * * *"]
   },

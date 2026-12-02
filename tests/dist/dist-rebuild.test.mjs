@@ -1,5 +1,5 @@
 // Rebuild batch output: /catalog-public.json and /build-info.json from a snapshot build, the three
-// on-demand API routes, and the crons declared in vercel.json. Constants are written by hand.
+// on-demand API routes, and the crons (wrangler.jsonc, none in vercel.json). Constants are written by hand.
 // Acceptance: reports/fable-acceptance-dot3.md D9, D10, D17 (D6 crons).
 // Run: env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist
 import { test } from 'node:test';
@@ -11,6 +11,7 @@ import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
 import { headersFor, parseHeaders } from '../helpers/cloudflare-rules.mjs';
 import { BUILD_STAMP_FILE, onDemandRoutes } from '../helpers/build-output.mjs';
+import { wranglerConfig } from '../helpers/wrangler-config.mjs';
 
 assertFreshBuild();
 
@@ -124,16 +125,14 @@ test('the three API routes are served on demand by the Worker, none as a static 
   assert.deepEqual(staticFiles().filter((f) => f.startsWith('api/')), []);
 });
 
-test('crons: two daily entries, each pointing at an on-demand route', () => {
-  assert.deepEqual(vercel.crons, [
-    { path: '/api/rebuild-cron', schedule: '0 20 * * *' },
-    { path: '/api/freshness-cron', schedule: '0 0 * * *' },
-  ]);
+test('crons: two daily Cron Triggers in wrangler.jsonc, none in vercel.json', () => {
+  assert.equal(vercel.crons, undefined, 'vercel.json declares no cron (one cron source)');
+  const crons = wranglerConfig().triggers.crons;
+  assert.deepEqual(crons, ['0 20 * * *', '0 0 * * *']);
   const daily = /^(\d{1,2}) (\d{1,2}) \* \* \*$/;
-  for (const c of vercel.crons) {
-    const m = daily.exec(c.schedule);
-    assert.ok(m && Number(m[1]) <= 59 && Number(m[2]) <= 23, c.schedule);
-    assert.ok(API_ROUTES.includes(c.path), c.path);
+  for (const c of crons) {
+    const m = daily.exec(c);
+    assert.ok(m && Number(m[1]) <= 59 && Number(m[2]) <= 23, c);
   }
   assert.equal(daily.test('*/15 * * * *'), false, 'negative control');
 });
