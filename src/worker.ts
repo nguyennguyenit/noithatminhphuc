@@ -5,7 +5,7 @@
 import type { SSRManifest } from 'astro';
 import { App } from 'astro/app';
 import { handle } from '@astrojs/cloudflare/handler';
-import { runScheduled } from './lib/platform/scheduled.ts';
+import { handleScheduled } from './lib/platform/scheduled.ts';
 
 type FetchArgs = Parameters<typeof handle>;
 type WorkerEnv = FetchArgs[3];
@@ -16,9 +16,8 @@ export function createExports(manifest: SSRManifest) {
   return {
     default: {
       fetch: (request: FetchArgs[2], env: WorkerEnv, ctx: WorkerContext) => handle(manifest, app, request, env, ctx),
-      scheduled: (controller: { cron: string }, env: WorkerEnv, ctx: WorkerContext) => {
-        ctx.waitUntil(runScheduled(controller.cron, env));
-      },
+      // Returns the run (also passed to ctx.waitUntil), so a failed cron is recorded as failed.
+      scheduled: (controller: { cron: string }, env: WorkerEnv, ctx: WorkerContext) => handleScheduled(controller, env, ctx),
     },
   };
 }

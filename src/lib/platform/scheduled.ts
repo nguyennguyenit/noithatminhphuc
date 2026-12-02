@@ -4,6 +4,8 @@
 // Each schedule runs its job directly with the Worker env: no Request and no Bearer (the
 // CRON_SECRET check belongs to the HTTP routes /api/*-cron only).
 // Logs: the cron, the job, the status and the job's fixed-code body. Never an env value.
+// A failed run must show as failed in Cloudflare (Past Cron Events, logs): handleScheduled
+// rejects on an unknown cron or an error status, and a job that throws rejects as is.
 import { runFreshnessCron, runRebuildCron } from '../rebuild/cron.ts';
 import type { TextResult } from '../http/respond.ts';
 
@@ -40,4 +42,27 @@ export async function runScheduled(cron: string, workerEnv: Record<string, unkno
   if (status >= 200 && status < 300) console.log(line);
   else console.error(line);
   return { cron, job: entry.job, status, body };
+}
+
+/** A cron run that did not succeed; the message holds the cron, job, status and fixed code only. */
+export class ScheduledJobError extends Error {
+  name = 'ScheduledJobError';
+}
+
+/**
+ * The Worker's `scheduled` handler: runs the job, hands the promise to ctx.waitUntil and returns
+ * it, and rejects with ScheduledJobError on an unknown cron or a status >= 400.
+ */
+export function handleScheduled(
+  controller: { cron: string },
+  env: Record<string, unknown>,
+  ctx: { waitUntil(promise: Promise<unknown>): void },
+  fetchImpl?: typeof fetch,
+): Promise<void> {
+  const run = runScheduled(controller.cron, env, fetchImpl).then((result) => {
+    if (result.job === null) throw new ScheduledJobError(`unknown cron ${JSON.stringify(result.cron)}`);
+    if (result.status >= 400) throw new ScheduledJobError(`${result.cron} ${result.job}: ${result.status} ${result.body}`);
+  });
+  ctx.waitUntil(run);
+  return run;
 }
