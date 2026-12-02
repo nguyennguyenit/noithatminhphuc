@@ -13,8 +13,13 @@ test('site defaults to the www production origin', () => {
 test('PUBLIC_SITE_URL is honoured only for an http loopback origin outside production', () => {
   assert.equal(resolveSiteUrl({ PUBLIC_SITE_URL: 'http://127.0.0.1:4380' }), 'http://127.0.0.1:4380');
   assert.equal(resolveSiteUrl({ PUBLIC_SITE_URL: 'http://localhost:4380/' }), 'http://localhost:4380');
-  for (const value of ['http://127.0.0.1:4380', 'https://evil.test', 'x']) {
-    assert.equal(resolveSiteUrl({ VERCEL_ENV: 'production', PUBLIC_SITE_URL: value }), PRODUCTION_SITE, value);
+  for (const prod of [{ VERCEL_ENV: 'production' }, { DEPLOY_ENV: 'production' }, { DEPLOY_ENV: 'production', VERCEL_ENV: 'preview' }]) {
+    for (const value of ['http://127.0.0.1:4380', 'https://evil.test', 'x']) {
+      assert.equal(resolveSiteUrl({ ...prod, PUBLIC_SITE_URL: value }), PRODUCTION_SITE, `${JSON.stringify(prod)} ${value}`);
+    }
+  }
+  for (const notProd of [{ VERCEL_ENV: 'preview' }, { DEPLOY_ENV: 'preview' }, { DEPLOY_ENV: 'Production' }, {}]) {
+    assert.equal(resolveSiteUrl({ ...notProd, PUBLIC_SITE_URL: 'http://127.0.0.1:4380' }), 'http://127.0.0.1:4380', JSON.stringify(notProd));
   }
   for (const value of ['https://evil.test', 'http://evil.test', 'https://127.0.0.1:4380', 'not a url']) {
     assert.throws(() => resolveSiteUrl({ PUBLIC_SITE_URL: value }), /PUBLIC_SITE_URL/, value);

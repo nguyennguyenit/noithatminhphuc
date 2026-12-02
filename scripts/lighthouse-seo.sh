@@ -23,7 +23,7 @@ mkdir -p "$E"
 rm -f "$E"/lh_*.json
 
 # Snapshot catalog, no production switches, no POS key: the measured build is the local one.
-env -u VERCEL_ENV -u PANCAKE_POS_SHOP_API_KEY -u PANCAKE_POS_BASE_URL \
+env -u VERCEL_ENV -u DEPLOY_ENV -u PANCAKE_POS_SHOP_API_KEY -u PANCAKE_POS_BASE_URL \
   CATALOG_SOURCE=snapshot PUBLIC_SITE_URL="$ORIGIN" \
   pnpm build > "$E/lighthouse-build.log" 2>&1 || { echo "build failed: see $E/lighthouse-build.log"; exit 2; }
 BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%S)

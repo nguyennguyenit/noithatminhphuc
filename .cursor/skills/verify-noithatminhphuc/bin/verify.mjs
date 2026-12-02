@@ -96,6 +96,7 @@ async function launch() {
     BROWSER: 'none',
   };
   delete env.VERCEL_ENV;
+  delete env.DEPLOY_ENV;
   delete env.PUBLIC_SITE_URL;
   const astroLog = path.join(logs, 'astro-dev.log');
   const astroPid = spawnDetached('pnpm', ['exec', 'astro', 'dev', '--host', HOST, '--port', String(PORT)], { cwd: REPO_DIR, env, logFile: astroLog });
@@ -238,12 +239,12 @@ async function staticCheck() {
 
 // ---------------------------------------------------------- static-build ----
 // The production build from the committed snapshot, then the tests on its static output.
-// Env is pinned: no POS key, no VERCEL_ENV, no PUBLIC_SITE_URL from the shell.
+// Env is pinned: no POS key, no DEPLOY_ENV/VERCEL_ENV, no PUBLIC_SITE_URL from the shell.
 async function staticBuild() {
   const s = readState();
   const ev = s ? s.evidenceDir : ensureDir(evidenceDirFor(process.env.VERIFY_RUN_ID || newRunId()));
   const env = { ...process.env, CATALOG_SOURCE: 'snapshot', ASTRO_TELEMETRY_DISABLED: '1' };
-  for (const k of ['PANCAKE_POS_SHOP_API_KEY', 'PANCAKE_POS_BASE_URL', 'VERCEL_ENV', 'PUBLIC_SITE_URL']) delete env[k];
+  for (const k of ['PANCAKE_POS_SHOP_API_KEY', 'PANCAKE_POS_BASE_URL', 'VERCEL_ENV', 'DEPLOY_ENV', 'PUBLIC_SITE_URL']) delete env[k];
   const buildLog = path.join(ev, 'logs', 'static-build.log');
   const testLog = path.join(ev, 'logs', 'static-test-dist.log');
   const build = await runLogged('pnpm', ['build'], { cwd: REPO_DIR, env, logFile: buildLog });

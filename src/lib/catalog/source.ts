@@ -1,7 +1,9 @@
 // Where the build reads the catalog from (plan phase 03, brief §4):
 //   CATALOG_SOURCE=live | snapshot   explicit choice (snapshot in production = escape hatch, warned)
-//   VERCEL_ENV=production            live POS; any POS failure fails the build, never falls back
+//   DEPLOY_ENV=production            live POS; any POS failure fails the build, never falls back
+//   (or VERCEL_ENV=production)       see src/lib/deploy-env.ts
 //   anything else (dev, CI, preview) committed snapshot; the key is never used outside production
+import { isProductionBuild } from '../deploy-env.ts';
 import { CatalogConfigError } from './errors.ts';
 import { resolvePosBaseUrl } from './pos-base-url.ts';
 import { fetchAllVariations, fetchShopCurrency } from './pos-client.ts';
@@ -19,7 +21,7 @@ export function resolveCatalogSource(env: CatalogEnv): { kind: CatalogSourceKind
   if (explicit && explicit !== 'live' && explicit !== 'snapshot') {
     throw new CatalogConfigError('snapshot-invalid', `CATALOG_SOURCE must be "live" or "snapshot", got ${JSON.stringify(explicit)}`);
   }
-  const production = env.VERCEL_ENV === 'production';
+  const production = isProductionBuild(env);
   const kind: CatalogSourceKind = explicit === 'live' || explicit === 'snapshot' ? explicit : production ? 'live' : 'snapshot';
   if (kind === 'live' && !env.PANCAKE_POS_SHOP_API_KEY?.trim()) {
     throw new CatalogConfigError('missing-api-key', 'PANCAKE_POS_SHOP_API_KEY is required to read the catalog from POS');

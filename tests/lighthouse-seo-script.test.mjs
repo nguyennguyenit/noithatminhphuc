@@ -29,7 +29,7 @@ function fakePnpm(envLog) {
   const dir = tmp('ntmp-lh-pnpm-');
   fs.writeFileSync(path.join(dir, 'pnpm'), `#!/bin/sh
 if [ "$1" = build ]; then
-  { echo "VERCEL_ENV=\${VERCEL_ENV-<unset>}"; echo "CATALOG_SOURCE=\${CATALOG_SOURCE-<unset>}"; echo "KEY=\${PANCAKE_POS_SHOP_API_KEY-<unset>}"; echo "PUBLIC_SITE_URL=\${PUBLIC_SITE_URL-<unset>}"; } > "${envLog}"
+  { echo "VERCEL_ENV=\${VERCEL_ENV-<unset>}"; echo "DEPLOY_ENV=\${DEPLOY_ENV-<unset>}"; echo "CATALOG_SOURCE=\${CATALOG_SOURCE-<unset>}"; echo "KEY=\${PANCAKE_POS_SHOP_API_KEY-<unset>}"; echo "PUBLIC_SITE_URL=\${PUBLIC_SITE_URL-<unset>}"; } > "${envLog}"
   exit 0
 fi
 if [ "$1" = dlx ]; then
@@ -88,12 +88,14 @@ test('the measured build drops production switches and the POS key, pins the sna
     PATH: `${fakePnpm(envLog)}${path.delimiter}${process.env.PATH}`,
     LIGHTHOUSE_PORT: String(port),
     VERCEL_ENV: 'production',
+    DEPLOY_ENV: 'production',
     CATALOG_SOURCE: 'live',
     PANCAKE_POS_SHOP_API_KEY: 'KEY-CANARY-LH',
   });
   assert.equal(r.code, 0, r.out);
   assert.deepEqual(fs.readFileSync(envLog, 'utf8').trim().split('\n'), [
     'VERCEL_ENV=<unset>',
+    'DEPLOY_ENV=<unset>',
     'CATALOG_SOURCE=snapshot',
     'KEY=<unset>',
     `PUBLIC_SITE_URL=http://127.0.0.1:${port}`,

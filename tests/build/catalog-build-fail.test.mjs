@@ -97,13 +97,15 @@ test('a: live POS that answers builds every product page with one listing read (
   });
 });
 
-test('b: production with POS down fails the build and never falls back to the snapshot', async () => {
-  await withMock({ mode: 'error500' }, async (mock) => {
-    const run = await build('b', { VERCEL_ENV: 'production', PANCAKE_POS_SHOP_API_KEY: KEY, PANCAKE_POS_BASE_URL: mock.baseUrl });
-    assert.notEqual(run.code, 0);
-    assert.match(run.log, /POS fetch failed: http-status/);
-    assert.ok(mock.requests.length > 0, 'production read live POS');
-  });
+test('b: production (DEPLOY_ENV or VERCEL_ENV) with POS down fails the build and never falls back to the snapshot', async () => {
+  for (const prod of [{ VERCEL_ENV: 'production' }, { DEPLOY_ENV: 'production' }]) {
+    await withMock({ mode: 'error500' }, async (mock) => {
+      const run = await build(`b ${JSON.stringify(prod)}`, { ...prod, PANCAKE_POS_SHOP_API_KEY: KEY, PANCAKE_POS_BASE_URL: mock.baseUrl });
+      assert.notEqual(run.code, 0, JSON.stringify(prod));
+      assert.match(run.log, /POS fetch failed: http-status/, JSON.stringify(prod));
+      assert.ok(mock.requests.length > 0, `${JSON.stringify(prod)}: production read live POS`);
+    });
+  }
 });
 
 test('c: an empty POS catalog fails the build', async () => {

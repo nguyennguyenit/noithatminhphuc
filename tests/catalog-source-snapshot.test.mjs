@@ -18,12 +18,21 @@ const KEY = 'KEY-CANARY-123';
 test('source policy: explicit flag wins; production reads POS; everything else reads the snapshot', () => {
   const key = { PANCAKE_POS_SHOP_API_KEY: KEY };
   assert.equal(resolveCatalogSource({ CATALOG_SOURCE: 'live', ...key }).kind, 'live');
-  assert.equal(resolveCatalogSource({ CATALOG_SOURCE: 'snapshot', VERCEL_ENV: 'production', ...key }).kind, 'snapshot');
-  assert.match(resolveCatalogSource({ CATALOG_SOURCE: 'snapshot', VERCEL_ENV: 'production' }).warning ?? '', /production/);
-  assert.equal(resolveCatalogSource({ VERCEL_ENV: 'production', ...key }).kind, 'live');
-  assert.equal(resolveCatalogSource({ VERCEL_ENV: 'preview', ...key }).kind, 'snapshot', 'preview never uses the key');
-  assert.equal(resolveCatalogSource({}).kind, 'snapshot');
-  assert.throws(() => resolveCatalogSource({ VERCEL_ENV: 'production' }), (e) => e instanceof CatalogConfigError && e.code === 'missing-api-key');
+  // DEPLOY_ENV=production and VERCEL_ENV=production are the same production switch.
+  for (const prod of [{ VERCEL_ENV: 'production' }, { DEPLOY_ENV: 'production' }, { DEPLOY_ENV: 'production', VERCEL_ENV: 'preview' }]) {
+    const label = JSON.stringify(prod);
+    assert.equal(resolveCatalogSource({ CATALOG_SOURCE: 'snapshot', ...prod, ...key }).kind, 'snapshot', label);
+    assert.match(resolveCatalogSource({ CATALOG_SOURCE: 'snapshot', ...prod }).warning ?? '', /production/, label);
+    assert.equal(resolveCatalogSource({ ...prod, ...key }).kind, 'live', label);
+    assert.throws(() => resolveCatalogSource(prod), (e) => e instanceof CatalogConfigError && e.code === 'missing-api-key', label);
+  }
+  for (const notProd of [{ VERCEL_ENV: 'preview' }, { DEPLOY_ENV: 'preview' }, { DEPLOY_ENV: 'staging', VERCEL_ENV: 'development' }, {}]) {
+    const label = JSON.stringify(notProd);
+    const r = resolveCatalogSource({ ...notProd, ...key });
+    assert.equal(r.kind, 'snapshot', `${label}: never uses the key`);
+    assert.equal(r.warning, undefined, label);
+    assert.equal(resolveCatalogSource(notProd).kind, 'snapshot', `${label}: no key needed`);
+  }
   assert.throws(() => resolveCatalogSource({ CATALOG_SOURCE: 'live' }), (e) => e instanceof CatalogConfigError && e.code === 'missing-api-key');
   assert.throws(() => resolveCatalogSource({ CATALOG_SOURCE: 'cache' }), CatalogConfigError);
 });

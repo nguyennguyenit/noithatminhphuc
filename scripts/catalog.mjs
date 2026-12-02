@@ -12,7 +12,8 @@
 // --first-snapshot, which is refused when a baseline exists. A snapshot source without
 // --baseline runs the hard layer only and says so.
 // Env: PANCAKE_POS_SHOP_API_KEY, PANCAKE_POS_SHOP_ID, PANCAKE_POS_BASE_URL, PANCAKE_POS_CURRENCY,
-// CATALOG_SOURCE, VERCEL_ENV, CATALOG_POS_TIMEOUT_MS (test seam). The key is never printed.
+// CATALOG_SOURCE, DEPLOY_ENV / VERCEL_ENV (production switch, src/lib/deploy-env.ts),
+// CATALOG_POS_TIMEOUT_MS (test seam). The key is never printed.
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

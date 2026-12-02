@@ -36,7 +36,7 @@ node $V/bin/verify.mjs launch
 - Starts the site with `pnpm exec astro dev --host 127.0.0.1 --port 4377` (the repo's `dev` script). The environment is pinned, whatever the shell holds:
   - `FORMSPREE_ENDPOINT=http://127.0.0.1:4378/f/verify`;
   - `CATALOG_SOURCE=snapshot`, `PANCAKE_POS_BASE_URL=http://127.0.0.1:4378/pos`, `PANCAKE_POS_SHOP_API_KEY=KEY-CANARY-HARNESS` (a canary, never a real key);
-  - `VERCEL_ENV` and `PUBLIC_SITE_URL` removed; `ASTRO_TELEMETRY_DISABLED=1`, `BROWSER=none`.
+  - `DEPLOY_ENV`, `VERCEL_ENV` and `PUBLIC_SITE_URL` removed; `ASTRO_TELEMETRY_DISABLED=1`, `BROWSER=none`.
 - No `.env` is needed.
 - Ready means all of these hold:
   - the log `<run>/logs/astro-dev.log` contains `watching for file changes`;

@@ -6,7 +6,7 @@ Astro 5 site for Bàn ghế cafe Minh Phúc. Every page is prerendered except `/
 
 | Where | Source |
 | :-- | :-- |
-| Production (`VERCEL_ENV=production`) | live POS (`PANCAKE_POS_SHOP_API_KEY`), compared with the committed snapshot |
+| Production (`DEPLOY_ENV=production`, or `VERCEL_ENV=production`) | live POS (`PANCAKE_POS_SHOP_API_KEY`, required), compared with the committed snapshot; `PUBLIC_SITE_URL` ignored |
 | Dev, CI, preview | committed snapshot `src/data/catalog-snapshot.json` (public fields only, no key) |
 | Escape hatch | `CATALOG_SOURCE=snapshot` forces the snapshot (warned in production) |
 
@@ -14,7 +14,7 @@ The snapshot is regenerated without a key from a recorded POS read: `node tests/
 
 ## Environment
 
-See `.env.example`. Build (Production only): `PANCAKE_POS_SHOP_API_KEY`, `PANCAKE_POS_SHOP_ID`; optional `CATALOG_SOURCE`, `PUBLIC_GA4_ID`. Forms: `FORMSPREE_ENDPOINT` (read at build time by the static pages' newsletter and at request time by `/lien-he`).
+See `.env.example`. Production switch: `DEPLOY_ENV=production` (`VERCEL_ENV=production` still accepted; `src/lib/deploy-env.ts`). Build (Production only): `PANCAKE_POS_SHOP_API_KEY`, `PANCAKE_POS_SHOP_ID`; optional `CATALOG_SOURCE`, `PUBLIC_GA4_ID`. Forms: `FORMSPREE_ENDPOINT` (read at build time by the static pages' newsletter and at request time by `/lien-he`).
 
 ## Commands
 

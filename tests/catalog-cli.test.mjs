@@ -123,9 +123,20 @@ test('A6: live without a baseline -> 2; --first-snapshot without a baseline -> 0
   });
 });
 
-test('A6: a production build source without the key is a config error (exit 2)', async () => {
-  const run = await runCatalogCli(['check'], { VERCEL_ENV: 'production' });
-  assert.equal(run.code, 2);
+test('A6: a production build source without the key is a config error (exit 2), for DEPLOY_ENV and VERCEL_ENV', async () => {
+  for (const env of [{ VERCEL_ENV: 'production' }, { DEPLOY_ENV: 'production' }]) {
+    const run = await runCatalogCli(['check'], env);
+    assert.equal(run.code, 2, JSON.stringify(env));
+    assert.match(run.stderr, /PANCAKE_POS_SHOP_API_KEY is required/, JSON.stringify(env));
+  }
+});
+
+test('neither DEPLOY_ENV nor VERCEL_ENV production: the CLI checks the committed snapshot without a key', async () => {
+  for (const env of [{}, { VERCEL_ENV: 'preview' }, { DEPLOY_ENV: 'preview' }]) {
+    const run = await runCatalogCli(['check'], env);
+    assert.equal(run.code, 0, `${JSON.stringify(env)}: ${run.stdout}${run.stderr}`);
+    assert.match(run.stdout, /source=snapshot/, JSON.stringify(env));
+  }
 });
 
 test('C3: a non-loopback base URL that reaches the mock -> exit 2 pos-base-url, mock gets 0 requests', async () => {
