@@ -39,6 +39,12 @@ test('runtime variable wins over the build value; build value is the fallback', 
   assert.equal(leadEndpointFor({}, 'https://formspree.io/f/build', { isDev: false }), 'https://formspree.io/f/build');
 });
 
+test('empty or blank runtime variable falls back to the build value', () => {
+  for (const blank of ['', '   ']) {
+    assert.equal(leadEndpointFor({ FORMSPREE_ENDPOINT: blank }, 'https://formspree.io/f/build', { isDev: false }), 'https://formspree.io/f/build', JSON.stringify(blank));
+  }
+});
+
 test('neither runtime nor build value: null (form disabled)', () => {
   assert.equal(leadEndpointFor({}, undefined, { isDev: false }), null);
 });

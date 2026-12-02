@@ -26,9 +26,9 @@ export function resolveLeadEndpoint(raw: string | undefined, { isDev }: { isDev:
 
 let warned = false;
 
-/** The endpoint from the runtime env first, then the value the build saw. */
+/** The endpoint from the runtime env first (unless empty or blank), then the value the build saw. */
 export function leadEndpointFor(runtimeEnv: Record<string, string | undefined>, buildValue: string | undefined, { isDev }: { isDev: boolean }): string | null {
-  return resolveLeadEndpoint(runtimeEnv.FORMSPREE_ENDPOINT ?? buildValue, { isDev });
+  return resolveLeadEndpoint(runtimeEnv.FORMSPREE_ENDPOINT?.trim() || buildValue, { isDev });
 }
 
 /** The endpoint for this render: process.env (the Worker env at request time), then the build value Vite inlines. */
