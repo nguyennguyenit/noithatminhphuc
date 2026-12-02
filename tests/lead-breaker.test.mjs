@@ -74,3 +74,11 @@ test('a reservation made with an older timestamp still sees later reservations: 
   assert.equal((await registerPosWrite(store, '', T0, 2)).open, true, 'older request may not take 100th + 101st');
   assert.equal(await store.countEvents('pos-write', 0), POS_WRITES_PER_DAY_LIMIT - 1);
 });
+
+test('while the breaker is open, leads are not recorded (the event list does not grow)', async () => {
+  const store = new MemoryLeadStore();
+  for (let i = 0; i <= LEADS_PER_HOUR_LIMIT; i++) await registerLead(store, '', T0 + i);
+  const before = await store.countEvents('lead', 0);
+  for (let i = 0; i < 50; i++) assert.equal((await registerLead(store, '', T0 + 100 + i)).open, true);
+  assert.equal(await store.countEvents('lead', 0), before);
+});

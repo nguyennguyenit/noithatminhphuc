@@ -50,11 +50,16 @@ async function open(store: LeadStore, state: BreakerState, reason: NonNullable<B
   return { open: true, justOpened: true, reason };
 }
 
-/** Counts this lead, then reports whether POS writes are blocked. Call once per accepted lead. */
+/**
+ * Counts this lead, then reports whether POS writes are blocked. Call once per accepted lead.
+ * While open nothing is recorded: the reset restarts the counters anyway.
+ * Read, count and open are separate store calls: fine for the in-memory store (one isolate, the
+ * worst race is two "vừa mở" warnings); a shared D1/KV store must do them in one statement.
+ */
 export async function registerLead(store: LeadStore, resetMarker: string, now: number): Promise<BreakerCheck> {
   const state = await current(store, resetMarker, now);
-  await store.recordEvent('lead', now);
   if (state.open) return { open: true, justOpened: false, reason: state.reason };
+  await store.recordEvent('lead', now);
   const leads = await store.countEvents('lead', Math.max(state.countSince, now - HOUR_MS));
   if (leads > LEADS_PER_HOUR_LIMIT) return open(store, state, 'leads-per-hour', now);
   return { open: false, justOpened: false, reason: null };
