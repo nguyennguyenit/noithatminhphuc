@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
+import { headersFor, parseHeaders } from '../helpers/cloudflare-rules.mjs';
 
 assertFreshBuild();
 
@@ -84,11 +85,23 @@ test('/build-info.json models: sorted by slug, prices equal the hand-written con
   }
 });
 
+test('public/_headers attaches no Cache-Control to the two JSON files (only /images/* is immutable)', () => {
+  const rules = parseHeaders();
+  // Positive control: the site-wide rule must be seen to match, or the check below is empty.
+  assert.ok(rules.some((r) => r.pattern === '/*'), 'the site-wide rule exists');
+  assert.equal(headersFor('/images/logo.png', rules)['cache-control'], 'public, max-age=31536000, immutable');
+  for (const p of ['/build-info.json', '/catalog-public.json']) {
+    const h = headersFor(p, rules);
+    assert.equal(h['x-content-type-options'], 'nosniff', `${p}: the site-wide rule applies`);
+    assert.equal(h['cache-control'], undefined, `${p}: no Cache-Control from _headers`);
+  }
+});
+
 // `source` in vercel.json headers is a regex-style pattern (`/(.*)`, `/images/(.*)`): use it as
 // is. Escaping `.` would turn `(.*)` into `(\.*)` and silently skip the site-wide rule.
 const ruleMatches = (source, p) => new RegExp(`^${source}$`).test(p);
 
-test('no long cache rule applies to the two JSON files', () => {
+test('vercel.json headers (still served on Vercel) set no Cache-Control on the two JSON files', () => {
   // Positive control: the site-wide rule must be seen to match, or the check below is empty.
   assert.ok(ruleMatches('/(.*)', '/build-info.json'), '/(.*) matches /build-info.json');
   assert.ok(ruleMatches('/(.*)', '/catalog-public.json'), '/(.*) matches /catalog-public.json');
