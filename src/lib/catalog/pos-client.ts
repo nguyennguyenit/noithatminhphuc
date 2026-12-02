@@ -80,12 +80,25 @@ async function requestJson(
 
 /** One HTTP attempt: parsed JSON, a retryable failure, or a thrown terminal PosFetchError. */
 async function attemptOnce(fetchImpl: typeof fetch, url: string, timeoutMs: number, page: number | null): Promise<unknown> {
+  // A ref'd timer, not AbortSignal.timeout(): that timer is unref'd, so a fetch that only settles
+  // on abort would leave nothing holding the event loop and the process could exit mid-request.
+  // The signal covers the body read too; the timer is cleared once the attempt settles.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('request timed out', 'TimeoutError')), timeoutMs);
+  try {
+    return await attemptWithSignal(fetchImpl, url, controller.signal, page);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function attemptWithSignal(fetchImpl: typeof fetch, url: string, signal: AbortSignal, page: number | null): Promise<unknown> {
   let response: Response;
   try {
     response = await fetchImpl(url, {
       redirect: 'manual',
       headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
     });
   } catch (error) {
     // The original error may quote the URL (and so the key): keep only its kind.

@@ -250,15 +250,17 @@ async function staticBuild() {
   const tests = build.code === 0 ? await runLogged('pnpm', ['test:dist'], { cwd: REPO_DIR, env, logFile: testLog }) : null;
   // Counts come from this run's own output. The log file is appended to (a reused
   // VERIFY_RUN_ID keeps earlier runs in it), so reading it back could pick an old summary.
+  // node --test prints `ℹ tests N` (spec reporter, maybe colored) or `# tests N` (TAP, the default
+  // when CI=true); only summary lines starting a line count, so `# Subtest: ...` never matches.
   const count = (k) => {
-    const all = tests ? [...tests.output.matchAll(new RegExp(`ℹ ${k} (\\d+)`, 'g'))] : [];
+    const all = tests ? [...tests.output.matchAll(new RegExp(`^(?:\\x1b\\[[0-9;]*m)*(?:ℹ|#) ${k} (\\d+)`, 'gm'))] : [];
     return all.length ? Number(all.at(-1)[1]) : null;
   };
-  const testDist = tests ? { command: 'pnpm test:dist', exitCode: tests.code, ms: tests.ms, tests: count('tests'), pass: count('pass'), fail: count('fail'), skipped: count('skipped') } : null;
+  const testDist = tests ? { command: 'pnpm test:dist', exitCode: tests.code, ms: tests.ms, tests: count('tests'), pass: count('pass'), fail: count('fail'), cancelled: count('cancelled'), skipped: count('skipped') } : null;
   // A zero exit is not enough: a test glob that matches nothing (or files git never tracked)
-  // runs 0 tests and exits 0. Require at least one test, all passing, none skipped.
-  const testsOk = !!testDist && testDist.exitCode === 0 && testDist.tests > 0 && testDist.pass === testDist.tests && testDist.fail === 0 && testDist.skipped === 0;
-  if (testDist && testDist.exitCode === 0 && !testsOk) log(`static-build: pnpm test:dist exited 0 but ran tests=${testDist.tests} pass=${testDist.pass} fail=${testDist.fail} skipped=${testDist.skipped}; counted as fail`);
+  // runs 0 tests and exits 0. Require at least one test, all passing, none skipped or cancelled.
+  const testsOk = !!testDist && testDist.exitCode === 0 && testDist.tests > 0 && testDist.pass === testDist.tests && testDist.fail === 0 && testDist.skipped === 0 && !(testDist.cancelled > 0);
+  if (testDist && testDist.exitCode === 0 && !testsOk) log(`static-build: pnpm test:dist exited 0 but ran tests=${testDist.tests} pass=${testDist.pass} fail=${testDist.fail} cancelled=${testDist.cancelled} skipped=${testDist.skipped}; counted as fail`);
   writeJson(path.join(ev, 'static-build.json'), {
     build: { command: 'pnpm build', exitCode: build.code, ms: build.ms },
     testDist: testDist ?? 'not run (build failed)',
