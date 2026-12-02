@@ -7,13 +7,20 @@ Trạng thái: đã có endpoint `/api/lead`, component form, trang `/cam-on`. *
 
 ```mermaid
 flowchart LR
-  F[LeadForm] -->|POST JSON / form| A["/api/lead"]
-  A --> H{honeypot?}
+  F[LeadForm] -->|POST JSON / form| G{Origin lạ hoặc Sec-Fetch-Site: cross-site?}
+  G -->|có| E403[403]
+  G -->|không| B{body ≤ 16 KB, JSON/urlencoded?}
+  B -->|quá| E413[413]
+  B -->|sai loại| E415[415]
+  B --> H{honeypot?}
   H -->|có| OK0[OK giả, không gửi gì]
   H -->|không| V[validate] -->|sai| E400[400 + lỗi từng trường]
-  V --> R[rate limit 5/10 phút/IP] -->|quá| E429[429]
+  V --> S{submission_id đã giao / đang xử lý?}
+  S -->|đã giao| OK1[mã cũ]
+  S -->|đang xử lý| E409[409]
+  S -->|chưa| R[rate limit] -->|quá| E429[429]
   R --> C[mã MP-XXXXXX + cầu dao]
-  C --> P[POS: tìm SĐT → tạo nếu chưa có → create_note]
+  C --> P[POS: tìm SĐT → giữ chỗ 1-2 lần ghi → tạo nếu chưa có → create_note]
   P --> T[Telegram: luôn gửi, kèm cờ POS]
   T --> D{Telegram hoặc POS nhận?}
   D -->|có| OK["200 {receipt} / 303 /cam-on?ma="]
@@ -22,18 +29,31 @@ flowchart LR
 
 - Code: `src/lib/lead/{validate,store,breaker,pos-lead-client,telegram-lead,handler}.ts`, `src/pages/api/lead.ts`, `src/components/lead/{LeadForm,ZaloButton}.astro`, `src/pages/cam-on.astro`.
 - Cờ POS trong tin Telegram: `đã tạo khách <id> + ghi chú` | `đã ghi chú khách <id>` | `LỖI <mã>` | `tắt` | `tạm khoá (cầu dao)`.
-- Ghi chú POS: `Lead từ web, chưa xác minh — mã <MP-…>` + sản phẩm, ghi chú, trang.
-- Form không JS: 303 `/cam-on?ma=<mã>`; lỗi → 303 `/lien-he?loi=1`.
-- Cầu dao (dính): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi deploy lại Worker.
-- Log chỉ có mã tiếp nhận + mã lỗi ngắn; không tên, SĐT, key, token.
+- Ghi chú POS: `Lead từ web, chưa xác minh — mã <MP-…>` + sản phẩm, khối ghi chú, trang.
+- Form không JS: 303 `/cam-on?ma=<mã>`; lỗi → 303 `/lien-he?loi=1`. `/cam-on` khi tắt JS có câu `<noscript>` chỉ mã nằm sau `?ma=` trên thanh địa chỉ.
+- Cầu dao (dính): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi deploy lại Worker. Đếm theo lần ghi thật: khách mới = 2 (tạo khách + note), khách cũ = 1; giữ chỗ nguyên tử sau bước tìm khách, trước lần ghi đầu, nên không có khách tạo dở mà thiếu note.
+- Log chỉ có mã tiếp nhận + mã lỗi ngắn; không tên, SĐT, key, token. Store trong RAM chỉ giữ mã, submission_id, trạng thái giao, không giữ tên/SĐT/ghi chú.
+
+## Chống lạm dụng và chèn nội dung
+
+- **IP**: chỉ lấy từ adapter nền tảng (`context.clientAddress` của Astro), handler nhận qua tham số `clientIp`. Không đọc `cf-connecting-ip`, `x-forwarded-for`, `x-real-ip` (client tự đặt được). Rate limit 5 lần/10 phút/IP (khoá HMAC). Không có IP → mọi request đó chung một bucket `unknown` 20 lần/10 phút.
+- **Body**: đọc stream, đếm byte, quá 16 KB (16384 byte) thì huỷ stream và trả 413, kể cả khi không có `content-length`. Chỉ nhận `application/json` và `application/x-www-form-urlencoded` (bỏ qua charset, không phân biệt hoa thường); multipart, loại khác, thiếu Content-Type → 415.
+- **Gửi chéo trang**: có `Origin` mà không phải origin của chính request, `https://noithatminhphuc.vn` hay `https://www.noithatminhphuc.vn` → 403; `Sec-Fetch-Site: cross-site` → 403. Thiếu cả hai (curl, trình duyệt cũ) vẫn qua.
+- **Ký tự điều khiển**: trường một dòng (`name`, `phone`, `product`, `product_name`, `submission_id`) có ký tự Cc (`\r \n \t` NUL…), Cf (bidi, zero-width, BOM…), U+2028/2029 → 400 lỗi theo trường. `note` giữ xuống dòng (`\r\n` → `\n`), bỏ ký tự điều khiển/định dạng khác, tối đa 1000.
+- **Khối ghi chú**: trong Telegram và ghi chú POS, note nằm dưới dòng `Ghi chú:`, mỗi dòng có tiền tố `> `, nên không giả được dòng hệ thống `POS:`/`Mã:`. Telegram plain text, tắt link preview, `http(s)://` trong tên/sản phẩm/note đổi thành `hxxp(s)://`; POS giữ URL gốc trong khối `> `.
+- **page_url**: `new URL(value, https://noithatminhphuc.vn)`, chỉ nhận path tương đối hoặc cùng origin (site, www, origin request), chỉ giữ pathname (bỏ query/hash); origin lạ hoặc có khoảng trắng/ký tự điều khiển → bỏ (không lỗi). Form gửi `location.pathname`.
+- **submission_id**: giữ chỗ nguyên tử trong store (kiểm + lưu một bước): hai request song song cùng mã chỉ giao một lần; request bị 429 nhả chỗ để gửi lại sau.
+- **Honeypot**: field `contact_hp_field` (nhãn "Để trống ô này", `autocomplete=off`, ẩn); trước là `website`, dễ bị trình duyệt tự điền.
+- **SĐT**: form không có `pattern` phía client; server (`normalizeVnPhone`) quyết định, lỗi theo trường hiện trên form (có JS).
 
 ## Giới hạn hiện tại
 
 - `LEAD_STORE` chỉ hỗ trợ trống/`memory`: lưu trong RAM **từng isolate** Cloudflare Worker, mất khi isolate bị thu hồi/deploy lại, rate limit và cầu dao tính riêng từng isolate (và từng vị trí edge). Giá trị khác → 503 `lead-store-unsupported`. Kho bền (adapter D1/KV) mới để TODO trong `store.ts`, chưa có binding.
 - Không retry/outbox: POS lỗi thì chỉ báo `LỖI <mã>` trong Telegram, anh nhập tay.
 - Thiếu `LEAD_IP_SALT` → vẫn rate limit, khoá HMAC-SHA256 (Web Crypto) bằng salt ngẫu nhiên sinh lần đầu dùng trong isolate (không đảo ngược được, không lưu IP thô).
+- Rate limit, cầu dao, giữ chỗ submission_id chỉ đúng trong một isolate (store bộ nhớ). Đã biết, chờ adapter D1/KV.
 - Logic `src/lib/lead/**` chỉ dùng Web API chuẩn (Request/Response, fetch, URL, `crypto.subtle`, `crypto.getRandomValues`/`randomUUID`, TextEncoder), không `node:*`, không đọc env toàn cục: handler nhận `env` qua tham số.
-- `src/pages/api/lead.ts` là adapter mỏng: env lấy từ `locals.runtime.env` (Cloudflare) nếu có, không thì `process.env` (có guard `typeof process`); không dùng `import.meta.env` (Vite nhúng giá trị vào bundle lúc build). IP: `cf-connecting-ip` → `x-forwarded-for` → `x-real-ip` → địa chỉ socket. Chạy `astro dev` cục bộ thì export env trong shell; file `.env` không được nạp vào `process.env`.
+- `src/pages/api/lead.ts` là adapter mỏng: env lấy từ `locals.runtime.env` (Cloudflare) nếu có, không thì `process.env` (có guard `typeof process`); không dùng `import.meta.env` (Vite nhúng giá trị vào bundle lúc build). IP: chỉ `context.clientAddress`, không đọc header IP; không có thì `null`. Chạy `astro dev` cục bộ thì export env trong shell; file `.env` không được nạp vào `process.env`.
 - Nhánh này vẫn build bằng `@astrojs/vercel` (chưa đổi `astro.config.mjs`/`package.json`); chuyển sang `@astrojs/cloudflare` là việc riêng.
 - Mỗi request POS timeout 4 s, Telegram 5 s; tối đa 3 request POS + 1 Telegram nối tiếp.
 - `/cam-on` hiện nằm trong sitemap (filter sitemap ở `astro.config.mjs`, file đang khoá).
@@ -50,7 +70,7 @@ Key và token đặt dạng Secret (`wrangler secret put` hoặc dashboard), đ�
 | `PANCAKE_POS_SHOP_API_KEY` | khi `LEAD_POS_WRITE=on` | chỉ env Production |
 | `PANCAKE_POS_SHOP_ID` | không | trống → `407195186` |
 | `PANCAKE_POS_BASE_URL` | không | chỉ `https://pos.pages.fm/api/v1` hoặc http loopback (mock) |
-| `TELEGRAM_API_BASE` | không | chỉ cho mock: mặc định `https://api.telegram.org`, chỉ nhận đúng giá trị đó hoặc http loopback |
+| `TELEGRAM_API_BASE` | không | chỉ cho mock: mặc định `https://api.telegram.org`, chỉ nhận đúng giá trị đó hoặc http loopback. Đã biết: lệch tên với `TELEGRAM_API_BASE_URL` của #7, chốt khi rebase |
 | `LEAD_STORE` | không | trống/`memory` |
 | `LEAD_POS_BREAKER_RESET` | không | đổi giá trị để mở lại cầu dao |
 
