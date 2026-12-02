@@ -1,13 +1,14 @@
-// Shared reading of the static build output (.vercel/output/static) for tests/dist.
+// Shared reading of the static build output (STATIC_DIR, tests/helpers/build-output.mjs) for tests/dist.
 // Every dist test file calls assertFreshBuild() first: a missing or stale build fails the run
 // instead of silently checking an old output. Run: pnpm build && pnpm test:dist
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
+import { CONFIG_FILE, OUTPUT_DIR, STATIC_DIR } from '../helpers/build-output.mjs';
 
 export const REPO = fileURLToPath(new URL('../..', import.meta.url));
-export const STATIC = path.join(REPO, '.vercel/output/static');
+export const STATIC = path.join(REPO, STATIC_DIR);
 export const SITE = 'https://www.noithatminhphuc.com';
 
 function newestMtime(rel) {
@@ -19,9 +20,9 @@ function newestMtime(rel) {
 }
 
 export function assertFreshBuild() {
-  const config = path.join(REPO, '.vercel/output/config.json');
+  const config = path.join(REPO, CONFIG_FILE);
   if (!existsSync(path.join(STATIC, 'index.html')) || !existsSync(config)) {
-    throw new Error('no static build at .vercel/output: run `env -u PANCAKE_POS_SHOP_API_KEY pnpm build` first');
+    throw new Error(`no static build at ${OUTPUT_DIR}: run \`env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build\` first`);
   }
   const built = statSync(config).mtimeMs;
   // public/_redirects and public/_headers (Cloudflare rules) are sources too; listed for clarity.
