@@ -8,6 +8,7 @@
 // never fails the build (that would lock deployments whenever the live site misbehaves).
 // An invalid BUILD_INFO_URL is a configuration error: the build fails before any request.
 // Acceptance: reports/fable-acceptance-dot3.md D11.
+import { isProductionBuild } from '../deploy-env.ts';
 import { fetchBuildInfo, resolveBuildInfoUrl } from './build-info.ts';
 import { baselineFromVariations, type CatalogBaseline } from './guard.ts';
 import type { CatalogVariation } from './types.ts';
@@ -25,7 +26,7 @@ export interface SoftBaselineOptions {
 export async function resolveSoftBaseline({ env, source, snapshotVariations, fetchImpl, timeoutMs, log }: SoftBaselineOptions): Promise<CatalogBaseline | null> {
   if (source === 'snapshot') return null;
   const snapshot = baselineFromVariations(snapshotVariations);
-  if (env.VERCEL_ENV !== 'production') return snapshot;
+  if (!isProductionBuild(env)) return snapshot;
 
   const url = resolveBuildInfoUrl(env.BUILD_INFO_URL);
   const read = await fetchBuildInfo({ url, fetchImpl, timeoutMs });

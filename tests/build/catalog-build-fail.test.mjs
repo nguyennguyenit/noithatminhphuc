@@ -193,13 +193,14 @@ const liveBuildInfo = (prices = {}) => createBuildInfo({
   models: Object.entries({ ...snapshotBaseline.priceFrom, ...prices }).map(([slug, priceFrom]) => ({ slug, priceFrom })),
 });
 
-async function productionBuild(label, siteResponse, rows = recording.variations) {
+/** A production build against a live build-info server; `prod` is the production switch (DEPLOY_ENV or VERCEL_ENV). */
+async function productionBuild(label, siteResponse, { rows = recording.variations, prod = { VERCEL_ENV: 'production' } } = {}) {
   const site = await startLoopback(siteResponse);
   try {
     return await withMock({ rows }, async (mock) => {
       const started = Date.now();
       const run = await build(label, {
-        VERCEL_ENV: 'production',
+        ...prod,
         PANCAKE_POS_SHOP_API_KEY: KEY,
         PANCAKE_POS_BASE_URL: mock.baseUrl,
         BUILD_INFO_URL: `${site.origin}/build-info.json`,
@@ -214,7 +215,7 @@ async function productionBuild(label, siteResponse, rows = recording.variations)
 
 test('g: production reads the live build-info baseline, publishes both files, leaks no secret', async () => {
   const sensitive = recording.variations.map((v, i) => ({ ...v, wholesale_price: `CANARY-SENSITIVE-W${i}`, last_imported_price: `CANARY-SENSITIVE-C${i}`, remain_quantity: `CANARY-SENSITIVE-Q${i}` }));
-  const { run, site, pos, started, ended } = await productionBuild('g', () => ({ status: 200, body: liveBuildInfo() }), sensitive);
+  const { run, site, pos, started, ended } = await productionBuild('g', () => ({ status: 200, body: liveBuildInfo() }), { rows: sensitive });
   assert.equal(run.code, 0, run.log.slice(-3000));
   assert.match(run.log, /baseline=build-info/);
   assert.equal(site.length, 1);
@@ -225,7 +226,7 @@ test('g: production reads the live build-info baseline, publishes both files, le
   assert.ok(pos.length > 0 && pos.every((r) => r.query.api_key === KEY), 'production read POS with the key');
   assert.ok(JSON.stringify(sensitive).includes('CANARY-SENSITIVE'), 'positive control: POS served sensitive fields');
 
-  const out = (rel) => readFileSync(path.join(root, '.vercel/output/static', rel));
+  const out = (rel) => readFileSync(path.join(root, STATIC_DIR, rel));
   const publicCatalog = out('catalog-public.json');
   assert.equal(createHash('sha256').update(publicCatalog).digest('hex'), SNAPSHOT_SHA256, 'same bytes as the committed snapshot');
   const info = JSON.parse(out('build-info.json').toString('utf8'));
@@ -234,14 +235,15 @@ test('g: production reads the live build-info baseline, publishes both files, le
   const fetchedAt = Date.parse(info.catalogFetchedAt);
   assert.ok(fetchedAt >= started && fetchedAt <= ended, info.catalogFetchedAt);
 
-  for (const dir of ['.vercel/output', 'dist']) assert.deepEqual(grepTree(path.join(root, dir), 'CANARY'), [], dir);
+  for (const dir of [OUTPUT_DIR, 'dist']) assert.deepEqual(grepTree(path.join(root, dir), 'CANARY'), [], dir);
   assert.ok(!run.log.includes('CANARY'), 'no canary in the build log');
-  assert.deepEqual(grepTree(path.join(root, '.vercel/output/functions'), 'products/variations'), [], 'functions bundle no POS client');
-  assert.ok(grepTree(path.join(root, '.vercel/output/functions'), 'api.telegram.org').length >= 1, 'positive control: the alert code is in a function');
+  assert.deepEqual(grepTree(path.join(root, SERVER_DIR), 'products/variations'), [], 'functions bundle no POS client');
+  assert.ok(grepTree(path.join(root, SERVER_DIR), 'api.telegram.org').length >= 1, 'positive control: the alert code is in a function');
 });
 
-test('h: a live baseline lower than POS by more than 30% fails the production build', async () => {
-  const { run } = await productionBuild('h', () => ({ status: 200, body: liveBuildInfo({ 'ghe-bar-90cm': 180000 }) }));
+test('h: with DEPLOY_ENV=production, a live baseline lower than POS by more than 30% fails the build', async () => {
+  const { run, site } = await productionBuild('h', () => ({ status: 200, body: liveBuildInfo({ 'ghe-bar-90cm': 180000 }) }), { prod: { DEPLOY_ENV: 'production' } });
+  assert.equal(site.length, 1, 'DEPLOY_ENV=production reads the live build-info');
   assert.notEqual(run.code, 0);
   assert.match(run.log, /price-jump: ghe-bar-90cm from 180000 đ to 240000 đ/);
 });
