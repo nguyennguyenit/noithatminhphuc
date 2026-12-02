@@ -95,7 +95,8 @@ const JSON_TYPE = 'application/json';
 /**
  * Reads the body as UTF-8 text, counting bytes as they stream in: past `MAX_BODY_BYTES` the stream
  * is cancelled (never read to the end) whatever content-length claimed → 413. Not finished within
- * `timeoutMs` → cancelled, 408. Invalid UTF-8 → 400.
+ * `timeoutMs` → cancelled, 408. Invalid UTF-8 → 400. Cancels are fired, never awaited: a stalled
+ * client stream must not keep the request open after its answer is decided.
  */
 async function readBodyText(body: ReadableStream<Uint8Array> | null, timeoutMs: number): Promise<{ text: string } | { status: 400 | 408 | 413 }> {
   if (!body) return { text: '' };
@@ -109,24 +110,23 @@ async function readBodyText(body: ReadableStream<Uint8Array> | null, timeoutMs: 
     for (;;) {
       const next = await Promise.race([reader.read(), deadline.promise]);
       if (next === 'timeout') {
-        await reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => {});
         return { status: 408 };
       }
       if (next.done) break;
       bytes += next.value.byteLength;
       if (bytes > MAX_BODY_BYTES) {
-        await reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => {});
         return { status: 413 };
       }
       text += decoder.decode(next.value, { stream: true });
     }
     return { text: text + decoder.decode() };
   } catch {
-    await reader.cancel().catch(() => {});
+    void reader.cancel().catch(() => {});
     return { status: 400 };
   } finally {
     clearTimeout(timer);
-    reader.releaseLock();
   }
 }
 
@@ -138,7 +138,7 @@ async function parse(request: Request, bodyTimeoutMs: number): Promise<Parsed> {
   const json = type !== FORM_TYPE;
   if (type !== JSON_TYPE && type !== FORM_TYPE) return { ok: false, status: 415, json };
   if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
-    await request.body?.cancel().catch(() => {});
+    void request.body?.cancel().catch(() => {});
     return { ok: false, status: 413, json };
   }
   const read = await readBodyText(request.body, bodyTimeoutMs);

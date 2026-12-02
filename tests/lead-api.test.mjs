@@ -698,3 +698,18 @@ test('a body that stalls mid-stream → 408 after the read timeout, stream cance
     assert.equal(backends.calls.length, 0);
   }
 });
+
+test('a stalled body whose cancel() never settles still gets its 408 (cancel is not awaited)', async () => {
+  const stream = new ReadableStream({
+    pull: () => new Promise(() => {}),
+    cancel: () => new Promise(() => {}),
+  }, { highWaterMark: 0 });
+  // The response, not the stream, must end the wait; a ref'd timer bounds the test itself.
+  const guard = setTimeout(() => {}, 3000);
+  try {
+    const { res } = await run(new Request(API_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: stream, duplex: 'half' }), { bodyTimeoutMs: 30 });
+    assert.equal(res.status, 408);
+  } finally {
+    clearTimeout(guard);
+  }
+});

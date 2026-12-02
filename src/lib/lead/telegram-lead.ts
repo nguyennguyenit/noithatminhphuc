@@ -8,6 +8,7 @@
 // TODO: once PR #7 is merged, replace this adapter with src/lib/notify (that one reads
 // TELEGRAM_API_BASE_URL; this one reads TELEGRAM_API_BASE as plans phase 09 names it; agree on
 // one name when rebasing, see docs/lead-form.md).
+import { isAbortError, withTimeout } from './timeout.ts';
 
 export const TELEGRAM_DEFAULT_API_BASE = 'https://api.telegram.org';
 export const TELEGRAM_MAX_TEXT = 4096;
@@ -59,33 +60,34 @@ export async function sendTelegramLead({ env, text, fetchImpl = fetch, timeoutMs
   if (!token || !chatId) throw new TelegramLeadError('tg-not-configured');
   const base = resolveTelegramApiBase(env.TELEGRAM_API_BASE);
   if (!base) throw new TelegramLeadError('tg-config');
-  let res: Response;
-  try {
-    res = await fetchImpl(`${base}/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        // Safety net only: handler texts are composed within TELEGRAM_TEXT_BUDGET (message.ts).
-        text: text.length > TELEGRAM_MAX_TEXT ? `${text.slice(0, TELEGRAM_MAX_TEXT - 1)}…` : text,
-        link_preview_options: { is_disabled: true },
-      }),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (error) {
-    const name = (error as { name?: unknown } | null)?.name;
-    throw new TelegramLeadError(name === 'TimeoutError' || name === 'AbortError' ? 'tg-timeout' : 'tg-network');
-  }
-  if (res.status !== 200) {
-    await res.body?.cancel().catch(() => {});
-    throw new TelegramLeadError(`tg-http-${res.status}`);
-  }
-  let ok = false;
-  try {
-    ok = (await res.json())?.ok === true;
-  } catch {
-    ok = false;
-  }
-  if (!ok) throw new TelegramLeadError('tg-bad-response');
+  await withTimeout(timeoutMs, async (signal) => {
+    let res: Response;
+    try {
+      res = await fetchImpl(`${base}/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          // Safety net only: handler texts are composed within TELEGRAM_TEXT_BUDGET (message.ts).
+          text: text.length > TELEGRAM_MAX_TEXT ? `${text.slice(0, TELEGRAM_MAX_TEXT - 1)}…` : text,
+          link_preview_options: { is_disabled: true },
+        }),
+        redirect: 'manual',
+        signal,
+      });
+    } catch (error) {
+      throw new TelegramLeadError(isAbortError(error) ? 'tg-timeout' : 'tg-network');
+    }
+    if (res.status !== 200) {
+      void res.body?.cancel().catch(() => {});
+      throw new TelegramLeadError(`tg-http-${res.status}`);
+    }
+    let ok = false;
+    try {
+      ok = (await res.json())?.ok === true;
+    } catch {
+      ok = false;
+    }
+    if (!ok) throw new TelegramLeadError('tg-bad-response');
+  });
 }

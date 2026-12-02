@@ -7,7 +7,7 @@
 //   - requests go only to https://pos.pages.fm/api/v1 or an http loopback mock;
 //   - errors are short codes (`pos-timeout`, `pos-http-<status>`, `pos-bad-response`,
 //     `pos-not-configured`, `pos-config`, `pos-network`), never a URL, body or `cause`.
-// Each request has its own timeout (AbortSignal, default 4 s). No retry: the handler reports the
+// Each request has its own timeout covering the response body too (withTimeout, default 4 s). No retry: the handler reports the
 // failure to Telegram, and a blind retry of a POST could create a duplicate customer.
 //
 // UNVERIFIED on the real shop (no sandbox): whether `search` matches phone numbers, and whether
@@ -16,6 +16,7 @@
 // TODO: once PRs #3/#5 are merged, use src/lib/catalog/pos-base-url.ts and catalog/errors.ts
 // instead of the local base-URL check below.
 import { normalizeVnPhone } from './validate.ts';
+import { isAbortError, withTimeout } from './timeout.ts';
 
 export const POS_DEFAULT_BASE_URL = 'https://pos.pages.fm/api/v1';
 export const POS_DEFAULT_SHOP_ID = '407195186';
@@ -106,29 +107,29 @@ async function call(
   body?: unknown,
 ): Promise<unknown> {
   const params = new URLSearchParams({ ...query, api_key: config.apiKey });
-  let res: Response;
-  try {
-    res = await fetchImpl(`${config.baseUrl}/shops/${config.shopId}${path}?${params}`, {
-      method,
-      headers: body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (error) {
-    const name = (error as { name?: unknown } | null)?.name;
-    throw new PosLeadError(name === 'TimeoutError' || name === 'AbortError' ? 'pos-timeout' : 'pos-network');
-  }
-  if (res.status < 200 || res.status > 299) {
-    await res.body?.cancel().catch(() => {});
-    throw new PosLeadError(`pos-http-${res.status}`);
-  }
-  try {
-    return await res.json();
-  } catch (error) {
-    const name = (error as { name?: unknown } | null)?.name;
-    throw new PosLeadError(name === 'TimeoutError' || name === 'AbortError' ? 'pos-timeout' : 'pos-bad-response');
-  }
+  return withTimeout(timeoutMs, async (signal) => {
+    let res: Response;
+    try {
+      res = await fetchImpl(`${config.baseUrl}/shops/${config.shopId}${path}?${params}`, {
+        method,
+        headers: body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: 'manual',
+        signal,
+      });
+    } catch (error) {
+      throw new PosLeadError(isAbortError(error) ? 'pos-timeout' : 'pos-network');
+    }
+    if (res.status < 200 || res.status > 299) {
+      void res.body?.cancel().catch(() => {});
+      throw new PosLeadError(`pos-http-${res.status}`);
+    }
+    try {
+      return await res.json();
+    } catch (error) {
+      throw new PosLeadError(isAbortError(error) ? 'pos-timeout' : 'pos-bad-response');
+    }
+  });
 }
 
 function record(value: unknown): Record<string, unknown> | null {
