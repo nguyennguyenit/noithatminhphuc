@@ -779,6 +779,59 @@ test('store full past the 24 h window: the oldest expired lead makes room; the n
   assert.equal(backends.tg().length, 501);
 });
 
+test('store filled with undelivered leads (100 IPs × 5, Telegram 4xx), then Telegram recovers → a real customer gets 200, one Telegram message, none on retry', async () => {
+  const store = new MemoryLeadStore();
+  let refuse = true;
+  const backends = fakeBackends({ telegram: () => (refuse ? json(400, { ok: false }) : json(200, { ok: true, result: {} })) });
+  for (let ip = 0; ip < 100; ip++) {
+    for (let k = 0; k < 5; k++) {
+      const r = await run(jsonRequest(lead()), { env: POS_OFF, store, backends, clientIp: `10.20.${ip}.1`, now: () => T0 + k * 1000 });
+      assert.equal(r.res.status, 503);
+      assert.equal(r.body.error, 'lead-delivery-failed');
+    }
+  }
+  assert.equal(backends.tg().length, 500, '500 refused attempts fill the store');
+  refuse = false;
+  const body = lead({ name: 'Anh Minh' });
+  const later = () => T0 + 60_000;
+  const first = await run(jsonRequest(body), { env: POS_OFF, store, backends, now: later, clientIp: '203.0.113.50' });
+  assert.equal(first.res.status, 200, first.text);
+  assert.equal(backends.tg().length, 501);
+  assert.ok(tgText(backends, 500).includes(first.body.receipt));
+  for (let i = 0; i < 2; i++) {
+    const again = await run(jsonRequest(body), { env: POS_OFF, store, backends, now: later, clientIp: `203.0.113.${51 + i}` });
+    assert.equal(again.res.status, 200);
+    assert.equal(again.body.receipt, first.body.receipt);
+  }
+  assert.equal(backends.tg().length, 501, 'same submission_id never sent twice');
+});
+
+test('one IP at 5 leads / 10 min for 72 h, each refused by Telegram (4xx): a real customer (other IP) is never refused; no duplicate', async () => {
+  const store = new MemoryLeadStore();
+  const ATTACKER = 'Kẻ Phá';
+  const backends = fakeBackends({ telegram: (call) => (call.body.text.includes(ATTACKER) ? json(400, { ok: false }) : json(200, { ok: true, result: {} })) });
+  const HOUR = 60 * 60_000;
+  let attacks = 0;
+  let customers = 0;
+  for (let t = 0; t < 72 * HOUR; t += 2 * 60_000) {
+    const r = await run(jsonRequest(lead({ name: ATTACKER })), { env: POS_OFF, store, backends, now: () => T0 + t, clientIp: '203.0.113.99' });
+    assert.equal(r.res.status, 503, `attack at ${t / HOUR} h`);
+    assert.equal(r.body.error, 'lead-delivery-failed');
+    attacks++;
+    if (t % HOUR !== 0) continue;
+    const h = t / HOUR;
+    const body = lead({ name: 'Chị Lan' });
+    const at = () => T0 + t + 1000;
+    const first = await run(jsonRequest(body), { env: POS_OFF, store, backends, now: at, clientIp: `10.30.${h}.1` });
+    assert.equal(first.res.status, 200, `customer at ${h} h: ${first.text}`);
+    const again = await run(jsonRequest(body), { env: POS_OFF, store, backends, now: at, clientIp: `10.30.${h}.2` });
+    assert.equal(again.body.receipt, first.body.receipt, `retry at ${h} h`);
+    customers++;
+  }
+  assert.ok(attacks > 4 * 500, `attacker filled the store several times over (${attacks})`);
+  assert.equal(backends.tg().filter((c) => !c.body.text.includes(ATTACKER)).length, customers, 'one Telegram message per customer');
+});
+
 /** MemoryLeadStore whose chosen method throws `times` times when `when(args)` holds. */
 function faultyStore(method, when, times = 1) {
   const store = new MemoryLeadStore();

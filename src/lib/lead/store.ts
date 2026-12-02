@@ -47,7 +47,7 @@ export type ClaimResult =
   | { kind: 'claimed' }
   /** Already delivered, in progress, or partly written: do not deliver again. */
   | { kind: 'existing'; record: LeadRecord }
-  /** No room without dropping a lead still inside its window: nothing saved, nothing removed. */
+  /** No room without dropping a lead still guarded (see claimSubmission): nothing saved, nothing removed. */
   | { kind: 'store-full' };
 
 /** Sticky POS breaker. `resetMarker` = value of LEAD_POS_BREAKER_RESET when it opened. */
@@ -63,9 +63,10 @@ export interface BreakerState {
 export interface LeadStore {
   /**
    * Claims `record.submissionId` at `now`, in one atomic step. An existing entry answers instead
-   * (`existing`) unless nothing was written for it anywhere (no channel sent or pending, no POS
-   * customer): then it is replaced, the retry may deliver. Entries are never removed inside
-   * their DEDUPE_TTL_MS window; when full and nothing can go, the claim is `store-full`.
+   * (`existing`) unless nothing was written for it anywhere (no channel sent, pending or unknown,
+   * no POS customer): then it is replaced, the retry may deliver. When full, room is made by
+   * removing, oldest first, one such nothing-written entry, else one settled entry past its
+   * DEDUPE_TTL_MS window; when nothing can go, the claim is `store-full`.
    */
   claimSubmission(record: LeadRecord, now: number): Promise<ClaimResult>;
   updateLead(submissionId: string, patch: LeadRecordPatch): Promise<void>;
@@ -97,6 +98,10 @@ export const MAX_LEADS_KEPT = 500;
 export const DEDUPE_TTL_MS = DAY_MS;
 /** Rate-limit keys kept per instance; past it expired keys are swept, then the oldest dropped. */
 const MAX_RATE_KEYS = 10_000;
+/** Certainly not delivered anywhere: every channel failed or skipped, and POS holds no customer. */
+function nothingWritten(r: LeadRecord): boolean {
+  return (r.telegram === 'failed' || r.telegram === 'skipped') && (r.pos === 'failed' || r.pos === 'skipped') && r.posCustomerId === null;
+}
 
 // Every method body below is synchronous up to its return: in one isolate no other request can
 // run between a check and the write that follows it.
@@ -110,16 +115,25 @@ export class MemoryLeadStore implements LeadStore {
   async claimSubmission(record: LeadRecord, now: number): Promise<ClaimResult> {
     const existing = this.#leads.get(record.submissionId);
     if (existing) {
-      const nothingWritten = [existing.telegram, existing.pos].every((s) => s === 'failed' || s === 'skipped') && existing.posCustomerId === null;
-      if (!nothingWritten) return { kind: 'existing', record: { ...existing } };
+      if (!nothingWritten(existing)) return { kind: 'existing', record: { ...existing } };
       this.#leads.delete(record.submissionId);
     } else if (this.#leads.size >= MAX_LEADS_KEPT) {
-      // Oldest first: a settled lead (not pending) whose window is over. Never one inside it.
+      // Oldest first. A nothing-written lead guards nothing (a retry may claim it anyway), so it
+      // goes before any other; then a settled lead (not pending) whose window is over. Never a
+      // lead that was or may have been delivered, or is in progress, while inside its window.
       let victim: string | null = null;
       for (const [id, r] of this.#leads) {
-        if (r.createdAt + DEDUPE_TTL_MS <= now && r.telegram !== 'pending' && r.pos !== 'pending') {
+        if (nothingWritten(r)) {
           victim = id;
           break;
+        }
+      }
+      if (victim === null) {
+        for (const [id, r] of this.#leads) {
+          if (r.createdAt + DEDUPE_TTL_MS <= now && r.telegram !== 'pending' && r.pos !== 'pending') {
+            victim = id;
+            break;
+          }
         }
       }
       if (victim === null) return { kind: 'store-full' };
