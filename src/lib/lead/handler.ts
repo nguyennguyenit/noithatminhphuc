@@ -278,7 +278,8 @@ export async function handleLead({
     const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
     let breaker: BreakerCheck = posWrite ? await registerLead(store, resetMarker, t) : { open: false, justOpened: false, reason: null };
 
-    // POS first: the Telegram message reports what happened there.
+    // POS first: the Telegram message reports what happened there. `posFlag` is for the shop's
+    // Telegram only (it may name the POS customer); logs get `posLog`, a short code.
     let posFlag: string;
     let posError: string | null = null;
     if (!posWrite) {
@@ -338,12 +339,12 @@ export async function handleLead({
 
     const telegramOk = progress.telegram === 'sent';
     const posOk = progress.pos === 'sent';
-    const posState = posOk ? 'sent' : posFlag;
+    const posLog = posOk ? 'sent' : (posError ?? (posWrite ? 'breaker' : 'off'));
     if (telegramOk || posOk) {
-      log(telegramOk ? 'info' : 'warn', `lead ${receipt}: telegram=${telegramOk ? 'sent' : telegramCode} pos=${posState}`);
+      log(telegramOk ? 'info' : 'warn', `lead ${receipt}: telegram=${telegramOk ? 'sent' : telegramCode} pos=${posLog}`);
       return success(json, receipt);
     }
-    log('error', `lead ${receipt}: not delivered, telegram=${telegramCode} pos=${posState}`);
+    log('error', `lead ${receipt}: not delivered, telegram=${telegramCode} pos=${posLog}`);
     const notConfigured = !isTelegramConfigured(env);
     return failure(json, 503, notConfigured ? 'lead-not-configured' : 'lead-delivery-failed');
   } catch {
