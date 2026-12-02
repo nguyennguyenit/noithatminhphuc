@@ -31,11 +31,14 @@ export type PosErrorCode =
 
 export class PosLeadError extends Error {
   readonly code: PosErrorCode;
+  /** Set when the customer already exists (found or just created) and only the note failed. */
+  readonly customer: WriteLeadResult | null;
 
-  constructor(code: PosErrorCode) {
+  constructor(code: PosErrorCode, customer: WriteLeadResult | null = null) {
     super(`pancake pos: ${code}`);
     this.name = 'PosLeadError';
     this.code = code;
+    this.customer = customer;
   }
 }
 
@@ -163,7 +166,11 @@ export async function writeLeadToPos({ config, name, phone, message, fetchImpl =
   }
 
   // Unverified: `id` vs `customer_id` in this path (see header).
-  const noted = record(await call(ctx, 'POST', `/customers/${encodeURIComponent(customerId)}/create_note`, {}, { message }));
-  if (noted?.success !== true) throw new PosLeadError('pos-bad-response');
+  try {
+    const noted = record(await call(ctx, 'POST', `/customers/${encodeURIComponent(customerId)}/create_note`, {}, { message }));
+    if (noted?.success !== true) throw new PosLeadError('pos-bad-response');
+  } catch (error) {
+    throw new PosLeadError(error instanceof PosLeadError ? error.code : 'pos-network', { customerId, created });
+  }
   return { customerId, created };
 }

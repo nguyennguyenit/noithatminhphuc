@@ -660,3 +660,15 @@ test('LEAD_POS_WRITE off: the breaker neither counts nor warns; turning POS on l
   assert.match(tgText(backends, 32), /^POS: đã tạo khách new-cus \+ ghi chú$/m);
   assert.equal(backends.pos().length, 3);
 });
+
+test('create_note fails after the customer exists → Telegram flag keeps the customer id', async () => {
+  const created = fakeBackends({ pos: { note: () => json(500, {}) } });
+  await run(jsonRequest(lead()), { backends: created, clientIp: '192.0.2.240' });
+  assert.match(tgText(created), /^POS: LỖI pos-http-500 \(đã tạo khách new-cus\)$/m);
+  const known = fakeBackends({ pos: { search: () => json(200, { data: [{ id: 'cus-9', phone_numbers: ['0799169486'] }] }), note: () => json(200, { success: false }) } });
+  await run(jsonRequest(lead()), { backends: known, clientIp: '192.0.2.241' });
+  assert.match(tgText(known), /^POS: LỖI pos-bad-response \(khách cus-9\)$/m);
+  const failedSearch = fakeBackends({ pos: { search: () => json(500, {}) } });
+  await run(jsonRequest(lead()), { backends: failedSearch, clientIp: '192.0.2.242' });
+  assert.match(tgText(failedSearch), /^POS: LỖI pos-http-500$/m);
+});

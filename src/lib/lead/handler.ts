@@ -278,8 +278,9 @@ export async function handleLead({
         }
       } catch (error) {
         const code = error instanceof PosLeadError ? error.code : 'pos-unexpected';
-        posFlag = `LỖI ${code}`;
-        await store.updateLead(receipt, { pos: 'failed', posError: code });
+        const customer = error instanceof PosLeadError ? error.customer : null;
+        posFlag = customer ? `LỖI ${code} (${customer.created ? 'đã tạo khách' : 'khách'} ${customer.customerId})` : `LỖI ${code}`;
+        await store.updateLead(receipt, { pos: 'failed', posError: code, posCustomerId: customer?.customerId ?? null });
       }
     }
   }
