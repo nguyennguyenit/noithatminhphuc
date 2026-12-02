@@ -1,0 +1,268 @@
+// POST /api/lead as a pure function of (request, env, fetch, store, clock) so it is testable
+// without a server. Order:
+//   parse (form-urlencoded / multipart or JSON) → honeypot filled: fake OK, nothing sent/stored →
+//   validate (400 + per-field errors) → store config → same submission_id already delivered:
+//   same receipt → rate limit HMAC(LEAD_IP_SALT, ip) 5 / 10 min (429) → receipt code →
+//   breaker count → POS (only LEAD_POS_WRITE=on with a key, breaker closed) → Telegram, always,
+//   with the POS flag.
+// The lead counts as received when Telegram or POS got it. Neither → 503 with the Zalo/hotline
+// fallback, never a fake OK. JSON request → JSON `{ok, receipt}`; form without JS → 303 to
+// /cam-on?ma=<receipt> (errors → 303 /lien-he?loi=1).
+// Logs carry only the receipt and short codes: no name, phone, note, key or token.
+import { createHmac, randomBytes } from 'node:crypto';
+import { HOTLINE, isHoneypotFilled, validateLead, type RawLead, type ValidLead } from './validate.ts';
+import { resolveLeadStore, type LeadRecord, type LeadStore } from './store.ts';
+import { registerLead, registerPosWrite, type BreakerCheck } from './breaker.ts';
+import { PosLeadError, resolvePosLeadConfig, writeLeadToPos } from './pos-lead-client.ts';
+import { TelegramLeadError, isTelegramConfigured, sendTelegramLead } from './telegram-lead.ts';
+
+export const RATE_LIMIT_MAX = 5;
+export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+export const MAX_BODY_BYTES = 16 * 1024;
+export const ZALO_URL = `https://zalo.me/${HOTLINE}`;
+const SITE_ORIGINS = ['https://noithatminhphuc.vn', 'https://www.noithatminhphuc.vn'];
+const FALLBACK_MESSAGE = `Chưa gửi được yêu cầu. Anh/chị vui lòng nhắn Zalo hoặc gọi ${HOTLINE} để được báo giá ngay.`;
+
+export type LeadEnv = Record<string, string | undefined>;
+export type LeadLog = (level: 'info' | 'warn' | 'error', message: string) => void;
+
+export interface HandleLeadOptions {
+  request: Request;
+  env: LeadEnv;
+  fetchImpl?: typeof fetch;
+  /** Defaults to the store selected by LEAD_STORE. */
+  store?: LeadStore;
+  now?: () => number;
+  /** Socket address from the server, used only when no proxy header is present. */
+  clientAddress?: string | null;
+  log?: LeadLog;
+  posTimeoutMs?: number;
+  telegramTimeoutMs?: number;
+}
+
+// When LEAD_IP_SALT is missing the rate limit still runs, keyed by an HMAC with a random salt
+// made at cold start: the hash cannot be reversed offline, and the memory store is per instance
+// anyway, so nothing is lost by the salt changing between instances.
+const INSTANCE_SALT = new Uint8Array(randomBytes(32));
+
+const RECEIPT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no I/O/0/1
+
+/** Short receipt code shown to the customer and written in Telegram and the POS note: `MP-XXXXXX`. */
+export function makeReceiptCode(): string {
+  let code = '';
+  for (const byte of randomBytes(6)) code += RECEIPT_ALPHABET[byte & 31];
+  return `MP-${code}`;
+}
+
+function clientIp(request: Request, clientAddress: string | null | undefined): string {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || request.headers.get('x-real-ip')?.trim() || clientAddress?.trim() || 'unknown';
+}
+
+function ipKey(ip: string, salt: string | undefined): string {
+  return createHmac('sha256', salt?.trim() ? salt.trim() : INSTANCE_SALT).update(ip).digest('hex').slice(0, 32);
+}
+
+type Parsed = { ok: true; fields: RawLead; json: boolean } | { ok: false; status: 400 | 413 | 415; json: boolean };
+
+async function parse(request: Request): Promise<Parsed> {
+  const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  // Only a browser form submit (urlencoded/multipart) gets redirects; everything else gets JSON.
+  const json = type !== 'application/x-www-form-urlencoded' && type !== 'multipart/form-data';
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return { ok: false, status: 413, json };
+  try {
+    if (type === 'multipart/form-data') {
+      const fields: RawLead = {};
+      for (const [k, v] of await request.formData()) if (typeof v === 'string') fields[k] = v;
+      return { ok: true, fields, json };
+    }
+    if (type !== 'application/json' && type !== 'application/x-www-form-urlencoded') return { ok: false, status: 415, json };
+    const body = await request.text();
+    if (body.length > MAX_BODY_BYTES) return { ok: false, status: 413, json };
+    if (!json) return { ok: true, fields: Object.fromEntries(new URLSearchParams(body)), json };
+    const value: unknown = JSON.parse(body);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, status: 400, json };
+    return { ok: true, fields: value as RawLead, json };
+  } catch {
+    return { ok: false, status: 400, json };
+  }
+}
+
+const NO_STORE = { 'cache-control': 'no-store' };
+
+function jsonResponse(status: number, body: unknown, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...NO_STORE, ...extra } });
+}
+
+function redirect(location: string): Response {
+  return new Response(null, { status: 303, headers: { location, ...NO_STORE } });
+}
+
+function success(json: boolean, receipt: string): Response {
+  return json ? jsonResponse(200, { ok: true, receipt }) : redirect(`/cam-on?ma=${encodeURIComponent(receipt)}`);
+}
+
+function failure(json: boolean, status: number, error: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = {}): Response {
+  return json
+    ? jsonResponse(status, { ok: false, error, message: FALLBACK_MESSAGE, zalo: ZALO_URL, hotline: HOTLINE, ...extra }, headers)
+    : redirect('/lien-he?loi=1');
+}
+
+function productLine(lead: ValidLead): string {
+  if (!lead.productSlug && !lead.productName) return '—';
+  if (lead.productSlug && lead.productName) return `${lead.productName} (${lead.productSlug})`;
+  return lead.productName ?? lead.productSlug ?? '—';
+}
+
+function breakerWarning(check: BreakerCheck): string | null {
+  if (!check.open) return null;
+  const why = check.reason === 'pos-writes-per-day' ? 'quá 100 lần ghi POS/ngày' : 'quá 30 lead/giờ';
+  return check.justOpened
+    ? `CẢNH BÁO: cầu dao POS vừa mở (${why}). Lead vẫn về Telegram nhưng không ghi POS tới khi đổi giá trị LEAD_POS_BREAKER_RESET.`
+    : `Cầu dao POS đang mở (${why}); đổi LEAD_POS_BREAKER_RESET để ghi POS lại.`;
+}
+
+export async function handleLead({
+  request,
+  env,
+  fetchImpl = fetch,
+  store: injectedStore,
+  now = Date.now,
+  clientAddress,
+  log = defaultLog,
+  posTimeoutMs,
+  telegramTimeoutMs,
+}: HandleLeadOptions): Promise<Response> {
+  const parsed = await parse(request);
+  if (!parsed.ok) return failure(parsed.json, parsed.status, 'bad-request');
+  const { fields, json } = parsed;
+
+  if (isHoneypotFilled(fields)) return success(json, makeReceiptCode());
+
+  let siteOrigins = SITE_ORIGINS;
+  try {
+    siteOrigins = [new URL(request.url).origin, ...SITE_ORIGINS];
+  } catch {
+    // relative/invalid request URL: only the known site origins count
+  }
+  const checked = validateLead(fields, { siteOrigins });
+  if (!checked.ok) return failure(json, 400, 'invalid', { fields: checked.errors });
+  const lead = checked.lead;
+
+  const resolved = resolveLeadStore(env.LEAD_STORE);
+  if (!resolved.ok) {
+    log('error', `lead: LEAD_STORE value is not supported (${resolved.code})`);
+    return failure(json, 503, resolved.code);
+  }
+  const store = injectedStore ?? resolved.store;
+
+  if (lead.submissionId) {
+    const previous = await store.findBySubmissionId(lead.submissionId);
+    if (previous && (previous.telegram === 'sent' || previous.pos === 'sent')) return success(json, previous.receipt);
+    if (previous && (previous.telegram === 'pending' || previous.pos === 'pending')) return failure(json, 409, 'in-progress');
+  }
+
+  const t = now();
+  if (!(await store.hitRateLimit(ipKey(clientIp(request, clientAddress), env.LEAD_IP_SALT), t, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS))) {
+    return failure(json, 429, 'rate-limited', {}, { 'retry-after': String(RATE_LIMIT_WINDOW_MS / 1000) });
+  }
+
+  const receipt = makeReceiptCode();
+  const record: LeadRecord = {
+    receipt,
+    submissionId: lead.submissionId ?? crypto.randomUUID(),
+    createdAt: t,
+    name: lead.name,
+    phone: lead.phone,
+    note: lead.note,
+    productSlug: lead.productSlug,
+    productName: lead.productName,
+    pageUrl: lead.pageUrl,
+    telegram: 'pending',
+    pos: 'pending',
+    posError: null,
+    telegramError: null,
+    posCustomerId: null,
+  };
+  await store.saveLead(record);
+
+  const resetMarker = env.LEAD_POS_BREAKER_RESET ?? '';
+  let breaker = await registerLead(store, resetMarker, t);
+
+  // POS first: the Telegram message reports what happened there.
+  let posFlag: string;
+  let posOk = false;
+  if (env.LEAD_POS_WRITE !== 'on') {
+    posFlag = 'tắt';
+    await store.updateLead(receipt, { pos: 'skipped' });
+  } else if (breaker.open) {
+    posFlag = 'tạm khoá (cầu dao)';
+    await store.updateLead(receipt, { pos: 'skipped' });
+  } else {
+    const config = resolvePosLeadConfig(env);
+    if (!config.ok) {
+      posFlag = `LỖI ${config.code}`;
+      await store.updateLead(receipt, { pos: 'failed', posError: config.code });
+    } else {
+      const write = await registerPosWrite(store, resetMarker, t);
+      if (write.open) {
+        breaker = write;
+        posFlag = 'tạm khoá (cầu dao)';
+        await store.updateLead(receipt, { pos: 'skipped' });
+      } else {
+        try {
+          const message = [
+            `Lead từ web, chưa xác minh — mã ${receipt}`,
+            `Sản phẩm: ${productLine(lead)}`,
+            `Ghi chú: ${lead.note || '—'}`,
+            `Trang: ${lead.pageUrl ?? '—'}`,
+          ].join('\n');
+          const result = await writeLeadToPos({ config: config.config, name: lead.name, phone: lead.phone, message, fetchImpl, timeoutMs: posTimeoutMs });
+          posOk = true;
+          posFlag = result.created ? `đã tạo khách ${result.customerId} + ghi chú` : `đã ghi chú khách ${result.customerId}`;
+          await store.updateLead(receipt, { pos: 'sent', posCustomerId: result.customerId });
+        } catch (error) {
+          const code = error instanceof PosLeadError ? error.code : 'pos-unexpected';
+          posFlag = `LỖI ${code}`;
+          await store.updateLead(receipt, { pos: 'failed', posError: code });
+        }
+      }
+    }
+  }
+
+  const lines = [
+    `Lead web mới — mã ${receipt}`,
+    `Tên: ${lead.name}`,
+    `SĐT: ${lead.phone}`,
+    `Sản phẩm: ${productLine(lead)}`,
+    `Ghi chú: ${lead.note || '—'}`,
+    `Trang: ${lead.pageUrl ?? '—'}`,
+    `POS: ${posFlag}`,
+  ];
+  const warning = breakerWarning(breaker);
+  if (warning) lines.push('', warning);
+
+  let telegramOk = false;
+  let telegramCode: string | null = null;
+  try {
+    await sendTelegramLead({ env, text: lines.join('\n'), fetchImpl, timeoutMs: telegramTimeoutMs });
+    telegramOk = true;
+    await store.updateLead(receipt, { telegram: 'sent' });
+  } catch (error) {
+    telegramCode = error instanceof TelegramLeadError ? error.code : 'tg-unexpected';
+    await store.updateLead(receipt, { telegram: 'failed', telegramError: telegramCode });
+  }
+
+  const posState = posOk ? 'sent' : posFlag;
+  if (telegramOk || posOk) {
+    log(telegramOk ? 'info' : 'warn', `lead ${receipt}: telegram=${telegramOk ? 'sent' : telegramCode} pos=${posState}`);
+    return success(json, receipt);
+  }
+  log('error', `lead ${receipt}: not delivered, telegram=${telegramCode} pos=${posState}`);
+  const notConfigured = !isTelegramConfigured(env);
+  return failure(json, 503, notConfigured ? 'lead-not-configured' : 'lead-delivery-failed');
+}
+
+function defaultLog(level: 'info' | 'warn' | 'error', message: string): void {
+  console[level](`[lead] ${message}`);
+}

@@ -1,0 +1,315 @@
+// Run: pnpm test. handleLead with a fake fetch: no request reaches Pancake POS or Telegram.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { handleLead } from '../src/lib/lead/handler.ts';
+import { MemoryLeadStore } from '../src/lib/lead/store.ts';
+
+const KEY = 'KEY-CANARY-TEST';
+const TOKEN = 'TG-CANARY-TOKEN-TEST';
+const POS_BASE = 'http://127.0.0.1:4999/pos';
+const TG_BASE = 'http://127.0.0.1:4998/tg';
+const T0 = Date.UTC(2026, 11, 3, 3, 0, 0);
+const UUID = () => crypto.randomUUID();
+
+const ENV = {
+  TELEGRAM_BOT_TOKEN: TOKEN,
+  TELEGRAM_CHAT_ID: '-1001',
+  TELEGRAM_API_BASE: TG_BASE,
+  PANCAKE_POS_SHOP_API_KEY: KEY,
+  PANCAKE_POS_SHOP_ID: '777',
+  PANCAKE_POS_BASE_URL: POS_BASE,
+  LEAD_POS_WRITE: 'on',
+  LEAD_IP_SALT: 'salt-for-tests',
+};
+const POS_OFF = { ...ENV, LEAD_POS_WRITE: 'off' };
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+/** Fake POS + Telegram. `pos` overrides per route: 'search' | 'create' | 'note' → (call) => Response. */
+function fakeBackends({ pos = {}, telegram } = {}) {
+  const calls = [];
+  const fetchImpl = async (input, init = {}) => {
+    const url = new URL(String(input));
+    const call = { url: url.href, method: init.method ?? 'GET', path: url.pathname, query: Object.fromEntries(url.searchParams), body: init.body ? JSON.parse(init.body) : undefined, signal: init.signal };
+    calls.push(call);
+    if (url.href.startsWith(TG_BASE)) return telegram ? telegram(call) : json(200, { ok: true, result: { message_id: calls.length } });
+    if (call.method === 'GET' && call.path.endsWith('/customers')) return (pos.search ?? (() => json(200, { data: [] })))(call);
+    if (call.method === 'POST' && call.path.endsWith('/customers')) return (pos.create ?? (() => json(200, { success: true, data: { id: 'new-cus' } })))(call);
+    if (call.method === 'POST' && call.path.endsWith('/create_note')) return (pos.note ?? (() => json(200, { success: true })))(call);
+    return json(404, {});
+  };
+  return {
+    calls,
+    fetchImpl,
+    pos: () => calls.filter((c) => c.url.startsWith(POS_BASE)),
+    tg: () => calls.filter((c) => c.url.startsWith(TG_BASE)),
+  };
+}
+
+const lead = (extra = {}) => ({ name: 'Chị Lan', phone: '0799 169 486', note: 'cần 20 ghế', product: 'ghe-cafe-go', product_name: 'Ghế cafe gỗ', page_url: '/san-pham/ghe-cafe/ghe-cafe-go', consent: 'on', submission_id: UUID(), website: '', ...extra });
+
+function jsonRequest(body, ip = '203.0.113.7') {
+  return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `${ip}, 10.0.0.1` }, body: JSON.stringify(body) });
+}
+function formRequest(body, ip = '203.0.113.7') {
+  return new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': ip }, body: new URLSearchParams(body).toString() });
+}
+
+async function run(request, { env = ENV, backends = fakeBackends(), store = new MemoryLeadStore(), now = () => T0, posTimeoutMs } = {}) {
+  const logs = [];
+  const res = await handleLead({ request, env, fetchImpl: backends.fetchImpl, store, now, log: (level, msg) => logs.push(`${level} ${msg}`), posTimeoutMs, telegramTimeoutMs: 200 });
+  const text = await res.text();
+  return { res, text, body: text ? JSON.parse(text) : null, logs, backends, store };
+}
+
+const tgText = (backends, i = 0) => backends.tg()[i].body.text;
+
+test('form-urlencoded submit → 303 to /cam-on?ma=<receipt>', async () => {
+  const backends = fakeBackends();
+  const { res } = await run(formRequest(lead()), { env: POS_OFF, backends });
+  assert.equal(res.status, 303);
+  const location = res.headers.get('location');
+  assert.match(location, /^\/cam-on\?ma=MP-[A-Z2-9]{6}$/);
+  assert.ok(tgText(backends).includes(new URL(location, 'http://x').searchParams.get('ma')));
+});
+
+test('JSON submit → 200 {ok, receipt}; Telegram has receipt, name, phone, product, note, page', async () => {
+  const backends = fakeBackends();
+  const { res, body } = await run(jsonRequest(lead()), { env: POS_OFF, backends });
+  assert.equal(res.status, 200);
+  assert.equal(body.ok, true);
+  assert.match(body.receipt, /^MP-[A-Z2-9]{6}$/);
+  const text = tgText(backends);
+  for (const part of [body.receipt, 'Chị Lan', '0799169486', 'Ghế cafe gỗ (ghe-cafe-go)', 'cần 20 ghế', '/san-pham/ghe-cafe/ghe-cafe-go']) assert.ok(text.includes(part), part);
+  assert.equal(backends.tg()[0].body.parse_mode, undefined);
+});
+
+test('honeypot filled → fake OK, zero requests', async () => {
+  const backends = fakeBackends();
+  const store = new MemoryLeadStore();
+  const { res, body } = await run(jsonRequest(lead({ website: 'http://spam.test' })), { backends, store });
+  assert.equal(res.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(backends.calls.length, 0);
+  const form = await run(formRequest(lead({ website: 'x' })), { backends, store });
+  assert.equal(form.res.status, 303);
+  assert.match(form.res.headers.get('location'), /^\/cam-on\?ma=/);
+  assert.equal(backends.calls.length, 0);
+});
+
+test('invalid phone → 400 with field error, zero requests; form → 303 /lien-he?loi=1', async () => {
+  const backends = fakeBackends();
+  const { res, body } = await run(jsonRequest(lead({ phone: '12345' })), { backends });
+  assert.equal(res.status, 400);
+  assert.equal(body.error, 'invalid');
+  assert.ok(body.fields.phone);
+  const form = await run(formRequest(lead({ phone: 'abc' })), { backends });
+  assert.equal(form.res.status, 303);
+  assert.equal(form.res.headers.get('location'), '/lien-he?loi=1');
+  assert.equal(backends.calls.length, 0);
+});
+
+test('missing consent → 400, zero requests', async () => {
+  const backends = fakeBackends();
+  const { res, body } = await run(jsonRequest(lead({ consent: undefined })), { backends });
+  assert.equal(res.status, 400);
+  assert.ok(body.fields.consent);
+  assert.equal(backends.calls.length, 0);
+});
+
+test('LEAD_POS_WRITE off (or unset) → zero POS requests, Telegram flag "POS: tắt"', async () => {
+  for (const env of [POS_OFF, { ...ENV, LEAD_POS_WRITE: undefined }, { ...ENV, LEAD_POS_WRITE: 'ON' }]) {
+    const backends = fakeBackends();
+    const { res } = await run(jsonRequest(lead()), { env, backends });
+    assert.equal(res.status, 200);
+    assert.equal(backends.pos().length, 0);
+    assert.match(tgText(backends), /^POS: tắt$/m);
+  }
+});
+
+test('POS on + existing customer by phone → no create, only create_note on it', async () => {
+  const backends = fakeBackends({ pos: { search: () => json(200, { data: [{ id: 'cus-9', phone_numbers: ['+84799169486'] }] }) } });
+  const { res, body } = await run(jsonRequest(lead()), { backends });
+  assert.equal(res.status, 200);
+  assert.deepEqual(backends.pos().map((c) => `${c.method} ${c.path}`), [
+    'GET /pos/shops/777/customers',
+    'POST /pos/shops/777/customers/cus-9/create_note',
+  ]);
+  assert.ok(backends.pos()[1].body.message.includes(body.receipt));
+  assert.match(tgText(backends), /^POS: đã ghi chú khách cus-9$/m);
+});
+
+test('POS on + new customer → create {name, phoneNumber} + note containing the receipt', async () => {
+  const backends = fakeBackends();
+  const { body } = await run(jsonRequest(lead()), { backends });
+  const pos = backends.pos();
+  assert.deepEqual(pos.map((c) => `${c.method} ${c.path}`), [
+    'GET /pos/shops/777/customers',
+    'POST /pos/shops/777/customers',
+    'POST /pos/shops/777/customers/new-cus/create_note',
+  ]);
+  assert.equal(pos[0].query.search, '0799169486');
+  assert.deepEqual(pos[1].body, { name: 'Chị Lan', phoneNumber: '0799169486' });
+  assert.ok(pos[2].body.message.includes(body.receipt));
+  assert.match(tgText(backends), /^POS: đã tạo khách new-cus \+ ghi chú$/m);
+});
+
+test('POS on + POS 500 → Telegram still sent with "POS: LỖI pos-http-500", 200', async () => {
+  const backends = fakeBackends({ pos: { search: () => json(500, { message: 'down' }) } });
+  const { res } = await run(jsonRequest(lead()), { backends });
+  assert.equal(res.status, 200);
+  assert.equal(backends.tg().length, 1);
+  assert.match(tgText(backends), /^POS: LỖI pos-http-500$/m);
+});
+
+test('POS on + POS timeout → Telegram still sent with "POS: LỖI pos-timeout"', async () => {
+  const hang = (call) => new Promise((_r, reject) => call.signal.addEventListener('abort', () => reject(call.signal.reason)));
+  const backends = fakeBackends({ pos: { search: hang } });
+  const { res } = await run(jsonRequest(lead()), { backends, posTimeoutMs: 30 });
+  assert.equal(res.status, 200);
+  assert.match(tgText(backends), /^POS: LỖI pos-timeout$/m);
+});
+
+test('empty PANCAKE_POS_SHOP_ID → 407195186 in the path', async () => {
+  const backends = fakeBackends();
+  await run(jsonRequest(lead()), { env: { ...ENV, PANCAKE_POS_SHOP_ID: '' }, backends });
+  assert.ok(backends.pos().length > 0);
+  assert.ok(backends.pos().every((c) => c.path.startsWith('/pos/shops/407195186/')));
+});
+
+test('POS on without key → Telegram flag "LỖI pos-not-configured", zero POS requests', async () => {
+  const backends = fakeBackends();
+  const { res } = await run(jsonRequest(lead()), { env: { ...ENV, PANCAKE_POS_SHOP_API_KEY: '' }, backends });
+  assert.equal(res.status, 200);
+  assert.equal(backends.pos().length, 0);
+  assert.match(tgText(backends), /^POS: LỖI pos-not-configured$/m);
+});
+
+test('Telegram env missing + POS off → 503 lead-not-configured with Zalo/hotline; form → /lien-he?loi=1', async () => {
+  const env = { ...POS_OFF, TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: undefined };
+  const backends = fakeBackends();
+  const { res, body } = await run(jsonRequest(lead()), { env, backends });
+  assert.equal(res.status, 503);
+  assert.equal(body.error, 'lead-not-configured');
+  assert.equal(body.zalo, 'https://zalo.me/0799169486');
+  assert.ok(body.message.includes('0799169486'));
+  assert.equal(backends.calls.length, 0);
+  const form = await run(formRequest(lead()), { env, backends });
+  assert.equal(form.res.status, 303);
+  assert.equal(form.res.headers.get('location'), '/lien-he?loi=1');
+});
+
+test('Telegram env missing + POS ok → 200 (POS received the lead)', async () => {
+  const backends = fakeBackends();
+  const { res } = await run(jsonRequest(lead()), { env: { ...ENV, TELEGRAM_CHAT_ID: '' }, backends });
+  assert.equal(res.status, 200);
+  assert.equal(backends.tg().length, 0);
+});
+
+test('Telegram fails + POS ok → 200', async () => {
+  const backends = fakeBackends({ telegram: () => json(502, { ok: false }) });
+  const { res, body } = await run(jsonRequest(lead()), { backends });
+  assert.equal(res.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(backends.tg().length, 1);
+});
+
+test('Telegram fails + POS fails → 503 lead-delivery-failed', async () => {
+  const backends = fakeBackends({ telegram: () => json(500, {}), pos: { search: () => json(503, {}) } });
+  const { res, body } = await run(jsonRequest(lead()), { backends });
+  assert.equal(res.status, 503);
+  assert.equal(body.error, 'lead-delivery-failed');
+  assert.ok(body.message.includes('0799169486'));
+});
+
+test('rate limit: 6th lead from one IP within 10 minutes → 429; other IPs unaffected', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  for (let i = 0; i < 5; i++) {
+    const { res } = await run(jsonRequest(lead(), '198.51.100.1'), { env: POS_OFF, store, backends, now: () => T0 + i * 1000 });
+    assert.equal(res.status, 200, `lead ${i + 1}`);
+  }
+  const sixth = await run(jsonRequest(lead(), '198.51.100.1'), { env: POS_OFF, store, backends, now: () => T0 + 9 * 60 * 1000 });
+  assert.equal(sixth.res.status, 429);
+  assert.equal(sixth.body.error, 'rate-limited');
+  assert.equal(backends.tg().length, 5);
+  assert.equal((await run(jsonRequest(lead(), '198.51.100.2'), { env: POS_OFF, store, backends, now: () => T0 + 9 * 60 * 1000 })).res.status, 200);
+  assert.equal((await run(jsonRequest(lead(), '198.51.100.1'), { env: POS_OFF, store, backends, now: () => T0 + 11 * 60 * 1000 })).res.status, 200);
+});
+
+test('breaker: 31st lead within an hour → no POS call, Telegram flag "cầu dao" + warning; sticky until LEAD_POS_BREAKER_RESET changes', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  for (let i = 0; i < 30; i++) {
+    const { res } = await run(jsonRequest(lead(), `192.0.2.${i}`), { store, backends, now: () => T0 + i * 60 * 1000 });
+    assert.equal(res.status, 200);
+  }
+  const posBefore = backends.pos().length;
+  assert.equal(posBefore, 30 * 3);
+  const { res } = await run(jsonRequest(lead(), '192.0.2.200'), { store, backends, now: () => T0 + 31 * 60 * 1000 });
+  assert.equal(res.status, 200);
+  assert.equal(backends.pos().length, posBefore);
+  const text = tgText(backends, 30);
+  assert.match(text, /^POS: tạm khoá \(cầu dao\)$/m);
+  assert.match(text, /CẢNH BÁO: cầu dao POS vừa mở/);
+
+  await run(jsonRequest(lead(), '192.0.2.201'), { store, backends, now: () => T0 + 5 * 60 * 60 * 1000 });
+  assert.equal(backends.pos().length, posBefore, 'still open hours later');
+  assert.match(tgText(backends, 31), /^POS: tạm khoá \(cầu dao\)$/m);
+
+  await run(jsonRequest(lead(), '192.0.2.202'), { env: { ...ENV, LEAD_POS_BREAKER_RESET: '2026-12-03' }, store, backends, now: () => T0 + 5 * 60 * 60 * 1000 + 1 });
+  assert.equal(backends.pos().length, posBefore + 3, 'reset re-enables POS');
+});
+
+test('same submission_id twice after delivery → same receipt, nothing sent again', async () => {
+  const store = new MemoryLeadStore();
+  const backends = fakeBackends();
+  const body = lead();
+  const first = await run(jsonRequest(body), { env: POS_OFF, store, backends });
+  const second = await run(jsonRequest(body), { env: POS_OFF, store, backends });
+  assert.equal(second.body.receipt, first.body.receipt);
+  assert.equal(backends.tg().length, 1);
+});
+
+test('unsupported LEAD_STORE → 503 lead-store-unsupported, zero requests', async () => {
+  const backends = fakeBackends();
+  const { res, body } = await run(jsonRequest(lead()), { env: { ...ENV, LEAD_STORE: 'postgres' }, backends, store: undefined });
+  assert.equal(res.status, 503);
+  assert.equal(body.error, 'lead-store-unsupported');
+  assert.equal(backends.calls.length, 0);
+});
+
+test('unsupported content type → 415; broken JSON → 400', async () => {
+  const text = new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'hi' });
+  assert.equal((await run(text)).res.status, 415);
+  const broken = new Request('https://noithatminhphuc.vn/api/lead', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
+  assert.equal((await run(broken)).res.status, 400);
+});
+
+test('canary key and token never appear in Telegram bodies, logs, console or error responses', async (t) => {
+  const consoleLines = [];
+  for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
+    t.mock.method(console, level, (...args) => consoleLines.push(args.map(String).join(' ')));
+  }
+  const outputs = [];
+  const scenarios = [
+    { backends: fakeBackends() },
+    { backends: fakeBackends({ pos: { search: () => json(500, { message: `invalid api_key=${KEY}` }) } }) },
+    { backends: fakeBackends({ pos: { search: async () => { throw new TypeError(`connect ECONNREFUSED ${POS_BASE}?api_key=${KEY}`); } } }) },
+    { backends: fakeBackends({ telegram: () => json(401, { description: `Unauthorized ${TOKEN}` }), pos: { search: () => json(403, { error_code: 105 }) } }) },
+    { backends: fakeBackends({ telegram: async () => { throw new TypeError(`fetch failed ${TG_BASE}/bot${TOKEN}/sendMessage`); } }) },
+    { env: { ...ENV, PANCAKE_POS_BASE_URL: `https://evil.test/?k=${KEY}` }, backends: fakeBackends() },
+  ];
+  for (const scenario of scenarios) {
+    const r = await handleLead({ request: jsonRequest(lead(), '203.0.113.99'), env: scenario.env ?? ENV, fetchImpl: scenario.backends.fetchImpl, store: new MemoryLeadStore(), now: () => T0, posTimeoutMs: 50, telegramTimeoutMs: 50 });
+    outputs.push(await r.text(), JSON.stringify(r.headers.get('location')));
+    for (const c of scenario.backends.tg()) outputs.push(JSON.stringify(c.body));
+    for (const c of scenario.backends.pos()) outputs.push(JSON.stringify(c.body ?? null));
+  }
+  assert.ok(consoleLines.length > 0, 'default logger wrote to console');
+  for (const line of [...outputs, ...consoleLines]) {
+    assert.ok(!line.includes(KEY), `key leaked: ${line}`);
+    assert.ok(!line.includes(TOKEN), `token leaked: ${line}`);
+  }
+  for (const line of consoleLines) assert.ok(!line.includes('0799169486') && !line.includes('Chị Lan'), `PII in console: ${line}`);
+});
