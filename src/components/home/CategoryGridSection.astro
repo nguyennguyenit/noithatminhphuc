@@ -1,5 +1,5 @@
 ---
-// The four product categories with their number of models and lowest "từ" price.
+// The product categories with their number of models and lowest "từ" price (none while empty).
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { NAV_CATEGORIES } from '@lib/navigation';
 import { formatPrice } from '@lib/utils';
@@ -7,7 +7,7 @@ import { formatPrice } from '@lib/utils';
 const { byCategory } = await getBuiltCatalog();
 const categories = NAV_CATEGORIES.map((cat) => {
   const models = byCategory[cat.slug];
-  return { ...cat, image: models[0]?.images[0], count: models.length, from: Math.min(...models.map((m) => m.priceFrom)) };
+  return { ...cat, image: models[0]?.images[0], count: models.length, from: models.length ? Math.min(...models.map((m) => m.priceFrom)) : null };
 });
 ---
 
@@ -22,7 +22,7 @@ const categories = NAV_CATEGORIES.map((cat) => {
       </h2>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
       {categories.map((cat) => (
         <a
           href={cat.href}
@@ -35,7 +35,7 @@ const categories = NAV_CATEGORIES.map((cat) => {
           </div>
           <div class="p-4 text-center">
             <h3 class="font-semibold text-charcoal-800 group-hover:text-walnut-700 transition-colors">{cat.name}</h3>
-            <p class="text-sm text-charcoal-800/60 mt-1">{cat.count} mẫu, từ {formatPrice(cat.from)}</p>
+            <p class="text-sm text-charcoal-800/60 mt-1">{cat.from === null ? 'Đang cập nhật mẫu' : `${cat.count} mẫu, từ ${formatPrice(cat.from)}`}</p>
           </div>
         </a>
       ))}

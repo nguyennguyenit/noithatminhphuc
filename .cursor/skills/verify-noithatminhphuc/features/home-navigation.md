@@ -15,7 +15,7 @@ The home page `/` renders the hero ("Bàn ghế cafe Minh Phúc"), the 4 product
 - `hero-cta:Xem sản phẩm` and `hero-cta:Liên hệ tư vấn` open `/san-pham` (h1 exactly `Bàn ghế cafe`) and `/lien-he`.
 - `mobile-menu-opens` and `mobile-menu-navigates` cover a 390×844 viewport, the `Menu` button, the `#mobile-menu` links, and opening `Liên hệ`.
 - `crawl:<path>` visits each reachable internal page, up to depth 3 and 60 pages, once per path (`/x`, `/x/` and `/x?query` count as one page), in a real browser. It expects status 200, no JS console errors, and no broken same-origin assets. Links found there are resolved too.
-- `crawl-complete` requires the crawl to have visited every product page (`node scripts/catalog.mjs urls`), the hub, the 4 categories, `/bo-suu-tap`, `/lien-he` and `/blog`, and to have stopped with an empty queue.
+- `crawl-complete` requires the crawl to have visited every product page (`node scripts/catalog.mjs urls`), the hub, every category in `CATEGORY_ORDER` (5, `ban-ghe-ngoai-troi` still empty), `/bo-suu-tap`, `/lien-he` and `/blog`, and to have stopped with an empty queue.
 - `prod-redirect:<source>` covers each `public/_redirects` rule. The dev server does not apply these redirects, so the destination is resolved directly.
 
 ## How to get to it (user POV)
@@ -45,7 +45,7 @@ Preconditions:
 ## Gotchas
 
 - `astro dev` injects the Astro dev toolbar, which has its own button named `Menu`. Always scope the hamburger to `header`, or the click hits a strict-mode violation.
-- The dev server ignores `public/_redirects`. The 301s for the removed demo URLs (`/san-pham/ghe`, `/san-pham/ban-ghe-ngoai-troi/*`, `/studio/*`) are checked as configuration by `tests/dist/dist-catalog.test.mjs` (run by the static-build step), and `prod-redirect:*` checks their destinations render.
+- The dev server ignores `public/_redirects`. The 301s for the removed demo URLs (`/san-pham/ghe` → `/san-pham/ghe-cafe/`, old product URLs `/san-pham/ban-ghe-ngoai-troi/<slug>` → the outdoor category page, `/studio/*` → `/`) are checked as configuration by `tests/dist/dist-catalog.test.mjs` (run by the static-build step), and `prod-redirect:*` checks their destinations render.
 - Product pages link `/lien-he?san-pham=<slug>`. Each such link gets its own `link:` check, but the crawl visits `/lien-he` once.
 - With `webAnalytics` enabled, the Vercel adapter injects `cdn.vercel-insights.com/v1/script.debug.js` in dev. The egress policy blocks it and records it as an observation, not a bug.
 - Do not shorten the 60s request timeouts: the first render after launch compiles every route.

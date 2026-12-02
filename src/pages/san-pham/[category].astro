@@ -21,12 +21,14 @@ const models = (await getBuiltCatalog()).byCategory[slug];
 const sections = category.subgroups
   .map((subgroup) => ({ ...subgroup, models: models.filter((m) => m.subgroup === subgroup.slug) }))
   .filter((s) => s.models.length > 0);
-const from = Math.min(...models.map((m) => m.priceFrom));
+// A category may have no model yet (Bàn ghế ngoài trời): no "giá từ" then.
+const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
+const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} mẫu, giá từ ${formatPrice(from)}`;
 ---
 
 <BaseLayout
   title={category.name}
-  description={`${category.name} Minh Phúc: ${models.length} mẫu, giá từ ${formatPrice(from)}. Hotline, Zalo 0799 169 486.`}
+  description={`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
 >
   <Header slot="header" />
 
@@ -36,7 +38,12 @@ const from = Math.min(...models.map((m) => m.priceFrom));
 
       <div class="mb-8">
         <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{category.name}</h1>
-        <p class="text-charcoal-800/60"><span data-product-count>{models.length}</span> mẫu, giá từ {formatPrice(from)}</p>
+        <p class="text-charcoal-800/60"><span data-product-count>{models.length}</span> mẫu{from !== null && `, giá từ ${formatPrice(from)}`}</p>
+        {from === null && (
+          <p class="mt-4 text-charcoal-800" data-empty-category>
+            Danh mục đang cập nhật mẫu. <a href="/lien-he" class="font-medium text-walnut-700 underline">Liên hệ</a> hoặc gọi, nhắn Zalo 0799 169 486 để được tư vấn.
+          </p>
+        )}
       </div>
 
       <div id="product-grid" class="space-y-12">

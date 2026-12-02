@@ -78,7 +78,7 @@ Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles an
 
 - [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and dropdown, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `public/_redirects` redirect targets.
 - [contact-lead-form](features/contact-lead-form.md): `/lien-he` form (empty, bad email, whitespace-only, and valid fake lead), form action target, footer newsletter, and the no-real-egress invariant.
-- [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, home featured products, the product URL set of the 4 category pages, supplier codes on every catalog page, and no POS request during the run.
+- [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, home featured products, the product URL set of the category pages, supplier codes on every catalog page, and no POS request during the run.
 
 The egress policy (`$V/lib/browser.mjs`) applies to every browser context:
 

@@ -9,7 +9,7 @@ import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
 const HEADER_NAV = ['Sản phẩm', 'Bộ sưu tập', 'Blog', 'Liên hệ'];
-// Crawl budget: at least the sitemap (37 pages) + 10; crawl-complete fails if it is ever hit
+// Crawl budget: at least the sitemap (38 pages) + 10; crawl-complete fails if it is ever hit
 // with pages still queued.
 const CRAWL_LIMIT = 60;
 const CRAWL_DEPTH = 3;
@@ -224,13 +224,15 @@ export async function run({ browser, dir, netlog, request }) {
   }
   await cctx.close();
   writeJson(path.join(dir, 'crawl.json'), crawl);
-  // Crawl coverage: every catalog page, the hub, the 4 categories and the menu pages were
-  // visited and nothing was left in the queue (the old 40-page cap silently dropped pages).
+  // Crawl coverage: every catalog page, the hub, every category (CATEGORY_ORDER, empty ones
+  // included) and the menu pages were visited and nothing was left in the queue (the old
+  // 40-page cap silently dropped pages).
   let expectedPages = [];
   let catalogCli = 'ok';
   try {
     const products = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO_DIR, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
-    const categories = [...new Set(products.map((u) => u.split('/').slice(0, 3).join('/')))];
+    const { CATEGORY_ORDER } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/taxonomy.ts')).href);
+    const categories = CATEGORY_ORDER.map((c) => `/san-pham/${c}`);
     expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', '/blog'].map(crawlKey);
   } catch (e) {
     catalogCli = `scripts/catalog.mjs urls failed: ${e.message.split('\n')[0]}`;

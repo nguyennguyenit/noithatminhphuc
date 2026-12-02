@@ -1,5 +1,5 @@
-// Product categories for the header dropdown, footer and category grids: the four public
-// categories of the catalog taxonomy, in their fixed order (no CMS fetch, no request needed).
+// Product categories for the header dropdown, footer and category grids: the public categories
+// of the catalog taxonomy (CATEGORY_ORDER), in their fixed order (no CMS fetch, no request needed).
 import { CATEGORIES, CATEGORY_ORDER } from './catalog/taxonomy.ts';
 import type { CategorySlug } from './catalog/types.ts';
 

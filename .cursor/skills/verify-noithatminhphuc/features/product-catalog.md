@@ -11,8 +11,8 @@ A shopper browses `/san-pham` (the "Bàn ghế cafe" hub: every model with categ
 - `catalog-product-detail`: the first card on `/san-pham` opens its product page.
 - `catalog-product-contact-cta`: the product page `Liên hệ đặt hàng` CTA opens `/lien-he`.
 - `home-featured-product`: the first card in the home section `Sản phẩm yêu thích` opens a product page.
-- `catalog-url-set`: the product links in `#product-grid` across the 4 category pages are exactly the URLs `node scripts/catalog.mjs urls` prints (29).
-- `catalog-no-supplier-codes`: the visible text of `/`, `/san-pham`, the 4 category pages and the 29 product pages contains no `BQ`, `BTD`, `HL`, `PAK`, `Sao chép` or `caming` (with a self-test of the pattern).
+- `catalog-url-set`: the product links in `#product-grid` across the category pages (5, one still empty) are exactly the URLs `node scripts/catalog.mjs urls` prints (29).
+- `catalog-no-supplier-codes`: the visible text of `/`, `/san-pham`, the 4 category pages that have products and the 29 product pages contains no `BQ`, `BTD`, `HL`, `PAK`, `Sao chép` or `caming` (with a self-test of the pattern).
 - `no-pos-egress`: the mock recorded no request under `/pos` (the POS base URL the instance was given).
 - `catalog-console`: no JS console errors during the journey.
 
@@ -37,7 +37,7 @@ Preconditions:
 - **Product from index.** Click the first index card. Assert 200 at the card href and a non-empty h1. Proof is `04-product-detail.png`.
 - **Contact CTA.** On the product page, click `main` → `getByRole('link', { name: /Liên hệ/ })` and expect 200 `/lien-he`. Proof is `05-product-contact-cta.png`.
 - **Home featured.** On `/`, in the section that has heading `Sản phẩm yêu thích`, click the first card. Expect a product page, not `/404`. Proof is `06-home-featured-product-click.png` and `home-featured.json`.
-- **URL set.** Open the 4 category pages and collect `#product-grid a` hrefs. Proof is `catalog-url-set.json`.
+- **URL set.** Open every category page and collect `#product-grid a` hrefs. Proof is `catalog-url-set.json`.
 - **Supplier codes.** Fetch the 35 pages, strip scripts, styles and tags, match the pattern. Proof is `catalog-supplier-scan.json`.
 - **POS egress.** Read `http://127.0.0.1:4378/__requests`. Proof is `pos-egress.json`.
 

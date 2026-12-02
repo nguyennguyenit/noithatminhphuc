@@ -1,6 +1,8 @@
 // Shared catalog types. The catalog is read from Pancake POS at build time (or from the
 // committed public snapshot) and grouped into public "models": one page per model.
 
+import type { OUTDOOR_CATEGORY_SLUG } from './taxonomy.ts';
+
 /** A POS variation reduced to the whitelisted fields the site may use. */
 export interface CatalogVariation {
   id: string;
@@ -30,7 +32,7 @@ export interface FetchedCatalog {
   variations: CatalogVariation[];
 }
 
-export type CategorySlug = 'ghe-cafe' | 'ban-cafe' | 'xe-quay-cafe' | 'phu-kien';
+export type CategorySlug = 'ghe-cafe' | 'ban-cafe' | 'xe-quay-cafe' | 'phu-kien' | typeof OUTDOOR_CATEGORY_SLUG;
 
 export interface ModelOption {
   label: string;

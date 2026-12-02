@@ -1,7 +1,7 @@
 // Feature: product catalog (see features/product-catalog.md).
 // Drives /san-pham -> category tab -> product card -> product detail -> contact CTA,
 // plus the featured-product cards on the home page, then checks the whole catalog: the
-// product links on the 4 category pages, supplier codes on every catalog page, and that the
+// product links on the category pages, supplier codes on every catalog page, and that the
 // verification instance never called POS.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -171,7 +171,7 @@ export async function run({ browser, dir, netlog, request }) {
   const got = [...new Set(linked)].sort();
   writeJson(path.join(dir, 'catalog-url-set.json'), { expected: want, linked: got });
   checks.add({
-    id: 'catalog-url-set', title: 'the 4 category pages link exactly the product URLs of the catalog (scripts/catalog.mjs urls)',
+    id: 'catalog-url-set', title: 'the category pages link exactly the product URLs of the catalog (scripts/catalog.mjs urls)',
     pass: !cliError && want.length > 0 && JSON.stringify(want) === JSON.stringify(got),
     expected: { expectedCount: want.length, source: 'node scripts/catalog.mjs urls' },
     actual: { cliError, categoryPages: tabHrefs.length, expectedCount: want.length, actualCount: got.length, missing: want.filter((u) => !got.includes(u)), extra: got.filter((u) => !want.includes(u)) },
@@ -194,7 +194,7 @@ export async function run({ browser, dir, netlog, request }) {
   checks.add({
     id: 'catalog-no-supplier-codes', title: 'no catalog page shows a supplier code, the "Sao chép" prefix or "caming"',
     pass: selfTest && hits.length === 0 && scanned.length >= 35,
-    expected: { pagesScanned: '>= 35 (/, hub, 4 categories, 29 products)', hits: 0, selfTest: true },
+    expected: { pagesScanned: '>= 35 (/, hub, the categories with products, 29 products)', hits: 0, selfTest: true },
     actual: { pagesScanned: scanned.length, hits, selfTest }, evidence: ['catalog-supplier-scan.json'],
   });
 

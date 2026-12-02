@@ -18,7 +18,7 @@ const PRICES = {
   'ban-cafe/ban-tra-chanh': 88000, 'ban-cafe/ban-cnc': 115000, 'ban-cafe/ban-cnc-canh-vuong': 145000, 'ban-cafe/ban-la': 115000,
   'ban-cafe/ban-gia-day': 135000, 'ban-cafe/ban-da-giac': 155000, 'xe-quay-cafe/xe-quay-cafe': 2972000, 'phu-kien/luoi-ghe-lo-xo-cao': 55000,
 };
-const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện' };
+const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện', 'ban-ghe-ngoai-troi': 'Bàn ghế ngoài trời' };
 const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
 const productFiles = Object.keys(PRICES).map((k) => `san-pham/${k}/index.html`);
 const nodesOf = (root) => jsonLdBlocks(root).flatMap(jsonLdNodes);
@@ -135,7 +135,7 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   assert.ok(!urls.some((u) => /\/(blog|studio)(\/|$)|\/404/.test(new URL(u).pathname)), 'no blog, studio or 404');
   const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(page(f).querySelector('meta[name="robots"]')?.getAttribute('content') ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
-  assert.equal(urls.length, 37, 'this branch: /, hub, 4 categories, 29 products, /bo-suu-tap/, /lien-he/');
+  assert.equal(urls.length, 38, 'this branch: /, hub, 5 categories (one still empty), 29 products, /bo-suu-tap/, /lien-he/');
 });
 
 test('robots.txt allows crawling and points at the www sitemap', () => {

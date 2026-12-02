@@ -1,10 +1,13 @@
 # Redirects for Cloudflare static assets (one rule per line: source destination status).
 # Status is always written: Cloudflare defaults to 302. Static sources come before splats.
-# A splat source `/x/*` also matches `/x/` itself, so it must never cover a page that exists.
+# A splat source `/x/*` also matches `/x/` itself, so it must never cover a page that exists:
+# /san-pham/ban-ghe-ngoai-troi/ is a category page, so its old sub-URLs use a one-segment
+# placeholder (:slug, never empty) instead of a splat.
 # Checked by tests/dist/dist-catalog.test.mjs (tests/helpers/cloudflare-rules.mjs).
 /san-pham/ghe /san-pham/ghe-cafe/ 301
 /san-pham/ghe/ /san-pham/ghe-cafe/ 301
-/san-pham/ban-ghe-ngoai-troi /san-pham/ 301
+/san-pham/ban-ghe-ngoai-troi /san-pham/ban-ghe-ngoai-troi/ 301
 /studio / 301
-/san-pham/ban-ghe-ngoai-troi/* /san-pham/ 301
+/san-pham/ban-ghe-ngoai-troi/:slug /san-pham/ban-ghe-ngoai-troi/ 301
+/san-pham/ban-ghe-ngoai-troi/:slug/ /san-pham/ban-ghe-ngoai-troi/ 301
 /studio/* / 301

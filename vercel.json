@@ -5,7 +5,7 @@
   "installCommand": "pnpm install",
   "redirects": [
     { "source": "/san-pham/ghe", "destination": "/san-pham/ghe-cafe/", "statusCode": 301 },
-    { "source": "/san-pham/ban-ghe-ngoai-troi/:path*", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/san-pham/ban-ghe-ngoai-troi/:path+", "destination": "/san-pham/ban-ghe-ngoai-troi/", "statusCode": 301 },
     { "source": "/studio/:path*", "destination": "/", "statusCode": 301 }
   ],
   "headers": [
