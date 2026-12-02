@@ -16,7 +16,8 @@
 // Platform-neutral (Cloudflare Workers, Node, tests): only Web APIs (Request/Response, fetch, URL,
 // crypto.subtle, crypto.getRandomValues/randomUUID, TextEncoder); no node:*, no process.env.
 // Env arrives as a parameter; the route adapter (src/pages/api/lead.ts) decides where it comes from.
-import { HOTLINE, SITE_ORIGINS, isHoneypotFilled, validateLead, type RawLead, type ValidLead } from './validate.ts';
+import { HOTLINE, SITE_ORIGINS, isHoneypotFilled, validateLead, type RawLead } from './validate.ts';
+import { composePosNote, composeTelegramText } from './message.ts';
 import { resolveLeadStore, type LeadStore } from './store.ts';
 import { registerLead, registerPosWrite, type BreakerCheck } from './breaker.ts';
 import { PosLeadError, resolvePosLeadConfig, writeLeadToPos } from './pos-lead-client.ts';
@@ -163,25 +164,6 @@ function failure(json: boolean, status: number, error: string, extra: Record<str
     : redirect('/lien-he?loi=1');
 }
 
-function productLine(lead: ValidLead): string {
-  if (!lead.productSlug && !lead.productName) return '—';
-  if (lead.productSlug && lead.productName) return `${lead.productName} (${lead.productSlug})`;
-  return lead.productName ?? lead.productSlug ?? '—';
-}
-
-/**
- * The note as a quoted block: a fixed "Ghi chú:" line, then every note line prefixed with "> ",
- * so customer text can never pose as a system line ("POS: …", "Mã: …").
- */
-function noteLines(note: string, show: (line: string) => string = (line) => line): string[] {
-  return note ? ['Ghi chú:', ...note.split('\n').map((line) => `> ${show(line)}`)] : ['Ghi chú: —'];
-}
-
-/** `http(s)://` → `hxxp(s)://` in customer text shown in Telegram, so it is not a clickable link. */
-function defang(text: string): string {
-  return text.replace(/\bhttp(s?):\/\//gi, 'hxxp$1://');
-}
-
 function breakerWarning(check: BreakerCheck): string | null {
   if (!check.open) return null;
   const why = check.reason === 'pos-writes-per-day' ? 'quá 100 lần ghi POS/ngày' : 'quá 30 lead/giờ';
@@ -274,12 +256,7 @@ export async function handleLead({
       await store.updateLead(receipt, { pos: 'failed', posError: config.code });
     } else {
       try {
-        const message = [
-          `Lead từ web, chưa xác minh — mã ${receipt}`,
-          `Sản phẩm: ${productLine(lead)}`,
-          ...noteLines(lead.note),
-          `Trang: ${lead.pageUrl ?? '—'}`,
-        ].join('\n');
+        const message = composePosNote(receipt, lead);
         // Counts each real POS write (create + note, or note only) before it happens, stamped
         // with the clock read now, not when the request started.
         const reserveWrites = async (writes: 1 | 2) => {
@@ -304,22 +281,12 @@ export async function handleLead({
     }
   }
 
-  const lines = [
-    `Lead web mới — mã ${receipt}`,
-    `Tên: ${defang(lead.name)}`,
-    `SĐT: ${lead.phone}`,
-    `Sản phẩm: ${defang(productLine(lead))}`,
-    ...noteLines(lead.note, defang),
-    `Trang: ${lead.pageUrl ?? '—'}`,
-    `POS: ${posFlag}`,
-  ];
-  const warning = breakerWarning(breaker);
-  if (warning) lines.push('', warning);
+  const text = composeTelegramText({ receipt, posFlag, warning: breakerWarning(breaker), lead });
 
   let telegramOk = false;
   let telegramCode: string | null = null;
   try {
-    await sendTelegramLead({ env, text: lines.join('\n'), fetchImpl, timeoutMs: telegramTimeoutMs });
+    await sendTelegramLead({ env, text, fetchImpl, timeoutMs: telegramTimeoutMs });
     telegramOk = true;
     await store.updateLead(receipt, { telegram: 'sent' });
   } catch (error) {

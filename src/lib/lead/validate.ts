@@ -12,6 +12,8 @@ export const NOTE_MAX = 1000;
 export const PRODUCT_SLUG_MAX = 120;
 export const PRODUCT_NAME_MAX = 160;
 export const PAGE_URL_MAX = 500;
+/** Longest pathname kept, measured after URL normalisation and percent-encoding. */
+export const PAGE_PATH_MAX = 200;
 
 export type LeadField = 'name' | 'phone' | 'note' | 'product' | 'product_name' | 'submission_id' | 'consent';
 export type FieldErrors = Partial<Record<LeadField, string>>;
@@ -100,7 +102,7 @@ export function sanitizePageUrl(raw: unknown, extraOrigins: readonly string[] = 
   }
   if (url.username || url.password) return null;
   if (!SITE_ORIGINS.includes(url.origin) && !extraOrigins.includes(url.origin)) return null;
-  return url.pathname;
+  return url.pathname.length > PAGE_PATH_MAX ? null : url.pathname;
 }
 
 export function validateLead(raw: RawLead, { extraOrigins = [] }: { extraOrigins?: readonly string[] } = {}): ValidationResult {

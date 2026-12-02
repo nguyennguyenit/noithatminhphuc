@@ -613,3 +613,33 @@ test('concurrent leads finishing out of order with skewed clocks never pass 100 
     assert.equal(await store.countEvents('pos-write', 0), 95 + writes);
   }
 });
+
+test('page_url of 450 × "ệ" (pathname > 4096 once encoded) is dropped; the message keeps its POS line', async () => {
+  const backends = fakeBackends();
+  const { res } = await run(jsonRequest(lead({ page_url: `/${'ệ'.repeat(450)}` })), { backends });
+  assert.equal(res.status, 200);
+  const text = tgText(backends);
+  assert.ok(text.length < 4096, `length ${text.length}`);
+  assert.match(text, /^POS: đã tạo khách new-cus \+ ghi chú$/m);
+  assert.match(text, /^Trang: —$/m);
+});
+
+test('every field at its maximum, breaker open → message < 4096 with POS line, breaker warning, quoted note', async () => {
+  const store = new MemoryLeadStore();
+  await store.setBreaker({ open: true, openedAt: T0, reason: 'leads-per-hour', resetMarker: '', countSince: 0 });
+  const backends = fakeBackends();
+  const note = Array.from({ length: 40 }, () => `https://evil.example/${'ệ'.repeat(4)}`).join('\n').slice(0, 1000);
+  const { res } = await run(jsonRequest(lead({ name: 'ệ'.repeat(80), product: 'a'.repeat(120), product_name: 'ệ'.repeat(160), note, page_url: `/${'a'.repeat(199)}` })), { store, backends });
+  assert.equal(res.status, 200);
+  const text = tgText(backends);
+  assert.ok(text.length < 4096, `length ${text.length}`);
+  assert.match(text, /^POS: tạm khoá \(cầu dao\)$/m);
+  assert.match(text, /^Cầu dao POS đang mở/m);
+  assert.ok(noteBlock(text).every((l) => l.startsWith('> ')));
+  for (const n of ['ệ'.repeat(1000), `${'ệ'.repeat(499)}\n`.repeat(2), 'x\n'.repeat(500)]) {
+    const b = fakeBackends();
+    assert.equal((await run(jsonRequest(lead({ note: n })), { backends: b, env: POS_OFF, clientIp: '192.0.2.250' })).res.status, 200);
+    const t = tgText(b);
+    assert.ok(t.length < 4096 && /^POS: tắt$/m.test(t));
+  }
+});

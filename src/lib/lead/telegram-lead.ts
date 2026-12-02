@@ -66,6 +66,7 @@ export async function sendTelegramLead({ env, text, fetchImpl = fetch, timeoutMs
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
+        // Safety net only: handler texts are composed within TELEGRAM_TEXT_BUDGET (message.ts).
         text: text.length > TELEGRAM_MAX_TEXT ? `${text.slice(0, TELEGRAM_MAX_TEXT - 1)}…` : text,
         link_preview_options: { is_disabled: true },
       }),
