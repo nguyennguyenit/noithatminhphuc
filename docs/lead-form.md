@@ -17,10 +17,12 @@ flowchart LR
   H -->|có| OK0[OK giả, không gửi gì]
   H -->|không| V[validate] -->|sai| E400[400 + lỗi từng trường]
   V --> R[rate limit] -->|quá| E429[429, không ghi gì vào store]
-  R --> S{submission_id đã giao / đang xử lý?}
+  R --> S{giữ chỗ submission_id}
   S -->|đã giao| OK1[mã cũ]
   S -->|đang xử lý| E409[409]
-  S -->|chưa| C[mã MP-XXXXXX + cầu dao nếu LEAD_POS_WRITE=on]
+  S -->|có thể đã gửi / ghi dở| E503b[503, không gửi lại]
+  S -->|store đầy| E503c["503 lead-store-full (form: 303 ?loi=store-full)"]
+  S -->|giữ được| C[mã MP-XXXXXX + cầu dao nếu LEAD_POS_WRITE=on]
   C --> P[POS: tìm SĐT → giữ chỗ 1-2 lần ghi → tạo nếu chưa có → create_note]
   P --> T[Telegram: luôn gửi, kèm cờ POS]
   T --> D{Telegram hoặc POS nhận?}
@@ -28,13 +30,32 @@ flowchart LR
   D -->|không| E503[503 + Zalo/hotline]
 ```
 
-- Code: `src/lib/lead/{validate,store,breaker,pos-lead-client,telegram-lead,message,handler}.ts`, `src/pages/api/lead.ts`, `src/components/lead/{LeadForm,ZaloButton}.astro`, `src/pages/cam-on.astro`.
+- Code: `src/lib/lead/{validate,store,breaker,pos-lead-client,telegram-lead,message,timeout,handler}.ts`, `src/pages/api/lead.ts`, `src/components/lead/{LeadForm,ZaloButton}.astro`, `src/pages/cam-on.astro`.
 - Cờ POS trong tin Telegram: `đã tạo khách <id> + ghi chú` | `đã ghi chú khách <id>` | `LỖI <mã>` | `LỖI <mã> (đã tạo khách <id>)` / `LỖI <mã> (khách <id>)` khi chỉ bước ghi chú lỗi | `tắt` | `tạm khoá (cầu dao)`.
 - Tin Telegram (`message.ts`): dòng mã, `POS:` và cảnh báo cầu dao đứng đầu, không bao giờ bị cắt; rồi tên, SĐT, sản phẩm, khối ghi chú, trang. Tổng ≤ 4000 ký tự UTF-16 (Telegram giới hạn 4096): phần khách nhập bị cắt sau khi defang, theo code point, gắn `…`. Sản phẩm chỉ có slug (từ `?san-pham=`) hiện một lần, không `slug (slug)`.
 - Ghi chú POS: `Lead từ web, chưa xác minh — mã <MP-…>` + sản phẩm, khối ghi chú, trang.
-- Form không JS: 303 `/cam-on?ma=<mã>`; mọi lỗi (400, 408, 413, 429, 503…) → 303 `/lien-he?loi=1`, kể cả body urlencoded quá 16 KB (không trả 413 cho form). `/cam-on` khi tắt JS có câu `<noscript>` chỉ mã nằm sau `?ma=` trên thanh địa chỉ.
+- Form không JS: 303 `/cam-on?ma=<mã>`; mọi lỗi (400, 408, 413, 429, 503…) → 303 `/lien-he?loi=1`, store đầy → `/lien-he?loi=store-full`, kể cả body urlencoded quá 16 KB (không trả 413 cho form). `LeadForm` đọc `?loi=` để hiện lời nhắn + nút Zalo (JS) và luôn có đoạn `<noscript>` nhắc Zalo/0799169486; luồng JSON hiện `message` server trả về. `/cam-on` khi tắt JS có câu `<noscript>` chỉ mã nằm sau `?ma=` trên thanh địa chỉ.
 - Cầu dao (dính, chỉ khi `LEAD_POS_WRITE=on`): > 30 lead/giờ hoặc > 100 lần ghi POS/24 giờ → ngừng ghi POS, Telegram vẫn nhận kèm cảnh báo. POS tắt thì cầu dao không đếm lead, không cảnh báo, nên bật POS lên không bị kẹt mở sẵn. Mở lại: đổi giá trị `LEAD_POS_BREAKER_RESET` (vd ngày hôm nay) rồi deploy lại Worker. Đếm theo lần ghi thật: khách mới = 2 (tạo khách + note), khách cũ = 1; giữ chỗ nguyên tử sau bước tìm khách, trước lần ghi đầu, đóng dấu bằng giờ lúc giữ chỗ; mọi lần ghi trong 24 giờ đều tính kể cả của request đọc giờ muộn hơn, nên request hoàn tất lệch thứ tự không vượt được 100.
-- Log chỉ có mã tiếp nhận + mã lỗi ngắn; không tên, SĐT, key, token. Store trong RAM chỉ giữ mã, submission_id, trạng thái giao, không giữ tên/SĐT/ghi chú; quá 500 bản ghi thì bỏ bản ghi chưa giao cũ nhất trước, bản ghi đã giao chỉ bị bỏ khi mọi bản ghi đều đã giao.
+- Log (`console` qua `log` của handler): chỉ mã tiếp nhận `MP-…` và mã ngắn (`telegram=sent|tg-…`, `pos=sent|off|breaker|pos-…`). Không mã khách POS, SĐT, tên, ghi chú, key, token: cờ POS có mã khách chỉ nằm trong tin Telegram gửi chủ shop. Test `tests/lead-log.test.mjs` kiểm mọi nhánh với giá trị canary. Store trong RAM chỉ giữ mã tiếp nhận, submission_id, trạng thái giao, mã khách POS; không giữ tên/SĐT/ghi chú.
+- Mã khách POS chỉ nhận dạng `[A-Za-z0-9_-]{1,64}`; khác thì coi như không có mã (khách tìm thấy bị bỏ qua, khách vừa tạo → `pos-bad-response`).
+
+## Chống gửi trùng (idempotency)
+
+Bất biến: một `submission_id` không bao giờ làm Telegram hay POS nhận 2 lần.
+
+- Store khoá theo `submission_id` (mã tiếp nhận chỉ để hiển thị). Rate limit chạy trước; request bị 429 hay lỗi trước bước giữ chỗ (400, 403, 408, 413, 415, honeypot) không ghi gì vào store.
+- Giữ chỗ là một bước nguyên tử. Bản ghi sống trong cửa sổ `DEDUPE_TTL_MS` = 24 giờ kể từ lúc giữ chỗ và không bao giờ bị xoá trong cửa sổ đó.
+- Store tối đa 500 bản ghi. Đầy thì chỉ dọn bản ghi đã xong (không `pending`) đã quá 24 giờ, cũ nhất trước, mỗi lần một bản ghi. Không dọn được thì request mới nhận 503 `lead-store-full` với lời nhắn Zalo/0799169486, không gửi Telegram/POS, không xoá bản ghi nào. Bản ghi vừa giữ chỗ không bao giờ bị chính nó hay request song song loại.
+- Gửi lại cùng mã: đã giao → mã cũ (200); đang xử lý → 409; mọi trường hợp khác có thể đã có gì đi ra → 503, không gửi lại. Chỉ cho giữ chỗ lại khi chắc chắn chưa có gì đi ra: mọi kênh `failed`/`skipped` và POS chưa có khách.
+- Kênh `unknown`: request đã đi mà không biết kết quả (Telegram timeout, lỗi mạng, 5xx, không đọc được trả lời; POS lỗi sau khi đã giữ chỗ ghi). Kênh này chặn gửi lại như `sent`. Telegram 4xx, thiếu cấu hình, lỗi lúc tìm khách POS mới là "chắc chắn chưa gửi".
+- Các đường có thể làm mất bản ghi chống trùng đã rà:
+  - evict: chỉ bỏ bản ghi quá TTL và không `pending`;
+  - ghi đè khi giữ chỗ lại: chỉ khi chưa có gì đi ra;
+  - 429 và lỗi trước giữ chỗ: không ghi gì;
+  - lỗi ngoài dự kiến sau giữ chỗ: `try/catch` chốt bản ghi theo tiến độ thật (giữ ngoài store), kênh chưa thử → `failed`, đã gửi → `sent`, chưa rõ → `unknown`;
+  - nếu chính bước chốt cũng lỗi, bản ghi kẹt `pending`: gửi lại nhận 409, không gửi trùng, bản ghi `pending` không bị dọn;
+  - khởi động lại/redeploy isolate: store bộ nhớ mất hết (giới hạn đã biết, chờ D1/KV).
+- Gửi lại lead đã giao vẫn tốn một lượt rate limit (rate limit chạy trước giữ chỗ để flood 429 không ghi vào store). Chấp nhận.
 
 ## Chống lạm dụng và chèn nội dung
 
@@ -44,7 +65,7 @@ flowchart LR
 - **Ký tự điều khiển**: trường một dòng (`name`, `phone`, `product`, `product_name`, `submission_id`) có ký tự Cc (`\r \n \t` NUL…), Cf (bidi, zero-width, BOM…), U+2028/2029, U+034F → 400 lỗi theo trường. `note` giữ xuống dòng (`\r\n` → `\n`), bỏ ký tự điều khiển/định dạng khác, tối đa 1000. Dấu kết hợp khác (Mn) vẫn nhận vì tiếng Việt dạng tổ hợp cần; chưa có ví dụ Mn nào giả được dòng.
 - **Khối ghi chú**: trong Telegram và ghi chú POS, note nằm dưới dòng `Ghi chú:`, mỗi dòng có tiền tố `> `, nên không giả được dòng hệ thống `POS:`/`Mã:`. Telegram plain text, tắt link preview, `http(s)://` trong tên/sản phẩm/note/trang đổi thành `hxxp(s)://`; POS giữ URL gốc trong khối `> `.
 - **page_url**: `new URL(value, https://noithatminhphuc.vn)`, chỉ http/https, chỉ path tương đối hoặc cùng origin (site, www, origin request), chỉ giữ pathname (bỏ query/hash); pathname sau percent-encode dài hơn 200, có `:` hoặc `//`, origin lạ, có khoảng trắng/ký tự điều khiển → bỏ (không lỗi). Form gửi `location.pathname`.
-- **submission_id**: rate limit chạy trước, request bị 429 không ghi gì vào store; qua rate limit mới giữ chỗ nguyên tử (kiểm + lưu một bước): hai request song song cùng mã chỉ giao một lần. Gửi lại lead đã giao cũng tính một lượt rate limit.
+- **submission_id**: xem mục "Chống gửi trùng".
 - **Honeypot**: field `contact_hp_field` (nhãn "Để trống ô này", `autocomplete=off`, ẩn); trước là `website`, dễ bị trình duyệt tự điền.
 - **SĐT**: form không có `pattern` phía client; server (`normalizeVnPhone`) quyết định, lỗi theo trường hiện trên form (có JS).
 
@@ -57,8 +78,11 @@ flowchart LR
 - Logic `src/lib/lead/**` chỉ dùng Web API chuẩn (Request/Response, fetch, URL, `crypto.subtle`, `crypto.getRandomValues`/`randomUUID`, TextEncoder), không `node:*`, không đọc env toàn cục: handler nhận `env` qua tham số.
 - `src/pages/api/lead.ts` là adapter mỏng: env lấy từ `locals.runtime.env` (Cloudflare) nếu có, không thì `process.env` (có guard `typeof process`); không dùng `import.meta.env` (Vite nhúng giá trị vào bundle lúc build). IP: chỉ `context.clientAddress`, không đọc header IP; không có thì `null`. Chạy `astro dev` cục bộ thì export env trong shell; file `.env` không được nạp vào `process.env`.
 - Nhánh này vẫn build bằng `@astrojs/vercel` (chưa đổi `astro.config.mjs`/`package.json`); chuyển sang `@astrojs/cloudflare` là việc riêng.
-- Mỗi request POS timeout 4 s, Telegram 5 s; tối đa 3 request POS + 1 Telegram nối tiếp.
-- `/cam-on` hiện nằm trong sitemap (filter sitemap ở `astro.config.mjs`, file đang khoá).
+- Mỗi request POS timeout 4 s, Telegram 5 s (kể cả lúc đọc trả lời), bằng `AbortController` + `setTimeout`, timer luôn được `clearTimeout` (`timeout.ts`). Không dùng `AbortSignal.timeout`: trên Node 22 timer của nó không giữ event loop, `node --test` thoát sớm và huỷ test. Tối đa 3 request POS + 1 Telegram nối tiếp. Huỷ stream body không bao giờ được `await`.
+- CI chạy `pnpm test` trên Node 22.23.5. Chạy thử cục bộ bằng đúng phiên bản đó, Node 24 chỉ để so.
+- SĐT dán từ Danh bạ iOS/WhatsApp có ký tự bidi ẩn bị từ chối, kèm lỗi theo trường. Chấp nhận, vì cùng quy tắc chặn giả dòng.
+- Cầu dao: đọc, đếm, mở là các lệnh store riêng. Với store bộ nhớ (một isolate) chỗ đua tệ nhất là hai cảnh báo "vừa mở"; store D1/KV phải gộp thành một lệnh.
+- `/cam-on` hiện nằm trong sitemap: muốn lọc phải sửa `astro.config.mjs`, file đang khoá; đã ghi ở "Việc nối sau".
 
 ## Env cần anh thêm (Cloudflare Worker: Variables/Secrets, không ghi giá trị ở đây)
 
