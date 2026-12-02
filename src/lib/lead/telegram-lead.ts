@@ -8,6 +8,7 @@
 // TODO: once PR #7 is merged, replace this adapter with src/lib/notify (that one reads
 // TELEGRAM_API_BASE_URL; this one reads TELEGRAM_API_BASE as plans phase 09 names it; agree on
 // one name when rebasing, see docs/lead-form.md).
+import { fitText } from './message.ts';
 import { isAbortError, withTimeout } from './timeout.ts';
 
 export const TELEGRAM_DEFAULT_API_BASE = 'https://api.telegram.org';
@@ -69,7 +70,7 @@ export async function sendTelegramLead({ env, text, fetchImpl = fetch, timeoutMs
         body: JSON.stringify({
           chat_id: chatId,
           // Safety net only: handler texts are composed within TELEGRAM_TEXT_BUDGET (message.ts).
-          text: text.length > TELEGRAM_MAX_TEXT ? `${text.slice(0, TELEGRAM_MAX_TEXT - 1)}…` : text,
+          text: fitText(text, TELEGRAM_MAX_TEXT),
           link_preview_options: { is_disabled: true },
         }),
         redirect: 'manual',
@@ -82,12 +83,12 @@ export async function sendTelegramLead({ env, text, fetchImpl = fetch, timeoutMs
       void res.body?.cancel().catch(() => {});
       throw new TelegramLeadError(`tg-http-${res.status}`);
     }
-    let ok = false;
+    let reply: unknown;
     try {
-      ok = (await res.json())?.ok === true;
-    } catch {
-      ok = false;
+      reply = await res.json();
+    } catch (error) {
+      throw new TelegramLeadError(isAbortError(error) ? 'tg-timeout' : 'tg-bad-response');
     }
-    if (!ok) throw new TelegramLeadError('tg-bad-response');
+    if ((reply as { ok?: unknown } | null)?.ok !== true) throw new TelegramLeadError('tg-bad-response');
   });
 }

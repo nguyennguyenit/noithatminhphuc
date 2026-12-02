@@ -64,3 +64,22 @@ test('configured only with both token and chat id', () => {
   assert.equal(isTelegramConfigured({ TELEGRAM_BOT_TOKEN: TOKEN }), false);
   assert.equal(isTelegramConfigured({ TELEGRAM_CHAT_ID: '1' }), false);
 });
+
+test('reply body that stalls past the timeout → tg-timeout (not tg-bad-response)', async () => {
+  const fetchImpl = async (_url, init) => {
+    const body = new ReadableStream({
+      pull: () => new Promise((_r, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason))),
+    }, { highWaterMark: 0 });
+    return new Response(body, { status: 200 });
+  };
+  await assert.rejects(sendTelegramLead({ env, text: 'x', fetchImpl, timeoutMs: 30 }), (e) => e instanceof TelegramLeadError && e.code === 'tg-timeout');
+});
+
+test('safety-net cut keeps whole emoji: never half a surrogate pair', async () => {
+  let sent = '';
+  const text = `${'a'.repeat(TELEGRAM_MAX_TEXT - 2)}😀😀😀`;
+  await sendTelegramLead({ env, text, fetchImpl: async (_u, init) => { sent = JSON.parse(init.body).text; return json(200, { ok: true }); } });
+  assert.ok(sent.length <= TELEGRAM_MAX_TEXT);
+  assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(sent), 'no lone high surrogate');
+  assert.ok(sent.endsWith('…'));
+});
