@@ -20,6 +20,9 @@ import ZaloButton from '@components/lead/ZaloButton.astro';
       <p class="text-charcoal-800" data-receipt hidden>
         Mã tiếp nhận: <strong class="font-semibold" data-receipt-code></strong>
       </p>
+      <noscript>
+        <p class="text-charcoal-800">Mã tiếp nhận nằm trên thanh địa chỉ, sau <code>?ma=</code>.</p>
+      </noscript>
       <p class="text-charcoal-800/80">Muốn trao đổi ngay thì bấm Zalo</p>
       <ZaloButton />
     </div>

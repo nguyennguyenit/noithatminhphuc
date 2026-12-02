@@ -1,10 +1,11 @@
 // Validation of a lead submitted by the "Liên hệ đặt hàng" form (POST /api/lead).
 // Pure functions, no I/O: the handler calls them before anything is stored or sent.
 // Field names match the form (src/components/lead/LeadForm.astro):
-//   name, phone, note, product (slug), product_name, page_url, submission_id, consent, website (honeypot).
+//   name, phone, note, product (slug), product_name, page_url, submission_id, consent,
+//   contact_hp_field (honeypot: a name browsers do not autofill, unlike `website`/`url`).
 
 export const HOTLINE = '0799169486';
-export const HONEYPOT_FIELD = 'website';
+export const HONEYPOT_FIELD = 'contact_hp_field';
 
 export const NAME_MAX = 80;
 export const NOTE_MAX = 1000;

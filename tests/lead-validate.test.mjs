@@ -117,8 +117,10 @@ test('note keeps line breaks (CRLF → LF) but drops other control and format ch
 });
 
 test('honeypot counts as filled only when it has a value', () => {
-  assert.equal(isHoneypotFilled({ website: '' }), false);
+  assert.equal(isHoneypotFilled({ contact_hp_field: '' }), false);
   assert.equal(isHoneypotFilled({}), false);
-  assert.equal(isHoneypotFilled({ website: 'http://spam.test' }), true);
-  assert.equal(isHoneypotFilled({ website: ' ' }), true);
+  assert.equal(isHoneypotFilled({ contact_hp_field: 'http://spam.test' }), true);
+  assert.equal(isHoneypotFilled({ contact_hp_field: ' ' }), true);
+  // A browser autofilling a "website" field is not a bot any more.
+  assert.equal(isHoneypotFilled({ website: 'https://example.com' }), false);
 });

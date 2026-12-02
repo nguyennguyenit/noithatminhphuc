@@ -47,7 +47,7 @@ function fakeBackends({ pos = {}, telegram } = {}) {
   };
 }
 
-const lead = (extra = {}) => ({ name: 'Chị Lan', phone: '0799 169 486', note: 'cần 20 ghế', product: 'ghe-cafe-go', product_name: 'Ghế cafe gỗ', page_url: '/san-pham/ghe-cafe/ghe-cafe-go', consent: 'on', submission_id: UUID(), website: '', ...extra });
+const lead = (extra = {}) => ({ name: 'Chị Lan', phone: '0799 169 486', note: 'cần 20 ghế', product: 'ghe-cafe-go', product_name: 'Ghế cafe gỗ', page_url: '/san-pham/ghe-cafe/ghe-cafe-go', consent: 'on', submission_id: UUID(), contact_hp_field: '', ...extra });
 
 // Spoofable IP headers on purpose: the handler must never read them (the platform IP comes in as `clientIp`).
 function jsonRequest(body, spoof = '203.0.113.7') {
@@ -89,11 +89,11 @@ test('JSON submit → 200 {ok, receipt}; Telegram has receipt, name, phone, prod
 test('honeypot filled → fake OK, zero requests', async () => {
   const backends = fakeBackends();
   const store = new MemoryLeadStore();
-  const { res, body } = await run(jsonRequest(lead({ website: 'http://spam.test' })), { backends, store });
+  const { res, body } = await run(jsonRequest(lead({ contact_hp_field: 'http://spam.test' })), { backends, store });
   assert.equal(res.status, 200);
   assert.equal(body.ok, true);
   assert.equal(backends.calls.length, 0);
-  const form = await run(formRequest(lead({ website: 'x' })), { backends, store });
+  const form = await run(formRequest(lead({ contact_hp_field: 'x' })), { backends, store });
   assert.equal(form.res.status, 303);
   assert.match(form.res.headers.get('location'), /^\/cam-on\?ma=/);
   assert.equal(backends.calls.length, 0);

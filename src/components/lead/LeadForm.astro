@@ -5,7 +5,10 @@
 //   /cam-on?ma=<receipt> (or /lien-he?loi=1 on error).
 // - `product` prefills the product (product pages pass it). Without the prop, the script reads
 //   `?san-pham=<slug>` and shows the slug as the name (mapping slug → name belongs to the catalog).
-// - Honeypot `website` is hidden from people and assistive tech; bots that fill it get a fake OK.
+// - Honeypot `contact_hp_field` (a name browsers do not autofill) is hidden from people and
+//   assistive tech; bots that fill it get a fake OK.
+// - Phone: no client `pattern` (it could never match the server rule exactly); the server
+//   (normalizeVnPhone) decides and its field error is shown.
 import ZaloButton from './ZaloButton.astro';
 
 interface Props {
@@ -17,8 +20,6 @@ const { product, class: className = '' } = Astro.props;
 const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
 const field =
   'w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors';
-// Same rule as the server (validate.ts): VN mobile, 03/05/07/08/09, optional +84/84, spaces, dots, dashes.
-const phonePattern = '(\\+?84|0)[\\s.\\-]*[35789]([\\s.\\-]*[0-9]){8}';
 ---
 
 <form
@@ -29,8 +30,8 @@ const phonePattern = '(\\+?84|0)[\\s.\\-]*[35789]([\\s.\\-]*[0-9]){8}';
   data-has-product={product ? 'true' : undefined}
 >
   <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
-    <label for={`${uid}-website`}>Website</label>
-    <input type="text" id={`${uid}-website`} name="website" tabindex="-1" autocomplete="off" value="" />
+    <label for={`${uid}-hp`}>Để trống ô này</label>
+    <input type="text" id={`${uid}-hp`} name="contact_hp_field" tabindex="-1" autocomplete="off" value="" />
   </div>
   <input type="hidden" name="submission_id" value="" />
   <input type="hidden" name="page_url" value="" />
@@ -60,7 +61,6 @@ const phonePattern = '(\\+?84|0)[\\s.\\-]*[35789]([\\s.\\-]*[0-9]){8}';
       required
       inputmode="tel"
       autocomplete="tel"
-      pattern={phonePattern}
       title="Số di động Việt Nam, ví dụ 0799 169 486"
       class={field}
       placeholder="0912 345 678"
