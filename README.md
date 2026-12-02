@@ -19,8 +19,8 @@ Every build also publishes `/catalog-public.json` (the snapshot format) and `/bu
 | Trigger | Path | Does |
 | :-- | :-- | :-- |
 | POS webhook (type `products`) | `POST /api/pos-webhook`, header `x-pos-webhook-secret` | calls the Deploy Hook on every product change (Vercel cancels duplicate builds; 60 calls/hour cap). Other bodies: 204 and one log line `ignored` with key names. Hook failure: 502, POS redelivers after 10 and 40 minutes |
-| Vercel cron `0 20 * * *` (03:00 VN) | `GET /api/rebuild-cron` (Bearer `CRON_SECRET`) | calls the Deploy Hook |
-| Vercel cron `0 0 * * *` (07:00 VN) | `GET /api/freshness-cron` (Bearer `CRON_SECRET`) | reads the live `/build-info.json`; `catalogFetchedAt` older than 26 h, or the file unreadable, sends one Telegram message |
+| Cron Trigger `0 20 * * *` (03:00 VN, `wrangler.jsonc`) | Worker `scheduled` → `runRebuildCron` (`GET /api/rebuild-cron` with Bearer `CRON_SECRET` stays for manual calls) | calls the Deploy Hook |
+| Cron Trigger `0 0 * * *` (07:00 VN, `wrangler.jsonc`) | Worker `scheduled` → `runFreshnessCron` (`GET /api/freshness-cron` with Bearer `CRON_SECRET` stays for manual calls) | reads the live `/build-info.json`; `catalogFetchedAt` older than 26 h, or the file unreadable, sends one Telegram message |
 | GitHub Actions, weekly | `.github/workflows/catalog-snapshot.yml` | reads `/catalog-public.json` from live (no key) via `scripts/catalog-snapshot-from-live.mjs`; when variations changed, opens or updates a PR on `chore/catalog-snapshot` (never merges) |
 
 Env (Production only): `POS_WEBHOOK_SECRET`, `CRON_SECRET`, `DEPLOY_HOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `.env.example`). `DEPLOY_HOOK_URL` is any https deploy-hook URL (no user/password, no `#fragment`); `VERCEL_DEPLOY_HOOK_URL` is still read when `DEPLOY_HOOK_URL` is empty. Changing one needs a redeploy. The webhook URL is `https://www.noithatminhphuc.com/api/pos-webhook` (the apex redirects).
@@ -37,13 +37,33 @@ Runbook:
 
 See `.env.example`. Production switch: `DEPLOY_ENV=production` (`VERCEL_ENV=production` still accepted; `src/lib/deploy-env.ts`). Build (Production only): `PANCAKE_POS_SHOP_API_KEY`, `PANCAKE_POS_SHOP_ID`; optional `CATALOG_SOURCE`, `PUBLIC_GA4_ID`. Runtime (Production only): see "Rebuild and freshness". Forms: `FORMSPREE_ENDPOINT` (read at build time by the static pages' newsletter and at request time by `/lien-he`).
 
+## Cloudflare
+
+The site runs as the Worker `noithatminhphuc` (`wrangler.jsonc`, adapter `@astrojs/cloudflare` 12): static files from `dist/`, the Worker (`dist/_worker.js`, entry `src/worker.ts`) renders `/lien-he` and `/api/*` and runs the two Cron Triggers (`src/lib/platform/scheduled.ts`). `public/_redirects` and `public/_headers` apply only to static files; `src/middleware.ts` adds the same security headers to Worker responses (`tests/security-headers.test.mjs` checks they equal `public/_headers`). Dashboard setup, checks and rollback: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
+
+Variables (names only; build = Settings > Build > Build variables and secrets, runtime = Settings > Variables and Secrets):
+
+| Name | Build / runtime | Required | Notes |
+| :-- | :-- | :-- | :-- |
+| `PANCAKE_POS_SHOP_API_KEY` | build secret (Production); runtime secret | Production | runtime use: `/api/lead` (form lead PR) |
+| `PANCAKE_POS_SHOP_ID` | build | Production | |
+| `DEPLOY_ENV` | build, `production` on Production only | Production | `src/lib/deploy-env.ts` |
+| `CATALOG_SOURCE` | build | no | `snapshot` forces the committed snapshot |
+| `PUBLIC_GA4_ID` | build | no | |
+| `FORMSPREE_ENDPOINT` | build and runtime | yes | newsletter (build), `/lien-he` (runtime) |
+| `POS_WEBHOOK_SECRET` | runtime secret | Production | ≥ 32 characters |
+| `DEPLOY_HOOK_URL` | runtime secret | Production | Workers Builds Deploy Hook (any https URL); `VERCEL_DEPLOY_HOOK_URL` is read when it is empty |
+| `CRON_SECRET` | runtime secret | no | only for calling `GET /api/*-cron` by hand; the Cron Triggers do not use it |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | runtime secret | Production | freshness alert |
+| `LEAD_*` | | | belong to the form lead PR |
+
 ## Commands
 
 | Command | Action |
 | :-- | :-- |
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Dev server at `localhost:4321` (snapshot catalog) |
-| `pnpm build` | `astro check` + build to `.vercel/output` |
+| `pnpm build` | `astro check` + build to `dist/` (static files + Worker in `dist/_worker.js`) |
 | `pnpm test` | Unit tests (`tests/*.test.mjs`) |
 | `pnpm test:build` | Real builds against a loopback POS mock, one at a time (`tests/build/`) |
 | `pnpm test:dist` | Tests on the last build output (`tests/dist/`; build first) |
