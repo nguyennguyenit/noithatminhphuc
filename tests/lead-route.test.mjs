@@ -3,7 +3,7 @@
 // accepted leads answer 503 lead-not-configured, rejected ones 429.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { POST } from '../src/pages/api/lead.ts';
+import { ALL, POST } from '../src/pages/api/lead.ts';
 
 const lead = () => ({ name: 'Chị Lan', phone: '0799169486', consent: 'on', submission_id: crypto.randomUUID() });
 
@@ -34,4 +34,25 @@ test('route without clientAddress → shared "unknown" bucket, fake IP headers i
   for (let i = 0; i < 25; i++) statuses.push((await POST(context(i, undefined))).status);
   assert.deepEqual([...new Set(statuses.slice(0, 20))], [503]);
   assert.deepEqual([...new Set(statuses.slice(20))], [429]);
+});
+
+test('any other method → 405 with Allow: POST', async () => {
+  const res = await ALL({ request: new Request('https://noithatminhphuc.vn/api/lead', { method: 'GET' }) });
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('allow'), 'POST');
+  assert.equal((await res.json()).error, 'method-not-allowed');
+});
+
+test('without a runtime env (Node/Vercel) the route reads process.env on every request', async (t) => {
+  const saved = process.env.LEAD_STORE;
+  t.after(() => {
+    if (saved === undefined) delete process.env.LEAD_STORE;
+    else process.env.LEAD_STORE = saved;
+  });
+  process.env.LEAD_STORE = 'postgres';
+  const ctx = context(200, '192.0.2.200');
+  delete ctx.locals.runtime;
+  const res = await POST(ctx);
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, 'lead-store-unsupported');
 });
