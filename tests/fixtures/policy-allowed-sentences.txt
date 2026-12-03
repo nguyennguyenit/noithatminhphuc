@@ -1,0 +1,9 @@
+# Câu nhạy cảm (bảo hành, giao/lắp, showroom, giờ mở cửa...) được phép đăng trên site: mỗi dòng một câu.
+# Sự thật do chủ shop xác nhận qua người điều phối; chủ shop xác nhận lại lúc merge.
+# Thêm câu mới cần chủ shop duyệt. Dòng bắt đầu bằng # là chú thích.
+# Dùng bởi tests/helpers/fabricated-content.mjs và tests/dist/dist-policy.test.mjs.
+Bảo hành 1 năm.
+Hàng lắp sẵn.
+Không có showroom.
+Kho mở cửa 8h–20h.
+Tư vấn 8h–21h.

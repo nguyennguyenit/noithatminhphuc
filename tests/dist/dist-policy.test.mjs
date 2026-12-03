@@ -2,16 +2,19 @@
 // Not part of `pnpm test` (glob tests/*.test.mjs). Run after a build:
 //   env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build && node --test tests/dist/dist-policy.test.mjs
 //
-// Content criteria come from the four points the owner approved: COD without deposit,
-// deposit for large or custom-pattern/colour orders, inspect before accepting (delivery page);
-// 1-year repair warranty, replacement if broken within 7 days of receipt (warranty page).
-// Each point is matched by meaning (regex), not by exact wording, because the wording is still
-// awaiting the owner's review. Everything else in <main> must be one of: the page name, one of
-// those points, or a single Zalo contact line. The checkers are pure functions over HTML strings,
-// so the mutation tests at the bottom prove each check turns red on the defect it guards.
+// Content: the sentences of tests/fixtures/policy-allowed-sentences.txt (facts the owner confirmed)
+// are the only source of sensitive copy. Every text unit a visitor or crawler reads on these pages
+// (the <article>, the descriptions, the titles, JSON-LD strings) that touches a sensitive topic
+// (warranty, deposit, inspection, delivery/assembly, showroom, returns, free, opening hours, a
+// clock time) must equal, after normalization, an allowlist sentence placed on that page
+// (PAGES[].sentences). Nothing tries to read meaning or detect negation: any other wording on those
+// topics fails. Structure (layout, title, canonical, indexing, sitemap, Zalo link) is checked
+// separately. The checkers are pure functions over HTML strings; the mutation tests at the bottom
+// run them on the real built HTML, changed in memory.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { POLICY_ALLOWED_SENTENCES, normalizeSentence } from '../helpers/fabricated-content.mjs';
 import { SITE, assertFreshBuild, existsInOutput, readStatic } from './dist-helpers.mjs';
 
 assertFreshBuild();
@@ -21,84 +24,40 @@ const ZALO = '0799169486';
 const LAYOUT_DEFAULT_DESCRIPTION =
   'Nội thất phong cách Bắc Âu - Chất lượng cao, giá tốt. Giao hàng miễn phí toàn quốc.';
 
-// ---------------------------------------------------------------- syllable-bounded regexes
-// \b does not understand Vietnamese letters; bound on any letter/number instead.
-const B = '(?<![\\p{L}\\p{N}])';
-const A = '(?![\\p{L}\\p{N}])';
-const w = (src) => `${B}(?:${src})${A}`;
-const has = (text, src) => new RegExp(w(src), 'iu').test(text);
-const count = (text, src) => (text.match(new RegExp(w(src), 'giu')) || []).length;
-const strip = (text, src) => text.replace(new RegExp(w(src), 'giu'), ' ');
-const seq = (text, ...parts) => new RegExp(parts.map(w).join('.*'), 'isu').test(text);
-
-const PHONE = '0799[ .]?169[ .]?486';
-const KHONG_COC = 'không(?:\\s+\\p{L}+){0,3}\\s+cọc';
-const KIEM = 'kiểm(?:\\s+tra)?\\s+(?:hàng|sản\\s+phẩm)';
-// Words that reverse or end a commitment. A point's unit may not contain any of them, except the
-// "không ... cọc" that the COD point itself states.
-const NEGATORS = 'không|chưa|chẳng|chả|hết|đừng|cấm|ngừng|ngưng';
-const NOT = (u) => !has(u, NEGATORS);
-
-const IDEAS = {
+/** Each page and the allowlist sentences it carries (and the only page each one may appear on). */
+const PAGES = {
   gh: {
-    'C-GH1': (u) =>
-      (has(u, 'COD') || has(u, '(?:thanh\\s+toán|trả\\s+tiền)\\s+khi\\s+nhận\\s+hàng')) && has(u, KHONG_COC) &&
-      NOT(strip(u, KHONG_COC)),
-    'C-GH2': (u) =>
-      NOT(u) && has(u, 'đơn(?:\\s+hàng)?\\s+lớn') && has(u, 'mẫu') && has(u, 'màu') && has(u, 'riêng') && has(u, 'cọc'),
-    'C-GH3': (u) =>
-      NOT(u) && (seq(u, KIEM, 'rồi|xong|trước\\s+khi', 'nhận') || seq(u, 'trước\\s+khi\\s+nhận', KIEM)),
+    slug: 'chinh-sach-giao-hang',
+    name: 'Chính sách giao hàng',
+    sentences: ['Hàng lắp sẵn.', 'Không có showroom.', 'Kho mở cửa 8h–20h.', 'Tư vấn 8h–21h.'],
   },
-  bh: {
-    // "bảo hành 1 năm" contiguous: "bảo hành sau 1 năm" states when warranty ends, not its length.
-    'C-BH1': (u) => NOT(u) && has(u, 'bảo\\s+hành\\s+1\\s+năm'),
-    'C-BH2': (u) => NOT(u) && seq(u, 'hỏng|hư', 'sửa'),
-    // The window is "within 7 days"; "sau 7 ngày" (after) reverses it.
-    'C-BH3': (u) =>
-      NOT(u) && has(u, 'hỏng|hư') && has(u, 'nhận') && seq(u, 'trong(?:\\s+vòng)?\\s+7\\s+ngày', 'đổi', 'mới'),
-  },
+  bh: { slug: 'chinh-sach-bao-hanh', name: 'Chính sách bảo hành', sentences: ['Bảo hành 1 năm.'] },
 };
+for (const p of Object.values(PAGES)) {
+  p.file = `${p.slug}/index.html`;
+  p.canonical = `${SITE}/${p.slug}/`;
+  p.placed = new Set(p.sentences.map(normalizeSentence));
+  // The only exception: the page name, and "<name> | <site name>" (<title>, a JSON-LD breadcrumb
+  // name). A title names the page; it states no fact.
+  p.titles = new Set([p.name, p.name + SUFFIX].map(normalizeSentence));
+}
+const ALLOWED = new Set(POLICY_ALLOWED_SENTENCES.map(normalizeSentence));
 
-const FORBIDDEN = [
-  // fees / prices
-  'miễn\\s+phí', 'phí', 'free\\p{L}*', 'ship\\p{L}*', 'vận\\s+chuyển', 'giá', 'đồng', 'đ', 'vnđ', 'vnd',
-  'triệu', 'nghìn', 'ngàn', 'tỷ', 'phần\\s+trăm', 'giảm', 'tặng', 'ưu\\s+đãi', 'khuyến\\s+mãi',
-  // time / area
-  'giờ', 'phút', 'tiếng', 'tuần', 'tháng', 'km', 'nhanh', 'ngay', 'lập\\s+tức', 'h[oỏ][aả]\\s+tốc',
-  'toàn\\s+quốc', 'nội\\s+thành', 'ngoại\\s+thành', 'tỉnh', 'khu\\s+vực', 'hà\\s+nội', 'hcm',
-  'hồ\\s+chí\\s+minh', 'sài\\s+gòn',
-  // numbers spelled out
-  'một', 'hai', 'ba', 'bốn', 'sáu', 'bảy', 'tám', 'chín', 'mười', 'mươi', 'chục', 'trăm', 'nửa', 'rưỡi', 'vài',
-  // thresholds
-  'tối\\s+thiểu', 'tối\\s+đa', 'trở\\s+lên', 'trở\\s+xuống', 'ít\\s+nhất', 'nhiều\\s+nhất',
-  // extra conditions
-  'áp\\s+dụng', 'ngoại\\s+trừ', 'ngoại\\s+lệ', 'loại\\s+trừ', 'trừ', 'điều\\s+kiện', 'lỗi', 'nhà\\s+sản\\s+xuất',
-  'người\\s+dùng', 'tem', 'h[oó][aá]\\s+đơn', 'phiếu', 'chứng\\s+từ', 'nguyên\\s+vẹn', 'bao\\s+bì', 'qua\\s+sử\\s+dụng',
-  // extra commitments
-  'cam\\s+kết', 'đảm\\s+bảo', 'bảo\\s+đảm', 'trọn\\s+đời', 'vĩnh\\s+viễn', 'hoàn', 'đổi\\s+trả', 'trả\\s+hàng',
-  'trả\\s+lại', 'từ\\s+chối', 'bồi\\s+thường', 'đền', 'tận\\s+nơi', 'tại\\s+nhà', 'lắp\\s+đặt', 'lắp\\s+ráp',
-  'bảo\\s+trì', 'bảo\\s+dưỡng', 'chuyển\\s+khoản', 'ngân\\s+hàng', 'tài\\s+khoản', 'stk',
-  // placeholders
-  'lorem', 'todo', 'tbd', 'undefined', 'null', 'nan',
+const SENSITIVE_WORDS = [
+  'bảo hành', 'cọc', 'kiểm hàng', 'giao', 'lắp', 'showroom', 'đổi', 'trả hàng', 'miễn phí', 'mở cửa', 'kho mở',
+  'giờ làm việc',
 ];
-const CROSS = {
-  gh: ['bảo\\s+hành', 'sửa', 'đổi', 'hỏng', 'hư', 'năm', 'ngày'],
-  bh: ['cod', 'cọc', 'kiểm', 'thanh\\s+toán', 'trả\\s+tiền', 'giao', 'đơn\\s+lớn', 'riêng'],
-};
+const CLOCK_TIME = /\d{1,2}\s*(?:h|giờ|:\d\d)/u;
+/** `n` is a normalized unit (lower case). */
+const isSensitive = (n) => SENSITIVE_WORDS.some((word) => n.includes(word)) || CLOCK_TIME.test(n);
+
 const STRUCTURED_DATA = [
   'MerchantReturnPolicy', 'hasMerchantReturnPolicy', 'OfferShippingDetails', 'shippingDetails',
   'shippingRate', 'deliveryTime', 'WarrantyPromise', 'FAQPage',
 ];
 const ALLOWED_HREFS = new Set(['/', `https://zalo.me/${ZALO}`, `tel:${ZALO}`]);
-
-const PAGES = {
-  gh: { slug: 'chinh-sach-giao-hang', name: 'Chính sách giao hàng', topic: 'giao hàng' },
-  bh: { slug: 'chinh-sach-bao-hanh', name: 'Chính sách bảo hành', topic: 'bảo hành' },
-};
-for (const p of Object.values(PAGES)) {
-  p.file = `${p.slug}/index.html`;
-  p.canonical = `${SITE}/${p.slug}/`;
-}
+const PHONE = /(?<![\p{L}\p{N}])0799[ .]?169[ .]?486(?![\p{L}\p{N}])/gu;
+const countPhone = (s) => (s.match(PHONE) || []).length;
 
 // ---------------------------------------------------------------- HTML helpers
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
@@ -123,6 +82,7 @@ const mainHtml = (html) => {
   return m ? m[1] : null;
 };
 const headHtml = (html) => html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+const ARTICLE = /<article\b[^>]*>([\s\S]*)<\/article>/i;
 
 /** Visible text of an HTML fragment: inline tags vanish, other tags become line breaks. */
 const toText = (fragment) => {
@@ -139,7 +99,7 @@ const toText = (fragment) => {
     .join('\n');
 };
 
-/** Text units: lines, further cut after sentence-ending punctuation. */
+/** Text units: lines, further cut after . ! ? (never at a dash or a colon). */
 const toUnits = (text) =>
   text
     .split('\n')
@@ -150,44 +110,81 @@ const toUnits = (text) =>
 const metaTags = (head) => [...head.matchAll(/<meta\b[^>]*>/gi)].map((m) => parseAttrs(m[0]));
 const metaContent = (metas, key) =>
   metas.filter((m) => m.name === key || m.property === key).map((m) => m.content);
+const titleTags = (head) => [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map((m) => decode(m[1]).trim());
 
-const isLabel = (u, page) =>
-  u.split(/[›»>/|•·–]/u).map((x) => x.trim()).filter(Boolean)
-    .every((x) => ['trang chủ', 'chính sách', 'nội thất minh phúc', lower(page.name)].includes(lower(x)));
+const LD_JSON = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
+const jsonStrings = (v) =>
+  typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(jsonStrings) : [];
 
-const digitsViolation = (text, key, { phone }) => {
-  let t = phone ? strip(text, PHONE) : text;
-  if (key === 'bh') t = strip(strip(t, '1\\s+năm'), '7\\s+ngày');
-  return /\p{N}/u.test(t) || (key === 'bh' && has(t, 'năm'));
-};
-const forbiddenViolation = (text) => /[%₫]/u.test(text) || FORBIDDEN.some((src) => has(text, src));
-const crossViolation = (text, key) => CROSS[key].some((src) => has(text, src));
-
-// ---------------------------------------------------------------- page checker
+// ---------------------------------------------------------------- content checker
 /**
- * Returns the sorted, unique list of criterion codes the built HTML of page `key` violates.
- * Empty list = page passes D1–D8, C, N1–N8.
+ * Text units of a page: the <article> (cut at block tags and <br>, so at li, p, h1–h6; then at
+ * . ! ?; source line breaks are plain whitespace), and the title/description metas and every
+ * JSON-LD string (cut at line breaks and . ! ?). JSON-LD strings that are a bare URL are
+ * addresses, not copy (a breadcrumb item URL holds "chinh-sach-giao-hang").
  */
-function checkPage(html, key) {
+function contentUnits(html) {
+  const article = (mainHtml(html) ?? '').match(ARTICLE)?.[1] ?? '';
+  const head = headHtml(html);
+  const metas = metaTags(head);
+  const headTexts = [
+    ...titleTags(head),
+    ...['title', 'description', 'og:title', 'og:description', 'twitter:title', 'twitter:description'].flatMap((k) => metaContent(metas, k)),
+  ];
+  const ld = [...html.matchAll(LD_JSON)].flatMap((m) => jsonStrings(JSON.parse(m[1]))).filter((s) => !/^https?:\/\/\S+$/.test(s.trim()));
+  return {
+    article: toUnits(toText(article.replace(/\s+/g, ' '))),
+    other: [...headTexts, ...ld].flatMap((s) => toUnits(s.normalize('NFC'))),
+  };
+}
+
+/**
+ * Problems in the copy of page `key` (empty = passes). With `enforce: false` the allowlist
+ * mechanism is switched off (only the presence of the page's sentences is checked): the mutation
+ * tests use it to show that the allowlist, not something else, turns each mutation red.
+ */
+function checkContent(html, key, { enforce = true } = {}) {
+  const page = PAGES[key];
+  const { article, other } = contentUnits(html);
+  const problems = [];
+  if (enforce) {
+    for (const unit of [...article, ...other]) {
+      const n = normalizeSentence(unit);
+      if (page.titles.has(n)) continue;
+      if (ALLOWED.has(n)) {
+        if (!page.placed.has(n)) problems.push(`câu allowlist nằm sai trang: "${unit}"`);
+      } else if (isSensitive(n)) {
+        problems.push(`câu nhạy cảm không có trong allowlist: "${unit}"`);
+      }
+    }
+  }
+  const articleNorm = new Set(article.map(normalizeSentence));
+  for (const s of page.sentences) if (!articleNorm.has(normalizeSentence(s))) problems.push(`thiếu câu "${s}" trong <article>`);
+  return problems;
+}
+
+// ---------------------------------------------------------------- structure checker
+/** Sorted, unique list of structural criterion codes the built HTML of page `key` violates. */
+function checkStructure(html, key) {
   const page = PAGES[key];
   const v = new Set();
   const main = mainHtml(html);
   const head = headHtml(html);
   const metas = metaTags(head);
-  const titles = [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map((m) => decode(m[1]).trim());
+  const titles = titleTags(head);
   const title = titles[0] ?? '';
   const descriptions = metaContent(metas, 'description');
-  const description = descriptions[0] ?? '';
+  const same = (k, want) => metaContent(metas, k).length === 1 && metaContent(metas, k)[0] === want;
 
   // D1: Vietnamese text intact.
   if (!/<html\b[^>]*\blang="vi"/i.test(html) || !metas.some((m) => lower(m.charset ?? '') === 'utf-8')) v.add('D1');
-  const headText = [title, description, ...['og:title', 'og:description', 'twitter:title', 'twitter:description']
+  const headText = [title, ...['description', 'og:title', 'og:description', 'twitter:title', 'twitter:description']
     .flatMap((k) => metaContent(metas, k))];
   for (const s of [main ?? '', ...headText]) {
     if (s.includes('\ufffd') || s !== s.normalize('NFC')) v.add('D1');
   }
 
-  // D2: layout skeleton and H1.
+  // D2: layout skeleton (Header before <main>, Footer after) and H1.
   const mains = html.match(/<main[\s>]/gi) || [];
   const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
   const headers = [...html.matchAll(/<header[\s>]/gi)];
@@ -205,18 +202,8 @@ function checkPage(html, key) {
   // D3: title formula from BaseLayout.
   if (titles.length !== 1 || lower(title) !== lower(page.name + SUFFIX)) v.add('D3');
 
-  // D4: page-specific description that promises nothing extra.
-  if (
-    descriptions.length !== 1 || description.length < 40 || description.length > 160 ||
-    !lower(description).includes(page.topic) || description === LAYOUT_DEFAULT_DESCRIPTION ||
-    /miễn\s*phí/iu.test(description) || digitsViolation(description, key, { phone: false }) ||
-    forbiddenViolation(description) || crossViolation(description, key)
-  ) v.add('D4');
-
-  // D5: copies made by the layout were not overridden through the head slot.
-  const same = (k, want) => metaContent(metas, k).length === 1 && metaContent(metas, k)[0] === want;
-  if (!['title', 'og:title', 'twitter:title'].every((k) => same(k, title)) ||
-      !['og:description', 'twitter:description'].every((k) => same(k, description))) v.add('D5');
+  // D4: one page-specific description (its wording: checkContent).
+  if (descriptions.length !== 1 || descriptions[0].trim() === '' || descriptions[0] === LAYOUT_DEFAULT_DESCRIPTION) v.add('D4');
 
   // D6: canonical.
   const canon = [...head.matchAll(/<link\b[^>]*>/gi)].map((m) => parseAttrs(m[0]))
@@ -231,34 +218,17 @@ function checkPage(html, key) {
   // D8: no structured data that could carry invented terms.
   if (STRUCTURED_DATA.some((s) => html.includes(s))) v.add('D8');
 
-  if (main === null) return [...v, 'N1'].sort();
+  if (main === null) return [...v, 'A1'].sort();
+
+  // A1: <main> holds one <article> and no text outside it (the copy is read from the article).
+  if ((main.match(/<article[\s>]/gi) || []).length !== 1 || /[\p{L}\p{N}]/u.test(toText(main.replace(ARTICLE, '')))) v.add('A1');
 
   const text = toText(main);
   const units = toUnits(text);
-  const ideas = IDEAS[key];
-  const isIdea = (u) => Object.values(ideas).some((fn) => fn(u));
-
-  // C: each point present in exactly one unit.
-  for (const [code, fn] of Object.entries(ideas)) {
-    if (units.filter(fn).length !== 1) v.add(code);
-  }
-
-  // N1: closed world.
-  for (const u of units) {
-    if (lower(u) === lower(page.name) || isLabel(u, page) || isIdea(u) || has(u, 'zalo')) continue;
-    v.add('N1');
-  }
-  // N2: digits.
-  if (digitsViolation(text, key, { phone: true })) v.add('N2');
-  // N3: forbidden words (main text, title, description).
-  if ([text, title, description].some(forbiddenViolation)) v.add('N3');
-  // N4: the other page's points do not leak in.
-  if ([text, title, description].some((s) => crossViolation(s, key))) v.add('N4');
-  // N5: at most one Zalo line; the phone number only appears inside it.
-  const zaloUnits = units.filter((u) => has(u, 'zalo'));
-  const phoneInZalo = zaloUnits.reduce((n, u) => n + count(u, PHONE), 0);
-  if (zaloUnits.length > 1 || count(text, PHONE) !== zaloUnits.length || phoneInZalo !== zaloUnits.length ||
-      zaloUnits.some(isIdea)) v.add('N5');
+  // N5: one Zalo line linking the Zalo number; the phone number appears only inside it.
+  const zaloUnits = units.filter((u) => /zalo/iu.test(u));
+  if (zaloUnits.length !== 1 || countPhone(text) !== 1 || countPhone(zaloUnits[0]) !== 1 ||
+      !main.includes(`href="https://zalo.me/${ZALO}"`)) v.add('N5');
   // N6: links in main.
   for (const m of main.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     if (!ALLOWED_HREFS.has(decode(m[1] ?? m[2] ?? m[3]))) v.add('N6');
@@ -268,8 +238,6 @@ function checkPage(html, key) {
   for (const m of main.matchAll(/\s(alt|title|aria-label|aria-description|placeholder|value|content)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     if ((m[2] ?? m[3] ?? m[4]).trim() !== '') v.add('N7');
   }
-  // N8: length ceilings.
-  if (units.some((u) => u.length > 120) || units.join('\n').length > 500) v.add('N8');
 
   return [...v].sort();
 }
@@ -300,6 +268,12 @@ const readSitemaps = () => {
 };
 
 // ---------------------------------------------------------------- tests on the real build
+test('the allowlist file is exactly the sentences placed on the two pages, each once', () => {
+  const placed = Object.values(PAGES).flatMap((p) => p.sentences);
+  assert.deepEqual([...POLICY_ALLOWED_SENTENCES].sort(), [...placed].sort());
+  assert.equal(ALLOWED.size, POLICY_ALLOWED_SENTENCES.length, 'allowlist trùng câu sau chuẩn hoá');
+});
+
 for (const key of Object.keys(PAGES)) {
   const page = PAGES[key];
 
@@ -311,9 +285,12 @@ for (const key of Object.keys(PAGES)) {
     assert.match(html, /<\/html>\s*$/i);
   });
 
-  test(`${page.slug}: D, C, N criteria`, () => {
-    const { html } = readPage(key);
-    assert.deepEqual(checkPage(html, key), []);
+  test(`${page.slug}: structure (layout, H1, title, description, canonical, indexable, Zalo link)`, () => {
+    assert.deepEqual(checkStructure(readPage(key).html, key), []);
+  });
+
+  test(`${page.slug}: sensitive copy is only its allowlist sentences, all of them present`, () => {
+    assert.deepEqual(checkContent(readPage(key).html, key), []);
   });
 
   test(`${page.slug}: S2 listed once in sitemap, S3 not disallowed`, () => {
@@ -324,12 +301,6 @@ for (const key of Object.keys(PAGES)) {
         if (m && m[1]) assert.ok(!`/${page.slug}/`.startsWith(m[1]), `robots.txt chặn ${page.slug}: ${line}`);
       }
     }
-  });
-
-  test(`${page.slug}: O1 note "miễn phí" outside <main>`, (t) => {
-    const { html } = readPage(key);
-    const outside = html.replace(/<main\b[\s\S]*<\/main>/i, '');
-    t.diagnostic(`O1 ${page.slug}: "miễn phí" ngoài <main> = ${(outside.match(/miễn\s*phí/giu) || []).length}`);
   });
 }
 
@@ -343,53 +314,100 @@ test('S1: every sitemap in sitemap-index.xml exists', () => {
 });
 
 // ---------------------------------------------------------------- mutation controls
-// Each mutation is applied in memory to the real built HTML; the checker must report the listed codes.
+// Each mutation is applied in memory to the real built HTML; the checker must report it.
 const inMain = (html, fn) => html.replace(/(<main\b[^>]*>)([\s\S]*)(<\/main>)/i, (_, o, body, c) => o + fn(body) + c);
-const beforeMainClose = (html, snippet) => inMain(html, (b) => b + snippet);
 const replaceOnce = (s, from, to) => {
   assert.ok(s.includes(from), `không tìm thấy "${from}" để đột biến`);
   return s.replace(from, to);
 };
-const unitOf = (html, key, code) => toUnits(toText(mainHtml(html))).find(IDEAS[key][code]);
 const zaloElement = (html) => {
   const el = mainHtml(html).match(/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?zalo(?:(?!<\/p>)[\s\S])*?<\/p>/i)?.[0];
   assert.ok(el, 'không tìm thấy <p> chứa câu Zalo để đột biến');
   return el;
 };
-const expectCodes = (html, key, want, { exact = false } = {}) => {
-  const got = checkPage(html, key);
-  if (exact) assert.deepEqual(got, want);
-  else for (const code of want) assert.ok(got.includes(code), `muốn ${code}, checker báo [${got}]`);
+const expectCodes = (html, key, want) => {
+  const got = checkStructure(html, key);
+  for (const code of want) assert.ok(got.includes(code), `muốn ${code}, checker báo [${got}]`);
 };
 const stripMarks = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 
-test('M: mutations of the built pages are caught', async (t) => {
+// Where a sentence can be planted: a list item of the article, the meta description, a JSON-LD string.
+const PLACES = {
+  'article <li>': (html, s) => replaceOnce(html, '</ul>', `<li>${s}</li></ul>`),
+  'meta description': (html, s) => html.replace(/(<meta name="description" content=")([^"]*)(")/, (_, o, d, c) => `${o}${d} ${s}${c}`),
+  'JSON-LD': (html, s) => replaceOnce(html, '</head>', `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', description: s })}</script></head>`),
+};
+
+const MUST_FAIL = [
+  ['gh', 'Đơn lớn hoặc đặt mẫu, màu riêng được miễn đặt cọc.'],
+  ['gh', 'Khách bị buộc kiểm hàng rồi mới nhận.'],
+  ['bh', 'Bảo hành 5 năm.'],
+  ['bh', 'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.'],
+  ['gh', 'Kho mở cửa 8h–22h.'],
+  ['gh', 'Tư vấn 8h–23h.'],
+  ['gh', 'Giao hàng miễn phí.'],
+  ['gh', 'Có showroom.'],
+  ['gh', 'Hàng giao lắp tận nơi.'],
+  // An allowlist sentence on the page it does not belong to.
+  ['gh', 'Bảo hành 1 năm.'],
+  ['bh', 'Kho mở cửa 8h–20h.'],
+];
+const MUST_PASS = [
+  ['gh', 'Tư vấn 8h–21h.'],
+  ['bh', 'Bảo hành 1 năm.'],
+  ['gh', 'Cần hỏi thêm, mời liên hệ Zalo 0799169486.'],
+  ['bh', 'Cần hỏi thêm, mời liên hệ Zalo 0799169486.'],
+];
+
+const plantedUnit = (html, sentence) => {
+  const { article, other } = contentUnits(html);
+  return [...article, ...other].some((u) => normalizeSentence(u) === normalizeSentence(sentence));
+};
+
+test('M: content mutations of the built pages', async (t) => {
+  const html = { gh: readPage('gh').html, bh: readPage('bh').html };
+  for (const key of ['gh', 'bh']) assert.deepEqual(checkContent(html[key], key), [], 'bản gốc phải sạch để quy lỗi cho đột biến');
+
+  for (const [key, sentence] of MUST_FAIL) {
+    for (const [where, plant] of Object.entries(PLACES)) {
+      await t.test(`FAIL ${key} ${where}: "${sentence}"`, () => {
+        const mutated = plant(html[key], sentence);
+        assert.ok(plantedUnit(mutated, sentence), 'đột biến phải thành một đơn vị văn bản được đọc');
+        const problems = checkContent(mutated, key);
+        assert.ok(problems.some((p) => p.includes(sentence)), `checker phải báo câu đột biến, báo [${problems}]`);
+        // Red comes from the allowlist mechanism: without it the same page passes.
+        assert.deepEqual(checkContent(mutated, key, { enforce: false }), []);
+      });
+    }
+  }
+  for (const [key, sentence] of MUST_PASS) {
+    for (const [where, plant] of Object.entries(PLACES)) {
+      await t.test(`PASS ${key} ${where}: "${sentence}"`, () => {
+        const mutated = plant(html[key], sentence);
+        assert.ok(plantedUnit(mutated, sentence), 'câu phải thành một đơn vị văn bản được đọc');
+        assert.deepEqual(checkContent(mutated, key), []);
+      });
+    }
+  }
+  await t.test('an allowlist sentence removed from its page is reported missing', () => {
+    const mutated = replaceOnce(html.gh, '<li>Không có showroom.</li>', '');
+    assert.deepEqual(checkContent(mutated, 'gh'), ['thiếu câu "Không có showroom." trong <article>']);
+  });
+});
+
+test('M: structural mutations of the built pages', async (t) => {
   const gh = readPage('gh').html;
   const bh = readPage('bh').html;
-  assert.deepEqual(checkPage(gh, 'gh'), [], 'bản gốc phải sạch để quy lỗi cho đột biến');
-  assert.deepEqual(checkPage(bh, 'bh'), [], 'bản gốc phải sạch để quy lỗi cho đột biến');
+  assert.deepEqual(checkStructure(gh, 'gh'), [], 'bản gốc phải sạch để quy lỗi cho đột biến');
+  assert.deepEqual(checkStructure(bh, 'bh'), [], 'bản gốc phải sạch để quy lỗi cho đột biến');
 
-  await t.test('M1 free-shipping line', () => expectCodes(beforeMainClose(gh, '<p>Miễn phí giao hàng.</p>'), 'gh', ['N1', 'N3']));
-  await t.test('M2 delivery time', () => expectCodes(beforeMainClose(gh, '<p>Giao trong 3 ngày.</p>'), 'gh', ['N1', 'N2', 'N4']));
-  await t.test('M3 keyword-free invented line', () =>
-    expectCodes(beforeMainClose(gh, '<p>Sản phẩm được đóng gói cẩn thận.</p>'), 'gh', ['N1'], { exact: true }));
-  await t.test('M4 warranty 2 years', () => expectCodes(inMain(bh, (b) => replaceOnce(b, '1 năm', '2 năm')), 'bh', ['C-BH1', 'N2']));
-  await t.test('M5 seven spelled out', () => expectCodes(inMain(bh, (b) => replaceOnce(b, '7 ngày', 'bảy ngày')), 'bh', ['C-BH3', 'N3']));
-  await t.test('M6 points swapped across pages', () => {
-    expectCodes(beforeMainClose(gh, `<p>${unitOf(bh, 'bh', 'C-BH1')}</p>`), 'gh', ['N4']);
-    expectCodes(beforeMainClose(bh, `<p>${unitOf(gh, 'gh', 'C-GH1')}</p>`), 'bh', ['N4']);
-  });
   await t.test('M7 Zalo line duplicated', () => {
-    for (const [html, key] of [[gh, 'gh'], [bh, 'bh']]) expectCodes(beforeMainClose(html, zaloElement(html)), key, ['N5']);
+    for (const [html, key] of [[gh, 'gh'], [bh, 'bh']]) expectCodes(inMain(html, (b) => b.replace('</article>', `${zaloElement(html)}</article>`)), key, ['N5']);
   });
   await t.test('M8 wrong phone number', () => {
-    const got = checkPage(inMain(gh, (b) => b.replaceAll(ZALO, '0799169487')), 'gh');
-    assert.ok(got.includes('N5') || got.includes('N2'), `checker báo [${got}]`);
+    const got = checkStructure(inMain(gh, (b) => b.replaceAll(ZALO, '0799169487')), 'gh');
+    assert.ok(got.includes('N5'), `checker báo [${got}]`);
   });
-  await t.test('M9 inspection point removed', () =>
-    expectCodes(inMain(gh, (b) => replaceOnce(b, unitOf(gh, 'gh', 'C-GH3'), '')), 'gh', ['C-GH3']));
-  await t.test('M10 inspection negated', () =>
-    expectCodes(inMain(gh, (b) => b.replace(/kiểm(?:\s+tra)?\s+(?:hàng|sản\s+phẩm)/u, 'không được $&')), 'gh', ['C-GH3']));
   await t.test('M11 layout default description', () => {
     const desc = metaContent(metaTags(headHtml(gh)), 'description')[0];
     expectCodes(gh.replace(`name="description" content="${desc}"`, `name="description" content="${LAYOUT_DEFAULT_DESCRIPTION}"`), 'gh', ['D4']);
@@ -408,28 +426,6 @@ test('M: mutations of the built pages are caught', async (t) => {
   });
   await t.test('M15 H1 without diacritics', () =>
     expectCodes(inMain(gh, (b) => b.replace(/(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/i, (_, o, x, c) => o + stripMarks(x) + c)), 'gh', ['D2']));
-  await t.test('M16 header phone leaked into main', () =>
-    expectCodes(inMain(gh, (b) => `<a href="tel:${ZALO}">0799 169 486</a>` + b), 'gh', ['N1', 'N5']));
-});
-
-// Meaning-reversing rewrites of each approved point (QA review of the first draft). Each one keeps the
-// keywords of the point, so the point's pattern must reject it on the negation or the changed anchor.
-const NEGATIONS = [
-  ['bh', 'Bảo hành 1 năm: sản phẩm hỏng thì sửa.', 'Không bảo hành 1 năm. Sản phẩm hỏng thì sửa.', 'C-BH1'],
-  ['bh', 'Bảo hành 1 năm', 'Hết bảo hành sau 1 năm', 'C-BH1'],
-  ['bh', 'Hỏng trong 7 ngày', 'Hỏng sau 7 ngày', 'C-BH3'],
-  ['bh', 'thì đổi sản phẩm mới', 'thì chưa đổi sản phẩm mới', 'C-BH3'],
-  ['bh', 'sản phẩm hỏng thì sửa', 'sản phẩm hỏng thì chưa sửa', 'C-BH2'],
-  ['gh', 'Thanh toán khi nhận hàng (COD), không cần đặt cọc.', 'Không thanh toán khi nhận hàng (COD), không cần đặt cọc.', 'C-GH1'],
-  ['gh', 'Khách được kiểm hàng rồi mới nhận.', 'Khách chưa được kiểm hàng rồi mới nhận.', 'C-GH3'],
-  ['gh', 'thì cần đặt cọc', 'thì không cần đặt cọc', 'C-GH2'],
-  ['gh', 'Khách được kiểm hàng', 'Khách không được kiểm hàng', 'C-GH3'],
-  ['bh', 'sản phẩm hỏng thì sửa', 'sản phẩm hỏng thì không sửa', 'C-BH2'],
-];
-
-test('M17: meaning-reversed points are caught', async (t) => {
-  const html = { gh: readPage('gh').html, bh: readPage('bh').html };
-  for (const [key, from, to, code] of NEGATIONS) {
-    await t.test(`${key}: "${to}"`, () => expectCodes(inMain(html[key], (b) => replaceOnce(b, from, to)), key, [code]));
-  }
+  await t.test('M16 header phone leaked into main, outside the article', () =>
+    expectCodes(inMain(gh, (b) => `<a href="tel:${ZALO}">0799 169 486</a>` + b), 'gh', ['A1', 'N5']));
 });

@@ -47,6 +47,17 @@ test('matcher leaves real copy alone', () => {
   for (const sentence of CLEAN) assert.deepEqual(findFabricated(sentence), [], sentence);
 });
 
+// The owner-confirmed sentence (tests/fixtures/policy-allowed-sentences.txt) passes as a whole
+// sentence only; any other warranty length or wording around it is still caught.
+test('matcher lets the approved "Bảo hành 1 năm." through and nothing near it', () => {
+  for (const sentence of ['Bảo hành 1 năm.', 'BẢO HÀNH 1 NĂM', '<li>Bảo hành 1 năm.</li>', 'description="Bảo hành 1 năm."', 'Kho mở cửa 8h–20h. Tư vấn 8h-21h.']) {
+    assert.deepEqual(findFabricated(sentence), [], sentence);
+  }
+  for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 10 năm', 'Bảo hành 2 năm.', 'Bảo hành trọn đời', 'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.', 'Bảo hành 1 năm rưỡi.', 'Bảo hành 1 năm. Bảo hành 5 năm.']) {
+    assert.notDeepEqual(findFabricated(sentence), [], sentence);
+  }
+});
+
 // Page sources. src/lib/catalog is excluded on purpose: its normalizer must name the supplier
 // tokens ("Sao chép", "caming") it strips.
 const SCANNED = ['src/pages', 'src/components', 'src/layouts', 'src/lib/seo', 'src/lib/navigation.ts', 'src/lib/utils.ts'];
