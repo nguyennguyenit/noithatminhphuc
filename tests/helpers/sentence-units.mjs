@@ -1,111 +1,175 @@
-// Sentence units of a text or HTML string: the one normalization every copy gate runs before it
-// compares sentences (findFabricated in tests/helpers/fabricated-content.mjs, the policy-page guard
-// in tests/helpers/policy-checker.mjs). Pure: no I/O, no state, same input -> same output.
+// Sentence units of HTML or plain text: the one normalization every copy gate runs before it compares
+// sentences (findFabricated in tests/helpers/fabricated-content.mjs, the policy-page guard in
+// tests/helpers/policy-checker.mjs, later the blog gate). Pure: no I/O, no state.
 //
-// Why: a unit is what an allowlist sentence must equal as a whole to be exempt. Cutting a unit at a
-// line break, a tag or an entity lets a qualifier ("Không") end up in a unit of its own and the
-// allowlist sentence after it pass ("Không\nbảo hành 1 năm.", "Không bảo hành <strong>1 năm.</strong>").
-// So markup and layout never cut a sentence; only sentence punctuation and block elements do.
+// Why: a unit is what an allowlist sentence must equal as a whole to be exempt. If markup, layout or
+// an invisible character cuts a unit, a qualifier ("Không") lands in a unit of its own and the
+// allowlist sentence after it passes. So only block elements and sentence punctuation cut.
 //
-// Rules, applied in this order:
-//  1. Unicode NFC.
-//  2. HTML comments and <script>, <style>, <svg>, <template> elements (contents included, also the
-//     self-closing `<script … />` of Astro sources) are dropped.
-//  3. Every tag's attribute values (quoted or bare) are taken out as `attributes` units; the tag then
-//     becomes, in the text:
-//       - a block boundary when it opens or closes a block element (BLOCK_TAGS: p, li, div, h1–h6,
-//         ul, ol, tr, td, section, article, header, footer, blockquote, …);
-//       - one space for <br> (<br>, <br/>, <br />): a line break inside a sentence, not a boundary;
-//       - nothing for every other tag (inline elements, any case, nested or not: strong, em, span, a,
-//         b, i, …; unknown elements and components too), so the words on both sides join up.
-//  4. A `name="value"` / `name='value'` pair left outside any tag (source code, a copied attribute)
-//     is taken out the same way: its value becomes an `attributes` unit, the pair a block boundary.
-//  5. Character references are decoded (&nbsp; &#160; &#xA0; &amp; …).
-//  6. Invisible characters (zero-width, BOM, soft hyphen) are dropped and every run of whitespace
-//     (spaces, tabs, \r, \n, no-break spaces) becomes one space.
-//  7. Cut into units at block boundaries and after . ! ? … followed by whitespace. Never at a line
-//     break, a tag, a dash or a colon.
-// Units are trimmed; a unit without a letter or digit is dropped. Attribute values go through rules
-// 5–7 (they hold text, not markup). Inputs given as an array are independent blocks: a unit never
-// spans two elements.
+// HTML is read by parse5 (spec-compliant tokenizer and tree builder); this file never matches tags or
+// decodes character references itself. Two hand-written versions of that leaked (see
+// tests/fixtures/legacy-sentence-units.mjs and tests/legacy-leaks.test.mjs).
+//
+// HTML rules (htmlUnits / nodeUnits):
+//  1. parse5 parses (parseFragment, scripting disabled so <noscript> content is read as markup) and
+//     decodes every character reference (all HTML5 names, numeric, legacy forms without `;`).
+//  2. The DOM tree is walked; text nodes are concatenated in document order into segments. Comments
+//     and the contents of <script>, <style> and of a plain <template> (template.content) are skipped
+//     and leave nothing behind (no space, no boundary). A <template shadowrootmode> (or the older
+//     `shadowroot`) is a declarative shadow root the browser shows: its content is read.
+//  3. <svg> is inline, never a boundary. Inside it only rendered text is read: the text of <text>,
+//     <tspan>, <textPath>, and the content of <foreignObject> read as HTML (block elements in it cut).
+//     The contents of SVG_SKIPPED_ELEMENTS (script, style, title, desc, metadata) and any other text
+//     of the svg (whitespace between shapes) are skipped.
+//  4. A new segment starts on both sides of an HTML BLOCK_ELEMENTS element. <br> adds one space.
+//     Every other element (label, button, option, select, textarea, title, span, a, strong, noscript,
+//     details, summary, caption, legend, unknown and custom elements, …) is inline: its text joins
+//     the text around it.
+//  5. Every attribute value of every element (dropped ones included), as decoded by parse5, is cut on
+//     its own into `attributes` units.
+// Plain-text rules (plainUnits): the string is copy already (a title, a meta value, a JSON-LD string):
+// no tag is stripped, no reference decoded, no comment or script removed.
+// Both then run normalizeText and cut each segment after . ! ? … followed by whitespace. Never at a
+// line break, a tag, a dash or a colon. A unit without a letter or digit is dropped.
+import { parse, parseFragment } from 'parse5';
 
-const BLOCK = '\u{E000}'; // private-use: not whitespace, never in copy, survives rule 6
-
-/** Elements whose start or end tag is a block boundary (rule 3). Every other tag is inline. */
-export const BLOCK_TAGS = new Set([
-  'address', 'article', 'aside', 'blockquote', 'body', 'button', 'caption', 'dd', 'details', 'dialog',
-  'div', 'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4',
-  'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'label', 'legend', 'li', 'link', 'main', 'menu',
-  'meta', 'nav', 'noscript', 'ol', 'optgroup', 'option', 'p', 'pre', 'section', 'select', 'summary',
-  'table', 'tbody', 'td', 'textarea', 'tfoot', 'th', 'thead', 'title', 'tr', 'ul',
+/** Elements that cut a sentence on both sides. Every other element is inline. */
+export const BLOCK_ELEMENTS = new Set([
+  'p', 'div', 'li', 'ul', 'ol', 'dl', 'dt', 'dd', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'article',
+  'header', 'footer', 'nav', 'aside', 'main', 'blockquote', 'table', 'tr', 'td', 'th', 'figure',
+  'figcaption', 'hr', 'pre', 'address', 'form', 'fieldset',
 ]);
+/** HTML elements whose content is never read as text (their attribute values still are). A <template>
+ * is skipped unless it is a declarative shadow root (rule 2). */
+export const SKIPPED_ELEMENTS = new Set(['script', 'style', 'template']);
+/** SVG elements whose content is never read as text (rule 3). */
+export const SVG_SKIPPED_ELEMENTS = new Set(['script', 'style', 'title', 'desc', 'metadata']);
+/** SVG elements whose text is rendered (rule 3). */
+export const SVG_TEXT_ELEMENTS = new Set(['text', 'tspan', 'textPath']);
 
-const NAMED_ENTITIES = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', ndash: '\u2013', mdash: '\u2014',
-  hellip: '\u2026', lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', shy: '\u00ad',
-  zwsp: '\u200b', zwj: '\u200d', zwnj: '\u200c', copy: '\u00a9', middot: '\u00b7', bull: '\u2022',
-};
+const PARSE_OPTIONS = { scriptingEnabled: false };
+/** parse5 fragment of an HTML string (the tree nodeUnits walks). */
+export const parseHtmlFragment = (html) => parseFragment(html, PARSE_OPTIONS);
+/** parse5 document of a whole page (<head> and <body> kept apart). */
+export const parseHtmlDocument = (html) => parse(html, PARSE_OPTIONS);
 
-/** Decodes numeric (&#160; &#xA0;) and common named (&nbsp; &amp; …) character references. */
-export const decodeEntities = (s) =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-    if (e[0] === '#') {
-      const cp = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1));
-      return cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
-    }
-    return NAMED_ENTITIES[e.toLowerCase()] ?? m;
-  });
-
-const QUOTED = `"[^"]*"|'[^']*'`;
-const DROPPED = new RegExp(
-  `<!--[\\s\\S]*?-->|<(script|style|svg|template)(?=[\\s/>])(?:[^'"<>]|${QUOTED})*?(?:\\/>|>[\\s\\S]*?<\\/\\1\\s*>)`,
-  'gi',
-);
-// A start or end tag: `<`, an element name followed by whitespace, `/` or `>`, then attributes
-// (quoted values may hold `>`). `i<n;` or `a < b` in source code is not a tag.
-const TAG = new RegExp(`<(\\/?)([a-z][\\w:-]*)(?=[\\s/>])((?:[^'"<>]|${QUOTED})*)>`, 'gi');
-const TAG_ATTR = /([^\s=<>/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
-const BARE_ATTR = /[\w:.-]+\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-const INVISIBLE = /[\u200b-\u200d\ufeff\u00ad]/g;
-const CUT = new RegExp(`${BLOCK}|(?<=[.!?\u2026])\\s+`, 'u');
-
-// Rules 5–7 on text without markup.
-const cut = (text) =>
-  decodeEntities(text)
-    .normalize('NFC')
-    .replace(INVISIBLE, '')
-    .replace(/\s+/gu, ' ')
-    .split(CUT)
-    .map((u) => u.trim())
-    .filter((u) => /[\p{L}\p{N}]/u.test(u));
+// Named exceptions to the property classes below: default-ignorable or symbol (So) characters that
+// fonts draw as an empty cell (braille blank, Hangul fillers, Mongolian vowel separator). They read as
+// a gap, so they become a space before the invisible characters are dropped.
+const BLANK_GLYPHS = /[\u2800\u115F\u1160\u3164\uFFA0\u180E]/gu;
+// Dropped: default-ignorable, format (Cf), private-use (Co, U+E000…) and the combining grapheme
+// joiner. Turned into a space: separators (Zs, Zl, Zp), NEL, whitespace, controls (Cc).
+const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Co}\u034f]/gu;
+const SPACES = /[\p{Zs}\p{Zl}\p{Zp}\u0085\s\p{Cc}]+/gu;
+const CUT = /(?<=[.!?\u2026]) /u;
+const READABLE = /[\p{L}\p{N}]/u;
 
 /**
- * Sentence units of `input` (a string of text or HTML, or an array of such strings read as separate
- * blocks), per the rules at the top of this file.
- * @param {string | readonly string[]} input
- * @returns {{ text: string[], attributes: string[] }} `text`: the units of the text a reader sees,
- *   in document order; `attributes`: the units of every attribute value, in document order.
+ * NFC, blank-cell glyphs as spaces, invisible characters dropped, every run of spacing or control
+ * characters one space, trimmed.
+ */
+export const normalizeText = (s) =>
+  s.normalize('NFC').replace(BLANK_GLYPHS, ' ').replace(INVISIBLE, '').replace(SPACES, ' ').trim();
+
+/** Units of one segment: normalized, cut after . ! ? … followed by whitespace. */
+const cut = (segment) => normalizeText(segment).split(CUT).map((u) => u.trim()).filter((u) => READABLE.test(u));
+
+/** Units of a plain-text string (no markup read, no reference decoded). */
+export const plainUnits = (text) => cut(text);
+
+const childrenOf = (node) => (node.tagName === 'template' ? node.content.childNodes : node.childNodes ?? []);
+const isShadowRoot = (el) => el.attrs.some((a) => a.name === 'shadowrootmode' || a.name === 'shadowroot');
+
+// Reading modes of the walk: 'html' (text read, blocks cut), 'svg' (inside <svg>, text not rendered),
+// 'svgtext' (inside <text>/<tspan>/<textPath>, text read), 'skip' (nothing read but attribute values).
+function modeOf(el, parent) {
+  const name = el.tagName;
+  if (parent === 'skip') return 'skip';
+  if (parent === 'svg' || parent === 'svgtext') {
+    if (SVG_SKIPPED_ELEMENTS.has(name)) return 'skip';
+    if (name === 'foreignObject') return 'html';
+    return SVG_TEXT_ELEMENTS.has(name) ? 'svgtext' : parent;
+  }
+  if (name === 'template') return isShadowRoot(el) ? 'html' : 'skip';
+  if (SKIPPED_ELEMENTS.has(name)) return 'skip';
+  return name === 'svg' ? 'svg' : 'html';
+}
+
+/**
+ * Units of a parse5 node (a fragment, a document or an element) and everything under it.
+ * `omit`: elements left out entirely, text and attribute values (the policy guard reads a <main>
+ * without its <article>).
+ * @returns {{ text: string[], attributes: string[] }} `text`: the units of the text a reader sees, in
+ *   document order; `attributes`: the units of every attribute value, in document order.
+ */
+export function nodeUnits(root, { omit } = {}) {
+  const segments = [''];
+  const values = [];
+  const add = (s) => { segments[segments.length - 1] += s; };
+  const walk = (node, mode) => {
+    for (const child of childrenOf(node)) {
+      if (child.nodeName === '#text') {
+        if (mode === 'html' || mode === 'svgtext') add(child.value);
+        continue;
+      }
+      if (!child.tagName || omit?.has(child)) continue; // comment, doctype, omitted
+      for (const a of child.attrs) values.push(a.value);
+      const childMode = modeOf(child, mode);
+      if (mode === 'html' && childMode === 'html' && child.tagName === 'br') add(' ');
+      else if (mode === 'html' && childMode === 'html' && BLOCK_ELEMENTS.has(child.tagName)) {
+        segments.push('');
+        walk(child, childMode);
+        segments.push('');
+      } else walk(child, childMode);
+    }
+  };
+  if (root.tagName) for (const a of root.attrs) values.push(a.value);
+  walk(root, root.tagName ? modeOf(root, 'html') : 'html');
+  return { text: segments.flatMap(cut), attributes: values.flatMap(cut) };
+}
+
+/** Units of an HTML string (rules above). */
+export const htmlUnits = (html) => nodeUnits(parseHtmlFragment(html));
+
+/**
+ * Units of `input`: an HTML string, or an array of blocks read separately (a unit never spans two
+ * blocks), each an HTML string or `{ text }` for plain text (plainUnits).
+ * @param {string | readonly (string | { text: string })[]} input
+ * @returns {{ text: string[], attributes: string[] }}
  */
 export function sentenceUnits(input) {
   const text = [];
   const attributes = [];
   for (const block of typeof input === 'string' ? [input] : input) {
-    const values = [];
-    const markupFree = block
-      .normalize('NFC')
-      .replace(DROPPED, BLOCK)
-      .replace(TAG, (_, close, name, attrs) => {
-        for (const m of attrs.matchAll(TAG_ATTR)) values.push(m[2] ?? m[3] ?? m[4]);
-        const tag = name.toLowerCase();
-        if (tag === 'br') return ' ';
-        return BLOCK_TAGS.has(tag) ? BLOCK : '';
-      })
-      .replace(BARE_ATTR, (_, dq, sq) => {
-        values.push(dq ?? sq);
-        return BLOCK;
-      });
-    text.push(...cut(markupFree));
-    for (const v of values) attributes.push(...cut(v));
+    if (typeof block === 'string') {
+      const u = htmlUnits(block);
+      text.push(...u.text);
+      attributes.push(...u.attributes);
+    } else text.push(...plainUnits(block.text));
   }
   return { text, attributes };
 }
+
+// ---------------------------------------------------------------- tree helpers for the gates
+/**
+ * Every element under `node` (template content included), document order, that is named `match`
+ * (a string) or for which `match(element)` is true (a function).
+ */
+export function findElements(node, match) {
+  const test = typeof match === 'string' ? (el) => el.tagName === match : match;
+  const out = [];
+  const walk = (n) => {
+    for (const c of childrenOf(n)) {
+      if (!c.tagName) continue;
+      if (test(c)) out.push(c);
+      walk(c);
+    }
+  };
+  walk(node);
+  return out;
+}
+/** Decoded value of an attribute (parse5 lower-cases HTML attribute names), or undefined. */
+export const attrOf = (el, name) => el.attrs.find((a) => a.name === name)?.value;
+/** Concatenated text-node content directly and deeply under `el` (raw text of <script>, <title>). */
+export const textContent = (el) =>
+  childrenOf(el).map((c) => (c.nodeName === '#text' ? c.value : c.tagName ? textContent(c) : '')).join('');

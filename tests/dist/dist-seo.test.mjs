@@ -68,7 +68,7 @@ test('each product page has exactly one Product with one Offer at the displayed 
     assert.equal(p.offers.url, url);
     assert.equal(root.querySelector('link[rel="canonical"]').getAttribute('href'), url);
     assert.ok(Array.isArray(p.image) && p.image.length >= 1 && p.image.every((i) => i.startsWith('https://content.pancake.vn/')), f);
-    assert.deepEqual(findFabricated(p.description), [], f);
+    assert.deepEqual(findFabricated([{ text: p.description }]), [], f);
     const money = p.description.match(/\d{1,3}(\.\d{3})+/g) ?? [];
     for (const m of money) assert.equal(Number(m.replace(/\./g, '')), price, `${f}: description amount ${m}`);
   }

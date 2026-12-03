@@ -6,8 +6,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
-import { POLICY_ALLOWED_SENTENCES, findFabricated } from './helpers/fabricated-content.mjs';
+import { FABRICATED_PATTERNS, POLICY_ALLOWED_SENTENCES, findFabricated } from './helpers/fabricated-content.mjs';
 import { readableSources } from './dist/dist-helpers.mjs';
+import { isJsonLdType, jsonLdStrings } from './helpers/json-ld-copy.mjs';
+import { ALLOWED_WARRANTY_FORMS, BLOCK_SEPARATORS, PREFIXES, SEPARATORS } from './fixtures/sentence-separators.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
@@ -52,15 +54,19 @@ test('matcher leaves real copy alone', () => {
 // The owner-confirmed sentence (tests/fixtures/policy-allowed-sentences.txt) passes as a whole
 // sentence unit only; any other warranty length or wording around it, in the same unit, is caught.
 test('matcher lets the approved "Bảo hành 1 năm." through and nothing near it', () => {
-  for (const sentence of ['Bảo hành 1 năm.', 'BẢO HÀNH 1 NĂM', '<li>Bảo hành 1 năm.</li>', 'description="Bảo hành 1 năm."', 'Kho mở cửa 8h–20h. Tư vấn 8h-21h.']) {
+  // A name="value" pair outside a tag is text, not an attribute: `description="Bảo hành 1 năm."` is a
+  // unit of its own, not the allowlist sentence, and is caught (see the list below).
+  for (const sentence of ['Bảo hành 1 năm.', 'BẢO HÀNH 1 NĂM', '<li>Bảo hành 1 năm.</li>', '<meta name="description" content="Bảo hành 1 năm.">', 'Kho mở cửa 8h–20h. Tư vấn 8h-21h.']) {
     assert.deepEqual(findFabricated(sentence), [], sentence);
   }
   for (const sentence of [
     'Bảo hành 5 năm.', 'bảo hành 10 năm', 'Bảo hành 2 năm.', 'Bảo hành trọn đời', 'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.',
     'Bảo hành 1 năm rưỡi.', 'Bảo hành 1 năm. Bảo hành 5 năm.', 'Bảo hành 1 năm, hỏng thì đổi.',
+    // Only a trailing "." is dropped before comparing: a question or exclamation is another statement.
+    'Bảo hành 1 năm?', 'Bảo hành 1 năm!', 'Bảo hành 1 năm,', 'Bảo hành 1 năm:', 'Bảo hành 1 năm;', 'Bảo hành 1 năm.!?;:,',
     'Không bảo hành 1 năm.', 'Hết bảo hành 1 năm.', 'Chưa bảo hành 1 năm.', 'Sản phẩm này không được bảo hành 1 năm.',
     '<p>Không bảo hành 1 năm.</p>', '<p>Hết bảo hành 1 năm.</p>', '<p>Chưa bảo hành 1 năm.</p>', '<p>Sản phẩm này không được bảo hành 1 năm.</p>',
-    'description="Không bảo hành 1 năm."', 'Bảo hành 1 năm.\nKhông bảo hành 1 năm.',
+    'description="Không bảo hành 1 năm."', 'description="Bảo hành 1 năm."', '<p title="Không bảo hành 1 năm.">x</p>', 'Bảo hành 1 năm.\nKhông bảo hành 1 năm.',
   ]) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
@@ -95,9 +101,8 @@ test('every allowlist sentence is clean, alone and as the whole-site scan reads 
 });
 
 // The negated "Không bảo hành 1 năm." split by markup or layout: a line break, an inline tag (nested,
-// any case), <br>, a no-break space as entity. Normalized (sentenceUnits) it is one unit, not the
-// allowlist sentence, and caught. The old cut (normalize: false) let every one of them through: it
-// split "Không" off at the line break or tag bracket, or left the entity between the words.
+// any case), <br>, a no-break space as entity. Read by sentenceUnits it is one unit, not the allowlist
+// sentence, and caught. That the old cut let them through: tests/legacy-leaks.test.mjs.
 const SPLIT_NEGATIONS = [
   'Không bảo hành <strong>1 năm.</strong>',
   'Không <span>bảo hành 1 năm.</span>',
@@ -113,18 +118,104 @@ const SPLIT_NEGATIONS = [
 test('a negation split by a line break, a tag, <br> or an entity is one unit and caught', () => {
   for (const sentence of SPLIT_NEGATIONS) {
     assert.notDeepEqual(findFabricated(sentence), [], `chuẩn hoá phải bắt: ${JSON.stringify(sentence)}`);
-    assert.deepEqual(findFabricated(sentence, { normalize: false }), [], `đường tách cũ phải lọt: ${JSON.stringify(sentence)}`);
   }
 });
 
 test('the allowlist sentence split only by markup or layout is still the allowlist sentence', () => {
   for (const sentence of [
-    'Bảo hành&nbsp;1 năm.', 'Bảo hành 1&#160;năm.', 'Bảo hành\n1 năm.', 'Bảo hành\r\n1 năm.', 'Bảo hành<br>1 năm.',
+    'Bảo hành 1 năm', 'Bảo hành 1 năm..', 'Bảo hành 1 năm. ', 'Bảo hành&nbsp;1 năm.', 'Bảo hành 1&#160;năm.', 'Bảo hành\n1 năm.', 'Bảo hành\r\n1 năm.', 'Bảo hành<br>1 năm.',
     '<p>Bảo hành 1 năm.</p>', '<li>\n  Bảo hành 1 năm.\n</li>', '<p><strong>Bảo hành</strong> 1 năm.</p>',
     '<ul><li>Bảo hành 1 năm.</li><li>Đổi mới trong 7 ngày.</li></ul>', '<meta name="description" content="Bảo hành 1 năm.">',
+    ...ALLOWED_WARRANTY_FORMS,
+    '<meta name="description" content="B&#7843;o h&agrave;nh 1 n&#259;m.">',
   ]) {
     assert.deepEqual(findFabricated(sentence), [], JSON.stringify(sentence));
   }
+  // Text that only looks like markup is text: the parser does not read it a second time.
+  assert.deepEqual(findFabricated('Bảo hành 1 năm. 2 &lt; 3'), []);
+  assert.deepEqual(findFabricated('&lt;!-- Miễn phí --&gt;'), ['Miễn phí']);
+  assert.deepEqual(findFabricated('&lt;b&gt;Không&lt;/b&gt; Bảo hành 1 năm.'), ['Bảo hành 1 năm']);
+});
+
+// Property: every allowlist sentence a fabricated pattern matches, behind every qualifier, with every
+// non-block separator between them (tests/fixtures/sentence-separators.mjs), is caught.
+const MATCHED_ALLOWED = POLICY_ALLOWED_SENTENCES.filter((s) => FABRICATED_PATTERNS.some((re) => re.test(s)));
+
+test('an allowlist sentence behind a qualifier is caught, whatever separates them', () => {
+  assert.ok(MATCHED_ALLOWED.includes('Bảo hành 1 năm.'), 'positive control: the pattern-matched allowlist sentences are found');
+  for (const sentence of MATCHED_ALLOWED) {
+    for (const prefix of PREFIXES) {
+      for (const [name, join] of Object.entries(SEPARATORS)) {
+        const html = join(prefix, sentence);
+        assert.notDeepEqual(findFabricated(html), [], `${name}: ${JSON.stringify(html)}`);
+        assert.notDeepEqual(findFabricated(`<ul><li>${html}</li></ul>`), [], `${name} in <li>: ${JSON.stringify(html)}`);
+      }
+    }
+  }
+});
+
+// A block element between the qualifier and the sentence is a sentence boundary by design (headings,
+// list items, paragraphs are separate statements): the allowlist sentence is its own unit and exempt.
+// The policy guard still reports the orphan qualifier (tests/policy-guard.test.mjs).
+test('a block element between the qualifier and the allowlist sentence is a boundary', () => {
+  for (const prefix of PREFIXES) {
+    for (const [name, join] of Object.entries(BLOCK_SEPARATORS)) {
+      assert.deepEqual(findFabricated(join(prefix, 'Bảo hành 1 năm.')), [], name);
+    }
+  }
+});
+
+// Matching runs on NFKC: fullwidth and compatibility forms of a claim are caught. An allowlist sentence
+// is exempt only as written (NFC), so its fullwidth form is caught as well.
+test('fullwidth and compatibility forms are caught', () => {
+  for (const s of ['Ｂảo hành ５ năm.', 'Tư vấn ２４/７', 'Ｍｉễｎ ｐｈí', 'Tư vấn ²⁴/₇', 'Ｂảo hành １ năm.']) {
+    assert.notDeepEqual(findFabricated(s), [], s);
+  }
+  assert.deepEqual(findFabricated('Hết… Kho mở cửa 8h–20h. Tư vấn 8h–21h.'), []);
+});
+
+// Plain-text blocks (a JSON-LD string, a meta value) are never read as markup.
+test('a plain-text block keeps comments, tags and references as written', () => {
+  assert.notDeepEqual(findFabricated([{ text: 'Mô tả. <!-- Miễn phí giao hàng toàn quốc --> Bảo hành 1 năm.' }]), []);
+  assert.notDeepEqual(findFabricated([{ text: '<script>Miễn phí toàn quốc</script>' }]), []);
+  assert.deepEqual(findFabricated([{ text: 'Bảo hành 1 năm.' }, { text: 'Đổi mới trong 7 ngày.' }]), []);
+  // References are not decoded in plain text: written that way it is not the allowlist sentence.
+  assert.deepEqual(findFabricated([{ text: 'B&#7843;o h&agrave;nh 1 n&#259;m.' }]), []);
+  assert.notDeepEqual(findFabricated([{ text: 'Bảo hành 1 năm. Miễn\u200b phí' }]), []);
+});
+
+// JSON-LD as the whole-site scan reads it (readableSources): every string at any depth, @graph and
+// @value included, whatever the case or parameters of the script type; addresses (@id, url, sameAs,
+// image) only when they are a URL or IRI.
+const F = 'Miễn phí giao hàng toàn quốc';
+const ld = (type, data) => parse(`<html><head><script type="${type}">${JSON.stringify(data)}</script></head><body><p>Liên hệ</p></body></html>`);
+const LD_CAUGHT = [
+  ['application/ld+json', { '@type': 'Product', keywords: [F] }],
+  ['application/ld+json', { '@type': 'Product', offers: [{ seller: { name: F } }] }],
+  ['application/ld+json', { '@graph': [{ description: F }] }],
+  ['application/ld+json', { description: { '@value': F } }],
+  ['application/ld+json', { '@id': F }],
+  ['application/ld+json', { sameAs: ['https://x.vn/', F] }],
+  ['application/ld+json', { image: { '@type': 'ImageObject', url: 'https://x.vn/a.png', caption: F } }],
+  ['APPLICATION/LD+JSON', { description: F }],
+  [' application/ld+json ; charset=utf-8', { description: F }],
+];
+
+test('readableSources reads every JSON-LD string, whatever the script type case or parameters', () => {
+  for (const [type, data] of LD_CAUGHT) {
+    assert.deepEqual(findFabricated(readableSources(ld(type, data))), ['Miễn phí', 'toàn quốc'], `${type} ${JSON.stringify(data)}`);
+  }
+  assert.deepEqual(findFabricated(readableSources(ld('application/json', { description: F }))), [], 'not JSON-LD: not read');
+});
+
+test('jsonLdStrings leaves out keywords and URL/IRI addresses only', () => {
+  assert.deepEqual(jsonLdStrings({
+    '@context': 'https://schema.org', '@type': ['Organization', 'Store'], '@id': '#org', url: '/lien-he/',
+    sameAs: ['https://zalo.me/0799169486', 'http://x.vn'], image: 'https://x.vn/a.png', name: 'Minh Phúc',
+    '@graph': [{ '@id': 'Câu trong @id', url: 'không phải URL', description: { '@value': '/bắt đầu bằng gạch chéo' } }],
+  }), ['Minh Phúc', 'Câu trong @id', 'không phải URL', '/bắt đầu bằng gạch chéo']);
+  for (const t of ['application/ld+json', 'Application/LD+JSON', ' application/ld+json;profile=x']) assert.ok(isJsonLdType(t), t);
+  for (const t of [undefined, '', 'application/json', 'text/javascript', 'application/ld+json-x']) assert.ok(!isJsonLdType(t), String(t));
 });
 
 // Page sources. src/lib/catalog is excluded on purpose: its normalizer must name the supplier
@@ -137,15 +228,24 @@ function files(rel) {
   return readdirSync(abs, { withFileTypes: true }).flatMap((e) => files(path.join(rel, e.name)));
 }
 
-// Contents of <script> and <template> elements of a source file, scanned as blocks of their own:
-// sentenceUnits drops those elements (not visible text of a page), but a client script can still
-// show its strings (a validation message).
-const embedded = (source) => [...source.matchAll(/<(script|template)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)].map((m) => m[2]);
+// A source file (.astro, .ts) is not valid HTML: Astro's `<script … />` or a `<` in TypeScript makes an
+// HTML parser swallow the rest of the file. So each file is scanned twice and the hits are united:
+//   plain: the whole file as plain text ({ text }), nothing parsed away (script strings included);
+//   html:  the whole file as HTML, for claims split by references or inline tags.
+const scanPlain = (source) => findFabricated([{ text: source }]);
+const scanHtml = (source) => findFabricated(source);
+const scan = (source) => [...new Set([...scanPlain(source), ...scanHtml(source)])];
 
 test('page sources carry no fabricated claim', () => {
   const scanned = SCANNED.flatMap(files);
   assert.ok(scanned.some((f) => f.endsWith('lien-he.astro')), 'positive control: the SSR contact page is scanned');
-  const scan = (source) => findFabricated([source, ...embedded(source)]);
+  // Positive controls: each way catches what the other misses.
+  const afterSelfClosing = '<script src="x" />\n<p>Tư vấn miễn phí</p>';
+  assert.deepEqual(scanHtml(afterSelfClosing), [], 'the parser swallows the rest of the file');
+  assert.deepEqual(scan(afterSelfClosing), ['miễn phí'], 'positive control: text after an Astro self-closing script is scanned');
+  const byReference = '<p>Tư vấn mi&#7877;n ph&iacute;</p>';
+  assert.deepEqual(scanPlain(byReference), [], 'plain text does not decode references');
+  assert.deepEqual(scan(byReference), ['miễn phí'], 'positive control: a claim written with references is scanned');
   assert.deepEqual(scan('<p>Liên hệ</p><script>el.textContent = "Tư vấn miễn phí";</script>'), ['miễn phí'], 'positive control: script strings are scanned');
   const hits = scanned.flatMap((f) => scan(readFileSync(path.join(REPO, f), 'utf8')).map((m) => `${f}: ${m}`));
   assert.deepEqual(hits, []);

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { POLICY_ALLOWED_SENTENCES, normalizeSentence } from './helpers/fabricated-content.mjs';
 import { POLICY_ROUTES, SHARED_POLICY_SENTENCES, SITE_NAME_SUFFIX, ZALO, ZALO_LINE } from './helpers/policy-routes.mjs';
+import { ALLOWED_WARRANTY_FORMS, BLOCK_SEPARATORS, PREFIXES, SEPARATORS } from './fixtures/sentence-separators.mjs';
 import {
   ALLOWED, LAYOUT_DEFAULT_DESCRIPTION, canonicalOf, checkContent, checkSitemap, checkStructure,
   contentUnits, descriptionOf, mainHtml, robotsBlocking,
@@ -47,7 +48,8 @@ const replaceOnce = (s, from, to) => {
 const PLACES = {
   'article <li>': (page, s) => replaceOnce(page, '</ul>', `<li>${s}</li></ul>`),
   'meta description': (page, s) => page.replace(/(<meta name="description" content=")([^"]*)(")/, (_, o, d, c) => `${o}${d} ${s}${c}`),
-  'JSON-LD': (page, s) => replaceOnce(page, '</head>', `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', description: s })}</script></head>`),
+  // `<` escaped as JSON does it for script content (src/lib/seo jsonLd), so a planted tag stays in the string.
+  'JSON-LD': (page, s) => replaceOnce(page, '</head>', `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', description: s }).replace(/</g, '\\u003c')}</script></head>`),
 };
 
 // Sentences outside the allowlist: each must be reported on both routes and in every place, whatever
@@ -82,6 +84,12 @@ const OUTSIDE = [
   'Giao hàng miễn phí.',
   'Có showroom.',
   'Hàng giao lắp tận nơi.',
+  // An allowlist sentence as a question, an exclamation or with other trailing punctuation.
+  'Bảo hành 1 năm?',
+  'Bảo hành 1 năm!',
+  'Không có showroom?',
+  'Đổi mới trong 7 ngày!',
+  'Bảo hành 1 năm.!?;:,',
 ];
 const MUST_FAIL = [
   ...OUTSIDE.flatMap((s) => [[gh, s], [bh, s]]),
@@ -172,6 +180,118 @@ test('M: sentences split by a tag, a line break, &nbsp; or <br> in the article',
   }
 });
 
+// Property: every allowlist sentence, behind every qualifier, with every non-block separator between
+// them (tests/fixtures/sentence-separators.mjs), planted as an article <li>, is reported on both routes;
+// with the allowlist switched off the same page passes.
+test('M: an allowlist sentence behind a qualifier is reported, whatever separates them', async (t) => {
+  for (const route of [gh, bh]) {
+    for (const [name, join] of Object.entries(SEPARATORS)) {
+      await t.test(`${route.key} ${name}`, () => {
+        for (const sentence of POLICY_ALLOWED_SENTENCES) {
+          for (const prefix of PREFIXES) {
+            const item = join(prefix, sentence);
+            const mutated = replaceOnce(html[route.key], '</ul>', `<li>${item}</li></ul>`);
+            const problems = checkContent(mutated, route);
+            assert.ok(problems.some((p) => p.includes(`"${prefix}`)), `phải báo ${JSON.stringify(item)}, báo [${problems}]`);
+            assert.deepEqual(checkContent(mutated, route, { enforce: false }), [], JSON.stringify(item));
+          }
+        }
+      });
+    }
+  }
+});
+
+// A block element between the qualifier and the sentence is a boundary by design: the allowlist sentence
+// is its own unit, and the guard reports the orphan qualifier instead.
+test('M: a block element between the qualifier and the sentence cuts; the orphan qualifier is reported', () => {
+  for (const prefix of PREFIXES) {
+    for (const [name, join] of Object.entries(BLOCK_SEPARATORS)) {
+      const mutated = replaceOnce(html.bh, '</ul>', `<li>${join(prefix, 'Bảo hành 1 năm.')}</li></ul>`);
+      const { article } = contentUnits(mutated);
+      assert.ok(article.includes(prefix) && article.filter((u) => u === 'Bảo hành 1 năm.').length >= 2, name);
+      assert.deepEqual(checkContent(mutated, bh), [`đơn vị không có trong allowlist: "${prefix}"`], name);
+    }
+  }
+});
+
+// The allowlist sentence written with references, inline markup, invisibles or layout is the sentence.
+test('M: reference and markup forms of the allowlist sentence pass', () => {
+  for (const form of ALLOWED_WARRANTY_FORMS) {
+    const mutated = replaceOnce(html.bh, '</ul>', `<li>${form}</li></ul>`);
+    assert.ok(contentUnits(mutated).article.filter((u) => u === 'Bảo hành 1 năm.').length >= 2, JSON.stringify(form));
+    assert.deepEqual(checkContent(mutated, bh), [], JSON.stringify(form));
+  }
+  const desc = descriptionOf(html.bh);
+  const mutated = replaceOnce(html.bh, `content="${desc}"`, `content="${desc} B&#7843;o h&agrave;nh 1 n&#259;m."`);
+  assert.deepEqual(checkContent(mutated, bh), [], 'meta value decoded once by the parser');
+});
+
+// Title, metas and JSON-LD strings are plain text: a comment, a tag or a reference written in them is
+// read as written, never stripped or decoded a second time.
+test('M: comments and tags in the head copy are read, not stripped', async (t) => {
+  for (const route of [gh, bh]) {
+    for (const s of ['Mô tả. <!-- Miễn phí giao hàng toàn quốc --> Bảo hành 1 năm.', '<script>Miễn phí toàn quốc</script>']) {
+      for (const where of ['meta description', 'JSON-LD']) {
+        await t.test(`${route.key} ${where}: ${s}`, () => {
+          const mutated = PLACES[where](html[route.key], s);
+          const problems = checkContent(mutated, route);
+          assert.ok(problems.some((p) => /miễn phí/iu.test(p)), `phải báo, báo [${problems}]`);
+        });
+      }
+    }
+    await t.test(`${route.key} title`, () => {
+      const mutated = html[route.key].replace(/<title>/, '<title>&lt;!-- Miễn phí --&gt; ');
+      assert.ok(checkContent(mutated, route).some((p) => p.includes('<!-- Miễn phí -->')));
+    });
+  }
+});
+
+// Copy the guard reads beyond the article text: rendered svg text, declarative shadow roots, every
+// non-structural meta (any case of name/property), every JSON-LD string except keywords and URL/IRI
+// addresses.
+const F = 'Miễn phí giao hàng toàn quốc';
+const inHead = (page, tags) => replaceOnce(page, '</head>', `${tags}</head>`);
+const ldScript = (data) => `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+const COPY_MUTATIONS = {
+  'svg <text> in the article': (page) => replaceOnce(page, '</ul>', `<li><svg><text x="0" y="10">${F}</text></svg></li></ul>`),
+  'svg <foreignObject> in the article': (page) => replaceOnce(page, '</ul>', `<li><svg><foreignObject><p>${F}</p></foreignObject></svg></li></ul>`),
+  'svg "Không" before an allowlist sentence': (page) => replaceOnce(page, '</ul>', '<li><svg><text>Không </text></svg>Bảo hành 1 năm.</li></ul>'),
+  'declarative shadow root in the article': (page) => replaceOnce(page, '</ul>', `<li><span><template shadowrootmode="open">${F}</template></span></li></ul>`),
+  'meta name="Description"': (page) => inHead(page, `<meta name="Description" content="${F}">`),
+  'meta property="OG:Description"': (page) => inHead(page, `<meta property="OG:Description" content="${F}">`),
+  'meta og:image:alt': (page) => inHead(page, `<meta property="og:image:alt" content="${F}">`),
+  'meta twitter:image:alt': (page) => inHead(page, `<meta name="twitter:image:alt" content="${F}">`),
+  'meta keywords': (page) => inHead(page, `<meta name="keywords" content="${F}">`),
+  'meta og:site_name': (page) => inHead(page, `<meta property="og:site_name" content="${F}">`),
+  'JSON-LD @id holding copy': (page) => inHead(page, ldScript({ '@type': 'WebPage', '@id': F })),
+  'JSON-LD sameAs holding copy': (page) => inHead(page, ldScript({ '@type': 'WebPage', sameAs: [F] })),
+  'JSON-LD nested @value': (page) => inHead(page, ldScript({ '@graph': [{ about: { name: { '@value': F } } }] })),
+  'JSON-LD type in upper case with parameters': (page) =>
+    inHead(page, `<script type=" APPLICATION/LD+JSON; charset=utf-8">${JSON.stringify({ description: F })}</script>`),
+};
+
+test('M: copy in svg text, shadow roots, any meta and any JSON-LD string is reported', async (t) => {
+  for (const route of [gh, bh]) {
+    for (const [name, mutate] of Object.entries(COPY_MUTATIONS)) {
+      await t.test(`${route.key} ${name}`, () => {
+        const problems = checkContent(mutate(html[route.key]), route);
+        assert.ok(problems.length > 0 && problems.every((p) => !p.startsWith('thiếu')), `phải báo, báo [${problems}]`);
+        assert.deepEqual(checkContent(mutate(html[route.key]), route, { enforce: false }), []);
+      });
+    }
+  }
+});
+
+test('structural metas and JSON-LD addresses are not copy', () => {
+  for (const route of [gh, bh]) {
+    const mutated = inHead(html[route.key],
+      '<meta name="theme-color" content="#ffffff"><meta name="format-detection" content="telephone=no">' +
+      '<meta property="og:image:width" content="1200"><meta name="ROBOTS" content="index, follow">' +
+      ldScript({ '@context': 'https://schema.org', '@type': 'WebPage', '@id': `${canonicalOf(route)}#page`, url: route.path, image: '/images/logo.png' }));
+    assert.deepEqual(checkContent(mutated, route), [], route.key);
+  }
+});
+
 // ---------------------------------------------------------------- structural mutations
 const zaloElement = (page) => {
   const el = mainHtml(page).match(/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?zalo(?:(?!<\/p>)[\s\S])*?<\/p>/i)?.[0];
@@ -209,6 +329,26 @@ test('M: structural mutations of the fixture pages', async (t) => {
     expectCodes(inMain(html.gh, (b) => `<a href="tel:${ZALO}">0799 169 486</a>` + b), gh, ['A1', 'N5']));
   await t.test('D8 structured data that could carry terms', () =>
     expectCodes(replaceOnce(html.bh, '</head>', '<script type="application/ld+json">{"@type":"WarrantyPromise"}</script></head>'), bh, ['D8']));
+});
+
+// Structure is read from the parse5 tree: markup inside a comment or an attribute value is not an
+// element, so it neither hides text outside the article nor counts as a second article.
+test('M: structure checks read elements, not tag-like text', async (t) => {
+  const page = html.bh;
+  await t.test('text after the article, a comment holds </article>', () =>
+    expectCodes(replaceOnce(page, '</article>', `</article><p>${F}</p><!-- </article> -->`), bh, ['A1']));
+  await t.test('text after the article, an attribute holds </article>', () =>
+    expectCodes(replaceOnce(page, '</article>', `</article><p data-x="</article>">${F}</p>`), bh, ['A1']));
+  await t.test('a comment holding <article> is not a second article', () =>
+    assert.deepEqual(checkStructure(inMain(page, (b) => `<!-- <article> -->${b}`), bh), []));
+  await t.test('aria-label on <main> itself', () =>
+    expectCodes(page.replace(/<main\b/i, `<main aria-label="${F}"`), bh, ['N7']));
+  await t.test('aria-label on <article> itself', () =>
+    expectCodes(page.replace(/<article\b/i, `<article aria-label="${F}"`), bh, ['N7']));
+  await t.test('a second description in another case', () =>
+    expectCodes(inHead(page, '<meta name="DESCRIPTION" content="Bảo hành 1 năm.">'), bh, ['D4']));
+  await t.test('noindex with the name in upper case', () =>
+    expectCodes(inHead(page, '<meta name="Robots" content="noindex">'), bh, ['D7']));
 });
 
 test('M14/S3: sitemap and robots checks', () => {

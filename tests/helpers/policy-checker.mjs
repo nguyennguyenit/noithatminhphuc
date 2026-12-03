@@ -12,7 +12,8 @@
 // Zalo link) is checked separately.
 
 import { POLICY_ALLOWED_SENTENCES, normalizeSentence } from './fabricated-content.mjs';
-import { decodeEntities as decode, sentenceUnits } from './sentence-units.mjs';
+import { isJsonLdType, jsonLdStrings } from './json-ld-copy.mjs';
+import { attrOf, findElements, nodeUnits, parseHtmlDocument, parseHtmlFragment, plainUnits, textContent } from './sentence-units.mjs';
 import { POLICY_ROUTES, SITE_NAME_SUFFIX, ZALO, structuralStrings } from './policy-routes.mjs';
 import { SITE } from '../dist/dist-helpers.mjs';
 
@@ -35,70 +36,69 @@ const PHONE = /(?<![\p{L}\p{N}])0799[ .]?169[ .]?486(?![\p{L}\p{N}])/gu;
 const countPhone = (s) => (s.match(PHONE) || []).length;
 
 // ---------------------------------------------------------------- HTML helpers
+// Everything is read from the parse5 tree (tests/helpers/sentence-units.mjs): elements, their order,
+// attribute values and character references come from the parser, never from regexes over the page.
 const lower = (s) => s.toLocaleLowerCase('vi');
 
-const parseAttrs = (tag) => {
-  const attrs = {};
-  for (const m of tag.matchAll(/([^\s=<>/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
-    attrs[m[1].toLowerCase()] = decode(m[2] ?? m[3] ?? m[4] ?? '');
-  }
-  return attrs;
-};
-
-/** Inner HTML of the single <main>, or null when there is not exactly one. */
+/** Inner HTML of the single <main> by regex, or null. For the mutation tests only; the checkers read the tree. */
 export const mainHtml = (html) => {
   const m = html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i);
   return m ? m[1] : null;
 };
-export const headHtml = (html) => html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
-const ARTICLE = /<article\b[^>]*>([\s\S]*)<\/article>/i;
 
-/**
- * Text units a reader sees in an HTML fragment (sentenceUnits, the same cut findFabricated uses).
- * Attribute values are left out here: links are checked by N6, copy-carrying attributes by N7.
- */
-const textUnits = (fragment) => sentenceUnits(fragment).text;
-/** Units of a string that is copy already (a title, a meta value, a JSON-LD string). */
-const copyUnits = (s) => {
-  const { text, attributes } = sentenceUnits(s);
-  return [...text, ...attributes];
-};
+/** parse5 reading of a page: the document, its <head>, its <main> elements, its metas as attribute maps. */
+function readPage(html) {
+  const doc = parseHtmlDocument(html);
+  const head = findElements(doc, 'head')[0];
+  const attrMap = (el) => Object.fromEntries(el.attrs.map((a) => [a.name, a.value]));
+  return {
+    doc,
+    head,
+    mains: findElements(doc, 'main'),
+    metas: findElements(head, 'meta').map(attrMap),
+    links: findElements(head, 'link').map(attrMap),
+    titles: findElements(head, 'title').map((t) => textContent(t).trim()),
+  };
+}
 
-export const metaTags = (head) => [...head.matchAll(/<meta\b[^>]*>/gi)].map((m) => parseAttrs(m[0]));
-export const metaContent = (metas, key) =>
-  metas.filter((m) => m.name === key || m.property === key).map((m) => m.content);
-const titleTags = (head) => [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map((m) => decode(m[1]).trim());
+/** Lower-cased name and property of a meta (a crawler reads them in any case). */
+const metaKeys = (m) => [m.name, m.property].filter((k) => k !== undefined).map(lower);
+export const metaContent = (metas, key) => metas.filter((m) => metaKeys(m).includes(key)).map((m) => m.content);
 /** The single meta description of a page (undefined when absent). */
-export const descriptionOf = (html) => metaContent(metaTags(headHtml(html)), 'description')[0];
+export const descriptionOf = (html) => metaContent(readPage(html).metas, 'description')[0];
 
-const LD_JSON = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
-// JSON-LD keywords (@context, @type, @id) hold vocabulary terms and addresses, not copy.
-const LD_KEYWORDS = new Set(['@context', '@type', '@id']);
-const jsonStrings = (v) =>
-  typeof v === 'string' ? [v]
-    : Array.isArray(v) ? v.flatMap(jsonStrings)
-      : v && typeof v === 'object' ? Object.entries(v).filter(([k]) => !LD_KEYWORDS.has(k)).flatMap(([, x]) => jsonStrings(x))
-        : [];
+const HEAD_COPY = ['title', 'description', 'og:title', 'og:description', 'twitter:title', 'twitter:description'];
+/**
+ * Metas whose content is not copy (layout, addresses, machine values), as the layout writes them
+ * (tests/fixtures/policy-pages). Every other meta with a name or property is copy.
+ */
+const STRUCTURAL_META = new Set([
+  'viewport', 'generator', 'robots', 'googlebot', 'bingbot', 'theme-color', 'format-detection',
+  'og:type', 'og:url', 'og:image', 'og:image:width', 'og:image:height', 'og:image:type', 'og:locale',
+  'twitter:card', 'twitter:url', 'twitter:image',
+]);
+const copyMetas = (metas) => metas.filter((m) => m.content !== undefined && metaKeys(m).some((k) => !STRUCTURAL_META.has(k)));
+const ldScripts = (doc) => findElements(doc, (el) => el.tagName === 'script' && isJsonLdType(attrOf(el, 'type')));
+
+/** `root` and every element under it, document order. */
+const selfAndDescendants = (root) => [root, ...findElements(root, () => true)];
 
 // ---------------------------------------------------------------- content checker
 /**
- * Text units of a page, all cut by sentenceUnits (tests/helpers/sentence-units.mjs): the <article>
- * (cut at block tags and after . ! ? …; inline tags, <br>, line breaks and entities never cut), and
- * the title/description metas and every JSON-LD string. JSON-LD strings that are a bare URL are
- * addresses, not copy (a breadcrumb item URL holds the slug).
+ * Text units of a page: the <article> elements of the <main> (HTML rules of sentenceUnits: cut at block
+ * elements and after . ! ? …; inline elements, <br>, line breaks, references and invisible characters
+ * never cut), and, as plain text (plainUnits: nothing stripped or decoded), the <title>, every meta of
+ * the <head> that is not structural (STRUCTURAL_META) and every JSON-LD string (jsonLdStrings).
+ * JSON-LD strings that are a bare URL are addresses, not copy (a breadcrumb item URL holds the slug).
  */
 export function contentUnits(html) {
-  const article = (mainHtml(html) ?? '').match(ARTICLE)?.[1] ?? '';
-  const head = headHtml(html);
-  const metas = metaTags(head);
-  const headTexts = [
-    ...titleTags(head),
-    ...['title', 'description', 'og:title', 'og:description', 'twitter:title', 'twitter:description'].flatMap((k) => metaContent(metas, k)),
-  ];
-  const ld = [...html.matchAll(LD_JSON)].flatMap((m) => jsonStrings(JSON.parse(m[1]))).filter((s) => !/^https?:\/\/\S+$/.test(s.trim()));
+  const { doc, mains, metas, titles } = readPage(html);
+  const articles = mains[0] ? findElements(mains[0], 'article') : [];
+  const headTexts = [...titles, ...copyMetas(metas).map((m) => m.content)];
+  const ld = ldScripts(doc).flatMap((s) => jsonLdStrings(JSON.parse(textContent(s)))).filter((s) => !/^https?:\/\/\S+$/.test(s.trim()));
   return {
-    article: textUnits(article),
-    other: [...headTexts, ...ld].flatMap(copyUnits),
+    article: articles.flatMap((a) => nodeUnits(a).text),
+    other: [...headTexts, ...ld].flatMap(plainUnits),
   };
 }
 
@@ -125,88 +125,93 @@ export function checkContent(html, route, { enforce = true } = {}) {
 }
 
 // ---------------------------------------------------------------- structure checker
+const N7_ELEMENTS = new Set(['img', 'picture', 'video', 'iframe', 'object', 'embed', 'canvas', 'form', 'input', 'script', 'style']);
+const N7_ATTRIBUTES = new Set(['alt', 'title', 'aria-label', 'aria-description', 'placeholder', 'value', 'content']);
+
 /** Sorted, unique list of structural criterion codes the HTML of the page at `route` violates. */
 export function checkStructure(html, route) {
   const canonical = canonicalOf(route);
   const v = new Set();
-  const main = mainHtml(html);
-  const head = headHtml(html);
-  const metas = metaTags(head);
-  const titles = titleTags(head);
+  const page = readPage(html);
+  const { doc, metas, titles, mains } = page;
+  const main = mains[0];
   const title = titles[0] ?? '';
   const descriptions = metaContent(metas, 'description');
   const same = (k, want) => metaContent(metas, k).length === 1 && metaContent(metas, k)[0] === want;
+  // Document order of every element, and "a is inside b".
+  const order = new Map(findElements(doc, () => true).map((el, i) => [el, i]));
+  const inside = (el, ancestor) => {
+    for (let n = el.parentNode; n; n = n.parentNode) if (n === ancestor) return true;
+    return false;
+  };
 
   // D1: Vietnamese text intact.
-  if (!/<html\b[^>]*\blang="vi"/i.test(html) || !metas.some((m) => lower(m.charset ?? '') === 'utf-8')) v.add('D1');
-  const headText = [title, ...['description', 'og:title', 'og:description', 'twitter:title', 'twitter:description']
-    .flatMap((k) => metaContent(metas, k))];
-  for (const s of [main ?? '', ...headText]) {
+  if (attrOf(findElements(doc, 'html')[0], 'lang') !== 'vi' || !metas.some((m) => lower(m.charset ?? '') === 'utf-8')) v.add('D1');
+  const headText = [title, ...HEAD_COPY.slice(1).flatMap((k) => metaContent(metas, k))];
+  const mainText = main ? [textContent(main), ...selfAndDescendants(main).flatMap((el) => el.attrs.map((a) => a.value))] : [];
+  for (const s of [...mainText, ...headText]) {
+    if (s === undefined) continue;
     if (s.includes('\ufffd') || s !== s.normalize('NFC')) v.add('D1');
   }
 
-  // D2: layout skeleton (Header before <main>, Footer after) and H1.
-  const mains = html.match(/<main[\s>]/gi) || [];
-  const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
-  const headers = [...html.matchAll(/<header[\s>]/gi)];
-  const footers = [...html.matchAll(/<footer[\s>]/gi)];
-  const mainOpen = html.search(/<main[\s>]/i);
-  const mainClose = html.search(/<\/main>/i);
+  // D2: layout skeleton (Header before <main>, Footer after) and H1 inside <main>.
+  const h1s = findElements(doc, 'h1');
+  const headers = findElements(doc, 'header');
+  const footers = findElements(doc, 'footer');
   if (
-    mains.length !== 1 || h1s.length !== 1 ||
-    !(h1s[0].index > mainOpen && h1s[0].index < mainClose) ||
-    lower(textUnits(h1s[0][1]).join(' ')) !== lower(route.name) ||
-    headers.length !== 1 || headers[0].index > mainOpen ||
-    footers.length !== 1 || footers[0].index < mainClose
+    mains.length !== 1 || h1s.length !== 1 || !inside(h1s[0], main) ||
+    lower(nodeUnits(h1s[0]).text.join(' ')) !== lower(route.name) ||
+    headers.length !== 1 || order.get(headers[0]) > order.get(main) || inside(headers[0], main) ||
+    footers.length !== 1 || order.get(footers[0]) < order.get(main) || inside(footers[0], main)
   ) v.add('D2');
 
   // D3: title formula from BaseLayout.
   if (titles.length !== 1 || lower(title) !== lower(route.name + SITE_NAME_SUFFIX)) v.add('D3');
 
   // D4: one page-specific description (its wording: checkContent).
-  if (descriptions.length !== 1 || descriptions[0].trim() === '' || descriptions[0] === LAYOUT_DEFAULT_DESCRIPTION) v.add('D4');
+  if (descriptions.length !== 1 || (descriptions[0] ?? '').trim() === '' || descriptions[0] === LAYOUT_DEFAULT_DESCRIPTION) v.add('D4');
 
   // D6: canonical.
-  const canon = [...head.matchAll(/<link\b[^>]*>/gi)].map((m) => parseAttrs(m[0]))
-    .filter((l) => lower(l.rel ?? '') === 'canonical');
+  const canon = page.links.filter((l) => lower(l.rel ?? '') === 'canonical');
   if (canon.length !== 1 || canon[0].href !== canonical ||
       !same('og:url', canonical) || !same('twitter:url', canonical)) v.add('D6');
 
   // D7: indexable.
-  if (metas.some((m) => ['robots', 'googlebot', 'bingbot'].includes(lower(m.name ?? '')) && /noindex|none/i.test(m.content ?? '')) ||
+  if (metas.some((m) => metaKeys(m).some((k) => ['robots', 'googlebot', 'bingbot'].includes(k)) && /noindex|none/i.test(m.content ?? '')) ||
       metas.some((m) => lower(m['http-equiv'] ?? '') === 'refresh')) v.add('D7');
 
   // D8: no structured data that could carry invented terms.
   if (STRUCTURED_DATA.some((s) => html.includes(s))) v.add('D8');
 
-  if (main === null) return [...v, 'A1'].sort();
+  if (!main) return [...v, 'A1'].sort();
 
   // A1: <main> holds one <article> and no text outside it (the copy is read from the article).
-  if ((main.match(/<article[\s>]/gi) || []).length !== 1 || textUnits(main.replace(ARTICLE, '')).length > 0) v.add('A1');
+  const articles = findElements(main, 'article');
+  if (articles.length !== 1 || nodeUnits(main, { omit: new Set(articles) }).text.length > 0) v.add('A1');
 
-  const units = textUnits(main);
+  const elements = selfAndDescendants(main);
+  const units = nodeUnits(main).text;
   const text = units.join('\n');
   // N5: one Zalo line linking the Zalo number; the phone number appears only inside it.
   const zaloUnits = units.filter((u) => /zalo/iu.test(u));
   if (zaloUnits.length !== 1 || countPhone(text) !== 1 || countPhone(zaloUnits[0]) !== 1 ||
-      !main.includes(`href="https://zalo.me/${ZALO}"`)) v.add('N5');
+      !elements.some((el) => attrOf(el, 'href') === `https://zalo.me/${ZALO}`)) v.add('N5');
   // N6: links in main.
-  for (const m of main.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-    if (!ALLOWED_HREFS.has(decode(m[1] ?? m[2] ?? m[3]))) v.add('N6');
+  for (const el of elements) {
+    const href = attrOf(el, 'href');
+    if (href !== undefined && !ALLOWED_HREFS.has(href)) v.add('N6');
   }
-  // N7: no text outside what sentenceUnits reads as text.
-  if (/<(?:img|picture|video|iframe|object|embed|canvas|form|input|script|style)[\s>/]/i.test(main)) v.add('N7');
-  for (const m of main.matchAll(/\s(alt|title|aria-label|aria-description|placeholder|value|content)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-    if ((m[2] ?? m[3] ?? m[4]).trim() !== '') v.add('N7');
-  }
+  // N7: no text outside what the article text units read: no embedded or form elements, no copy-carrying
+  // attribute on any element of <main>, <main> and <article> themselves included.
+  if (elements.some((el) => N7_ELEMENTS.has(el.tagName) || el.attrs.some((a) => N7_ATTRIBUTES.has(a.name) && a.value.trim() !== ''))) v.add('N7');
 
   return [...v].sort();
 }
 
 // ---------------------------------------------------------------- sitemap checker
-/** Every <loc> directly inside a <parent> element (url or sitemap) of a sitemap file. */
+/** The first <loc> inside each <parent> element (url or sitemap) of a sitemap file, text decoded by parse5. */
 export const locs = (xml, parent) =>
-  [...xml.matchAll(new RegExp(`<${parent}>[\\s\\S]*?<loc>([\\s\\S]*?)</loc>`, 'g'))].map((m) => decode(m[1].trim()));
+  findElements(parseHtmlFragment(xml), parent).flatMap((p) => findElements(p, 'loc').slice(0, 1)).map((l) => textContent(l).trim());
 
 /** S2: the route's canonical appears exactly once among the <url><loc> entries of the given sitemap files. */
 export const checkSitemap = (urlsetXmls, route) =>

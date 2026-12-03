@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { CONFIG_FILE, OUTPUT_DIR, STATIC_DIR, assetsIgnore, isAsset } from '../helpers/build-output.mjs';
+import { isJsonLdType, jsonLdStrings } from '../helpers/json-ld-copy.mjs';
 
 export const REPO = fileURLToPath(new URL('../..', import.meta.url));
 export const STATIC = path.join(REPO, STATIC_DIR);
@@ -56,8 +57,9 @@ export function existsInOutput(p) {
   return existsSync(path.join(STATIC, rel)) || existsSync(path.join(STATIC, rel, 'index.html'));
 }
 
+/** Parsed JSON-LD blocks of a page: every <script> whose type is JSON-LD (isJsonLdType: any case, parameters ignored). */
 export function jsonLdBlocks(root) {
-  return root.querySelectorAll('script[type="application/ld+json"]').map((s) => JSON.parse(s.textContent));
+  return root.querySelectorAll('script').filter((s) => isJsonLdType(s.getAttribute('type'))).map((s) => JSON.parse(s.textContent));
 }
 
 /** Every node of a JSON-LD block, including @graph members and nested objects. */
@@ -89,9 +91,10 @@ export function readableText(root) {
 /**
  * What findFabricated reads of a page, as separate blocks: the page HTML (sentenceUnits turns it into
  * visible-text units and attribute-value units, meta content, alt, aria-label and title included) and
- * every JSON-LD string (sentenceUnits drops <script> elements).
+ * every JSON-LD string (jsonLdStrings, tests/helpers/json-ld-copy.mjs: nested values, @graph and
+ * @value included) as plain text `{ text }` (sentenceUnits skips <script> contents; a JSON-LD
+ * string is copy, never markup: a comment or tag written in it is read, not stripped).
  */
 export function readableSources(root) {
-  const ld = jsonLdBlocks(root).flatMap((b) => jsonLdNodes(b).flatMap((n) => Object.values(n).filter((x) => typeof x === 'string')));
-  return [root.toString(), ...ld];
+  return [root.toString(), ...jsonLdBlocks(root).flatMap(jsonLdStrings).map((text) => ({ text }))];
 }
