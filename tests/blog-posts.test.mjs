@@ -4,6 +4,9 @@
 // loader's do. The real build of a fixture post is tests/build/blog-build.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import * as fab from './helpers/fabricated-content.mjs';
 import { parsePost, readFixture } from './helpers/blog-fixtures.mjs';
 import { renderMarkdown } from './helpers/render-markdown.mjs';
@@ -37,6 +40,10 @@ draft: true
 ---
 
 Thân bài [CẦN XÁC NHẬN: phí giao hàng].
+
+Phí lắp [CẦN XÁ
+
+C NHẬN: phí].
 `);
 
 test('schema accepts the five batch shapes unchanged: empty publishedAt is null, draft true', () => {
@@ -106,4 +113,20 @@ test('a published post failing the gate stops the selection with file, rule and 
     assert.match(err.message, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:showroom "showroom" in: Shop có showroom ở Hà Nội\./);
     return true;
   });
+});
+
+test('the gate reads the post file at filePath: a placeholder only the Markdown source holds fails', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'blog-posts-'));
+  try {
+    const file = path.join(dir, 'bai-a.md');
+    const body = 'Ảnh quán.\n\n<!-- [CẦN XÁC\n\nNHẬN: ảnh] -->\n';
+    writeFileSync(file, `---\ntitle: T\n---\n\n${body}`);
+    const data = blogPostSchema.parse({ title: 'T', description: 'D', slug: 'bai-a', intent: 'informational', sources: ['https://example.com/'], draft: false });
+    const post = async () => ({ id: 'bai-a', filePath: file, rendered: { html: await renderMarkdown(body) }, data });
+    await assert.rejects(select([post()]), /bai-a\.md: placeholder "cầnxácnhận" in: Markdown source:/);
+    rmSync(file);
+    assert.equal((await select([post()])).length, 1, 'no file on disk: the rendered text alone is clean');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

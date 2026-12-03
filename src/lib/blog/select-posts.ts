@@ -3,12 +3,15 @@
 // - every post's `slug` equals its file name (the glob loader uses `slug` as the entry id);
 // - `draft: true` posts are skipped: no page, not in /blog/, not in the sitemap, no content gate;
 // - a published post passes the content gate (content-gate.ts: placeholders, fabricated claims,
-//   policy topics outside the shared allowlist), run on its rendered HTML and frontmatter text;
+//   policy topics outside the shared allowlist), run on its rendered HTML and frontmatter text, and
+//   for placeholders also on its Markdown file as written (`filePath`, read when it is on disk);
 // - a published post's `relatedProducts` must all be catalog models: an unknown slug (typo, or a
 //   model gone from POS) fails the build with the file and the slug, like the catalog guard;
 // - newest first by `publishedAt`, posts without a date last, then by slug.
 // Any problem throws one error listing every file and offending text, so `astro build` exits
 // non-zero.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { PublicModel } from '../catalog/types.ts';
 import { checkPostContent, formatGateIssues, type SharedMatcher } from './content-gate.ts';
 import type { BlogPostData } from './schema.ts';
@@ -50,7 +53,9 @@ export function selectPublishedPosts<E extends BlogEntryLike>(
     if (entry.data.draft) continue;
     const { title, seoTitle, description, faq = [] } = entry.data;
     const frontmatter = [title, seoTitle ?? '', description, ...faq.flatMap(({ q, a }) => [q, a])];
-    problems.push(...formatGateIssues(checkPostContent({ file, html: entry.rendered?.html, frontmatter }, matcher)));
+    const onDisk = entry.filePath && path.resolve(entry.filePath);
+    const source = onDisk && existsSync(onDisk) ? readFileSync(onDisk, 'utf8') : undefined;
+    problems.push(...formatGateIssues(checkPostContent({ file, html: entry.rendered?.html, frontmatter, source }, matcher)));
     for (const slug of entry.data.relatedProducts) {
       if (!bySlug.has(slug)) problems.push(`${file}: relatedProducts "${slug}" is not a catalog model`);
     }

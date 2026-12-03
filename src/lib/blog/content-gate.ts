@@ -31,6 +31,13 @@
 //    matched on the whole block; claims and topics on each unit, then on the non-exempt units of
 //    the post joined with a space (a topic cut across blocks: "Đặt" / "cọc"). Issues found in both
 //    forms are reported once.
+// 4. Placeholders across blocks, whole post: the text of every frontmatter string and block joined
+//    with NO separator, then `despace` (invisible characters removed, NFC, lowercase, every
+//    whitespace, punctuation and symbol character removed) and searched for "cầnxácnhận" or
+//    "canxacnhan" (and the mixed accents the block pattern accepts). A placeholder cut between
+//    paragraphs, list items or table cells, even mid-word ("[CẦN XÁ" / "C NHẬN: phí]"), is found.
+//    The same search runs on the raw Markdown source (`source`, YAML frontmatter removed), which
+//    also covers comments and attribute text. Consequence: plain prose "cần xác nhận" fails too.
 // Anything that still throws is reported as a `gate-error` issue for the file, not a crash.
 //
 // Dependency on PR #4 (ph/bg-chinh-sach): that PR adds POLICY_ALLOWED_SENTENCES and
@@ -61,6 +68,8 @@ export interface GateInput {
   html: string | undefined;
   /** Frontmatter strings readers see (title, seoTitle, description, FAQ), plain text. */
   frontmatter: string[];
+  /** The post file as written (frontmatter included), for the placeholder search; omitted when not on disk. */
+  source?: string;
 }
 
 export interface GateIssue {
@@ -84,6 +93,10 @@ export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
 ];
 
 const PLACEHOLDER = /\[\s*c(?:ầ|â|a)n\s*x(?:á|a)c\s*nh(?:ậ|â|a)n[^\]]{0,200}\]?/giu;
+/** The placeholder words in `despace`d text: the letters of PLACEHOLDER, nothing between them. */
+const PLACEHOLDER_DESPACED = /c(?:ầ|â|a)nx(?:á|a)cnh(?:ậ|â|a)n/u;
+/** YAML frontmatter at the top of a Markdown file. */
+const FRONTMATTER = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
 
 /** Elements whose text is a block of its own; every other element is inline (transparent). */
 const BLOCK_TAGS = new Set([
@@ -97,6 +110,18 @@ const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'template']);
 
 /** Characters a browser draws as nothing: format characters (Cf) and default-ignorable ones. */
 const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+
+/** Text with nothing between letters: invisible characters removed, NFC, lowercase, whitespace, punctuation and symbols removed. */
+export function despace(text: string): string {
+  return text.replace(INVISIBLE, '').normalize('NFC').toLowerCase().replace(/[\s\p{Z}\p{P}\p{S}]/gu, '');
+}
+
+/** The first placeholder in `text` once despaced, as an issue body; `where` names the text searched. */
+function despacedPlaceholder(text: string, where: string): Pick<GateIssue, 'match' | 'text'> | undefined {
+  const flat = despace(text);
+  const m = flat.match(PLACEHOLDER_DESPACED);
+  return m ? { match: m[0], text: `${where}: ${around(flat, m.index!, m.index! + m[0].length)}` } : undefined;
+}
 
 /** Comparison form used when the shared module has no normalizeSentence (before PR #4). */
 const fallbackNormalize = (s: string) =>
@@ -184,7 +209,7 @@ function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: 
 }
 
 export function checkPostContent(
-  { file, html, frontmatter }: GateInput,
+  { file, html, frontmatter, source }: GateInput,
   matcher: SharedMatcher,
   { allowedSentences = matcher.POLICY_ALLOWED_SENTENCES ?? [] }: { allowedSentences?: readonly string[] } = {},
 ): GateIssue[] {
@@ -193,12 +218,20 @@ export function checkPostContent(
     const normalize = matcher.normalizeSentence ?? fallbackNormalize;
     const approved = new Set(allowedSentences.map((s) => normalize(normalizedForms(s)[0])));
     const isExempt = (unit: string) => approved.has(normalize(unit));
-    const forms = [...frontmatter, ...htmlBlocks(html)].map(normalizedForms);
+    const texts = [...frontmatter, ...htmlBlocks(html)];
+    const forms = texts.map(normalizedForms);
     const seen = new Set<string>();
-    return [0, 1].flatMap((f) => scan(file, forms.map((pair) => pair[f]), matcher, isExempt)).filter((issue) => {
+    const issues = [0, 1].flatMap((f) => scan(file, forms.map((pair) => pair[f]), matcher, isExempt)).filter((issue) => {
       const key = [issue.rule, issue.match, issue.text].map((s) => s.replace(/\s+/gu, '')).join('\u0000');
       return !seen.has(key) && seen.add(key);
     });
+    // A placeholder no block holds whole: the post's text joined with no separator, then its source.
+    if (!issues.some((i) => i.rule === 'placeholder')) {
+      const hidden = despacedPlaceholder(texts.join(''), 'post text')
+        ?? (source === undefined ? undefined : despacedPlaceholder(source.replace(FRONTMATTER, ''), 'Markdown source'));
+      if (hidden) issues.push({ file, rule: 'placeholder', ...hidden });
+    }
+    return issues;
   } catch (error) {
     return [{ file, rule: 'gate-error', match: error instanceof Error ? error.message : String(error), text: 'the content gate could not read this post' }];
   }

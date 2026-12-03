@@ -12,8 +12,9 @@ import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { BLOG_POLICY_TOPICS, checkPostContent, htmlBlocks } from '../src/lib/blog/content-gate.ts';
 
 const FILE = 'src/content/blog/x.md';
-const gateHtml = (html, options, frontmatter = []) => checkPostContent({ file: FILE, html, frontmatter }, fab, options);
-const gate = async (markdown, options) => gateHtml(await renderMarkdown(markdown), options);
+const gateHtml = (html, options, frontmatter = [], source) => checkPostContent({ file: FILE, html, frontmatter, source }, fab, options);
+/** The gate on a Markdown body rendered as the build does, with the same Markdown as the post source. */
+const gate = async (markdown, options) => gateHtml(await renderMarkdown(markdown), options, [], markdown);
 const rules = async (markdown, options) => (await gate(markdown, options)).map((i) => i.rule);
 /** Asserts each Markdown body fails with `rule`. */
 async function blocks(rule, bodies, options) {
@@ -101,6 +102,23 @@ test('line breaks, entities and U+2028/U+2029 inside a sentence do not split it'
   await blocks('policy:dat-coc', ['Đặt\ncọc 30%.', 'Đặt\r\ncọc 30%.', 'Đặt&nbsp;cọc 30%.', 'Đặt\u2028cọc 30%.', 'Đặt\u2029cọc 30%.', 'Đặt\tcọc 30%.', 'Đặt\u202fcọc 30%.', 'Đặt cọc 30%.'.normalize('NFD'), '&#272;&#7863;t c&#7885;c 30%.', '- **Đặt\n  cọc** 30%.', '> Đặt\n> cọc 30%.']);
   await blocks('policy:showroom', ['Shop có show&#114;oom.', 'Shop có show&#x72;oom.', 'Shop có show&#X72;oom.']);
   await blocks('placeholder', ['[CẦN XÁC\nNHẬN: phí]', 'Phí [CẦN\nXÁC NHẬN: phí].', '[CẦN&nbsp;XÁC NHẬN: phí]', '[C&#7846;N XÁC NHẬN: phí]', '[**CẦN XÁC NHẬN**: phí]', '- [CẦN XÁC\n  NHẬN]']);
+});
+
+test('a placeholder cut across paragraphs, list items or table cells fails, even cut mid-word', async () => {
+  const table = (row) => `${row}\n|---|---|\n| a | b |`;
+  await blocks('placeholder', [
+    '[CẦN XÁC\n\nNHẬN: phí giao hàng]', '[CẦN XÁ\n\nC NHẬN: phí]', 'Phí [CẦN\n\nXÁC\n\nNHẬN]',
+    '- [CẦN XÁC\n- NHẬN: phí]', '- [CẦN X\n- ÁC NHẬN: phí]', '1. [CẦN XÁC N\n2. HẬN: phí]',
+    table('| [CẦN XÁC | NHẬN: phí] |'), table('| [CẦN XÁ | C NHẬN: phí] |'), '| [CẦN XÁC | NHẬN: phí] |',
+    '## [CẦN XÁC\n\nNHẬN]', '> [CẦN XÁC\n\nNHẬN: phí]', '[CAN XAC\n\nNHAN: phí]', '- [CAN XA\n- C NHAN]',
+    '[CẦN XÁ\n\n<em>C</em> NHẬN]', '[CẦN XÁ\n\nC\u200b NHẬN]', '[CẦN XÁ&#10;\n\nC&nbsp;NHẬN]',
+  ]);
+  // Across frontmatter strings and the body.
+  assert.deepEqual(gateHtml('<p>NHẬN: tên]</p>', undefined, ['Tiêu đề [CẦN XÁC']).map((i) => [i.rule, i.match]), [['placeholder', 'cầnxácnhận']]);
+  // Text the reader is not shown is still in the post file: comments and attributes, read from the source.
+  await blocks('placeholder', ['Ảnh.\n\n<!-- [CẦN XÁC NHẬN: ảnh] -->', '<img src="/a.jpg" alt="[CẦN XÁC NHẬN: ảnh]" width="1" height="1">']);
+  assert.deepEqual(gateHtml('<p>Ảnh.</p>', undefined, [], '---\ntitle: T\n---\n\nẢnh <!-- [CẦN XÁC\n\nNHẬN] -->\n').map((i) => i.rule), ['placeholder']);
+  assert.deepEqual(gateHtml('<p>Ảnh.</p>', undefined, [], '---\ntitle: "[CẦN XÁC NHẬN]"\n---\n\nẢnh.\n'), [], 'the YAML frontmatter is left out of the source: its strings are the frontmatter blocks');
 });
 
 test('a negation in the same paragraph is one sentence, never exempted by the allowlisted sentence it contains', async () => {

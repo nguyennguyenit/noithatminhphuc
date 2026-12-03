@@ -1,7 +1,8 @@
 // Published blog posts for the pages (/blog/ and /blog/[slug]/): the `blog` collection, filtered
 // and checked by select-posts.ts (content gate included, on each entry's `rendered.html`: the body
-// as the glob loader rendered it with the site's Markdown config) against the build's guarded
-// catalog. Not memoized, so the dev server picks up edited posts.
+// as the glob loader rendered it with the site's Markdown config, and for placeholders on the post
+// file at `entry.filePath`) against the build's guarded catalog. Not memoized, so the dev server
+// picks up edited posts.
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
