@@ -1,5 +1,5 @@
 // Rebuild batch output: /catalog-public.json and /build-info.json from a snapshot build, the three
-// on-demand API routes, and the crons declared in vercel.json. Constants are written by hand.
+// on-demand API routes, and the crons (wrangler.jsonc, none in vercel.json). Constants are written by hand.
 // Acceptance: reports/fable-acceptance-dot3.md D9, D10, D17 (D6 crons).
 // Run: env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist
 import { test } from 'node:test';
@@ -9,8 +9,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
-import { headersFor, parseHeaders } from '../helpers/cloudflare-rules.mjs';
-import { CONFIG_FILE } from '../helpers/build-output.mjs';
+import { headersFor, parseHeaders, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { CONFIG_FILE, STATIC_DIR, onDemandRoutes } from '../helpers/build-output.mjs';
+import { SECURITY_HEADERS } from '../../src/lib/http/security-headers.ts';
+import { wranglerConfig } from '../helpers/wrangler-config.mjs';
 
 assertFreshBuild();
 
@@ -31,7 +33,6 @@ const API_ROUTES = ['/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cro
 const publicBytes = readFileSync(path.join(STATIC, 'catalog-public.json'));
 const info = JSON.parse(readFileSync(path.join(STATIC, 'build-info.json'), 'utf8'));
 const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
-const outputConfig = JSON.parse(readFileSync(path.join(REPO, CONFIG_FILE), 'utf8'));
 
 test('hand-written constants cover the 29 models', () => {
   assert.equal(Object.keys(PRICE_FROM).length, 29);
@@ -116,22 +117,41 @@ test('vercel.json headers (still served on Vercel) set no Cache-Control on the t
   }
 });
 
-test('the three API routes are served on demand, none as a static file', () => {
-  const routes = (outputConfig.routes ?? []).filter((r) => r.dest === '_render').map((r) => r.src);
-  for (const p of API_ROUTES) assert.ok(routes.includes(`^${p}/?$`), `${p} → _render`);
+test('the three API routes are served on demand by the Worker, none as a static file', () => {
+  const onDemand = onDemandRoutes();
+  const endpoints = onDemand.filter((r) => r.type === 'endpoint').map((r) => r.route);
+  for (const p of API_ROUTES) assert.ok(endpoints.includes(p), `${p} is an on-demand endpoint of the Worker manifest`);
+  assert.ok(onDemand.some((r) => r.route === '/lien-he' && r.type === 'page'), 'positive control: /lien-he is on demand');
+  assert.ok(!onDemand.some((r) => r.route === '/'), 'negative control: the home page is prerendered');
   assert.deepEqual(staticFiles().filter((f) => f.startsWith('api/')), []);
 });
 
-test('crons: two daily entries, each pointing at an on-demand route', () => {
-  assert.deepEqual(vercel.crons, [
-    { path: '/api/rebuild-cron', schedule: '0 20 * * *' },
-    { path: '/api/freshness-cron', schedule: '0 0 * * *' },
-  ]);
+test('dist/.assetsignore (the file wrangler reads) keeps the Worker bundle out of the assets', () => {
+  const names = readFileSync(path.join(REPO, STATIC_DIR, '.assetsignore'), 'utf8').split('\n').map((l) => l.trim());
+  assert.ok(names.includes('_worker.js'), names.join(','));
+  assert.ok(names.includes('_routes.json'), names.join(','));
+});
+
+test('every on-demand route of the build gets the public/_headers security headers and no redirect', () => {
+  // Same check as tests/security-headers.test.mjs, on the routes the built manifest lists, so a new
+  // on-demand route (e.g. /api/lead) is covered without editing a list.
+  const expected = Object.fromEntries(SECURITY_HEADERS.map(([k, v]) => [k.toLowerCase(), v]));
+  const routes = onDemandRoutes().map((r) => r.route);
+  assert.ok(routes.length >= 4, routes.join(','));
+  for (const route of routes) {
+    assert.deepEqual(headersFor(route), expected, route);
+    assert.equal(redirectFor(route), null, route);
+  }
+});
+
+test('crons: two daily Cron Triggers in wrangler.jsonc, none in vercel.json', () => {
+  assert.equal(vercel.crons, undefined, 'vercel.json declares no cron (one cron source)');
+  const crons = wranglerConfig().triggers.crons;
+  assert.deepEqual(crons, ['0 20 * * *', '0 0 * * *']);
   const daily = /^(\d{1,2}) (\d{1,2}) \* \* \*$/;
-  for (const c of vercel.crons) {
-    const m = daily.exec(c.schedule);
-    assert.ok(m && Number(m[1]) <= 59 && Number(m[2]) <= 23, c.schedule);
-    assert.ok(API_ROUTES.includes(c.path), c.path);
+  for (const c of crons) {
+    const m = daily.exec(c);
+    assert.ok(m && Number(m[1]) <= 59 && Number(m[2]) <= 23, c);
   }
   assert.equal(daily.test('*/15 * * * *'), false, 'negative control');
 });

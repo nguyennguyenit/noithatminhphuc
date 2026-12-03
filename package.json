@@ -14,8 +14,8 @@
     "catalog:check": "node scripts/catalog.mjs check"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^12.6.13",
     "@astrojs/sitemap": "^3.3.0",
-    "@astrojs/vercel": "^9.0.2",
     "astro": "^5.16.6",
     "lucide-astro": "^0.511.0"
   },
@@ -25,6 +25,7 @@
     "node-html-parser": "^9.0.7",
     "schema-dts": "^2.1.0",
     "tailwindcss": "^4.1.1",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "wrangler": "4.59.2"
   }
 }
