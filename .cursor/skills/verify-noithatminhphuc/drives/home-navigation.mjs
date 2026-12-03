@@ -233,7 +233,7 @@ export async function run({ browser, dir, netlog, request }) {
     const products = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO_DIR, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
     const { CATEGORY_ORDER } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/taxonomy.ts')).href);
     const categories = CATEGORY_ORDER.map((c) => `/san-pham/${c}`);
-    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', '/blog'].map(crawlKey);
+    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', '/blog', '/chinh-sach-giao-hang', '/chinh-sach-bao-hanh'].map(crawlKey);
   } catch (e) {
     catalogCli = `scripts/catalog.mjs urls failed: ${e.message.split('\n')[0]}`;
   }

@@ -7,7 +7,7 @@ export const prerender = false;
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import { Phone, Mail, MessageCircle } from 'lucide-astro';
+import { Phone, Mail, MessageCircle, Clock } from 'lucide-astro';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
 
 const leadEndpoint = getLeadEndpoint();
@@ -165,7 +165,7 @@ const contactInfo = {
           </form>
         </div>
 
-        <!-- Direct contact (addresses and opening hours stay hidden until confirmed, plan Q6) -->
+        <!-- Direct contact. No showroom (owner, 2026-12-03), so no address or map; hours are UI-only, not JSON-LD. -->
         <div>
           <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Liên hệ trực tiếp</h2>
           <div class="bg-cream-50 rounded-2xl p-6 space-y-4">
@@ -177,6 +177,13 @@ const contactInfo = {
               <MessageCircle class="w-5 h-5 text-walnut-700" />
               <span>Nhắn Zalo {contactInfo.hotline}</span>
             </a>
+            <div class="flex items-start gap-3 text-charcoal-800">
+              <Clock class="w-5 h-5 text-walnut-700 mt-0.5" />
+              <div>
+                <p>Giờ kho: 8h–20h</p>
+                <p>Giờ tư vấn: 8h–21h</p>
+              </div>
+            </div>
           </div>
 
           <!-- CTA Card -->
