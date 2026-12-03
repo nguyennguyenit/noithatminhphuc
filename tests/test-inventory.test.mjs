@@ -20,7 +20,7 @@ test('package scripts run the three test globs this check covers', () => {
 
 test('the dist and build suites are tracked by git', () => {
   const dist = tracked('tests/dist/*.test.mjs').map((f) => f.replace(/^tests\/dist\/|\.test\.mjs$/g, ''));
-  for (const name of ['dist-catalog', 'dist-csp', 'dist-seo', 'dist-rebuild']) assert.ok(dist.includes(name), `tests/dist/${name}.test.mjs is not tracked`);
+  for (const name of ['dist-catalog', 'dist-csp', 'dist-seo', 'dist-rebuild', 'dist-policy']) assert.ok(dist.includes(name), `tests/dist/${name}.test.mjs is not tracked`);
   assert.ok(tracked('tests/build/*.test.mjs').length >= 1, 'no tracked tests/build file');
 });
 
