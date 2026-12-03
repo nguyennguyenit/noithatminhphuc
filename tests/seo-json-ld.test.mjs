@@ -75,7 +75,8 @@ test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author
   assert.equal(undated.url, url);
   assert.deepEqual(undated.mainEntityOfPage, { '@type': 'WebPage', '@id': url });
   assert.equal(undated.inLanguage, 'vi');
-  const { '@context': _, ...org } = organizationJsonLd(SITE);
+  // Author and publisher carry the shop's identity only; opening hours stay on the home page Organization.
+  const { '@context': _, openingHoursSpecification: __, ...org } = organizationJsonLd(SITE);
   assert.deepEqual(undated.author, org);
   assert.deepEqual(undated.publisher, org);
 

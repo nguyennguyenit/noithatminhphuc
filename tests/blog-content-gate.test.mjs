@@ -25,7 +25,7 @@ const FORBIDDEN = {
   'dat-coc': ['Đặt cọc 30% khi chốt đơn.'],
   'kiem-hang': ['Được kiểm hàng trước khi trả tiền.', 'Đồng kiểm với shipper.'],
   'doi-tra': ['Đổi trả trong 7 ngày.', 'Lỗi thì đổi mới.'],
-  'bao-hanh': ['Bảo hành 12 tháng.', 'Bảo hành 2 năm.', 'Bảo hành bao lâu?'],
+  'bao-hanh': ['Bảo hành 1 năm.', 'Bảo hành 12 tháng.', 'Bảo hành 2 năm.', 'Bảo hành bao lâu?'],
   showroom: ['Ghé showroom để ngồi thử.', 'Không có showroom.'],
   'giao-lap': ['Giao lắp tận quán.', 'Giao & lắp trong ngày.', 'Lắp đặt tại chỗ cho quán.'],
 };
@@ -43,7 +43,7 @@ test('every blog policy topic fails on this base, in the body or inside Markdown
 });
 
 test('claims of the shared matcher fail too (no forked pattern list)', () => {
-  for (const s of ['Tư vấn miễn phí cho mọi quán.', 'Giao hàng toàn quốc.', 'Mở cửa 8:00 mỗi ngày.']) {
+  for (const s of ['Tư vấn miễn phí cho mọi quán.', 'Giao hàng toàn quốc.', 'Mở cửa T2 - CN.']) {
     assert.ok(fab.findFabricated(s).length > 0, `positive control: ${s}`);
     assert.ok(rules(s).includes('fabricated'), s);
   }
@@ -51,8 +51,9 @@ test('claims of the shared matcher fail too (no forked pattern list)', () => {
 
 test('the shared allowlist decides confirmed facts: empty before PR #4, so "Bảo hành 1 năm." fails; listed sentences pass after', () => {
   if (fab.POLICY_ALLOWED_SENTENCES === undefined) {
-    assert.notDeepEqual(gate('Bảo hành 1 năm.'), []);
-    assert.notDeepEqual(gate('Không có showroom.'), []);
+    // The shared matcher accepts the confirmed "1 năm" on pages; the blog topic still blocks it.
+    assert.ok(rules('Bảo hành 1 năm.').includes('policy:bao-hanh'));
+    assert.ok(rules('Không có showroom.').includes('policy:showroom'));
   } else {
     for (const s of fab.POLICY_ALLOWED_SENTENCES) assert.deepEqual(gate(s), [], s);
   }

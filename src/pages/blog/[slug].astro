@@ -9,7 +9,7 @@ import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import FaqList from '@components/common/FaqList.astro';
 import RelatedProducts from '@components/product/RelatedProducts.astro';
-import ShowroomQuoteSection from '@components/home/ShowroomQuoteSection.astro';
+import HomeQuoteSection from '@components/home/HomeQuoteSection.astro';
 import { render } from 'astro:content';
 import { getPublishedPosts, type BlogEntry } from '@lib/blog/load-posts';
 import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
@@ -92,7 +92,7 @@ const schema = blogPostingJsonLd(post, String(Astro.site));
 
   <RelatedProducts models={related} eyebrow="Trong bài viết" title="Mẫu được nhắc đến" />
 
-  <ShowroomQuoteSection />
+  <HomeQuoteSection />
 
   <Footer slot="footer" />
 </BaseLayout>
