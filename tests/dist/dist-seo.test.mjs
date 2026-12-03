@@ -156,9 +156,12 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   assert.ok(!urls.some((u) => /\/(blog|studio)(\/|$)|\/404/.test(new URL(u).pathname)), 'no blog, studio or 404');
   const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(robotsOf(f) ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
-  // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/.
-  const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).length;
-  assert.equal(urls.length, 2 + listedCategories + 29 + 2, `categories with models: ${listedCategories}`);
+  // Exactly: the fixed pages (/, hub, /bo-suu-tap/, /lien-he/, the two policy pages), every category
+  // with at least one model, and the 29 products; each listed once.
+  const fixedPages = ['/', '/san-pham/', '/bo-suu-tap/', '/lien-he/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/'];
+  const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).map((c) => `/san-pham/${c}/`);
+  const products = Object.keys(PRICES).map((k) => `/san-pham/${k}/`);
+  assert.deepEqual([...urls].sort(), [...fixedPages, ...listedCategories, ...products].map((p) => `${SITE}${p}`).sort());
 });
 
 test('a category with no model is built but noindex,follow and out of the sitemap; with models it is indexed and listed', () => {

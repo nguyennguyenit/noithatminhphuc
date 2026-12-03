@@ -1,6 +1,6 @@
-// Acceptance test for the two static policy pages, run against the built output.
+// Acceptance test for the two static policy pages, run against the built output (dist/).
 // Not part of `pnpm test` (glob tests/*.test.mjs). Run after a build:
-//   env -u PANCAKE_POS_SHOP_API_KEY pnpm build && node --test tests/dist/dist-policy.test.mjs
+//   env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build && node --test tests/dist/dist-policy.test.mjs
 //
 // Content criteria come from the four points the owner approved: COD without deposit,
 // deposit for large or custom-pattern/colour orders, inspect before accepting (delivery page);
@@ -12,13 +12,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { SITE, assertFreshBuild, existsInOutput, readStatic } from './dist-helpers.mjs';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const STATIC = join(ROOT, '.vercel/output/static');
-const ORIGIN = 'https://noithatminhphuc.vn';
+assertFreshBuild();
+
 const SUFFIX = ' | Nội Thất Minh Phúc';
 const ZALO = '0799169486';
 const LAYOUT_DEFAULT_DESCRIPTION =
@@ -99,9 +96,8 @@ const PAGES = {
   bh: { slug: 'chinh-sach-bao-hanh', name: 'Chính sách bảo hành', topic: 'bảo hành' },
 };
 for (const p of Object.values(PAGES)) {
-  p.file = join(STATIC, p.slug, 'index.html');
-  p.src = join(ROOT, 'src/pages', `${p.slug}.astro`);
-  p.canonical = `${ORIGIN}/${p.slug}/`;
+  p.file = `${p.slug}/index.html`;
+  p.canonical = `${SITE}/${p.slug}/`;
 }
 
 // ---------------------------------------------------------------- HTML helpers
@@ -287,21 +283,19 @@ const checkSitemap = (urlsetXmls, canonical) =>
   urlsetXmls.flatMap((xml) => locs(xml, 'url')).filter((l) => l === canonical).length === 1 ? [] : ['S2'];
 
 // ---------------------------------------------------------------- loading dist
-const BUILD_HINT = 'chạy `env -u PANCAKE_POS_SHOP_API_KEY pnpm build` trước';
+const BUILD_HINT = 'chạy `env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build` trước';
 const readPage = (key) => {
   const p = PAGES[key];
-  assert.ok(existsSync(STATIC), `thiếu ${STATIC}: ${BUILD_HINT}`);
-  assert.ok(existsSync(p.file), `thiếu ${p.file}: ${BUILD_HINT}`);
-  const buf = readFileSync(p.file);
-  return { buf, html: new TextDecoder('utf-8', { fatal: true }).decode(buf) };
+  assert.ok(existsInOutput(`/${p.slug}/`), `thiếu dist/${p.file}: ${BUILD_HINT}`);
+  return { html: readStatic(p.file) };
 };
 const readSitemaps = () => {
-  const index = join(STATIC, 'sitemap-index.xml');
-  assert.ok(existsSync(index), `thiếu sitemap-index.xml: ${BUILD_HINT}`);
-  return locs(readFileSync(index, 'utf8'), 'sitemap').map((loc) => {
-    const file = join(STATIC, new URL(loc).pathname);
-    assert.ok(existsSync(file), `sitemap-index trỏ tới file không có: ${loc}`);
-    return readFileSync(file, 'utf8');
+  assert.ok(existsInOutput('/sitemap-index.xml'), `thiếu dist/sitemap-index.xml: ${BUILD_HINT}`);
+  return locs(readStatic('sitemap-index.xml'), 'sitemap').map((loc) => {
+    const url = new URL(loc);
+    assert.equal(url.origin, SITE, `sitemap-index trỏ ra ngoài ${SITE}: ${loc}`);
+    assert.ok(existsInOutput(url.pathname), `sitemap-index trỏ tới file không có: ${loc}`);
+    return readStatic(url.pathname.slice(1));
   });
 };
 
@@ -309,15 +303,12 @@ const readSitemaps = () => {
 for (const key of Object.keys(PAGES)) {
   const page = PAGES[key];
 
-  test(`${page.slug}: F1–F3 file prerendered from current sources`, () => {
-    const { buf, html } = readPage(key);
-    assert.ok(buf.length > 0);
+  // Freshness of the build against the sources: assertFreshBuild() at the top of this file.
+  test(`${page.slug}: F1–F2 complete HTML file prerendered`, () => {
+    const { html } = readPage(key);
+    assert.ok(html.length > 0);
     assert.match(html, /^<!DOCTYPE html>/i);
     assert.match(html, /<\/html>\s*$/i);
-    const built = statSync(page.file).mtimeMs;
-    for (const src of [page.src, join(ROOT, 'src/layouts/BaseLayout.astro')]) {
-      assert.ok(built >= statSync(src).mtimeMs, `dist cũ hơn ${src}: ${BUILD_HINT}`);
-    }
   });
 
   test(`${page.slug}: D, C, N criteria`, () => {
@@ -327,9 +318,8 @@ for (const key of Object.keys(PAGES)) {
 
   test(`${page.slug}: S2 listed once in sitemap, S3 not disallowed`, () => {
     assert.deepEqual(checkSitemap(readSitemaps(), page.canonical), []);
-    const robots = join(STATIC, 'robots.txt');
-    if (existsSync(robots)) {
-      for (const line of readFileSync(robots, 'utf8').split('\n')) {
+    if (existsInOutput('/robots.txt')) {
+      for (const line of readStatic('robots.txt').split('\n')) {
         const m = line.match(/^\s*Disallow:\s*(\S*)/i);
         if (m && m[1]) assert.ok(!`/${page.slug}/`.startsWith(m[1]), `robots.txt chặn ${page.slug}: ${line}`);
       }
@@ -407,7 +397,7 @@ test('M: mutations of the built pages are caught', async (t) => {
   await t.test('M12 canonical without trailing slash / other host', () => {
     const tag = `rel="canonical" href="${PAGES.gh.canonical}"`;
     expectCodes(replaceOnce(gh, tag, tag.replace(/\/"$/, '"')), 'gh', ['D6']);
-    expectCodes(replaceOnce(gh, tag, tag.replace(ORIGIN, 'https://www.noithatminhphuc.com')), 'gh', ['D6']);
+    expectCodes(replaceOnce(gh, tag, tag.replace(SITE, 'https://noithatminhphuc.com')), 'gh', ['D6']);
   });
   await t.test('M13 noindex', () => expectCodes(replaceOnce(gh, '</head>', '<meta name="robots" content="noindex"></head>'), 'gh', ['D7']));
   await t.test('M14 page missing from sitemap', () => {
