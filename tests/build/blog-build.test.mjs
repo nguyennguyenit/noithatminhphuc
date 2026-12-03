@@ -3,6 +3,8 @@
 // can reach a production build). A published post is built with its table of contents, FAQ,
 // related models, quote block, BlogPosting + BreadcrumbList and a sitemap entry; the draft is not
 // built anywhere; a published post with a placeholder fails the build naming file and text.
+// The copy gets its own node_modules/.astro (Astro's content cache): the packages are linked one by
+// one, so no fixture entry is ever cached in the repo's node_modules.
 // Run: pnpm test:build
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,10 +34,20 @@ before(() => {
     mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
     cpSync(path.join(REPO, rel), path.join(root, rel));
   }
-  symlinkSync(path.join(REPO, 'node_modules'), path.join(root, 'node_modules'), 'dir');
+  // Each package linked, not node_modules itself: Astro writes its content cache (data-store.json)
+  // and Vite its cache under node_modules, and those must stay in the copy.
+  mkdirSync(path.join(root, 'node_modules'));
+  for (const name of readdirSync(path.join(REPO, 'node_modules')).filter((n) => n !== '.astro' && n !== '.vite')) {
+    symlinkSync(path.join(REPO, 'node_modules', name), path.join(root, 'node_modules', name));
+  }
 });
 
-after(() => rmSync(root, { recursive: true, force: true }));
+const repoCache = path.join(REPO, 'node_modules/.astro/data-store.json');
+after(() => {
+  rmSync(root, { recursive: true, force: true });
+  const cached = existsSync(repoCache) ? readFileSync(repoCache, 'utf8') : '';
+  assert.ok(!cached.includes(POST) && !cached.includes(DRAFT), "no fixture post in the repo's content cache");
+});
 
 /** Puts exactly `posts` ({ name: source }) in the copy's src/content/blog and builds from the snapshot. */
 function build(posts) {
@@ -115,6 +127,15 @@ test('a published post is built with its parts and listed; the draft is built no
   assert.ok(locs.includes(`${SITE}/blog/`) && locs.includes(url), 'sitemap lists /blog/ and the post');
   assert.ok(!locs.some((l) => l.includes(DRAFT)), 'sitemap never lists the draft');
   assert.ok(!readdirSync(out(''), { recursive: true }).some((f) => String(f).includes(DRAFT)), 'no output file for the draft');
+});
+
+test('deleting the last post removes its page, though Astro keeps it in its content cache', async () => {
+  assert.ok(readFileSync(path.join(root, 'node_modules/.astro/data-store.json'), 'utf8').includes(POST), 'positive control: the previous build cached the post');
+  const run = await build({});
+  assert.equal(run.code, 0, run.log.slice(-3000));
+  assert.deepEqual(readdirSync(out('blog')), ['index.html']);
+  assert.match(html('blog/index.html').querySelector('meta[name="robots"]').getAttribute('content'), /noindex/);
+  assert.ok(!sitemapLocs().some((l) => l.includes(POST)));
 });
 
 test('only drafts: no post page, /blog/ stays noindex and out of the sitemap', async () => {

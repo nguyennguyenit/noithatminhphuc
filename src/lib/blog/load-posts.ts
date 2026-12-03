@@ -2,6 +2,7 @@
 // and checked by select-posts.ts (content gate included) against the build's guarded catalog.
 // Not memoized, so the dev server picks up edited posts.
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { getBuiltCatalog } from '../catalog/build-catalog.ts';
@@ -23,5 +24,9 @@ export async function getPublishedPosts(): Promise<PublishedPost<BlogEntry>[]> {
     getBuiltCatalog(),
     import(/* @vite-ignore */ pathToFileURL(path.join(process.cwd(), MATCHER_FILE)).href) as Promise<SharedMatcher>,
   ]);
-  return selectPublishedPosts(entries, { models, matcher });
+  // Astro 5's glob loader returns early when the folder has no Markdown file, without removing
+  // the entries cached in node_modules/.astro/data-store.json: the last post deleted would still
+  // be built. A post exists only while its file does.
+  const onDisk = entries.filter((entry) => entry.filePath && existsSync(path.join(process.cwd(), entry.filePath)));
+  return selectPublishedPosts(onDisk, { models, matcher });
 }
