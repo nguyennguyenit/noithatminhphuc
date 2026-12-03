@@ -1,0 +1,29 @@
+---
+// Delivery policy: only the points the owner confirmed on 2026-12-03. Any new commitment (fees,
+// delivery time, "large order" threshold) needs the owner's sign-off and an update to
+// tests/dist/dist-policy.test.mjs.
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+---
+
+<BaseLayout
+  title="Chính sách giao hàng"
+  description="Chính sách giao hàng của Nội Thất Minh Phúc: thanh toán khi nhận hàng (COD), khách được kiểm hàng rồi mới nhận."
+>
+  <Header slot="header" />
+
+  <article class="max-w-3xl mx-auto px-4 md:px-6 lg:px-8 pt-8 pb-16 lg:pt-12">
+    <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-8">Chính sách giao hàng</h1>
+    <ul class="list-disc pl-6 space-y-3 text-charcoal-800/80">
+      <li>Thanh toán khi nhận hàng (COD), không cần đặt cọc.</li>
+      <li>Đơn lớn hoặc đặt mẫu, màu riêng thì cần đặt cọc.</li>
+      <li>Khách được kiểm hàng rồi mới nhận.</li>
+    </ul>
+    <p class="mt-8 text-charcoal-800/70">
+      Cần hỏi thêm, mời liên hệ Zalo <a href="https://zalo.me/0799169486" class="text-walnut-700 hover:text-walnut-800 font-medium">0799169486</a>.
+    </p>
+  </article>
+
+  <Footer slot="footer" />
+</BaseLayout>
