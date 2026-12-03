@@ -2,91 +2,95 @@
 
 ## 1. Overview
 
-The Noithatminhphuc platform is a modern Jamstack application leveraging a decoupled architecture. It consists of a frontend built with Astro, a headless Content Management System (CMS) powered by Sanity.io, and Tailwind CSS for styling. TypeScript is used throughout the codebase for type safety and improved developer experience.
+The Noithatminhphuc site is an Astro 5 application. Almost every page is prerendered at build time from the product catalog. The catalog is read from Pancake POS on a production build, or from the committed snapshot in other environments. Sanity.io was removed in PR #5 and is not part of the architecture.
+
+The production host is a Cloudflare Worker (`noithatminhphuc`, `@astrojs/cloudflare` 12, `wrangler.jsonc`, PR #12). Static files are served from `dist/`. The Worker (`dist/_worker.js`, entry `src/worker.ts`) renders `/lien-he` and `/api/*` and runs two Cron Triggers.
 
 ## 2. Architectural Diagram
 
 ```mermaid
 graph TD
-    User -->|Browser| CDN
-    CDN -->|HTML, CSS, JS| Astro_Frontend
-    Astro_Frontend -->|Build Time / Client Side Fetch| Sanity_CMS
-    Sanity_CMS -->|Data (JSON)| Astro_Frontend
+    User -->|Browser| CF[Cloudflare Worker noithatminhphuc]
+    CF -->|static pages from dist/| Pages[Prerendered HTML]
+    CF -->|on demand| Dynamic["/lien-he and /api/*"]
+    CF -->|Cron Triggers| Scheduled[src/lib/platform/scheduled.ts]
 
-    subgraph Frontend (Astro)
-        Astro_Frontend[Astro Application]
-        Astro_Pages(src/pages/*)
-        Astro_Components(src/components/*)
-        Astro_Utils(src/lib/*)
-        Astro_Frontend --- Astro_Pages
-        Astro_Frontend --- Astro_Components
-        Astro_Frontend --- Astro_Utils
-        Astro_Utils -- Query --> Sanity_Client[Sanity Client]
+    subgraph Build
+        BuildJob[pnpm build]
+        BuildJob -->|production: live POS| POS[Pancake POS]
+        BuildJob -->|dev / CI / preview, or CATALOG_SOURCE=snapshot| Snapshot[src/data/catalog-snapshot.json]
+        Guard[catalog guard in src/lib/catalog/]
+        BuildJob --> Guard
+        Guard -->|fail: previous deployment stays live| BuildJob
     end
 
-    subgraph Backend (Sanity.io)
-        Sanity_CMS[Sanity.io Headless CMS]
-        Sanity_Studio(Sanity Studio)
-        Sanity_Data_Store(Sanity Data Store)
-        Sanity_CMS --- Sanity_Studio
-        Sanity_CMS --- Sanity_Data_Store
-    end
+    POSWebhook["POST /api/pos-webhook"] -->|products payload| Hook[Deploy Hook]
+    RebuildCron["nightly rebuild cron"] --> Hook
+    Hook --> BuildJob
+    FreshnessCron["daily freshness cron"] -->|stale or unreadable /build-info.json| Telegram[Telegram alert]
 
-    Astro_Client -->|API (Optional)| External_Services(External APIs / Services)
-
-    style Sanity_CMS fill:#f9f,stroke:#333,stroke-width:2px
-    style Astro_Frontend fill:#bbf,stroke:#333,stroke-width:2px
+    style POS fill:#bbf,stroke:#333,stroke-width:2px
+    style CF fill:#bfb,stroke:#333,stroke-width:2px
 ```
 
 ## 3. Component Breakdown
 
 ### 3.1. Frontend (Astro)
 
-The frontend is built with Astro, a modern web framework designed for speed and content-focused websites.
+- **Pages (`src/pages/*.astro`)**
+    - `index.astro`: Homepage (prerendered from the catalog)
+    - `lien-he.astro`: Contact page (on demand)
+    - `bo-suu-tap.astro`: Collections / category grid
+    - `blog/index.astro`: Blog placeholder (`noindex`; no post pages on main)
+    - `san-pham/index.astro`: Product hub
+    - `san-pham/[category].astro`: Category listing
+    - `san-pham/[category]/[slug].astro`: Product detail
+    - `catalog-public.json.ts`, `build-info.json.ts`: machine-readable build output
+    - `api/pos-webhook.ts`, `api/rebuild-cron.ts`, `api/freshness-cron.ts`
+- **Components (`src/components/**/*.astro`)**: `layout/` (Header, Footer), `common/` (Breadcrumb), `home/` (CategoryGridSection, FeaturedProductsSection, CtaSection), `product/` (ProductCard, ProductImageGallery, RelatedProducts).
+- **Layouts (`src/layouts/BaseLayout.astro`)**.
+- **Catalog (`src/lib/catalog/`)**: source selection, POS client, snapshot parse, model grouping (`model-map.ts`), build guard, public URLs.
+- **Rebuild (`src/lib/rebuild/`)**: POS webhook handler, Deploy Hook trigger, cron jobs.
+- **SEO (`src/lib/seo/`)**: JSON-LD and site URL.
 
-- **Astro Pages (`src/pages/*.astro`)**: These files define the routes and top-level structure of the application. They can fetch data, use layouts, and embed Astro components.
-    - `index.astro`: Homepage
-    - `lien-he.astro`: Contact page
-    - `blog/index.astro`: Blog listing page
-    - `blog/[slug].astro`: Individual blog post page
-    - `san-pham/index.astro`: Product listing page
-    - `san-pham/[category].astro`: Product category page
-    - `san-pham/[category]/[slug].astro`: Product detail page
-- **Astro Components (`src/components/**/*.astro`)**: Reusable UI elements that encapsulate their own logic and styling.
-    - **Global Components (`src/components/common/*`)**: Shared UI elements like navigation, footer, buttons, breadcrumbs.
-    - **Page-Specific Components (`src/components/home/*`, `src/components/blog/*`, `src/components/product/*`)**: Components used on specific pages, e.g., `AboutIntroSection`, `CategoryGridSection`, `BlogPreviewSection` for the homepage; `ProductCard`, `FilterSection`, `ProductFilterSidebar`, `ProductImageGallery`, `ProductSpecsTable`, `RelatedProducts` for product pages.
-- **Layouts (`src/layouts/*.astro`)**: Provide a consistent structure (e.g., header, footer) across multiple pages.
-- **Utilities (`src/lib/*.ts`)**: Contains helper functions, API clients, and data fetching logic.
-    - `src/lib/sanity.ts`: Configures the Sanity client and provides functions for querying data from Sanity.io.
+### 3.2. Catalog source (Pancake POS)
 
-### 3.2. Headless CMS (Sanity.io)
+There is no headless CMS in the repo. Product data is read at build time:
 
-Sanity.io serves as the single source of truth for all content on the platform.
+- Production (`DEPLOY_ENV=production` or `VERCEL_ENV=production`): live POS, `PANCAKE_POS_SHOP_API_KEY` required. Compared with the committed snapshot (and with live `/build-info.json` when it can be read).
+- Other environments: `src/data/catalog-snapshot.json`.
+- `CATALOG_SOURCE=snapshot` forces the snapshot (warned in production).
 
-- **Sanity Studio**: A customizable content studio that allows content editors to create, manage, and publish content (products, blog posts, categories, etc.).
-- **Sanity Data Store**: A real-time, API-driven data store that powers the Sanity Studio and provides content to the Astro frontend via GROQ queries.
-- **Content Schemas**: Defined in Sanity, these schemas dictate the structure of different content types (e.g., `product`, `category`, `blogPost`).
+Variations are grouped into models pinned in `src/lib/catalog/model-map.ts`. The guard fails the build on a POS error, an empty or unknown catalog, a price jump, or an outside image host.
+
+### 3.3. Rebuild and freshness
+
+- `POST /api/pos-webhook` (header `x-pos-webhook-secret`): a Pancake POS `products` body calls the Deploy Hook so production rebuilds from `main`. Other bodies: 204.
+- Cron Trigger `0 20 * * *` (03:00 VN): `runRebuildCron` also calls the Deploy Hook.
+- Cron Trigger `0 0 * * *` (07:00 VN): `runFreshnessCron` reads live `/build-info.json` and may send a Telegram alert.
+- `GET /api/rebuild-cron` and `GET /api/freshness-cron` remain for manual calls (Bearer `CRON_SECRET`). The Cron Triggers do not use that secret.
+
+Details: README, section "Rebuild and freshness". Hook URL rules: `src/lib/rebuild/trigger.ts`.
 
 ## 4. Data Flow
 
-1. **Content Creation**: Content editors use the Sanity Studio to create and manage products, blog posts, categories, etc. This data is stored in the Sanity Data Store.
-2. **Data Fetching (Build Time / Client-side)**:
-    - **Build Time (SSG)**: Astro fetches data from Sanity.io during the build process to generate static HTML pages. This is ideal for content that doesn't change frequently (e.g., blog posts, product details).
-    - **Client-Side (SSR/Islands)**: For more dynamic content or user interactions, Astro components can fetch data on the client side using the Sanity client.
-3. **Rendering**: Astro renders the fetched content into HTML, applying Tailwind CSS for styling.
-4. **Deployment**: The static assets (HTML, CSS, JS) generated by Astro are deployed to a CDN for fast global delivery.
+1. **Catalog at build time**: the production build fetches variations from Pancake POS (or reads the snapshot when that source is selected), groups them into models, and runs the guard. On failure the build exits and the previous deployment stays live.
+2. **Rendering**: Astro prerenders catalog pages to static HTML in `dist/`. `/lien-he` and `/api/*` are rendered on demand by the Worker.
+3. **Deployment**: Workers Builds runs `pnpm build`, then `npx wrangler deploy`. The Worker serves static assets, the on-demand routes, and the cron jobs.
+4. **Refresh**: a POS product change (webhook) or the nightly cron calls the Deploy Hook, which starts a new build from `main`.
 
 ## 5. Technologies Used
 
-- **Astro**: Frontend framework for building fast, content-focused websites.
-- **Sanity.io**: Headless CMS for managing all application content.
-- **Tailwind CSS**: Utility-first CSS framework for rapid UI development.
-- **TypeScript**: Superset of JavaScript for type safety and improved code quality.
-- **NPM/Yarn**: Package managers for dependency management.
+- **Astro 5** and `@astrojs/cloudflare` 12.
+- **Pancake POS**: catalog at build time.
+- **Tailwind CSS 4** (`@tailwindcss/vite`).
+- **TypeScript**.
+- **Cloudflare Workers** (`wrangler.jsonc`). `vercel.json` remains as the way back to Vercel (see `docs/cloudflare-setup.md` §6).
+- **Formspree**: contact form and footer newsletter (`FORMSPREE_ENDPOINT`).
+- **pnpm**: package manager (`pnpm-lock.yaml`).
 
-## 6. Future Enhancements
+## 6. Related docs
 
-- **User Authentication**: Integration with an authentication provider for user accounts.
-- **Shopping Cart & Checkout**: Implementation of e-commerce functionalities.
-- **Search Functionality**: Advanced search for products and blog posts.
-- **API Endpoints**: Custom API routes for specific business logic.
+- `docs/codebase-summary.md`: pages, components, SEO.
+- `docs/deployment-guide.md` and `docs/cloudflare-setup.md`: variables, hook, domains, rollback.
+- README: catalog source, rebuild runbook, commands.

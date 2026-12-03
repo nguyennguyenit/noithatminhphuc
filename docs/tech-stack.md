@@ -4,57 +4,64 @@
 
 | Category | Technology | Version | Purpose |
 |----------|------------|---------|---------|
-| Framework | Astro | 5.x | Static site generation, islands architecture |
-| CMS | Sanity | v3 | Headless CMS for products/blog |
-| Forms | Formspree | - | Contact form handling |
-| Hosting | Vercel | - | Deployment, CDN, edge network |
-| Styling | Tailwind CSS | 4.x | Utility-first CSS |
+| Framework | Astro | 5.x | Static site generation; `/lien-he` and `/api/*` on demand |
+| Catalog | Pancake POS | — | Product catalog read at build time (`src/lib/catalog/`) |
+| Forms | Formspree | — | Contact form and footer newsletter |
+| Hosting | Cloudflare Workers | — | Worker `noithatminhphuc`, Workers Builds, Cron Triggers |
+| Styling | Tailwind CSS | 4.x | Utility-first CSS (`@tailwindcss/vite`) |
+
+Sanity.io was removed in PR #5. The site moved to Cloudflare Workers in PR #12. `vercel.json` remains as the way back to Vercel (`docs/cloudflare-setup.md` §6).
 
 ## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                      Vercel (CDN/Edge)                      │
+│              Cloudflare Worker (noithatminhphuc)            │
+│  static files from dist/  ·  /lien-he  ·  /api/*  ·  crons  │
 ├─────────────────────────────────────────────────────────────┤
-│                    Astro Static Site                        │
+│                    Astro 5 site                             │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-│  │   Pages     │  │ Components  │  │    Content (MD)     │  │
-│  │  - Home     │  │  - Header   │  │  - Blog posts       │  │
-│  │  - Products │  │  - Footer   │  │  - Static content   │  │
+│  │   Pages     │  │ Components  │  │  Catalog (build)    │  │
+│  │  - Home     │  │  - Header   │  │  - live POS (prod)  │  │
+│  │  - Products │  │  - Footer   │  │  - snapshot (dev)   │  │
 │  │  - Contact  │  │  - Cards    │  └─────────────────────┘  │
-│  │  - Blog     │  │  - Forms    │                           │
+│  │  - Blog*    │  │  - Forms    │  * placeholder, no posts  │
 │  └─────────────┘  └─────────────┘                           │
 ├─────────────────────────────────────────────────────────────┤
-│              External Services                               │
+│              External services                              │
 │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-│  │  Sanity     │  │ Formspree   │  │  Image CDN          │  │
-│  │  (Products) │  │ (Forms)     │  │  (Sanity/Vercel)    │  │
+│  │ Pancake POS │  │ Formspree   │  │ Deploy Hook         │  │
+│  │ (catalog)   │  │ (forms)     │  │ (rebuild from main) │  │
 │  └─────────────┘  └─────────────┘  └─────────────────────┘  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
+A POS `products` webhook or the nightly cron calls the Deploy Hook; the daily freshness cron may send a Telegram alert. See README, "Rebuild and freshness".
+
 ## Dependencies
 
+Taken from `package.json` on main. There is no Sanity package.
+
 ### Production
-- `astro` - Web framework
-- `@astrojs/tailwind` - Tailwind integration
-- `@astrojs/sitemap` - Sitemap generation
-- `@sanity/astro` - Sanity integration
-- `@sanity/image-url` - Image URL builder
-- `@portabletext/react` - Rich text rendering
+- `astro` — web framework
+- `@astrojs/cloudflare` — Cloudflare Workers adapter
+- `@astrojs/sitemap` — sitemap generation
+- `lucide-astro` — icons
 
 ### Development
-- `typescript` - Type safety
-- `@astrojs/check` - Type checking
-- `sanity` - Sanity Studio (embedded)
+- `typescript` — type safety
+- `@astrojs/check` — type checking
+- `@tailwindcss/vite`, `tailwindcss` — styling
+- `wrangler` — Workers CLI
+- `node-html-parser`, `schema-dts` — tests and JSON-LD types
+
+Package manager: `pnpm` (`pnpm-lock.yaml`).
 
 ## SEO Features
-- Sitemap XML auto-generation
-- robots.txt configuration
-- Schema.org structured data (Product, LocalBusiness, BreadcrumbList)
-- Open Graph / Twitter Cards
-- Canonical URLs
-- Meta tags optimization
+- Sitemap XML auto-generation; `noindex` pages are omitted (`astro.config.mjs`)
+- robots.txt (`public/robots.txt`; `/api/` disallowed)
+- Schema.org structured data (Organization, Product with a single Offer, BreadcrumbList) in `src/lib/seo/json-ld.ts`
+- Open Graph / Twitter Cards and a canonical URL in `src/layouts/BaseLayout.astro`
 
 ## Performance Targets
 - LCP < 2.5s

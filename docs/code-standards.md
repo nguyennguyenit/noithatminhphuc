@@ -6,72 +6,78 @@ The project follows a modular and component-based structure, leveraging Astro's 
 
 ```
 /src
-├── assets/                  # Static assets like images, fonts, icons
 ├── components/              # Reusable Astro components
-│   ├── blog/                # Blog specific components
-│   ├── common/              # Common UI components (buttons, cards, etc.)
-│   ├── home/                # Homepage specific sections/components
-│   └── product/             # Product specific components (cards, filters, galleries)
-│   └── layouts/             # Astro layouts for consistent page structure
-├── config/                  # Configuration files (e.g., Sanity, site metadata)
-├── content/                 # Sanity content schemas (if managed locally)
-├── lib/                     # Utility functions, API clients, helpers
-│   └── sanity.ts            # Sanity client and GROQ queries
-├── pages/                   # Astro pages (routes)
-│   ├── api/                 # API endpoints (if any)
-│   ├── blog/                # Blog listing and individual post pages
-│   ├── san-pham/            # Product listing and detail pages
+│   ├── common/              # Shared UI (e.g. Breadcrumb)
+│   ├── home/                # Homepage sections
+│   ├── layout/              # Header, Footer
+│   └── product/             # Product cards, gallery, related products
+├── data/                    # Committed catalog snapshot (public fields only)
+├── layouts/                 # BaseLayout
+├── lib/
+│   ├── catalog/             # POS client, snapshot, grouping, build guard
+│   ├── rebuild/             # POS webhook, Deploy Hook, cron jobs
+│   ├── seo/                 # JSON-LD and site URL
+│   ├── lead-endpoint.ts     # FORMSPREE_ENDPOINT validation
+│   └── navigation.ts        # Category menu from the catalog taxonomy
+├── pages/                   # Astro routes
+│   ├── api/                 # pos-webhook, rebuild-cron, freshness-cron
+│   ├── blog/                # Placeholder listing (no [slug] on main)
+│   ├── san-pham/            # Product hub, category, and detail pages
 │   ├── index.astro          # Homepage
-│   └── lien-he.astro        # Contact page
-└── styles/                  # Global styles, Tailwind CSS configuration
+│   ├── lien-he.astro        # Contact page (on demand)
+│   └── bo-suu-tap.astro     # Collections
+├── styles/                  # Global styles, Tailwind CSS
+└── worker.ts                # Cloudflare Worker entry
 ```
 
 ### 1.1 Clear Architectural Patterns
 - **Astro Components**: Use `.astro` files for UI components, leveraging Astro's partial hydration for performance.
-- **Sanity for Content**: All dynamic content is fetched from Sanity.io. Data fetching logic is encapsulated in `src/lib/sanity.ts` or within the `.astro` pages/components themselves using `fetch` or `await SanityClient.fetch()`.
+- **Catalog at build time**: Product data is loaded in `src/lib/catalog/` from Pancake POS (production) or the committed snapshot (dev, CI, preview). Pages call `getBuiltCatalog()`. There is no Sanity client, schema, or GROQ query in the repo (removed in PR #5).
 - **Modularity**: Components are designed to be small, single-purpose, and reusable.
 
 ## 2. Error Handling Patterns and Best Practices
 
-- **Sanity Data Fetching**: Implement `try-catch` blocks or use optional chaining (`?.`) when fetching data from Sanity to gracefully handle cases where data might be missing or malformed.
-- **Form Submissions**: For contact forms or other user inputs, implement client-side validation and display clear error messages. Server-side validation should also be in place for any API endpoints.
-- **Asynchronous Operations**: All asynchronous operations (e.g., API calls) should include error handling to prevent application crashes and provide informative feedback to the user.
+- **Catalog load and guard**: A POS error, a missing production API key, an empty or unknown catalog, a price jump, or an outside image host fails the build (`src/lib/catalog/`), so the previous deployment stays live. Do not hide these failures.
+- **Form submissions**: For contact forms, validate `FORMSPREE_ENDPOINT` through `getLeadEndpoint()` (`src/lib/lead-endpoint.ts`). If the endpoint is missing or invalid, the contact form is disabled and the footer newsletter is hidden; no lead is posted.
+- **Rebuild endpoints**: Map expected failures to a status and a fixed body (`src/lib/rebuild/`). Do not log or forward env values, hook URLs, or webhook bodies.
+- **Asynchronous operations**: All asynchronous operations (e.g., API calls) should include error handling to prevent application crashes and provide informative feedback.
 
 ## 3. API Design Guidelines and Conventions
 
-- **Sanity.io GROQ**: When querying Sanity, use descriptive GROQ queries.
-- **RESTful Principles (if applicable)**: For any custom API endpoints (`src/pages/api/*`), adhere to RESTful principles:
-    - Use meaningful resource names (e.g., `/api/products`, `/api/blog-posts`).
-    - Use standard HTTP methods (GET, POST, PUT, DELETE).
-    - Return consistent JSON responses, including error messages.
+- **Rebuild and freshness** (`src/pages/api/*`): `POST /api/pos-webhook`, `GET /api/rebuild-cron`, `GET /api/freshness-cron`. Behaviour is specified in README, section "Rebuild and freshness".
+- **Machine-readable build output**: `/catalog-public.json` and `/build-info.json` are published by every build.
+- For any new `src/pages/api/*` route, use meaningful resource names, standard HTTP methods, and consistent responses with fixed error bodies (no secrets).
 
 ## 4. Testing Strategies and Coverage Requirements
 
-- **No specific testing framework is currently integrated.**
-- **Manual Testing**: Thorough manual testing is required for all new features and bug fixes across different browsers and device sizes.
-- **Visual Regression Testing (Future)**: Consider integrating tools like Playwright or Cypress for visual regression and end-to-end testing in the future.
+- Unit and integration tests use Node's built-in test runner (`node --test`): `pnpm test` (`tests/*.test.mjs` and verify-skill tests), `pnpm test:build` (`tests/build/`), `pnpm test:dist` (`tests/dist/`).
+- `pnpm catalog:check` runs the catalog guard against the committed snapshot.
+- The full verification suite is `node .cursor/skills/verify-noithatminhphuc/bin/verify.mjs prove` (see `.cursor/skills/verify-noithatminhphuc/SKILL.md`).
+- Manual checks still matter for new visual work across browsers and device sizes.
 
 ## 5. Security Protocols and Compliance Requirements
 
-- **Sanity API Keys**: Store Sanity API tokens (if used for write operations) securely as environment variables and never expose them in client-side code. Read-only API keys can be exposed.
+- **Secrets**: Store tokens and keys as environment variables (names in `.env.example`). Never commit values, never print them in logs, errors, or responses. Read names from code only.
+- **POS**: `PANCAKE_POS_SHOP_API_KEY` is a build secret for production; do not use it outside production (see `src/lib/catalog/source.ts`).
+- **Rebuild**: `POS_WEBHOOK_SECRET`, `CRON_SECRET`, `DEPLOY_HOOK_URL`, and Telegram variables are runtime secrets on production. The Deploy Hook URL is allowlisted in `src/lib/rebuild/trigger.ts` and must not appear in logs.
 - **Input Sanitization**: Always sanitize user inputs to prevent XSS attacks.
-- **Dependency Management**: Regularly update project dependencies to patch known vulnerabilities. Use `npm audit` or `yarn audit`.
-- **Environment Variables**: Use `.env` files for sensitive configuration and ensure they are not committed to version control.
+- **Dependency Management**: Regularly update project dependencies to patch known vulnerabilities. Use `pnpm audit`.
+- **Environment Variables**: Use `.env` files for local configuration and ensure they are not committed to version control.
 
 ## 6. Naming Conventions
 
-- **Files and Folders**: `kebab-case` (e.g., `about-intro-section.astro`, `featured-products-section.astro`).
-- **Astro Components**: `PascalCase` for component names in `.astro` files (e.g., `<AboutIntroSection />`).
+- **Files and Folders**: `kebab-case` (e.g., `featured-products-section.astro`).
+- **Astro Components**: `PascalCase` for component names in `.astro` files (e.g., `<FeaturedProductsSection />`).
 - **TypeScript Variables/Functions**: `camelCase`.
 - **CSS Classes (Tailwind)**: Leverage Tailwind's utility classes. Custom CSS classes (if any) should follow `kebab-case`.
 
 ## 7. Formatting
 
-- Use Prettier for consistent code formatting. A `.prettierrc` file should be configured at the project root.
-- Adhere to ESLint rules for code quality. A `.eslintrc` file should be configured at the project root.
+- Use Prettier for consistent code formatting when a `.prettierrc` file is present at the project root.
+- Adhere to ESLint rules when an ESLint config is present at the project root.
 
 ## 8. Documentation
 
 - All significant components, utility functions, and API endpoints should have clear comments explaining their purpose, parameters, and return values.
 - README files should be updated with setup instructions and project overview.
-- The `./docs` directory should contain comprehensive documentation as outlined in `CLAUDE.md`.
+- The `./docs` directory should describe the current system. Catalog, rebuild, and Cloudflare facts belong in README, `docs/deployment-guide.md`, and `docs/cloudflare-setup.md`.

@@ -2,17 +2,26 @@
 
 This guide covers deployment configuration and environment setup for the Noithatminhphuc website.
 
+The site deploys as the Cloudflare Worker `noithatminhphuc` (PR #12). The product catalog is read from Pancake POS at build time (Sanity.io was removed in PR #5). Variable **names** only are listed here; never commit or print values. The full name list and comments are in `.env.example`. Cloudflare dashboard placement: `docs/cloudflare-setup.md`.
+
 ## Environment Variables
 
-### Required Variables
+### Catalog and production switch (build time)
+
+| Variable | Description |
+|----------|-------------|
+| `DEPLOY_ENV` | Set to `production` only for the production build. `VERCEL_ENV=production` is still accepted (`src/lib/deploy-env.ts`). |
+| `PANCAKE_POS_SHOP_API_KEY` | Required for a production (live POS) build. |
+| `PANCAKE_POS_SHOP_ID` | Shop id for the POS client. |
+| `CATALOG_SOURCE` | Optional. `snapshot` forces the committed snapshot `src/data/catalog-snapshot.json` (escape hatch, warned in production). |
+
+Dev, CI, and preview builds use the committed snapshot and do not use the POS key. See README, section "Catalog source".
+
+### Lead form endpoint (`FORMSPREE_ENDPOINT`)
 
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `PUBLIC_SANITY_PROJECT_ID` | Sanity project ID | `abc123xyz` |
-| `PUBLIC_SANITY_DATASET` | Sanity dataset name | `production` |
 | `FORMSPREE_ENDPOINT` | Full URL of the Formspree form used by the contact form (`/lien-he`) and the footer newsletter | `https://formspree.io/f/<form-id>` |
-
-### Lead form endpoint (`FORMSPREE_ENDPOINT`)
 
 - Must be an absolute `https://` URL (a bare form id or a URL without scheme is rejected).
 - Set it on Cloudflare both as a build variable (footer newsletter on prerendered pages) and as a runtime variable (`/lien-he`, read at request time); a build variable change needs a new build. See `cloudflare-setup.md` §2.
@@ -71,15 +80,17 @@ The project uses the `@astrojs/cloudflare` 12 adapter (`astro.config.mjs`, entry
 ## Build Commands
 
 ```bash
-# Development
-npm run dev
+# Development (snapshot catalog)
+pnpm dev
 
 # Production build
-npm run build
+pnpm build
 
 # Preview production build
-npm run preview
+pnpm preview
 ```
+
+Other commands (`pnpm test`, `pnpm test:build`, `pnpm test:dist`, `pnpm catalog:check`): README, section "Commands".
 
 ## SEO Verification
 
