@@ -22,7 +22,7 @@ const PRICES = {
 const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện', 'ban-ghe-ngoai-troi': 'Bàn ghế ngoài trời' };
 // Breadcrumb parent of each category: the cafe hub, or "Sản phẩm" for the outdoor peer group.
 const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe', 'ban-ghe-ngoai-troi': 'Sản phẩm' };
-const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
+const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress/;
 const productFiles = Object.keys(PRICES).map((k) => `san-pham/${k}/index.html`);
 const nodesOf = (root) => jsonLdBlocks(root).flatMap(jsonLdNodes);
 const ofType = (root, type) => nodesOf(root).filter((n) => n['@type'] === type);
@@ -109,7 +109,7 @@ test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor und
   assert.deepEqual(ofType(outdoor, 'BreadcrumbList')[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Sản phẩm', 'Bàn ghế ngoài trời']);
 });
 
-test('one Organization, on the home page only, with name, url, logo and telephone', () => {
+test('one Organization, on the home page only, with name, url, logo, telephone and confirmed opening hours', () => {
   for (const f of htmlPages()) assert.equal(ofType(page(f), 'Organization').length, f === 'index.html' ? 1 : 0, f);
   const [org] = ofType(page('index.html'), 'Organization');
   assert.deepEqual(org, {
@@ -119,6 +119,10 @@ test('one Organization, on the home page only, with name, url, logo and telephon
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
+    openingHoursSpecification: [
+      { '@type': 'OpeningHoursSpecification', name: 'Tư vấn', opens: '08:00', closes: '21:00' },
+      { '@type': 'OpeningHoursSpecification', name: 'Kho', opens: '08:00', closes: '20:00' },
+    ],
   });
 });
 

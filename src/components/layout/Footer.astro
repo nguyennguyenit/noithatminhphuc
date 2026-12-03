@@ -1,7 +1,7 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { confirmedFact, contact, locations } from '@/config/site';
+import { confirmedFact, confirmedHours, contact, locations } from '@/config/site';
 import { MENU_LINKS } from '@lib/navigation';
 
 const supportLinks = [
@@ -12,9 +12,9 @@ const supportLinks = [
 ];
 
 const currentYear = new Date().getFullYear();
-// Addresses and opening hours stay hidden until the shop confirms them (src/config/site.ts).
+// Addresses stay hidden until the shop confirms them (src/config/site.ts).
 const places = confirmedFact(locations) ?? [];
-const hours = confirmedFact(contact.workingHours);
+const hours = confirmedHours();
 ---
 
 <footer class="bg-ink-deep pb-8 pt-16 text-sm text-cream/80">
@@ -42,7 +42,7 @@ const hours = confirmedFact(contact.workingHours);
         <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:text-cream">Zalo</a>
         <a href={`mailto:${contact.email}`} class="break-all text-cream/80 no-underline hover:text-cream">{contact.email}</a>
-        {hours && <span>{hours}</span>}
+        {hours.map((line) => <span>{line.label}: {line.value}</span>)}
       </div>
     </div>
 

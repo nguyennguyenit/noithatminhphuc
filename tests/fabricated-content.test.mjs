@@ -37,6 +37,9 @@ const CLEAN = [
   'Màu lạ (cam, xanh, trắng, hồng)',
   'Bàn ghế cafe Minh Phúc',
   'class="text-walnut-700 bg-walnut-800"',
+  'Bảo hành 1 năm',
+  'Tư vấn: 8:00 – 21:00',
+  'Kho: 8:00 – 20:00',
 ];
 
 test('matcher catches every fabricated sentence that was on the site, in any case or normal form', () => {

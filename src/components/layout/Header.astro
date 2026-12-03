@@ -16,8 +16,6 @@ interface Props {
 
 const { active } = Astro.props;
 const isActive = (href: string) => active === href;
-// Unconfirmed facts are not shown (src/config/site.ts).
-const deliveryFee = confirmedFact(storeFacts.deliveryFee);
 const warranty = confirmedFact(storeFacts.warranty);
 ---
 
@@ -26,9 +24,8 @@ const warranty = confirmedFact(storeFacts.warranty);
   <div class="bg-ink text-[13px] text-cream">
     <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
       <div class="flex flex-wrap items-center gap-5">
-        {deliveryFee && <span>Giao &amp; lắp đặt {deliveryFee}</span>}
         {warranty && <span class="hidden md:inline">Bảo hành {warranty}</span>}
-        {!deliveryFee && !warranty && <span>Bàn ghế cafe cho quán, mẫu nào cũng ghi giá</span>}
+        {!warranty && <span>Bàn ghế cafe cho quán, mẫu nào cũng ghi giá</span>}
       </div>
       <div class="flex flex-wrap items-center gap-5">
         <nav aria-label="Liên kết phụ" class="hidden items-center gap-5 lg:flex">

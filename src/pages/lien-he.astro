@@ -13,20 +13,18 @@ import Phone from 'lucide-astro/Phone';
 import MessageSquare from 'lucide-astro/MessageSquare';
 import MapPin from 'lucide-astro/MapPin';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
-import { confirmedFact, contact, locations, mapsHref, quoteAreas, storeFacts } from '@/config/site';
+import { confirmedFact, confirmedHours, contact, locations, mapsHref, quoteAreas } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
 
-// Addresses, opening hours and the delivery fee stay hidden until the shop confirms them
-// (src/config/site.ts).
+// Addresses stay hidden until the shop confirms them (src/config/site.ts).
 const places = confirmedFact(locations) ?? [];
-const hours = confirmedFact(contact.workingHours);
-const deliveryFee = confirmedFact(storeFacts.deliveryFee);
+const hours = confirmedHours();
 
 const steps = [
   'Nhân viên gọi lại để hỏi thêm về kiểu quán và mẫu bạn thích.',
   'Gửi báo giá theo số lượng và ảnh mẫu qua Zalo.',
-  deliveryFee ? `Chốt mẫu, giao và lắp tại quán (phí giao & lắp ${deliveryFee}).` : 'Chốt mẫu, hẹn lịch giao hàng cho quán.',
+  'Chốt mẫu và thời gian có hàng cho quán.',
 ];
 ---
 
@@ -50,7 +48,7 @@ const steps = [
         <Phone class="h-7 w-7 text-clay-light" aria-hidden="true" />
         <span class="text-sm text-cream/80">Hotline / Zalo</span>
         <span class="heading-display text-[30px]">{contact.hotline}</span>
-        {hours && <span class="text-sm text-cream/80">{hours}</span>}
+        {hours.map((line) => <span class="text-sm text-cream/80">{line.label}: {line.value}</span>)}
       </a>
       <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
         <MessageSquare class="h-7 w-7 text-brand" aria-hidden="true" />
@@ -59,11 +57,11 @@ const steps = [
         <span class="text-sm text-ink-subtle">Nhận báo giá kèm gợi ý mẫu</span>
       </a>
       {places.length > 0 && (
-        <a href="#showroom" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
+        <a href="#dia-diem" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
           <MapPin class="h-7 w-7 text-brand" aria-hidden="true" />
-          <span class="text-sm text-ink-subtle">Showroom</span>
+          <span class="text-sm text-ink-subtle">Địa điểm</span>
           <span class="text-[19px] font-semibold">{places.length} điểm tại TP.HCM &amp; Hà Nội</span>
-          <span class="text-sm text-ink-subtle">Đến ngồi thử trước khi đặt</span>
+          <span class="text-sm text-ink-subtle">Xem địa chỉ bên dưới</span>
         </a>
       )}
     </div>
@@ -124,10 +122,10 @@ const steps = [
   </section>
 
   {places.length > 0 && (
-  <section id="showroom" class="wrap flex flex-col gap-8 py-16 md:py-[88px]">
+  <section id="dia-diem" class="wrap flex flex-col gap-8 py-16 md:py-[88px]">
     <div class="flex flex-col gap-3">
-      <span class="eyebrow">Showroom</span>
-      <h2 class="heading-display text-[28px] md:text-h1">Ghé ngồi thử mẫu</h2>
+      <span class="eyebrow">Địa điểm</span>
+      <h2 class="heading-display text-[28px] md:text-h1">Văn phòng và kho</h2>
     </div>
     <ul class="grid grid-cols-1 gap-6 md:grid-cols-3">
       {places.map((location) => (

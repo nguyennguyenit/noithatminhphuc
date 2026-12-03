@@ -14,14 +14,11 @@ export function confirmedFact<T>(fact: StoreFact<T>): T | null {
   return fact.confirmed ? fact.value : null;
 }
 
-/** Warranty, delivery and showroom claims. Not confirmed by the shop yet. */
+/** Confirmed shop claims. Delivery, assembly and showrooms are not offered: products ship
+ *  pre-assembled, and the shop has no showroom, so those facts are not kept here. */
 export const storeFacts = {
-  /** Warranty period, shown as "Bảo hành 5 năm". */
-  warranty: { value: '5 năm', confirmed: false } as StoreFact<string>,
-  /** Delivery and installation fee, shown as "Giao & lắp 0đ". */
-  deliveryFee: { value: '0đ', confirmed: false } as StoreFact<string>,
-  /** Number of showrooms ("3 showroom"); the old data listed an office and two warehouses. */
-  showroomCount: { value: 3, confirmed: false } as StoreFact<number>,
+  /** Warranty period, shown as "Bảo hành 1 năm". Confirmed 03/12/2026. */
+  warranty: { value: '1 năm', confirmed: true } as StoreFact<string>,
 };
 
 /** Hotline (the same number for calls and Zalo), as used across the site. */
@@ -30,9 +27,31 @@ export const contact = {
   hotlineHref: 'tel:0799169486',
   zaloHref: 'https://zalo.me/0799169486',
   email: 'noithatminhphuc.nc@gmail.com',
-  // Two old sources disagree (contact page: every day 8–21h; structured data: Mon–Sat 8–18h).
-  workingHours: { value: '8:00 – 21:00, thứ Hai – Chủ nhật', confirmed: false } as StoreFact<string>,
+  /** Warehouse hours. Confirmed 03/12/2026. Days of the week were not confirmed. */
+  warehouseHours: { value: '8:00 – 20:00', confirmed: true } as StoreFact<string>,
+  /** Consultation hours (hotline / Zalo). Confirmed 03/12/2026. Days of the week were not confirmed. */
+  consultationHours: { value: '8:00 – 21:00', confirmed: true } as StoreFact<string>,
 };
+
+/** Confirmed hour lines for the page: "Tư vấn 8:00 – 21:00", "Kho 8:00 – 20:00". */
+export function confirmedHours(): { label: string; value: string }[] {
+  const lines: { label: string; value: string }[] = [];
+  const consultation = confirmedFact(contact.consultationHours);
+  const warehouse = confirmedFact(contact.warehouseHours);
+  if (consultation) lines.push({ label: 'Tư vấn', value: consultation });
+  if (warehouse) lines.push({ label: 'Kho', value: warehouse });
+  return lines;
+}
+
+/** Confirmed hours as schema.org OpeningHoursSpecification clock times (HH:MM). */
+export function openingHoursForSchema(): { name: string; opens: string; closes: string }[] {
+  return confirmedHours().map(({ label, value }) => {
+    const match = value.match(/^(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})$/);
+    if (!match) throw new Error(`Hours "${value}" must look like 8:00 – 20:00`);
+    const pad = (hour: string, minute: string) => `${hour.padStart(2, '0')}:${minute}`;
+    return { name: label, opens: pad(match[1], match[2]), closes: pad(match[3], match[4]) };
+  });
+}
 
 export interface StoreLocation {
   area: string;
@@ -40,7 +59,7 @@ export interface StoreLocation {
   address: string;
 }
 
-/** Office and warehouses from the old site. Not confirmed by the shop yet. */
+/** Office and warehouses from the old site. Addresses are not confirmed by the shop yet. */
 export const locations: StoreFact<StoreLocation[]> = {
   value: [
     { area: 'Thủ Đức, TP.HCM', type: 'Văn phòng', address: '69 đường 39 Van Phuc City, Hiệp Bình Phước, Thủ Đức, TP.HCM' },
@@ -68,7 +87,6 @@ export const quoteAreas = ['TP. Hồ Chí Minh', 'Hà Nội', 'Tỉnh khác'] as
 
 /** Questions shown on the contact page. Answers that need an unconfirmed fact are left out. */
 const warranty = confirmedFact(storeFacts.warranty);
-const deliveryFee = confirmedFact(storeFacts.deliveryFee);
 export const faqs: { q: string; a: string }[] = [
   {
     q: 'Giá trên web là giá gì?',
@@ -76,29 +94,22 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: 'Báo giá gồm những gì?',
-    a: 'Đơn giá theo mẫu và số lượng bạn cần, phí giao và lắp đặt, thời gian có hàng.',
+    a: 'Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.',
   },
-  ...(deliveryFee
-    ? [{ q: 'Giao hàng và lắp đặt thế nào?', a: `Giao và lắp tại quán, phí giao & lắp ${deliveryFee}. Nhân viên sẽ hẹn lịch khi gửi báo giá.` }]
-    : []),
   ...(warranty ? [{ q: 'Bảo hành bao lâu?', a: `Bàn ghế được bảo hành ${warranty}. Liên hệ hotline nếu cần hỗ trợ bảo trì.` }] : []),
 ];
 
-export type ServiceIcon = 'truck' | 'shield' | 'message' | 'pin' | 'phone';
+export type ServiceIcon = 'shield' | 'message' | 'phone';
 
 /**
- * Service band items (home page and product pages): "Báo giá qua Zalo" always, the warranty,
- * delivery and showroom items only once the shop confirms them.
+ * Service band items (home page and product pages): "Báo giá qua Zalo" always, plus the
+ * warranty once the shop confirms it. No delivery, assembly or showroom items.
  */
 export function serviceHighlights(): { icon: ServiceIcon; title: string; text: string }[] {
   const warranty = confirmedFact(storeFacts.warranty);
-  const deliveryFee = confirmedFact(storeFacts.deliveryFee);
-  const showrooms = confirmedFact(storeFacts.showroomCount);
   return [
-    ...(deliveryFee ? [{ icon: 'truck' as const, title: `Giao & lắp ${deliveryFee}`, text: 'Tại quán' }] : []),
     ...(warranty ? [{ icon: 'shield' as const, title: `Bảo hành ${warranty}`, text: 'Hỗ trợ bảo trì' }] : []),
     { icon: 'message' as const, title: 'Báo giá qua Zalo', text: 'Gửi mẫu và số lượng' },
     { icon: 'phone' as const, title: 'Gọi tư vấn', text: contact.hotline },
-    ...(showrooms ? [{ icon: 'pin' as const, title: `Xem mẫu tại ${showrooms} showroom`, text: 'TP.HCM & Hà Nội' }] : []),
   ];
 }

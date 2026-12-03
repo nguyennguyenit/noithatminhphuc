@@ -9,7 +9,7 @@ import FeaturedProductsSection from '@components/home/FeaturedProductsSection.as
 import WhyChooseUsSection from '@components/home/WhyChooseUsSection.astro';
 import ShopTypesSection from '@components/home/ShopTypesSection.astro';
 import ProjectsSection from '@components/home/ProjectsSection.astro';
-import ShowroomQuoteSection from '@components/home/ShowroomQuoteSection.astro';
+import HomeQuoteSection from '@components/home/HomeQuoteSection.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { NAV_CATEGORIES } from '@lib/navigation';
 import { jsonLd } from '@lib/seo/json-ld-escape';
@@ -74,7 +74,7 @@ const stats = [
   <WhyChooseUsSection />
   <ShopTypesSection />
   <ProjectsSection />
-  <ShowroomQuoteSection />
+  <HomeQuoteSection />
 
   <Footer slot="footer" />
 </BaseLayout>

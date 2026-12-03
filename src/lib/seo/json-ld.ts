@@ -2,9 +2,11 @@
 // - Product with a single Offer at the model's "từ" price (Q11: no AggregateOffer for variants,
 //   no availability: stock is not published, no brand: the shop resells several makers).
 // - BreadcrumbList with absolute URLs.
-// - Organization (Q6): no address or opening hours until they are confirmed.
+// - Organization (Q6): no address until confirmed. Confirmed consultation and warehouse
+//   hours are published as openingHoursSpecification (days of the week were not confirmed).
 // Serialize with jsonLd() from json-ld-escape.ts.
 import type { BreadcrumbList, Organization, Product, WithContext } from 'schema-dts';
+import { openingHoursForSchema } from '../../config/site.ts';
 import { productPath } from '../catalog/public-urls.ts';
 import type { PublicModel } from '../catalog/types.ts';
 import { formatPrice } from '../utils.ts';
@@ -48,6 +50,7 @@ export function breadcrumbJsonLd(site: string, items: { name: string; path: stri
 }
 
 export function organizationJsonLd(site: string): WithContext<Organization> {
+  const hours = openingHoursForSchema();
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -55,5 +58,15 @@ export function organizationJsonLd(site: string): WithContext<Organization> {
     url: canonicalUrl(site, '/'),
     logo: new URL('/images/logo.png', site).href,
     telephone: PHONE_E164,
+    ...(hours.length
+      ? {
+          openingHoursSpecification: hours.map((h) => ({
+            '@type': 'OpeningHoursSpecification' as const,
+            name: h.name,
+            opens: h.opens,
+            closes: h.closes,
+          })),
+        }
+      : {}),
   };
 }
