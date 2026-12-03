@@ -90,7 +90,8 @@ const steps = [
             </label>
             <div class="field">
               <label for="contact-area">Khu vực</label>
-              <select class="field-control" id="contact-area" name="area">
+              <select class="field-control" id="contact-area" name="area" required>
+                <option value="" selected disabled>Chọn khu vực</option>
                 {quoteAreas.map((area) => <option value={area}>{area}</option>)}
               </select>
             </div>

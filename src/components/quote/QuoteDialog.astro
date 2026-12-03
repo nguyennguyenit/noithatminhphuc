@@ -46,7 +46,8 @@ const leadEndpoint = getLeadEndpoint();
           </label>
           <div class="field">
             <label for="quote-area">Khu vực</label>
-            <select class="field-control" id="quote-area" name="area">
+            <select class="field-control" id="quote-area" name="area" required>
+              <option value="" selected disabled>Chọn khu vực</option>
               {quoteAreas.map((area) => <option value={area}>{area}</option>)}
             </select>
           </div>

@@ -96,6 +96,23 @@ export async function run({ browser, dir, netlog, request, runId }) {
     evidence: noPhoneShots.map(rel),
   });
 
+  // ---- contact-missing-area -----------------------------------------------
+  // "Khu vực" starts on the empty "Chọn khu vực" placeholder and is required: the form never
+  // sends an area the customer did not pick.
+  const areaStart = await field('Khu vực').inputValue();
+  await field('Số điện thoại / Zalo').fill('0900000000');
+  await submit.click();
+  await sleep(1500);
+  const noAreaShots = await capture(page, dir, '03b-missing-area-submit');
+  const areaV = await validity(field('Khu vực'));
+  const afterNoArea = (await mockRequests(request)).length;
+  checks.add({
+    id: 'contact-missing-area', title: 'the area select starts empty and blocks a submit until an area is picked',
+    pass: areaStart === '' && areaV.valueMissing && afterNoArea === baseline && new URL(page.url()).pathname === '/lien-he',
+    expected: 'initial value "", "Khu vực" valueMissing, 0 mock requests', actual: { areaStart, area: areaV, mockRequestsDelta: afterNoArea - baseline, url: page.url() },
+    evidence: noAreaShots.map(rel),
+  });
+
   // ---- contact-invalid-whitespace (observation) ---------------------------
   await page.goto(`${BASE_URL}/lien-he`);
   await settle(page);
@@ -163,10 +180,12 @@ export async function run({ browser, dir, netlog, request, runId }) {
   await dialogSubmit.click();
   await sleep(1000);
   const qEmptyV = await validity(dialogField('Họ và tên'));
+  const qAreaStart = await dialogField('Khu vực').inputValue();
+  const qAreaV = await validity(dialogField('Khu vực'));
   checks.add({
     id: 'quote-dialog-invalid-empty', title: 'quote dialog blocks an empty submit',
-    pass: qEmptyV.valueMissing && (await mockRequests(request)).length === qBefore && (await dialog.isVisible()),
-    expected: 'valueMissing, dialog stays open, no lead', actual: { validity: qEmptyV, url: page.url() }, evidence: [],
+    pass: qEmptyV.valueMissing && qAreaStart === '' && qAreaV.valueMissing && (await mockRequests(request)).length === qBefore && (await dialog.isVisible()),
+    expected: 'name and area valueMissing (area starts empty), dialog stays open, no lead', actual: { validity: qEmptyV, areaStart: qAreaStart, area: qAreaV, url: page.url() }, evidence: [],
   });
   const quote = {
     name: `Khách Báo Giá ${runId}`,

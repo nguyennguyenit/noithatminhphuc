@@ -62,7 +62,8 @@ export const secondaryLinks = [
   { label: 'Liên hệ', href: '/lien-he' },
 ] as const;
 
-/** Areas offered in the quote forms. */
+/** Areas offered in the quote forms. The select starts on an empty "Chọn khu vực" placeholder
+ *  and is required, so no area is ever sent that the customer did not pick. */
 export const quoteAreas = ['TP. Hồ Chí Minh', 'Hà Nội', 'Tỉnh khác'] as const;
 
 /** Questions shown on the contact page. Answers that need an unconfirmed fact are left out. */

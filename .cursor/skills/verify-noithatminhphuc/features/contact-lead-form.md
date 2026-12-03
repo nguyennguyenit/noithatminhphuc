@@ -8,10 +8,11 @@ A visitor asks for a quote in two places. The `/lien-he` form takes `Họ và t�
 - `contact-action-configured` means the form `action` is a real configured endpoint, not a placeholder.
 - `contact-invalid-empty` means an empty submit is blocked (`Họ và tên` valueMissing), no request is sent, and the user stays on `/lien-he`.
 - `contact-missing-phone` means a submit without `Số điện thoại / Zalo` is blocked (valueMissing) and sends no request.
+- `contact-missing-area` means `Khu vực` starts on the empty `Chọn khu vực` placeholder and a submit without an area is blocked (valueMissing) and sends no request.
 - `contact-whitespace-only` (observation) checks whether spaces-only required fields are accepted and delivered.
 - `contact-valid-submit` means a fake lead arrives at the mock as a `POST` with `name`, `phone`, `quantity`, `area` and `message` byte-identical.
 - `contact-post-submit-page` (observation) shows what the browser displays after submit. It is the mock page, because the real Formspree thank-you page is not reachable offline.
-- `quote-dialog-invalid-empty` means an empty dialog submit is blocked and the dialog stays open.
+- `quote-dialog-invalid-empty` means an empty dialog submit is blocked (`Họ và tên` and `Khu vực` valueMissing, the area starting empty) and the dialog stays open.
 - `quote-dialog-valid-submit` means a filled dialog delivers the five fields plus `product` to the mock.
 - `no-real-lead-egress` means every lead-bound request was re-routed to the mock and none was blocked or sent elsewhere.
 - `contact-console` means no JS console errors during the journey.
@@ -32,6 +33,7 @@ Preconditions:
 - **Open the form.** Starting at `/`, click `header` → `getByRole('link', { name: 'Liên hệ', exact: true })`. Proof is `01-contact-page.png`.
 - **Empty submit.** Click `form#contact-form` → `getByRole('button', { name: 'Gửi yêu cầu báo giá' })` without filling anything. The mock request count is unchanged after 1.5s, and `Họ và tên` reports `validity.valueMissing`. Proof is `02-invalid-empty-submit.png`.
 - **Missing phone.** Fill `Họ và tên` and `Ghi chú`, then submit. Expect `Số điện thoại / Zalo` valueMissing and no mock request. Proof is `03-missing-phone-submit.png`.
+- **Missing area.** Fill `Số điện thoại / Zalo` too and submit with `Khu vực` untouched. Expect its value `""` at load, valueMissing, and no mock request. Proof is `03b-missing-area-submit.png`.
 - **Whitespace only.** Fill three spaces into `Họ và tên` and `Số điện thoại / Zalo` and submit. The mock shows whether a blank lead was delivered. Proof is `04-whitespace-only-submit.png`.
 - **Valid lead.** Fill all fields, `selectOption('Hà Nội')` on `Khu vực`, and click `Gửi yêu cầu báo giá`. Wait up to 10s for a mock entry whose `fields.message` equals the fake message, and compare every field. Proof is `05-valid-filled.png`, `06-valid-after-submit.png`, and `mock-requests.json`.
 - **Quote dialog.** On `/`, open the header `Nhận báo giá` dialog, submit it empty (expect valueMissing, dialog still open), then fill it and submit. Expect one mock request with the five fields and the `product` the dialog was opened for. Proof is `07-quote-dialog-filled.png`, `08-quote-dialog-after-submit.png`, and `network.json`.
