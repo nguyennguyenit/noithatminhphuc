@@ -85,7 +85,7 @@ Mỗi nhóm hợp một cách dùng khác nhau. Cách ghép bàn và ghế theo 
 
 ## Đặt hàng
 
-Thanh toán khi nhận hàng (COD), bạn kiểm hàng trước khi nhận. Không cần đặt cọc cho đơn thông thường. Sản phẩm được lắp sẵn khi giao. Bảo hành 1 năm. Chính sách chi tiết nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
+Sản phẩm được lắp sẵn. Bảo hành 1 năm. Thông tin mua hàng khác nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
 Phí giao hàng và thời gian giao: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]
 
@@ -104,7 +104,3 @@ Không. Mỗi mẫu chỉ có một giá cho mọi người mua, mua lẻ hay mu
 **Ghế nhựa có dùng ngoài trời được không?**
 
 [CẦN XÁC NHẬN: mẫu ghế nhựa nào dùng được ngoài trời, chịu nắng mưa]. Trong lúc chờ, hỏi qua Zalo 0799169486 để được tư vấn mẫu cụ thể.
-
-**Có đặt màu hoặc kiểu riêng được không?**
-
-Với đơn đặt riêng mẫu hoặc màu theo yêu cầu, cần trao đổi trước và có thể cần đặt cọc: [CẦN XÁC NHẬN: mức cọc và thời gian làm hàng đặt riêng].
