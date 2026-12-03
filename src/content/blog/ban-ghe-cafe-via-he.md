@@ -77,7 +77,7 @@ Nếu quán có khách ngồi lâu hơn, như quán cafe làm việc, xem thêm 
 
 ## Đặt hàng
 
-Thanh toán khi nhận hàng (COD), bạn kiểm hàng trước khi nhận. Không cần đặt cọc cho đơn thông thường. Sản phẩm được lắp sẵn khi giao. Bảo hành 1 năm. Chi tiết nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
+Sản phẩm được lắp sẵn. Bảo hành 1 năm. Thông tin mua hàng khác nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
 Phí giao hàng và thời gian giao: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]
 
