@@ -1,6 +1,10 @@
 ---
-// "Chọn theo loại": the six café categories from src/config/site.ts.
-import { productCategories } from '@/config/site';
+// "Chọn theo loại": every catalog category (src/lib/navigation.ts, in café menu order) with
+// its first model photo, number of models and lowest "từ" price; "Đang cập nhật mẫu" while a
+// category has no model yet.
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { MENU_CATEGORIES } from '@lib/navigation';
+import { formatPrice } from '@lib/utils';
 
 interface Props {
   /** Heading level: h2 on the home page, h1 when the grid is the page itself. */
@@ -10,6 +14,16 @@ interface Props {
 
 const { as = 'h2', title = 'Chọn theo loại' } = Astro.props as Props;
 const Heading = as;
+
+const { byCategory } = await getBuiltCatalog();
+const categories = MENU_CATEGORIES.map((cat) => {
+  const models = byCategory[cat.slug];
+  return {
+    ...cat,
+    image: models[0]?.images[0],
+    hint: models.length ? `${models.length} mẫu, từ ${formatPrice(Math.min(...models.map((m) => m.priceFrom)))}` : 'Đang cập nhật mẫu',
+  };
+});
 ---
 
 <section class="bg-surface py-16 md:py-[88px]">
@@ -21,14 +35,16 @@ const Heading = as;
       </div>
       <a href="/san-pham/" class="font-semibold no-underline">Xem tất cả bàn ghế cafe →</a>
     </div>
-    <ul class="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-6">
-      {productCategories.map((cat) => (
+    <ul class="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
+      {categories.map((cat) => (
         <li>
           <a href={cat.href} class="flex flex-col gap-3 text-ink no-underline">
-            <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true">
-              <svg class="h-12 w-12" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5h10.5c1.6 0 1.6 3.2 0 3.2H11" /><path d="M10 7.7l1.6 9.3" /><path d="M11.6 17c3.2-.7 8.2-.9 11.2 0" /><path d="M12.2 17.2L10 28" /><path d="M15.5 18v10" /><path d="M22.4 17.6l1.1 9.4" /></svg>
-            </div>
-            <span class="text-base font-semibold leading-snug">{cat.label}</span>
+            {cat.image ? (
+              <img src={cat.image} alt={cat.name} class="aspect-[3/4] w-full rounded-lg bg-oak object-cover" width="300" height="400" loading="lazy" />
+            ) : (
+              <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true"></div>
+            )}
+            <span class="text-base font-semibold leading-snug">{cat.name}</span>
             <span class="text-[13px] text-ink-subtle">{cat.hint}</span>
           </a>
         </li>

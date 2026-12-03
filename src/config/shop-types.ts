@@ -69,7 +69,7 @@ export const shopTypes: ShopType[] = [
       'Cất nệm ngồi khi mưa lớn để nệm bền hơn.',
     ],
     picks: [
-      { label: 'Bàn ghế cafe ngoài trời', href: '/san-pham/ban-ghe-ngoai-troi/' },
+      { label: 'Bàn ghế ngoài trời', href: '/san-pham/ban-ghe-ngoai-troi/' },
       { label: 'Ghế cafe', href: '/san-pham/ghe-cafe/' },
     ],
   },

@@ -1,9 +1,11 @@
 ---
 // Site header: dark utility bar, logo row with call/Zalo/quote actions, product category
-// row, and a mobile menu. Store facts and links come from src/config/site.ts.
+// row (the catalog categories, src/lib/navigation.ts), and a mobile menu. Store facts and
+// secondary links come from src/config/site.ts.
 import { Phone, Menu, X } from 'lucide-astro';
 import Logo from '@components/layout/Logo.astro';
-import { confirmedFact, contact, productCategories, secondaryLinks, storeFacts } from '@/config/site';
+import { confirmedFact, contact, secondaryLinks, storeFacts } from '@/config/site';
+import { MENU_LINKS } from '@lib/navigation';
 
 interface Props {
   /** href of the current section, used to mark the active link. */
@@ -80,7 +82,7 @@ const warranty = confirmedFact(storeFacts.warranty);
     <!-- Product category row -->
     <nav aria-label="Danh mục sản phẩm" class="wrap hidden lg:block">
       <ul class="flex gap-8 overflow-x-auto scrollbar-hide">
-        {productCategories.map((cat) => (
+        {MENU_LINKS.map((cat) => (
           <li>
             <a
               href={cat.href}
@@ -102,7 +104,7 @@ const warranty = confirmedFact(storeFacts.warranty);
   <div id="mobile-menu" class="hidden border-b border-line bg-cream px-6 pb-6 pt-2 lg:hidden">
     <p class="pb-1 pt-3 text-xs font-bold uppercase tracking-[0.1em] text-ink-subtle">Sản phẩm</p>
     <ul>
-      {productCategories.map((cat) => (
+      {MENU_LINKS.map((cat) => (
         <li>
           <a href={cat.href} class="flex min-h-[52px] items-center justify-between border-b border-line text-[17px] font-medium text-ink no-underline">
             {cat.label}<span aria-hidden="true">→</span>

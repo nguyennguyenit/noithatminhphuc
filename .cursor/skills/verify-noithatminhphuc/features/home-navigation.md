@@ -23,7 +23,7 @@ The home page `/` renders the café-furniture storefront: a dark utility bar, th
 - Open `http://127.0.0.1:4377/`.
 - Utility bar (width ≥ 1024px for the links): `Theo kiểu quán`, `Công trình`, `Blog`, `Liên hệ`, and the hotline.
 - Logo row: the logo, the call button, `Zalo`, and the `Nhận báo giá` button (opens the quote dialog).
-- Category row (width ≥ 1024px): `Bàn ghế cafe` and the catalog categories.
+- Category row (width ≥ 1024px): `Bàn ghế cafe`, `Ghế cafe`, `Bàn cafe`, `Bàn ghế ngoài trời`, `Xe quầy cafe`, `Phụ kiện` (every catalog category, ordered by `CAFE_MENU_PRIORITY` in `src/lib/navigation.ts`).
 - Mobile header (< 1024px): the `Menu` button opens `#mobile-menu` with the categories, the utility links, `Gọi ngay` and `Nhận báo giá`.
 - Hero: link `Xem mẫu bàn ghế` and button `Nhận báo giá cho quán`. Section links: category tiles, `Xem tất cả` (catalog models), `Theo kiểu quán` tiles, and the quote block.
 - Footer: category links, support links (`Nhận báo giá`, `Theo kiểu quán`, `Công trình`, `Blog`), contact links.

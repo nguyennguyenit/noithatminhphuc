@@ -3,14 +3,14 @@
 // chair/table type (matched on the product name), sort, product grid and empty states.
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
-import { productCategories } from '@/config/site';
+import { MENU_LINKS } from '@lib/navigation';
 import type { PublicModel } from '@lib/catalog/types';
 
 interface Props {
   title: string;
   description: string;
   models: PublicModel[];
-  /** href of the active category in src/config/site.ts. */
+  /** href of the active menu entry (src/lib/navigation.ts). */
   activeHref: string;
   breadcrumb: { label: string; href: string }[];
 }
@@ -57,7 +57,7 @@ function normalize(text: string): string {
   <aside aria-label="Danh mục" class="hidden w-full max-w-[280px] flex-[1_1_240px] flex-col lg:flex">
     <h2 class="border-b border-ink pb-3 text-base font-bold">Danh mục</h2>
     <ul class="flex flex-col gap-3 border-b border-line py-5">
-      {productCategories.map((cat) => (
+      {MENU_LINKS.map((cat) => (
         <li>
           <a
             href={cat.href}

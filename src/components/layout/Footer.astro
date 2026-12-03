@@ -1,7 +1,8 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { confirmedFact, contact, locations, productCategories } from '@/config/site';
+import { confirmedFact, contact, locations } from '@/config/site';
+import { MENU_LINKS } from '@lib/navigation';
 
 const supportLinks = [
   { href: '/lien-he', label: 'Nhận báo giá' },
@@ -25,7 +26,7 @@ const hours = confirmedFact(contact.workingHours);
       </div>
       <div class="flex flex-col gap-2.5">
         <h2 class="font-semibold text-cream">Sản phẩm</h2>
-        {productCategories.map((cat) => (
+        {MENU_LINKS.map((cat) => (
           <a href={cat.href} class="text-cream/80 no-underline hover:text-cream">{cat.label}</a>
         ))}
       </div>

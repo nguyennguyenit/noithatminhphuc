@@ -8,9 +8,10 @@ import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs'
 import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
-// Header links: the product category row plus the utility-bar links (src/config/site.ts).
+// Header links: the hub and the catalog categories in café menu order (src/lib/navigation.ts),
+// then the utility-bar links (src/config/site.ts).
 const HEADER_NAV = [
-  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Bàn ghế cafe ngoài trời', 'Xe quầy cafe', 'Phụ kiện',
+  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Bàn ghế ngoài trời', 'Xe quầy cafe', 'Phụ kiện',
   'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
 ];
 const HOME_H1 = /Bàn ghế quán cafe/;

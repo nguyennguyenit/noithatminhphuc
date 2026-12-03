@@ -1,4 +1,4 @@
-// Store facts and navigation shown across the site, kept in one place so they are easy
+// Store facts and secondary links shown across the site, kept in one place so they are easy
 // to correct. A fact the shop has not confirmed yet stays here with `confirmed: false` and is
 // not rendered (no "[cần xác nhận]" label, no unbacked claim on the live site; the page tests
 // in tests/helpers/fabricated-content.mjs reject unconfirmed warranty years, addresses and
@@ -53,23 +53,6 @@ export const locations: StoreFact<StoreLocation[]> = {
 export function mapsHref(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
-
-export interface NavCategoryLink {
-  label: string;
-  href: string;
-  /** Short hint used on category tiles. */
-  hint: string;
-}
-
-/** Product categories shown in the header, footer and the "Chọn theo loại" grid. */
-export const productCategories: NavCategoryLink[] = [
-  { label: 'Bàn ghế cafe', href: '/san-pham/', hint: 'Tất cả mẫu' },
-  { label: 'Ghế cafe', href: '/san-pham/ghe-cafe/', hint: 'Nhựa, lưới, inox, xếp' },
-  { label: 'Bàn cafe', href: '/san-pham/ban-cafe/', hint: 'Bàn tròn, bàn vuông' },
-  { label: 'Bàn ghế cafe ngoài trời', href: '/san-pham/ban-ghe-ngoai-troi/', hint: 'Cho sân, vỉa hè' },
-  { label: 'Xe quầy cafe', href: '/san-pham/xe-quay-cafe/', hint: 'Bán mang đi' },
-  { label: 'Phụ kiện', href: '/san-pham/phu-kien/', hint: 'Đệm, chân bàn…' },
-];
 
 /** Secondary links in the top utility bar and the mobile menu. */
 export const secondaryLinks = [
