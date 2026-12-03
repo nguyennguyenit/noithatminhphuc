@@ -17,7 +17,9 @@
 #     needs Node >= 22.18. 22.23.5 is the latest 22.x security release (2026-11-11).
 #   pnpm 9.15.9: last 9.x release; pnpm-lock.yaml is lockfileVersion '9.0' and
 #     package.json declares no packageManager.
-#   NODE_VERSION = package.json engines.node = .nvmrc; tests/dev-env.test.mjs keeps the three equal.
+#   Node is pinned exactly only here. package.json engines.node is the same major ("22.x");
+#     tests/dev-env.test.mjs fails when the majors differ. No .nvmrc: Cloudflare Workers Builds
+#     reads it, and the production build's Node version is set on the dashboard, not by this repo.
 #
 # Network: no secrets are used. `pnpm build` and `astro dev` on the current tree fetch
 # the public Sanity API/CDN (project pwmuz9sx, no token); that is not blocked. The

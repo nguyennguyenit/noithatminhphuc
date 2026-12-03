@@ -61,7 +61,7 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 
 | Command | Action |
 | :-- | :-- |
-| `pnpm install` | Install dependencies (Node 22.23.5: `.nvmrc`, `engines`, CI) |
+| `pnpm install` | Install dependencies (Node 22: `engines` is `22.x`; CI pins 22.23.5) |
 | `pnpm dev` | Dev server at `localhost:4321` (snapshot catalog) |
 | `pnpm build` | `astro check` + build to `dist/` (static files + Worker in `dist/_worker.js`) |
 | `pnpm test` | Unit tests (`tests/*.test.mjs`), properties (`tests/props/`, fast-check; replay with `FC_SEED=<seed>` from the log) and the verify skill's tests (run `npm ci` in `.cursor/skills/verify-noithatminhphuc` first) |
