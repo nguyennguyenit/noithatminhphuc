@@ -25,16 +25,16 @@ Nếu bạn chưa biết nên chọn ghế loại nào, đọc trước [Cách c
 
 ## 8 mẫu ghế nhựa đúc và giá từ bao nhiêu
 
-Giá dưới đây là giá bán lẻ trong danh mục sản phẩm của shop, ghi theo kiểu "từ X đồng" vì một số mẫu có nhiều lựa chọn với mức giá khác nhau. Mỗi mẫu chỉ có một giá cho mọi người mua, không có giá riêng theo số lượng.
+Giá dưới đây là giá bán lẻ trong danh mục sản phẩm của shop, ghi theo kiểu "từ X đồng". Trong nhóm này, chỉ Ghế 3 mảnh có hai lựa chọn khác giá (xám và đen); các mẫu còn lại hiện có một mức giá. Mỗi mẫu chỉ có một giá cho mọi người mua, không có giá riêng theo số lượng.
 
-| Mẫu | Giá | Giá có thể khác nhau giữa các lựa chọn |
+| Mẫu | Giá | Các lựa chọn khác nhau về giá |
 |---|---|---|
 | [Ghế lá](/san-pham/ghe-cafe/ghe-la/) | từ 115.000 đồng | không |
-| [Ghế CNC](/san-pham/ghe-cafe/ghe-cnc/) | từ 130.000 đồng | có |
+| [Ghế CNC](/san-pham/ghe-cafe/ghe-cnc/) | từ 130.000 đồng | không |
 | [Ghế kim cương](/san-pham/ghe-cafe/ghe-kim-cuong/) | từ 135.000 đồng | không |
 | [Ghế CNC lỗ oval](/san-pham/ghe-cafe/ghe-cnc-lo-oval/) | từ 145.000 đồng | không |
 | [Ghế 1 mảnh](/san-pham/ghe-cafe/ghe-1-manh/) | từ 150.000 đồng | không |
-| [Ghế 3 mảnh ống vuông](/san-pham/ghe-cafe/ghe-3-manh-ong-vuong/) | từ 150.000 đồng | có |
+| [Ghế 3 mảnh ống vuông](/san-pham/ghe-cafe/ghe-3-manh-ong-vuong/) | từ 150.000 đồng | không |
 | [Ghế 3 mảnh](/san-pham/ghe-cafe/ghe-3-manh/) | từ 155.000 đồng | có |
 | [Ghế Sport](/san-pham/ghe-cafe/ghe-sport/) | từ 185.000 đồng | không |
 
