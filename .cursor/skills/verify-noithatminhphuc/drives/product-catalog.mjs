@@ -61,8 +61,13 @@ export async function run({ browser, dir, netlog, request }) {
   });
 
   // ---- catalog-category ----------------------------------------------------
-  if (tabHrefs.length) {
-    const t = tabHrefs[0];
+  // Checked on the first sidebar category that the model map gives at least one model, so the
+  // grid checks never pass on an empty page; none at all while /san-pham lists products fails.
+  const { MODEL_MAP } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/model-map.ts')).href);
+  const categoryOf = (href) => href.split('/')[2];
+  const firstWithModels = tabHrefs.find((tab) => MODEL_MAP.some((m) => m.category === categoryOf(tab.href)));
+  if (firstWithModels) {
+    const t = firstWithModels;
     const r = await clickAndRecord(main.locator(`aside[aria-label="Danh mục"] a[href="${t.href}"]`));
     const h1 = (await page.locator('h1').first().innerText().catch(() => '')).trim();
     const count = await page.locator('[data-product-count]').innerText().catch(() => null);
@@ -74,8 +79,7 @@ export async function run({ browser, dir, netlog, request }) {
       expected: { status: 200, path: t.href, h1: t.text }, actual: { ...r, h1, productCount: count, names }, evidence: s.map(rel),
     });
     // The category page shows exactly the models the pinned map puts in that category.
-    const category = t.href.split('/')[2];
-    const { MODEL_MAP } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/model-map.ts')).href);
+    const category = categoryOf(t.href);
     const want = MODEL_MAP.filter((m) => m.category === category).map((m) => m.title).sort();
     const got = names.map((n) => n.trim()).sort();
     checks.add({
@@ -85,14 +89,7 @@ export async function run({ browser, dir, netlog, request }) {
     });
 
     // ---- catalog-product-from-category ------------------------------------
-    // Planned categories may still be empty; use the first category page that lists a product.
-    let withProducts = (await page.locator('#product-grid a').count()) ? t : null;
-    for (const other of tabHrefs.slice(1)) {
-      if (withProducts) break;
-      await page.goto(`${BASE_URL}${other.href}`);
-      await settle(page);
-      if (await page.locator('#product-grid a').count()) withProducts = other;
-    }
+    const withProducts = (await page.locator('#product-grid a').count()) ? t : null;
     const firstCard = page.locator('#product-grid a').first();
     if (withProducts && (await firstCard.count())) {
       const href = await firstCard.getAttribute('href');
@@ -109,7 +106,7 @@ export async function run({ browser, dir, netlog, request }) {
     }
   } else {
     for (const id of ['catalog-category', 'catalog-category-real-products', 'catalog-product-from-category']) {
-      missing(id, 'category tab on /san-pham', 'main aside[aria-label="Danh mục"] a[href^="/san-pham/"]', idxShots.map(rel));
+      missing(id, 'a sidebar category with models on /san-pham', 'main aside[aria-label="Danh mục"] a[href^="/san-pham/<category with models>/"]', idxShots.map(rel));
     }
   }
 

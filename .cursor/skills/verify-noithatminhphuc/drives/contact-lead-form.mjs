@@ -168,9 +168,13 @@ export async function run({ browser, dir, netlog, request, runId }) {
   });
 
   // ---- quote dialog (lead capture on every page) --------------------------
-  await page.goto(`${BASE_URL}/`);
+  // Opened from the first product card on /san-pham: the expected `product` is the model title
+  // the visitor sees on that card, never read back from the dialog's own hidden input.
+  await page.goto(`${BASE_URL}/san-pham/`);
   await settle(page);
-  await page.locator('header').getByRole('button', { name: 'Nhận báo giá', exact: true }).first().click();
+  const card = page.locator('main #product-grid [data-product-card]').first();
+  const cardTitle = (await card.locator('h3').innerText().catch(() => '')).trim();
+  await card.getByRole('button', { name: 'Nhận báo giá', exact: true }).click();
   const dialog = page.locator('dialog#quote-dialog');
   await dialog.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
   const dialogForm = dialog.locator('form');
@@ -193,8 +197,9 @@ export async function run({ browser, dir, netlog, request, runId }) {
     quantity: '12',
     area: 'TP. Hồ Chí Minh',
     message: `[verify-noithatminhphuc ${runId}] Báo giá giả, không xử lý.`,
-    product: await dialog.locator('[data-quote-product-input]').inputValue(),
+    product: cardTitle,
   };
+  const dialogLabel = (await dialog.locator('[data-quote-product-label]').innerText().catch(() => '')).trim();
   await dialogField('Họ và tên').fill(quote.name);
   await dialogField('Số điện thoại / Zalo').fill(quote.phone);
   await dialogField('Số lượng').fill(quote.quantity);
@@ -205,14 +210,14 @@ export async function run({ browser, dir, netlog, request, runId }) {
   const qHit = await waitForMock(request, (r) => r.fields?.message === quote.message);
   await settle(page);
   const qShots = await capture(page, dir, '08-quote-dialog-after-submit');
-  const qMatch = qHit && Boolean(quote.product) && Object.entries(quote).every(([k, v]) => qHit.fields[k] === v);
+  const qMatch = qHit && Boolean(quote.product) && dialogLabel === quote.product && Object.entries(quote).every(([k, v]) => qHit.fields[k] === v);
   checks.add({
-    id: 'quote-dialog-valid-submit', title: 'quote dialog delivers name, phone, quantity, area, note and product',
+    id: 'quote-dialog-valid-submit', title: 'quote dialog opened from a product card delivers name, phone, quantity, area, note and that product',
     pass: Boolean(qMatch) && qHit.method === 'POST',
-    expected: { method: 'POST', fields: quote },
-    actual: qHit ? { method: qHit.method, originalUrl: qHit.originalUrl, fields: qHit.fields } : 'no request reached the mock in 10s',
+    expected: { method: 'POST', fields: quote, dialogLabel: quote.product },
+    actual: qHit ? { method: qHit.method, originalUrl: qHit.originalUrl, fields: qHit.fields, dialogLabel } : { request: 'no request reached the mock in 10s', dialogLabel },
     evidence: [...qFilled.map(rel), ...qShots.map(rel), 'mock-requests.json', 'network.json'],
-    repro: `User path: ${BASE_URL}/ -> header "Nhận báo giá" -> fill the dialog -> click "Gửi yêu cầu báo giá"`,
+    repro: `User path: ${BASE_URL}/san-pham/ -> first product card "Nhận báo giá" -> fill the dialog -> click "Gửi yêu cầu báo giá"`,
   });
 
   // ---- egress invariant ----------------------------------------------------
