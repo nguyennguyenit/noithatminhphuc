@@ -29,19 +29,29 @@
 //    U+2028/U+2029, NBSP, Unicode spaces) one space.
 // 3. Units: a block is split into sentences after . ! ? … followed by a space. Placeholders are
 //    matched on the whole block; claims and topics on each unit, claims then on the non-exempt
-//    units of the post joined with a space. Topics across units: the non-exempt units joined with
-//    NO separator and `despace`d (see 4), searched for each topic's keywords also despaced
-//    ("đặtcọc", "showroom", "giásỉ", …), so a keyword cut between paragraphs, list items or table
-//    cells ("Đặt" / "cọc"), or by punctuation, is found. An exempt unit is left out WHOLE before
-//    the join, never cut out of the joined text as a substring: "Không bảo hành 1 năm." stays
-//    "khôngbảohành1năm", not "không". Issues found in both forms are reported once.
+//    units of the post joined with a space. Topics across units: the non-exempt units of the whole
+//    post joined with ONE space (whitespace collapsed, never removed) and matched with the same
+//    topic patterns, so a phrase cut between paragraphs, list items, table cells or a heading and
+//    a paragraph ("Đặt" / "cọc") is found. An exempt unit is left out WHOLE before the join, never
+//    cut out of the joined text as a substring: "Không bảo hành 1 năm." stays a violation. Topic
+//    patterns are word-aware: COD only as a standalone word (not in "code", "barcode", "co dãn"
+//    across a space it is never glued); the words of a phrase (đặt cọc, kiểm hàng, đổi trả, giao
+//    lắp, …) may be separated by whitespace, hyphens, dashes or underscores ("Đặt-cọc"), never by
+//    . , ; : ! ? … brackets or quotes ("vị trí đặt. Cọc tre" passes). Issues found in both forms
+//    are reported once.
 // 4. Placeholders across blocks, whole post: the text of every frontmatter string and block joined
-//    with NO separator, then `despace` (invisible characters removed, NFC, lowercase, every
-//    whitespace, punctuation and symbol character removed) and searched for "cầnxácnhận" or
-//    "canxacnhan" (and the mixed accents the block pattern accepts). A placeholder cut between
-//    paragraphs, list items or table cells, even mid-word ("[CẦN XÁ" / "C NHẬN: phí]"), is found.
-//    The same search runs on the raw Markdown source (`source`, YAML frontmatter removed), which
-//    also covers comments and attribute text. Consequence: plain prose "cần xác nhận" fails too.
+//    with NO separator, then `flattenKeepBrackets` (invisible characters removed, NFC, lowercase,
+//    every whitespace, punctuation and symbol character removed EXCEPT "[" and "]") and searched
+//    for "[" directly followed by "cầnxácnhận" or "canxacnhan" (and the mixed accents the block
+//    pattern accepts). A placeholder cut between paragraphs, list items or table cells, even
+//    mid-word ("[CẦN XÁ" / "C NHẬN: phí]"), is found. The same search runs on the raw Markdown
+//    source (`source`, YAML frontmatter removed), which also covers comments and attribute text.
+//    Prose "cần xác nhận" without the "[" passes, as do "[1] cần xác nhận" (the kept "]" sits
+//    between) and URLs such as "](/blog/can-xac-nhan)".
+// Known leftovers (accepted): a Markdown link whose TEXT starts with the words,
+// "[cần xác nhận kích thước](/x)", is bracketed in the source and fails; a POLICY keyword cut
+// mid-word between two blocks ("Đặt c" / "ọc", "show" / "room" as two paragraphs) is read as two
+// words and passes; hyphens, dashes and underscores between the words of a phrase still match.
 // Anything that still throws is reported as a `gate-error` issue for the file, not a crash.
 //
 // Dependency on PR #4 (ph/bg-chinh-sach): that PR adds POLICY_ALLOWED_SENTENCES and
@@ -85,25 +95,26 @@ export interface GateIssue {
   text: string;
 }
 
-/** Policy topics a blog post may only state through an allowlisted sentence: `pattern` per unit, `keywords` across units (despaced). */
-export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp; keywords: string[] }[] = [
-  { topic: 'cod', pattern: /\bCOD\b|thanh toán khi nhận/iu, keywords: ['COD', 'thanh toán khi nhận'] },
-  { topic: 'dat-coc', pattern: /đặt cọc|tiền cọc/iu, keywords: ['đặt cọc', 'tiền cọc'] },
-  { topic: 'kiem-hang', pattern: /kiểm hàng|kiểm tra hàng|đồng kiểm/iu, keywords: ['kiểm hàng', 'kiểm tra hàng', 'đồng kiểm'] },
-  { topic: 'doi-tra', pattern: /đổi trả|đổi mới|trả hàng|hoàn tiền/iu, keywords: ['đổi trả', 'đổi mới', 'trả hàng', 'hoàn tiền'] },
-  { topic: 'bao-hanh', pattern: /bảo hành/iu, keywords: ['bảo hành'] },
-  { topic: 'showroom', pattern: /showroom|phòng trưng bày/iu, keywords: ['showroom', 'phòng trưng bày'] },
-  {
-    topic: 'giao-lap',
-    pattern: /giao\s*(?:&|và|,|-)?\s*lắp|lắp(?:\s*đặt)?\s*(?:tại|tận)\s*(?:chỗ|nơi|nhà|quán)/iu,
-    keywords: ['giao lắp', 'giao và lắp', ...['lắp', 'lắp đặt'].flatMap((a) => ['tại', 'tận'].flatMap((b) => ['chỗ', 'nơi', 'nhà', 'quán'].map((c) => `${a} ${b} ${c}`)))],
-  },
-  { topic: 'gia-si', pattern: /giá sỉ/iu, keywords: ['giá sỉ'] },
+/** Between the words of a phrase: whitespace, hyphens, dashes, underscores; never . , ; : ! ? … brackets or quotes. */
+const SEP = String.raw`[\s_\p{Pd}]*`;
+/** A topic pattern from phrases written with single spaces: each space becomes SEP. */
+const phrases = (...alternatives: string[]) => new RegExp(alternatives.map((a) => a.replaceAll(' ', SEP)).join('|'), 'iu');
+
+/** Policy topics a blog post may only state through an allowlisted sentence, matched per unit and on the post's non-exempt units joined with a space. */
+export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
+  { topic: 'cod', pattern: phrases('(?<![\\p{L}\\p{N}])COD(?![\\p{L}\\p{N}])', 'thanh toán khi nhận') },
+  { topic: 'dat-coc', pattern: phrases('đặt cọc', 'tiền cọc') },
+  { topic: 'kiem-hang', pattern: phrases('kiểm hàng', 'kiểm tra hàng', 'đồng kiểm') },
+  { topic: 'doi-tra', pattern: phrases('đổi trả', 'đổi mới', 'trả hàng', 'hoàn tiền') },
+  { topic: 'bao-hanh', pattern: phrases('bảo hành') },
+  { topic: 'showroom', pattern: phrases('showroom', 'phòng trưng bày') },
+  { topic: 'giao-lap', pattern: phrases('giao (?:(?:&|và) )?lắp', 'lắp (?:đặt )?(?:tại|tận) (?:chỗ|nơi|nhà|quán)') },
+  { topic: 'gia-si', pattern: phrases('giá sỉ') },
 ];
 
 const PLACEHOLDER = /\[\s*c(?:ầ|â|a)n\s*x(?:á|a)c\s*nh(?:ậ|â|a)n[^\]]{0,200}\]?/giu;
-/** The placeholder words in `despace`d text: the letters of PLACEHOLDER, nothing between them. */
-const PLACEHOLDER_DESPACED = /c(?:ầ|â|a)nx(?:á|a)cnh(?:ậ|â|a)n/u;
+/** The placeholder in `flattenKeepBrackets` text: "[" then the letters of PLACEHOLDER, nothing between them. */
+const PLACEHOLDER_FLAT = /\[c(?:ầ|â|a)nx(?:á|a)cnh(?:ậ|â|a)n/u;
 /** YAML frontmatter at the top of a Markdown file. */
 const FRONTMATTER = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
 
@@ -120,18 +131,15 @@ const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'template']);
 /** Characters a browser draws as nothing: format characters (Cf) and default-ignorable ones. */
 const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
-/** Text with nothing between letters: invisible characters removed, NFC, lowercase, whitespace, punctuation and symbols removed. */
-export function despace(text: string): string {
-  return text.replace(INVISIBLE, '').normalize('NFC').toLowerCase().replace(/[\s\p{Z}\p{P}\p{S}]/gu, '');
+/** Text with nothing between letters but brackets: invisible characters removed, NFC, lowercase, whitespace, punctuation and symbols other than "[" and "]" removed. */
+export function flattenKeepBrackets(text: string): string {
+  return text.replace(INVISIBLE, '').normalize('NFC').toLowerCase().replace(/[^\P{P}[\]]|[\s\p{Z}\p{S}]/gu, '');
 }
 
-/** Each topic's keywords despaced, as one pattern for the despaced text (letters and digits only, nothing to escape). */
-const TOPIC_KEYWORDS = BLOG_POLICY_TOPICS.map(({ topic, keywords }) => ({ topic, despaced: new RegExp(keywords.map(despace).join('|'), 'u') }));
-
-/** The first placeholder in `text` once despaced, as an issue body; `where` names the text searched. */
-function despacedPlaceholder(text: string, where: string): Pick<GateIssue, 'match' | 'text'> | undefined {
-  const flat = despace(text);
-  const m = flat.match(PLACEHOLDER_DESPACED);
+/** The first placeholder in `text` once flattened, as an issue body; `where` names the text searched. */
+function flatPlaceholder(text: string, where: string): Pick<GateIssue, 'match' | 'text'> | undefined {
+  const flat = flattenKeepBrackets(text);
+  const m = flat.match(PLACEHOLDER_FLAT);
   return m ? { match: m[0], text: `${where}: ${around(flat, m.index!, m.index! + m[0].length)}` } : undefined;
 }
 
@@ -180,11 +188,11 @@ export function normalizedForms(text: string): [string, string] {
 const around = (text: string, start: number, end: number) =>
   text.slice(Math.max(0, start - 60), end + 60).replaceAll('\u0001', '…').trim();
 
-/** Issues of one normalized form of the post's blocks, and its non-exempt units despaced and joined with nothing between them. */
-function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: (unit: string) => boolean): { issues: GateIssue[]; leftover: string } {
+/** Issues of one normalized form of the post's blocks, and its non-exempt units joined with one space (for topics across units). */
+function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: (unit: string) => boolean): { issues: GateIssue[]; rest: string } {
   const issues: GateIssue[] = [];
   let joined = '';
-  let leftover = '';
+  const rest: string[] = [];
   for (const block of blocks) {
     for (const m of block.matchAll(PLACEHOLDER)) issues.push({ file, rule: 'placeholder', match: m[0], text: block });
     // Sentence units: split after . ! ? … followed by a space.
@@ -195,7 +203,7 @@ function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: 
       }
       if (joined && !joined.endsWith(' ')) joined += ' ';
       joined += unit;
-      leftover += despace(unit);
+      rest.push(unit);
       for (const match of matcher.findFabricated(unit)) issues.push({ file, rule: 'fabricated', match, text: unit });
       for (const { topic, pattern } of BLOG_POLICY_TOPICS) {
         const m = unit.match(pattern);
@@ -210,7 +218,7 @@ function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: 
     const start = joined.indexOf(match);
     issues.push({ file, rule: 'fabricated', match, text: around(joined, start, start + match.length) });
   }
-  return { issues, leftover };
+  return { issues, rest: rest.join(' ') };
 }
 
 export function checkPostContent(
@@ -231,20 +239,20 @@ export function checkPostContent(
       const key = [issue.rule, issue.match, issue.text].map((s) => s.replace(/\s+/gu, '')).join('\u0000');
       return !seen.has(key) && seen.add(key);
     });
-    // A topic no unit of either form states: its keywords in the leftover (exempt units left out whole).
-    for (const { topic, despaced } of TOPIC_KEYWORDS) {
+    // A topic no unit of either form states: its pattern on the non-exempt units joined (exempt units left out whole).
+    for (const { topic, pattern } of BLOG_POLICY_TOPICS) {
       if (issues.some((i) => i.rule === `policy:${topic}`)) continue;
-      for (const { leftover } of scans) {
-        const m = leftover.match(despaced);
+      for (const { rest } of scans) {
+        const m = rest.match(pattern);
         if (!m) continue;
-        issues.push({ file, rule: `policy:${topic}`, match: m[0], text: around(leftover, m.index!, m.index! + m[0].length) });
+        issues.push({ file, rule: `policy:${topic}`, match: m[0], text: around(rest, m.index!, m.index! + m[0].length) });
         break;
       }
     }
     // A placeholder no block holds whole: the post's text joined with no separator, then its source.
     if (!issues.some((i) => i.rule === 'placeholder')) {
-      const hidden = despacedPlaceholder(texts.join(''), 'post text')
-        ?? (source === undefined ? undefined : despacedPlaceholder(source.replace(FRONTMATTER, ''), 'Markdown source'));
+      const hidden = flatPlaceholder(texts.join(''), 'post text')
+        ?? (source === undefined ? undefined : flatPlaceholder(source.replace(FRONTMATTER, ''), 'Markdown source'));
       if (hidden) issues.push({ file, rule: 'placeholder', ...hidden });
     }
     return issues;

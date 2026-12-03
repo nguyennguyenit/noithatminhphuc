@@ -129,7 +129,7 @@ test('the gate reads the post file at filePath: a placeholder only the Markdown 
     writeFileSync(file, `---\ntitle: T\n---\n\n${body}`);
     const data = blogPostSchema.parse({ title: 'T', description: 'D', slug: 'bai-a', intent: 'informational', sources: ['https://example.com/'], draft: false });
     const post = async () => ({ id: 'bai-a', filePath: file, rendered: { html: await renderMarkdown(body) }, data });
-    await assert.rejects(select([post()]), /bai-a\.md: placeholder "cầnxácnhận" in: Markdown source:/);
+    await assert.rejects(select([post()]), /bai-a\.md: placeholder "\[cầnxácnhận" in: Markdown source:/);
     rmSync(file);
     assert.equal((await select([post()])).length, 1, 'no file on disk: the rendered text alone is clean');
   } finally {

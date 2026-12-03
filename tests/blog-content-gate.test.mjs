@@ -115,7 +115,7 @@ test('a placeholder cut across paragraphs, list items or table cells fails, even
     '[CẦN XÁ\n\n<em>C</em> NHẬN]', '[CẦN XÁ\n\nC\u200b NHẬN]', '[CẦN XÁ&#10;\n\nC&nbsp;NHẬN]',
   ]);
   // Across frontmatter strings and the body.
-  assert.deepEqual(gateHtml('<p>NHẬN: tên]</p>', undefined, ['Tiêu đề [CẦN XÁC']).map((i) => [i.rule, i.match]), [['placeholder', 'cầnxácnhận']]);
+  assert.deepEqual(gateHtml('<p>NHẬN: tên]</p>', undefined, ['Tiêu đề [CẦN XÁC']).map((i) => [i.rule, i.match]), [['placeholder', '[cầnxácnhận']]);
   // Text the reader is not shown is still in the post file: comments and attributes, read from the source.
   await blocks('placeholder', ['Ảnh.\n\n<!-- [CẦN XÁC NHẬN: ảnh] -->', '<img src="/a.jpg" alt="[CẦN XÁC NHẬN: ảnh]" width="1" height="1">']);
   assert.deepEqual(gateHtml('<p>Ảnh.</p>', undefined, [], '---\ntitle: T\n---\n\nẢnh <!-- [CẦN XÁC\n\nNHẬN] -->\n').map((i) => i.rule), ['placeholder']);
@@ -145,16 +145,55 @@ test('invisible characters inside or between words are removed or read as a spac
   await blocks('placeholder', ['[C\u200bẦN XÁC NHẬN: phí]', '[CẦN\u2060XÁC NHẬN]']);
 });
 
-test('a topic cut across blocks or by punctuation fails: paragraphs, list items, table cells, heading and paragraph, mid-word', async () => {
+test('a topic cut across blocks between whole words fails: paragraphs, list items, table cells, heading and paragraph; hyphens and dashes join words', async () => {
   const table = (row) => `${row}\n|---|---|\n| a | b |`;
-  await blocks('policy:dat-coc', ['Đặt\n\ncọc 30%.', '- Đặt\n- cọc 30%.', table('| Đặt | cọc |'), '## Đặt\ncọc 30%.', 'Đặt c\n\nọc 30%.', '- Đặt c\n- ọc 30%.', table('| Đặt c | ọc |'), 'Đặt. Cọc 30%.', 'Đặt-cọc 30%.']);
-  await blocks('policy:showroom', ['Shop có show\n\nroom.', '- show\n- room', table('| show | room |'), 'Shop có show.room.']);
-  await blocks('policy:bao-hanh', ['Bảo\n\nhành 1 năm.', '- Bảo\n- hành 1 năm.', table('| Bảo | hành 1 năm |'), 'Bả\n\no hành.']);
-  await blocks('policy:cod', ['Có C\n\nOD.', '- thanh toán\n- khi nhận hàng']);
+  await blocks('policy:dat-coc', ['Đặt\n\ncọc 30%.', '- Đặt\n- cọc 30%.', table('| Đặt | cọc |'), '## Đặt\ncọc 30%.', 'Đặt-cọc 30%.', 'Đặt_cọc 30%.', 'Đặt — cọc 30%.', 'Đặt -\n\ncọc 30%.']);
+  await blocks('policy:showroom', ['Shop có show<span>room</span>.']);
+  await blocks('policy:bao-hanh', ['Bảo\n\nhành 1 năm.', '- Bảo\n- hành 1 năm.', table('| Bảo | hành 1 năm |')]);
+  await blocks('policy:cod', ['COD', 'Thanh toán COD.', 'Có COD.', '- thanh toán\n- khi nhận hàng']);
   await blocks('policy:kiem-hang', ['Được kiểm\n\nhàng.']);
   await blocks('policy:doi-tra', ['Đổi\n\ntrả 7 ngày.', '- Lỗi thì đổi\n- mới.']);
   await blocks('policy:giao-lap', ['Giao\n\nlắp tận quán.', table('| Lắp đặt | tại chỗ |')]);
   await blocks('policy:gia-si', ['Có giá\n\nsỉ.', '- Giá\n- sỉ từ 10 ghế.', table('| Giá | sỉ |')]);
+});
+
+test('accepted trade-off: a policy word cut mid-word between blocks, or words split by punctuation, pass', async () => {
+  // Topics are matched on the post's words joined with one space, never glued: a reader of two
+  // separate blocks sees two separate words ("Đặt c" / "ọc", "show" / "room"). These cases failed
+  // before the despaced scan was dropped; gluing them also glued "co dãn" into "cod".
+  const table = (row) => `${row}\n|---|---|\n| a | b |`;
+  for (const s of [
+    'Đặt c\n\nọc 30%.', '- Đặt c\n- ọc 30%.', table('| Đặt c | ọc |'), 'Đặt. Cọc 30%.',
+    'Shop có show\n\nroom.', '- show\n- room', table('| show | room |'), 'Shop có show.room.',
+    'Bả\n\no hành.', 'Có C\n\nOD.',
+  ]) {
+    assert.deepEqual(await gate(s), [], s);
+  }
+});
+
+test('ordinary words and prose pass: no COD inside words, no phrase across punctuation, no placeholder without "["', async () => {
+  for (const s of [
+    'Vải bọc co dãn, ngồi lâu không nhăn.', 'Nhập code giảm giá khi nhắn Zalo.', 'Dán barcode lên thùng hàng.', 'Máy decode mã vạch.',
+    'Mã CODE in trên tem.', 'Vải co\n\ndãn tốt.', 'Chọn vị trí đặt. Cọc tre làm hàng rào.', 'Chọn vị trí đặt.\n\nCọc tre làm hàng rào.',
+    'Cần xác nhận kích thước lối đi.', 'Đo xong, …cần xác nhận kích thước lối đi.', 'Kích thước\n\ncần xác nhận với chủ quán.', '[1] cần xác nhận lại số ghế.',
+    'Xem [xem thêm](/blog/can-xac-nhan-kich-thuoc) trước khi đặt.', '[xem thêm](/blog/can-xac-nhan-kich-thuoc)', '![Ảnh bàn](/img/can-xac-nhan.jpg)',
+    '<a href="/blog/can-xac-nhan">Xem bài</a>', '<img src="/img/can-xac-nhan.jpg" alt="Ảnh bàn" width="1" height="1">',
+  ]) {
+    assert.deepEqual(await gate(s), [], s);
+  }
+  // Frontmatter prose too.
+  assert.deepEqual(gateHtml('<p>Sạch.</p>', undefined, ['Kích thước cần xác nhận với chủ quán', 'Vải co dãn, có code']), []);
+});
+
+test('an ordinary word next to a real violation still reports the violation, and only it', async () => {
+  assert.deepEqual(await rules('Vải co dãn. Đặt cọc 30%.'), ['policy:dat-coc']);
+  assert.deepEqual(await rules('Nhập code giảm giá.\n\nThanh toán COD.'), ['policy:cod']);
+  assert.deepEqual((await gate('Dán barcode. Có COD.')).map((i) => [i.rule, i.match]), [['policy:cod', 'COD']]);
+  assert.deepEqual(await rules('Cần xác nhận kích thước.\n\n[CẦN XÁC NHẬN: phí]'), ['placeholder']);
+});
+
+test('known leftover: a Markdown link whose text starts with the placeholder words is bracketed in the source and fails', async () => {
+  assert.deepEqual(await rules('[cần xác nhận kích thước](/x)'), ['placeholder']);
 });
 
 test('across blocks, an allowlisted sentence is left out whole, never cut out of the text', async () => {
