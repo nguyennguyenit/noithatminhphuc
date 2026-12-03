@@ -1,13 +1,27 @@
 // Published blog posts for the pages (/blog/ and /blog/[slug]/): the `blog` collection, filtered
-// and checked by select-posts.ts against the build's guarded catalog. Not memoized, so the dev
-// server picks up edited posts.
+// and checked by select-posts.ts (content gate included) against the build's guarded catalog.
+// Not memoized, so the dev server picks up edited posts.
 import { getCollection, type CollectionEntry } from 'astro:content';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { getBuiltCatalog } from '../catalog/build-catalog.ts';
+import type { SharedMatcher } from './content-gate.ts';
 import { selectPublishedPosts, type PublishedPost } from './select-posts.ts';
 
 export type BlogEntry = CollectionEntry<'blog'>;
 
+/**
+ * The shared claim matcher the page tests use (content-gate.ts). Imported from the project root
+ * at run time, not bundled: from PR #4 on it reads its allowlist file relative to its own
+ * location (`import.meta.url`), which a bundled copy would not have.
+ */
+const MATCHER_FILE = 'tests/helpers/fabricated-content.mjs';
+
 export async function getPublishedPosts(): Promise<PublishedPost<BlogEntry>[]> {
-  const [entries, { models }] = await Promise.all([getCollection('blog'), getBuiltCatalog()]);
-  return selectPublishedPosts(entries, { models });
+  const [entries, { models }, matcher] = await Promise.all([
+    getCollection('blog'),
+    getBuiltCatalog(),
+    import(/* @vite-ignore */ pathToFileURL(path.join(process.cwd(), MATCHER_FILE)).href) as Promise<SharedMatcher>,
+  ]);
+  return selectPublishedPosts(entries, { models, matcher });
 }

@@ -2,11 +2,15 @@
 // tests can call it). Rules:
 // - every post's `slug` equals its file name (the glob loader uses `slug` as the entry id);
 // - `draft: true` posts are skipped: no page, not in /blog/, not in the sitemap, no content gate;
+// - a published post passes the content gate (content-gate.ts: placeholders, fabricated claims,
+//   policy topics outside the shared allowlist);
 // - a published post's `relatedProducts` must all be catalog models: an unknown slug (typo, or a
 //   model gone from POS) fails the build with the file and the slug, like the catalog guard;
 // - newest first by `publishedAt`, posts without a date last, then by slug.
-// Any problem throws one error listing every file, so `astro build` exits non-zero.
+// Any problem throws one error listing every file and offending text, so `astro build` exits
+// non-zero.
 import type { PublicModel } from '../catalog/types.ts';
+import { checkPostContent, formatGateIssues, type SharedMatcher } from './content-gate.ts';
 import type { BlogPostData } from './schema.ts';
 
 export interface BlogEntryLike {
@@ -24,9 +28,6 @@ export interface PublishedPost<E extends BlogEntryLike> {
   related: PublicModel[];
 }
 
-const fileOf = (entry: BlogEntryLike) => entry.filePath ?? entry.id;
-const baseName = (file: string) => file.split('/').pop()!.replace(/\.md$/, '');
-
 /** Newest `publishedAt` first, undated last, then slug. */
 export function comparePosts(a: BlogPostData, b: BlogPostData): number {
   const ta = a.publishedAt?.getTime() ?? -Infinity;
@@ -35,14 +36,21 @@ export function comparePosts(a: BlogPostData, b: BlogPostData): number {
   return a.slug.localeCompare(b.slug);
 }
 
-export function selectPublishedPosts<E extends BlogEntryLike>(entries: E[], { models }: { models: PublicModel[] }): PublishedPost<E>[] {
+export function selectPublishedPosts<E extends BlogEntryLike>(
+  entries: E[],
+  { models, matcher }: { models: PublicModel[]; matcher: SharedMatcher },
+): PublishedPost<E>[] {
   const bySlug = new Map(models.map((m) => [m.slug, m]));
   const problems: string[] = [];
   const posts: PublishedPost<E>[] = [];
   for (const entry of entries) {
-    const file = fileOf(entry);
-    if (baseName(file) !== entry.data.slug) problems.push(`${file}: slug "${entry.data.slug}" differs from the file name`);
+    const file = entry.filePath ?? entry.id;
+    const fileName = file.split('/').pop()!.replace(/\.md$/, '');
+    if (fileName !== entry.data.slug) problems.push(`${file}: slug "${entry.data.slug}" differs from the file name`);
     if (entry.data.draft) continue;
+    const { title, seoTitle, description, faq = [] } = entry.data;
+    const frontmatter = [title, seoTitle ?? '', description, ...faq.flatMap(({ q, a }) => [q, a])];
+    problems.push(...formatGateIssues(checkPostContent({ file, body: entry.body ?? '', frontmatter }, matcher)));
     for (const slug of entry.data.relatedProducts) {
       if (!bySlug.has(slug)) problems.push(`${file}: relatedProducts "${slug}" is not a catalog model`);
     }
