@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findFabricated } from './helpers/fabricated-content.mjs';
+import { parse } from 'node-html-parser';
+import { POLICY_ALLOWED_SENTENCES, findFabricated } from './helpers/fabricated-content.mjs';
+import { readableText } from './dist/dist-helpers.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
@@ -62,6 +64,34 @@ test('matcher lets the approved "Bảo hành 1 năm." through and nothing near i
   ]) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
+});
+
+// The confirmed warehouse and advice hours ("Kho mở cửa 8h–20h.", "Tư vấn 8h–21h.") and the same
+// hours written as a label or bare range are not the fabricated "8:00 - 21:00 (T2 - CN)" and pass
+// on their own, en dash or hyphen; the fabricated forms stay caught, also next to real hours.
+test('matcher leaves the confirmed hours alone and still catches the fabricated ones', () => {
+  for (const sentence of [
+    'Kho mở cửa 8h–20h.', 'Tư vấn 8h–21h.', 'Kho mở cửa 8h-20h.', 'Tư vấn 8h-21h',
+    'Giờ kho: 8h–20h', 'Giờ tư vấn: 8h–21h', 'Giờ kho: 8h-20h', 'Giờ tư vấn: 8h-21h',
+    '8h–20h', '8h–21h', '8h-20h', '8h-21h',
+  ]) {
+    assert.deepEqual(findFabricated(sentence), [], sentence);
+  }
+  for (const sentence of [
+    '8:00 - 21:00 (T2 - CN)', 'Tư vấn 24/7', 'Giờ kho: 8:00–20:00', 'Tư vấn 8h–21h (T2 - CN)', 'Tư vấn 8h–21h, 24/7.',
+    'Kho mở cửa 8h–20h.\nTư vấn 24/7',
+  ]) {
+    assert.notDeepEqual(findFabricated(sentence), [], sentence);
+  }
+});
+
+test('every allowlist sentence is clean, alone and as the whole-site scan reads a page', () => {
+  for (const sentence of POLICY_ALLOWED_SENTENCES) assert.deepEqual(findFabricated(sentence), [], sentence);
+  const items = POLICY_ALLOWED_SENTENCES.map((s) => `<li>${s}</li>`).join('');
+  const html = `<html><head><meta name="description" content="${POLICY_ALLOWED_SENTENCES.join(' ')}"></head>` +
+    `<body><ul>${items}</ul><p>Giờ kho: 8h–20h</p><p>Giờ tư vấn: 8h-21h</p></body></html>`;
+  assert.deepEqual(findFabricated(readableText(parse(html))), []);
+  assert.deepEqual(findFabricated(readableText(parse(html.replace('</ul>', '</ul><p>8:00 - 21:00 (T2 - CN)</p>')))), ['8:00']);
 });
 
 // Page sources. src/lib/catalog is excluded on purpose: its normalizer must name the supplier
