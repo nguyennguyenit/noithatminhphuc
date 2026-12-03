@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as fab from './helpers/fabricated-content.mjs';
 import { readFixture } from './helpers/blog-fixtures.mjs';
 import { BLOG_POLICY_TOPICS, checkPostContent, sentenceUnits } from '../src/lib/blog/content-gate.ts';
+import { decodeHtmlEntities } from '../src/lib/blog/html-entities.ts';
 
 const gate = (body, options) => checkPostContent({ file: 'src/content/blog/x.md', body, frontmatter: [] }, fab, options);
 const rules = (body, options) => gate(body, options).map((i) => i.rule);
@@ -81,4 +82,47 @@ test('sentence units: Markdown markers, links and table cells are stripped befor
   assert.deepEqual(sentenceUnits('## Tiêu đề\n\n- **Hàng lắp sẵn.** Xem [ghế](/san-pham/ghe-cafe/).\n| Mẫu | Giá |\n|---|---|\n| [Bàn](/x/) | 88.000 |'), [
     'Tiêu đề', 'Hàng lắp sẵn.', 'Xem ghế.', 'Mẫu', 'Giá', 'Bàn', '88.000',
   ]);
+});
+
+test('text is normalized before it is split or matched: line breaks, entities, Unicode spaces, NFD', () => {
+  const cases = {
+    'dat-coc': ['Đặt\ncọc 30%.', 'Đặt\r\ncọc 30%.', 'Đặt&nbsp;cọc 30%.', 'Đặt\tcọc 30%.', 'Đặt\u00a0cọc 30%.', 'Đặt\u2009cọc 30%.', 'Đặt\u202fcọc 30%.', 'Đặt cọc 30%.'.normalize('NFD'), '&#272;&#7863;t c&#7885;c 30%.', '- **Đặt\n  cọc** 30%.', '> Đặt\n> cọc 30%.'],
+    showroom: ['Shop có show&#114;oom.', 'Shop có show&#x72;oom.', 'Shop có show&#X72;oom.', 'Shop có show\u200broom.', 'Shop có show\u00adroom.'],
+    'bao-hanh': ['B&#7843;o hành\n1 năm.', 'B&#x1EA3;o h&agrave;nh 1 năm.'],
+  };
+  for (const [topic, bodies] of Object.entries(cases)) {
+    for (const body of bodies) assert.ok(rules(body).includes(`policy:${topic}`), JSON.stringify(body));
+  }
+  assert.deepEqual(sentenceUnits('Đặt\ncọc 30%.'), ['Đặt cọc 30%.']);
+  assert.deepEqual(sentenceUnits('Shop có show&#x72;oom.\nGhé\tthử&nbsp;nhé!'), ['Shop có showroom.', 'Ghé thử nhé!']);
+  const fm = checkPostContent({ file: 'f.md', body: 'Sạch.', frontmatter: ['Đặt\ncọc trước'] }, fab);
+  assert.deepEqual(fm.map((i) => i.rule), ['policy:dat-coc'], 'a line break inside a frontmatter string');
+});
+
+test('a placeholder cut by a line break, an entity or emphasis still fails', () => {
+  for (const body of ['[CẦN XÁC\nNHẬN: phí]', 'Phí [CẦN\nXÁC NHẬN: phí].', '[CẦN&nbsp;XÁC NHẬN: phí]', '[C&#7846;N XÁC NHẬN: phí]', '[**CẦN XÁC NHẬN**: phí]', '- [CẦN XÁC\n  NHẬN]']) {
+    assert.ok(rules(body).includes('placeholder'), JSON.stringify(body));
+  }
+});
+
+test('a topic cut across blocks fails: paragraphs, list items, table cells', () => {
+  for (const body of ['Đặt\n\ncọc 30%.', '- Đặt\n- cọc 30%.', '| Đặt | cọc |', '## Đặt\ncọc 30%.']) {
+    assert.ok(rules(body).includes('policy:dat-coc'), JSON.stringify(body));
+  }
+});
+
+test('a negation across a line break is one sentence, never exempted by the allowlisted sentence it contains', () => {
+  const allowedSentences = ['Bảo hành 1 năm.'];
+  assert.deepEqual(gate('Bảo hành 1 năm.', { allowedSentences }), [], 'positive control: the allowlisted sentence alone passes');
+  for (const body of ['Không\nBảo hành 1 năm.', 'Không&nbsp;Bảo hành 1 năm.', '> Không\n> Bảo hành 1 năm.', '> Không\nBảo hành 1 năm.', '- Không\n  Bảo hành 1 năm.', '**Không**\nbảo hành 1 năm.']) {
+    assert.ok(rules(body, { allowedSentences }).includes('policy:bao-hanh'), JSON.stringify(body));
+  }
+  // A block boundary is a sentence boundary: the allowlisted sentence after a heading stays exempt.
+  assert.deepEqual(gate('## Chọn bàn\n\nBảo hành 1 năm.', { allowedSentences }), []);
+  assert.deepEqual(gate('Hàng lắp sẵn\n\nBảo hành&nbsp;1 năm.', { allowedSentences }), []);
+});
+
+test('HTML references: named and numeric decoded in one pass, unknown or invalid ones handled as HTML does', () => {
+  assert.equal(decodeHtmlEntities('&lt;&gt;&amp;&quot;&apos;&nbsp;&#65;&#x41;&#X41;&#0;&#xD800;&#x110000;&unknown;&amp;nbsp;&nbsp &ecirc;&dstrok;&Abreve;'),
+    '<>&"\'\u00a0AAA\uFFFD\uFFFD\uFFFD&unknown;&nbsp;&nbsp êđĂ');
 });
