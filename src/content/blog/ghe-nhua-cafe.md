@@ -25,7 +25,7 @@ Nếu bạn chưa biết nên chọn ghế loại nào, đọc trước [Cách c
 
 ## 8 mẫu ghế nhựa đúc và giá từ bao nhiêu
 
-Giá dưới đây là giá bán lẻ trong danh mục sản phẩm của shop, ghi theo kiểu "từ X đồng". Trong nhóm này, chỉ Ghế 3 mảnh có hai lựa chọn khác giá (xám và đen); các mẫu còn lại hiện có một mức giá. Mỗi mẫu chỉ có một giá cho mọi người mua, không có giá riêng theo số lượng.
+Giá dưới đây lấy từ danh mục sản phẩm của shop, ghi theo kiểu "từ X đồng". Trong nhóm này, chỉ Ghế 3 mảnh có hai lựa chọn khác giá (xám và đen); các mẫu còn lại hiện có một mức giá.
 
 | Mẫu | Giá | Các lựa chọn khác nhau về giá |
 |---|---|---|
@@ -96,10 +96,6 @@ Tư vấn từ 8h đến 21h qua Zalo 0799169486, hoặc gửi form ở [trang l
 **Ghế nhựa nào rẻ nhất trong danh mục?**
 
 [Ghế lá](/san-pham/ghe-cafe/ghe-la/), từ 115.000 đồng một ghế. Các mẫu inox và lò xo còn có mức từ 95.000 đồng. Xem [bảng giá đầy đủ](/blog/gia-ban-ghe-cafe/).
-
-**Mua nhiều ghế có rẻ hơn không?**
-
-Không. Mỗi mẫu chỉ có một giá cho mọi người mua, mua lẻ hay mua nhiều đều như nhau.
 
 **Ghế nhựa có dùng ngoài trời được không?**
 

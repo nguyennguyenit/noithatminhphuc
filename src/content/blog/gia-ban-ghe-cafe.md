@@ -1,7 +1,7 @@
 ---
 title: "Giá bàn ghế cafe: bảng giá từ X đồng theo từng mẫu"
-seoTitle: "Giá bàn ghế cafe: từ 88.000 đồng, một giá cho mọi đơn"
-description: "Bảng giá bàn ghế cafe của Nội Thất Minh Phúc theo từng mẫu, ghi từ X đồng. Một giá cho mọi đơn, hàng lắp sẵn, bảo hành 1 năm."
+seoTitle: "Giá bàn ghế cafe: từ 88.000 đồng theo từng mẫu"
+description: "Bảng giá bàn ghế cafe của Nội Thất Minh Phúc theo từng mẫu, ghi từ X đồng. Hàng lắp sẵn, bảo hành 1 năm."
 slug: gia-ban-ghe-cafe
 publishedAt:
 intent: informational
@@ -17,13 +17,9 @@ relatedProducts:
 draft: true
 ---
 
-Chủ quán hỏi giá bàn ghế cafe thường muốn biết hai điều: một bộ hết khoảng bao nhiêu, và giá có thay đổi nếu mua nhiều hay không. Bài này trả lời cả hai bằng bảng giá thật của từng mẫu đang bán tại Nội Thất Minh Phúc, ghi theo kiểu "từ X đồng", kèm một ví dụ tính chi phí cho quán nhỏ và thông tin mua hàng.
+Chủ quán hỏi giá bàn ghế cafe thường muốn biết một bộ hết khoảng bao nhiêu. Bài này đưa bảng giá thật của từng mẫu đang bán tại Nội Thất Minh Phúc, ghi theo kiểu "từ X đồng", kèm một ví dụ tính chi phí cho quán nhỏ và thông tin mua hàng.
 
 Muốn chọn mẫu trước khi so giá, đọc [Cách chọn bàn ghế cafe: 6 tiêu chí](/blog/huong-dan-chon-mua-ban-ghe-cafe/).
-
-## Một giá cho mọi đơn
-
-Giá của mỗi mẫu là giá bán lẻ và cũng là giá khi mua nhiều. Mỗi mẫu chỉ có một giá cho mọi người mua, mua lẻ một chiếc hay mua cho cả quán đều như nhau. Shop không có giá sỉ riêng và không có mức "mua từ bao nhiêu thì rẻ hơn".
 
 ## "Từ X đồng" nghĩa là gì
 
@@ -132,10 +128,6 @@ Nhắn Zalo 0799169486 từ 8h đến 21h với mẫu bạn chọn và số lư�
 **Giá bàn ghế cafe rẻ nhất trong danh mục là bao nhiêu?**
 
 Bàn rẻ nhất là [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 88.000 đồng. Ghế rẻ nhất là [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/), từ 95.000 đồng.
-
-**Mua số lượng lớn có được giá sỉ không?**
-
-Không. Mỗi mẫu có một giá cho mọi người mua, không có giá sỉ riêng.
 
 **Giá trong bài có thay đổi không?**
 

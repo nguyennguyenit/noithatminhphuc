@@ -46,7 +46,7 @@ Ba bộ dưới đây cùng dùng [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-c
 | Bộ ghế lò xo | [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 88.000 đồng | [Ghế lò xo thấp](/san-pham/ghe-cafe/ghe-lo-xo-thap/), từ 105.000 đồng | từ 298.000 đồng | từ 508.000 đồng |
 | Bộ ghế nhựa | [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 88.000 đồng | [Ghế lá](/san-pham/ghe-cafe/ghe-la/), từ 115.000 đồng | từ 318.000 đồng | từ 548.000 đồng |
 
-Cách tính: cộng giá từng món theo giá từ trong danh mục, chưa gồm phí giao. Mỗi món chỉ có một giá cho mọi người mua, mua nhiều không giảm thêm. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh]
+Cách tính: cộng giá từng món theo giá từ trong danh mục, chưa gồm phí giao. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh]
 
 Bốn mẫu trong ba bộ này hiện đều có một mức giá trên trang sản phẩm. Bảng giá đầy đủ nằm ở bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
@@ -88,10 +88,6 @@ Nhắn Zalo 0799169486 từ 8h đến 21h để được tư vấn bộ phù h�
 **Bộ bàn ghế vỉa hè rẻ nhất trong danh mục là bộ nào?**
 
 Trong ba bộ gợi ý ở trên, bộ có [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/) và [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/) có giá tổng thấp nhất, từ 278.000 đồng cho một bàn và hai ghế. Đây là giá từ, chưa gồm phí giao.
-
-**Mua nhiều bộ có được giá rẻ hơn không?**
-
-Không. Mỗi món chỉ có một giá cho mọi người mua.
 
 **Bàn ghế có cần tự lắp không?**
 
