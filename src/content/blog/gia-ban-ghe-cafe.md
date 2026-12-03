@@ -1,7 +1,7 @@
 ---
 title: "Giá bàn ghế cafe: bảng giá từ X đồng theo từng mẫu"
 seoTitle: "Giá bàn ghế cafe: từ 88.000 đồng, một giá cho mọi đơn"
-description: "Bảng giá bàn ghế cafe của Nội Thất Minh Phúc theo từng mẫu, ghi từ X đồng. Một giá cho mọi đơn, thanh toán khi nhận hàng, bảo hành 1 năm."
+description: "Bảng giá bàn ghế cafe của Nội Thất Minh Phúc theo từng mẫu, ghi từ X đồng. Một giá cho mọi đơn, hàng lắp sẵn, bảo hành 1 năm."
 slug: gia-ban-ghe-cafe
 publishedAt:
 intent: informational
@@ -17,7 +17,7 @@ relatedProducts:
 draft: true
 ---
 
-Chủ quán hỏi giá bàn ghế cafe thường muốn biết hai điều: một bộ hết khoảng bao nhiêu, và giá có thay đổi nếu mua nhiều hay không. Bài này trả lời cả hai bằng bảng giá thật của từng mẫu đang bán tại Nội Thất Minh Phúc, ghi theo kiểu "từ X đồng", kèm một ví dụ tính chi phí cho quán nhỏ và chính sách mua hàng.
+Chủ quán hỏi giá bàn ghế cafe thường muốn biết hai điều: một bộ hết khoảng bao nhiêu, và giá có thay đổi nếu mua nhiều hay không. Bài này trả lời cả hai bằng bảng giá thật của từng mẫu đang bán tại Nội Thất Minh Phúc, ghi theo kiểu "từ X đồng", kèm một ví dụ tính chi phí cho quán nhỏ và thông tin mua hàng.
 
 Muốn chọn mẫu trước khi so giá, đọc [Cách chọn bàn ghế cafe: 6 tiêu chí](/blog/huong-dan-chon-mua-ban-ghe-cafe/).
 
@@ -115,13 +115,11 @@ Chỉ nêu những gì có trong danh mục sản phẩm của shop:
 
 Lý do chi tiết của mức chênh về chất liệu, độ dày khung, loại nhựa: [CẦN XÁC NHẬN: chất liệu, độ dày, loại nhựa của từng nhóm hàng].
 
-## Chính sách mua hàng
+## Thông tin mua hàng
 
-- **Thanh toán khi nhận hàng (COD).** Bạn kiểm hàng trước khi nhận.
-- **Không cần đặt cọc** cho đơn thông thường. Đơn lớn hoặc đơn đặt riêng mẫu hoặc màu theo yêu cầu có thể cần đặt cọc: [CẦN XÁC NHẬN: "đơn lớn" tính từ bao nhiêu, mức cọc, thời gian làm hàng đặt riêng].
-- **Bảo hành 1 năm**: sản phẩm hỏng thì sửa. Sản phẩm hỏng trong 7 ngày kể từ lúc nhận hàng thì đổi sản phẩm mới. [CẦN XÁC NHẬN: bảo hành gồm những lỗi nào, trường hợp không bảo hành].
-- **Sản phẩm được lắp sẵn** khi giao, bạn không cần tự lắp.
-- **Shop không có showroom.** Bạn đặt và kiểm hàng khi nhận.
+- **Bảo hành 1 năm.**
+- **Sản phẩm được lắp sẵn**, bạn không cần tự lắp.
+- **Shop không có showroom.**
 - **Kho mở từ 8h đến 20h, tư vấn từ 8h đến 21h.**
 - **Phí giao hàng, thời gian giao:** [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]
 
@@ -138,10 +136,6 @@ Bàn rẻ nhất là [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 
 **Mua số lượng lớn có được giá sỉ không?**
 
 Không. Mỗi mẫu có một giá cho mọi người mua, không có giá sỉ riêng.
-
-**Có phải đặt cọc không?**
-
-Đơn thông thường không cần đặt cọc. Đơn lớn hoặc đặt riêng mẫu hoặc màu theo yêu cầu có thể cần, và nên trao đổi trước qua Zalo 0799169486.
 
 **Giá trong bài có thay đổi không?**
 
