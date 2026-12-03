@@ -87,20 +87,6 @@ Chia ngân sách theo nhóm ghế và nhóm bàn trước, rồi so các mẫu t
 
 Bài này không nêu mức giá. Phần đó được viết trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/), kèm đường dẫn tới từng mẫu trong [danh mục sản phẩm](/san-pham/). Khi đọc bài đó, vẫn giữ sáu tiêu chí này để khỏi chọn mẫu chỉ vì mức chi phí.
 
-## Nhận hàng cần kiểm tra gì
-
-Checklist dưới đây là việc nên làm khi hàng tới, áp dụng cho mọi nơi bán, không phải cam kết của một cửa hàng.
-
-1. Đếm đủ số bàn, số ghế, đúng mẫu đã đặt.
-2. So màu và kiểu với ảnh hoặc mẫu đã chốt. Nếu có nhiều cỡ, kiểm tra đúng cỡ từng chiếc.
-3. Đặt bàn và ghế trên nền phẳng, xem có kênh, rung, chân lệch không.
-4. Kiểm tra vết nứt, trầy, mối hàn, đinh hoặc ốc lỏng, mặt ngồi bị bai.
-5. Kéo một bộ bàn ghế ra như khách ngồi, ngồi thử, để tay lên mặt bàn, kiểm tra khoảng chênh và lối đi.
-6. Nếu đã xin số đo, đo lại chiều cao mặt bàn, chiều cao mặt ngồi và kích thước mặt bàn.
-7. Ghi lại lỗi ngay lúc nhận, chụp ảnh, và trao đổi với người bán trước khi nhận nốt lô hàng.
-
-Đừng ký nhận rồi mới mở kiện ở ngày hôm sau nếu có điều kiện kiểm tại chỗ.
-
 ## Chọn theo kiểu quán
 
 Sáu tiêu chí trên dùng chung. Kiểu quán chỉ đổi thứ tự ưu tiên.
