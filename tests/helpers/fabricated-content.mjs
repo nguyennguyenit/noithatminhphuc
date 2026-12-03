@@ -4,7 +4,8 @@
 // Acceptance: reports/fable-acceptance-dot2.md B10. Matching is case-insensitive on NFC text with
 // collapsed whitespace; run it on visible text, not raw HTML (CSS classes and SVG paths).
 export const FABRICATED_PATTERNS = [
-  /bảo hành\s*\d+\s*năm/iu,
+  // The owner confirmed a 1-year warranty (2026-12-03, /chinh-sach-bao-hanh/); any other length is invented.
+  /bảo hành\s*(?!1\s*năm)\d+\s*năm/iu,
   /trọn đời/iu,
   /miễn phí/iu,
   /gỗ (thật|tự nhiên)/iu,
