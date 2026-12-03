@@ -48,7 +48,7 @@ Bất biến: một `submission_id` không bao giờ làm Telegram hay POS nhậ
 - Store tối đa 500 bản ghi. Đầy thì dọn đúng một bản ghi cho lần giữ chỗ mới, theo thứ tự:
   1. bản ghi chắc chắn chưa gửi: mọi kênh `failed`/`skipped` và không có mã khách POS, cũ nhất trước, kể cả trong 24 giờ. Bản ghi này không bảo vệ gì (gửi lại cùng mã vẫn được giữ chỗ lại), nên dọn nó không phá bất biến; nhờ vậy request bị Telegram từ chối (4xx) dồn đầy store không khoá form của khách thật;
   2. nếu không có: bản ghi đã xong (không `pending`) đã quá 24 giờ, cũ nhất trước;
-  3. vẫn không có: request mới nhận 503 `lead-store-full` với lời nhắn Zalo/0799169486, không gửi Telegram/POS, không xoá bản ghi nào.
+  3. vẫn không có: request mới nhận 503 `lead-store-full` với lời nhắn Zalo/0799169486, không gửi Telegram/POS, không xoá bản ghi nào. Tình trạng này kéo dài tối đa 24 giờ (tới khi bản ghi cũ nhất quá TTL), xem "Giới hạn đã biết".
 
   Không bao giờ dọn trong 24 giờ: bản ghi `sent`, `unknown`, `pending`, và mọi bản ghi có mã khách POS (kể cả `failed`). Bản ghi `pending` không bị dọn kể cả quá 24 giờ. Bản ghi vừa giữ chỗ (`pending`) không bao giờ bị chính nó hay request song song loại.
 - Gửi lại cùng mã: đã giao → mã cũ (200); đang xử lý → 409; mọi trường hợp khác có thể đã có gì đi ra → 503, không gửi lại. Chỉ cho giữ chỗ lại khi chắc chắn chưa có gì đi ra: mọi kênh `failed`/`skipped` và POS chưa có khách.
@@ -59,7 +59,7 @@ Bất biến: một `submission_id` không bao giờ làm Telegram hay POS nhậ
   - 429 và lỗi trước giữ chỗ: không ghi gì;
   - lỗi ngoài dự kiến sau giữ chỗ: `try/catch` chốt bản ghi theo tiến độ thật (giữ ngoài store), kênh chưa thử → `failed`, đã gửi → `sent`, chưa rõ → `unknown`;
   - nếu chính bước chốt cũng lỗi, bản ghi kẹt `pending`: gửi lại nhận 409, không gửi trùng, bản ghi `pending` không bị dọn;
-  - khởi động lại/redeploy isolate: store bộ nhớ mất hết (giới hạn đã biết, chờ D1/KV).
+  - khởi động lại/redeploy isolate: store bộ nhớ mất hết (giới hạn đã biết, xem "Giới hạn đã biết").
 - Gửi lại lead đã giao vẫn tốn một lượt rate limit (rate limit chạy trước giữ chỗ để flood 429 không ghi vào store). Chấp nhận.
 
 ## Chống lạm dụng và chèn nội dung
@@ -74,12 +74,22 @@ Bất biến: một `submission_id` không bao giờ làm Telegram hay POS nhậ
 - **Honeypot**: field `contact_hp_field` (nhãn "Để trống ô này", `autocomplete=off`, ẩn); trước là `website`, dễ bị trình duyệt tự điền.
 - **SĐT**: form không có `pattern` phía client; server (`normalizeVnPhone`) quyết định, lỗi theo trường hiện trên form (có JS).
 
+## Giới hạn đã biết (KNOWN LIMITATION): store bộ nhớ
+
+Đây là **giới hạn đã biết (KNOWN LIMITATION)**, giữ nguyên cho tới khi có kho bền.
+
+- Store in-memory tối đa 500 bản ghi, **theo từng isolate**. Store có thể bị đầy bởi các lead **đã gửi thành công** (Telegram đã nhận), kể cả lead của kẻ xấu gửi qua form.
+- Khi đầy, lead chắc chắn chưa gửi (mọi kênh `failed`/`skipped`, không mã khách POS) vẫn được dọn như hiện tại. Lead đã giao (`sent`), `unknown`, `pending` hoặc có mã khách POS thì được giữ trong 24 giờ (`pending` giữ cả sau 24 giờ).
+- Khi store đầy bởi các bản ghi được giữ đó, khách thật nhận 503 `lead-store-full` (kèm lời nhắn Zalo/gọi 0799169486) trong tối đa 24 giờ.
+- Rate limit, cầu dao, chống gửi trùng cũng chỉ đúng trong một isolate, và mất khi isolate bị thu hồi/deploy lại.
+- Kho bền (Cloudflare KV/D1) sẽ là **một PR riêng**, làm sau khi #12 (chuyển site sang Cloudflare) đã lên Cloudflare.
+
 ## Giới hạn hiện tại
 
-- `LEAD_STORE` chỉ hỗ trợ trống/`memory`: lưu trong RAM **từng isolate** Cloudflare Worker, mất khi isolate bị thu hồi/deploy lại, rate limit và cầu dao tính riêng từng isolate (và từng vị trí edge). Giá trị khác → 503 `lead-store-unsupported`. Kho bền (adapter D1/KV) mới để TODO trong `store.ts`, chưa có binding.
+- `LEAD_STORE` chỉ hỗ trợ trống/`memory`: lưu trong RAM **từng isolate** Cloudflare Worker, mất khi isolate bị thu hồi/deploy lại, rate limit và cầu dao tính riêng từng isolate (và từng vị trí edge). Giá trị khác → 503 `lead-store-unsupported`. Chưa có kho bền, chưa có binding (xem "Giới hạn đã biết").
 - Không retry/outbox: POS lỗi thì chỉ báo `LỖI <mã>` trong Telegram, anh nhập tay.
 - Thiếu `LEAD_IP_SALT` → vẫn rate limit, khoá HMAC-SHA256 (Web Crypto) bằng salt ngẫu nhiên sinh lần đầu dùng trong isolate (không đảo ngược được, không lưu IP thô).
-- Rate limit, cầu dao, giữ chỗ submission_id chỉ đúng trong một isolate (store bộ nhớ). Đã biết, chờ adapter D1/KV.
+- Rate limit, cầu dao, giữ chỗ submission_id chỉ đúng trong một isolate (store bộ nhớ): giới hạn đã biết, xem "Giới hạn đã biết".
 - Logic `src/lib/lead/**` chỉ dùng Web API chuẩn (Request/Response, fetch, URL, `crypto.subtle`, `crypto.getRandomValues`/`randomUUID`, TextEncoder), không `node:*`, không đọc env toàn cục: handler nhận `env` qua tham số.
 - `src/pages/api/lead.ts` là adapter mỏng: env lấy từ `locals.runtime.env` (Cloudflare) nếu có, không thì `process.env` (có guard `typeof process`); không dùng `import.meta.env` (Vite nhúng giá trị vào bundle lúc build). IP: chỉ `context.clientAddress`, không đọc header IP; không có thì `null`. Chạy `astro dev` cục bộ thì export env trong shell; file `.env` không được nạp vào `process.env`.
 - Nhánh này vẫn build bằng `@astrojs/vercel` (chưa đổi `astro.config.mjs`/`package.json`); chuyển sang `@astrojs/cloudflare` là việc riêng.
