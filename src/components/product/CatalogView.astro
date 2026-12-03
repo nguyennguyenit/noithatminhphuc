@@ -1,10 +1,11 @@
 ---
 // Product listing shared by /san-pham and /san-pham/<category>: title, quick filters by
-// chair/table type (matched on the product name), sort, product grid and empty states.
+// catalog subgroup, sort, product grid and empty states.
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
 import type { PublicModel } from '@lib/catalog/types';
+import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
 
 interface Props {
   title: string;
@@ -18,22 +19,9 @@ interface Props {
 const { title, description, models, activeHref, breadcrumb } = Astro.props;
 const listed = models;
 
-// Quick filters: a product matches when its name (lowercase, without diacritics)
-// contains one of the keywords.
-const quickFilters = [
-  { label: 'Ghế nhựa', keywords: ['ghe nhua'] },
-  { label: 'Ghế lưới / lò xo', keywords: ['ghe luoi', 'lo xo'] },
-  { label: 'Ghế inox', keywords: ['inox'] },
-  { label: 'Ghế vải bố / dù', keywords: ['vai bo', 'vai du', 'ghe du'] },
-  { label: 'Ghế tựa', keywords: ['ghe tua', 'lung tua'] },
-  { label: 'Ghế xếp', keywords: ['ghe xep', 'xep gon'] },
-  { label: 'Bàn tròn', keywords: ['ban tron'] },
-  { label: 'Bàn vuông', keywords: ['ban vuong'] },
-];
-
-function normalize(text: string): string {
-  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-}
+// Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
+// by its own category and subgroup (src/lib/catalog-quick-filters.ts), never by its title.
+const filters = quickFilters(listed);
 ---
 
 <div class="wrap flex flex-col gap-6 pb-9 pt-6 md:pt-8">
@@ -42,12 +30,12 @@ function normalize(text: string): string {
     <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
     <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{description}</p>
   </div>
-  {listed.length > 0 && (
+  {filters.length > 1 && (
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">
       <span class="mr-1 text-sm font-semibold">Lọc nhanh:</span>
       <button type="button" class="filter-chip" aria-pressed="true" data-filter-all>Tất cả</button>
-      {quickFilters.map((filter) => (
-        <button type="button" class="filter-chip" aria-pressed="false" data-filter-chip={filter.keywords.join('|')}>{filter.label}</button>
+      {filters.map((filter) => (
+        <button type="button" class="filter-chip" aria-pressed="false" data-filter-chip={filter.key}>{filter.label}</button>
       ))}
     </div>
   )}
@@ -95,7 +83,7 @@ function normalize(text: string): string {
         </div>
         <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-9 xl:grid-cols-3" id="product-grid">
           {listed.map((model, index) => (
-            <div data-product-item data-name={normalize(model.title)} data-price={model.priceFrom} data-order={index}>
+            <div data-product-item data-filter-key={quickFilterKey(model)} data-price={model.priceFrom} data-order={index}>
               <ProductCard model={model} />
             </div>
           ))}
@@ -130,6 +118,8 @@ function normalize(text: string): string {
 </style>
 
 <script>
+  import { matchesQuickFilters } from '@lib/catalog-quick-filters';
+
   const grid = document.getElementById('product-grid');
   const items = Array.from(document.querySelectorAll<HTMLElement>('[data-product-item]'));
   const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-chip]'));
@@ -140,11 +130,11 @@ function normalize(text: string): string {
 
   function apply() {
     const active = chips.filter((c) => c.getAttribute('aria-pressed') === 'true');
-    const keywords = active.flatMap((c) => (c.dataset.filterChip || '').split('|'));
+    const keys = active.map((c) => c.dataset.filterChip || '');
     allChip?.setAttribute('aria-pressed', String(active.length === 0));
     let visible = 0;
     for (const item of items) {
-      const show = keywords.length === 0 || keywords.some((k) => (item.dataset.name || '').includes(k));
+      const show = matchesQuickFilters(item.dataset.filterKey || '', keys);
       item.hidden = !show;
       if (show) visible++;
     }
