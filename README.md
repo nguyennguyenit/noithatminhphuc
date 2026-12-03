@@ -57,6 +57,26 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | runtime secret | Production | freshness alert |
 | `LEAD_*` | | | belong to the form lead PR |
 
+## Blog
+
+One Markdown file per post: `src/content/blog/<slug>.md`, the file name equal to `slug`. Frontmatter (checked by `src/lib/blog/schema.ts`, a wrong field fails the build):
+
+| Field | Value |
+| :-- | :-- |
+| `title`, `description` | text; `seoTitle` (optional) replaces `title` in `<title>` |
+| `slug` | kebab-case, equal to the file name |
+| `publishedAt`, `updatedAt` | date (`2026-12-01`) or empty; shown and put in `BlogPosting` only when set; the list is newest first, undated last |
+| `intent` | `commercial` or `informational` |
+| `sources` | at least one URL |
+| `relatedProducts` | catalog model slugs (`node scripts/catalog.mjs urls`, last part); shown as product cards. An unknown slug fails the build |
+| `faq` | optional `[{ q, a }]`, shown under the post with the shared FAQ block. A "Câu hỏi thường gặp" section written in the body stays plain Markdown (use one or the other) |
+| `image` | optional link-preview image, a site path or an https URL |
+| `draft` | `true` by default |
+
+**Drafts** (`draft: true`) are loaded but never built: no page, not in `/blog/`, not in the sitemap, and the content gate skips them, so a post can be merged with `[CẦN XÁC NHẬN: …]` placeholders. `/blog/` stays `noindex` (and out of the sitemap) until the first post is published. Body images need `width` and `height` (`tests/dist` checks every `<img>`), so write them as HTML.
+
+**Content gate** (`src/lib/blog/content-gate.ts`): to publish, set `draft: false`. The build then fails, listing file, rule and sentence, when the post's body or frontmatter text has a `[CẦN XÁC NHẬN` placeholder, a claim the shared matcher `findFabricated` (`tests/helpers/fabricated-content.mjs`) rejects, or a sentence about COD / thanh toán khi nhận hàng, đặt cọc, kiểm hàng, đổi trả / đổi mới, bảo hành, showroom, giao lắp / lắp đặt tại chỗ. The only exemption is a sentence equal, as a whole, to one of the shared allowlist (`POLICY_ALLOWED_SENTENCES`, `tests/fixtures/policy-allowed-sentences.txt`, from PR #4); until that list exists every such sentence fails, "Bảo hành 1 năm." included. A new allowed sentence needs the owner's approval in that file, not in the post. Check a post before pushing with `pnpm build` (or `pnpm test:build` for the gate's own tests).
+
 ## Commands
 
 | Command | Action |

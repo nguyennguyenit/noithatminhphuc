@@ -40,6 +40,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 ## Not yet mapped
 
 - Quick filters (`Lọc nhanh` chips) and sort on `#product-grid` (client-side); the filter rule itself is covered by `tests/catalog-quick-filters.test.mjs`.
-- Blog posts: `/blog` is an empty `noindex` page until the blog batch adds posts.
+- Blog posts: no browser journey. `/blog` stays an empty `noindex` page until a post in `src/content/blog/` has `draft: false`. Covered by `pnpm test` (`tests/blog-*.test.mjs`: schema, drafts, content gate), `pnpm test:build` (`tests/build/blog-build.test.mjs`: real build of the fixture post, its JSON-LD and sitemap entry, failing builds) and the static-build step (`tests/dist/dist-seo.test.mjs`, `tests/dist/dist-catalog.test.mjs`: one page per published post, none per draft).
 - Production-only behavior: Cloudflare headers/CSP and redirects as served (the static-build step checks them as configuration), a production build reading live POS, and a real Formspree response.
 - Rebuild endpoints and files: `/api/pos-webhook`, `/api/rebuild-cron`, `/api/freshness-cron`, `/build-info.json`, `/catalog-public.json` have no browser journey (machines call them). They are covered by `pnpm test` (`tests/rebuild-*.test.mjs`: secret, Deploy Hook, Telegram, freshness, baseline), `pnpm test:build` (production builds g, h, i) and the static-build step (`tests/dist/dist-rebuild.test.mjs`).
