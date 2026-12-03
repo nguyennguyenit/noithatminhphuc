@@ -1,6 +1,6 @@
 # Nội Thất Minh Phúc — noithatminhphuc.com
 
-Astro 5 site for Bàn ghế cafe Minh Phúc. Every page is prerendered except `/lien-he` (rendered on demand for its form endpoint). The product catalog is read from Pancake POS at build time, grouped into the models pinned in `src/lib/catalog/model-map.ts` and checked by a guard: a POS error, an empty or unknown catalog, a price jump or an outside image host fails the build, so the previous deployment stays live.
+Astro 5 site for Bàn ghế cafe Minh Phúc. Every page is prerendered except `/lien-he` (rendered on demand for its form endpoint) and three machine endpoints under `/api/` (rebuild). The product catalog is read from Pancake POS at build time, grouped into the models pinned in `src/lib/catalog/model-map.ts` and checked by a guard: a POS error, an empty or unknown catalog, a price jump or an outside image host fails the build, so the previous deployment stays live.
 
 ## Catalog source
 
@@ -12,9 +12,30 @@ Astro 5 site for Bàn ghế cafe Minh Phúc. Every page is prerendered except `/
 
 The snapshot is regenerated without a key from a recorded POS read: `node tests/fixtures/pos/replay-public-variations.mjs` (see `tests/fixtures/pos/README.md`). `scripts/catalog.mjs` checks a catalog, writes a snapshot from POS, or lists product URLs (header of the file).
 
+Every build also publishes `/catalog-public.json` (the snapshot format) and `/build-info.json` (`schemaVersion`, `builtAt`, `catalogSource`, `catalogFetchedAt`, `catalogHash`, `variationCount`, `models[{slug, priceFrom}]`). A production build compares POS with the live `/build-info.json` (the deployed prices, merged over the snapshot); when that file cannot be read it compares with the snapshot and logs `baseline=snapshot (live build-info: <reason>)`.
+
+## Rebuild and freshness
+
+| Trigger | Path | Does |
+| :-- | :-- | :-- |
+| POS webhook (type `products`) | `POST /api/pos-webhook`, header `x-pos-webhook-secret` | calls the Deploy Hook on every product change (Vercel cancels duplicate builds; 60 calls/hour cap). Other bodies: 204 and one log line `ignored` with key names. Hook failure: 502, POS redelivers after 10 and 40 minutes |
+| Vercel cron `0 20 * * *` (03:00 VN) | `GET /api/rebuild-cron` (Bearer `CRON_SECRET`) | calls the Deploy Hook |
+| Vercel cron `0 0 * * *` (07:00 VN) | `GET /api/freshness-cron` (Bearer `CRON_SECRET`) | reads the live `/build-info.json`; `catalogFetchedAt` older than 26 h, or the file unreadable, sends one Telegram message |
+| GitHub Actions, weekly | `.github/workflows/catalog-snapshot.yml` | reads `/catalog-public.json` from live (no key) via `scripts/catalog-snapshot-from-live.mjs`; when variations changed, opens or updates a PR on `chore/catalog-snapshot` (never merges) |
+
+Env (Production only): `POS_WEBHOOK_SECRET`, `CRON_SECRET`, `DEPLOY_HOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (see `.env.example`). `DEPLOY_HOOK_URL` must be a Vercel Deploy Hook (`https://api.vercel.com/v1/integrations/deploy/…`) or a Cloudflare Deploy Hook (`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>` or `…/client/v4/pages/webhooks/deploy_hooks/<id>`): https, default port, no user/password, no `#fragment`; any other URL is refused (`hook-url-invalid`). `VERCEL_DEPLOY_HOOK_URL` is still read when `DEPLOY_HOOK_URL` is empty. Changing one needs a redeploy. The webhook URL is `https://www.noithatminhphuc.com/api/pos-webhook` (the apex redirects).
+
+Runbook:
+- **Telegram "build catalog không lên live"**: the last builds failed (guard or POS). Open the latest Production deployment logs in Vercel; the guard prints every issue (`unmapped: "<name>"` → add an alias in `model-map.ts` by PR; `price-jump` → see below). "không đọc được /build-info.json": check the live site and the domain.
+- **A real price change over 30%** fails the guard by design. Fix: PR that updates the price in `src/data/catalog-snapshot.json`; set `CATALOG_SOURCE=snapshot` on Production and redeploy (the site serves the snapshot prices, warned); then remove the variable and redeploy (the next live build compares with the new live file).
+- **Instant Rollback** (Hobby: one step back only) turns off automatic production domain assignment: later hook builds do not go live and the freshness alert fires after 26 h. Promote a deployment to turn it back on.
+- **The weekly snapshot PR** turns `tests/catalog-snapshot-real.test.mjs` (and possibly `tests/dist`, hand-written 01/12 prices) red until the reviewer updates those constants or closes the PR.
+- **Pro plan**: the freshness cron may run `*/15 * * * *`; add alert de-duplication first, or a stale catalog sends 96 messages a day.
+- **Measure price → live** after setup: `node scripts/measure-price-to-live.mjs --url <product page> --expect-price <new price> --t0 now --timeout 1800`, then save the price in POS; it prints the minutes and a JSON line. Use a single-variation model (`ghe-bar-90cm`, `ghe-ban-luoi-vuong-chu-thap`), change under 30%, do not trigger the hook by hand while measuring.
+
 ## Environment
 
-See `.env.example`. Production switch: `DEPLOY_ENV=production` (`VERCEL_ENV=production` still accepted; `src/lib/deploy-env.ts`). Build (Production only): `PANCAKE_POS_SHOP_API_KEY`, `PANCAKE_POS_SHOP_ID`; optional `CATALOG_SOURCE`, `PUBLIC_GA4_ID`. Forms: `FORMSPREE_ENDPOINT` (read at build time by the static pages' newsletter and at request time by `/lien-he`).
+See `.env.example`. Production switch: `DEPLOY_ENV=production` (`VERCEL_ENV=production` still accepted; `src/lib/deploy-env.ts`). Build (Production only): `PANCAKE_POS_SHOP_API_KEY`, `PANCAKE_POS_SHOP_ID`; optional `CATALOG_SOURCE`, `PUBLIC_GA4_ID`. Runtime (Production only): see "Rebuild and freshness". Forms: `FORMSPREE_ENDPOINT` (read at build time by the static pages' newsletter and at request time by `/lien-he`).
 
 ## Commands
 
