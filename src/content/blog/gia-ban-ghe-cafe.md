@@ -27,7 +27,7 @@ Giá của mỗi mẫu là giá bán lẻ và cũng là giá khi mua nhiều. M�
 
 ## "Từ X đồng" nghĩa là gì
 
-Nhiều mẫu có các lựa chọn khác nhau trên cùng một trang sản phẩm, ví dụ màu hoặc kích cỡ, và các lựa chọn đó có thể có giá khác nhau. Bảng ghi mức thấp nhất trong các lựa chọn, vì vậy bạn thấy chữ "từ". Giá của lựa chọn bạn chọn nằm ở trang sản phẩm của mẫu đó. Các mẫu có nhiều lựa chọn khác giá được ghi chú trong bảng.
+Một số mẫu có các lựa chọn khác nhau trên cùng một trang sản phẩm, ví dụ màu hoặc kích cỡ, và các lựa chọn đó có thể có giá khác nhau. Bảng ghi mức thấp nhất trong các lựa chọn, vì vậy bạn thấy chữ "từ". Các mẫu có lựa chọn khác giá được ghi chú trong bảng: Ghế 3 mảnh, Ghế Camping, Bàn CNC cạnh vuông và Bàn giả dày. Giá của lựa chọn bạn chọn nằm ở trang sản phẩm của mẫu đó.
 
 ## Bảng giá ghế cafe
 
@@ -37,23 +37,23 @@ Xem toàn bộ ghế ở danh mục [ghế cafe](/san-pham/ghe-cafe/).
 
 | Mẫu | Giá |
 |---|---|
-| [Ghế CNC](/san-pham/ghe-cafe/ghe-cnc/) | từ 130.000 đồng (các lựa chọn khác nhau về giá) |
+| [Ghế CNC](/san-pham/ghe-cafe/ghe-cnc/) | từ 130.000 đồng |
 | [Ghế CNC lỗ oval](/san-pham/ghe-cafe/ghe-cnc-lo-oval/) | từ 145.000 đồng |
 | [Ghế lá](/san-pham/ghe-cafe/ghe-la/) | từ 115.000 đồng |
 | [Ghế kim cương](/san-pham/ghe-cafe/ghe-kim-cuong/) | từ 135.000 đồng |
 | [Ghế 1 mảnh](/san-pham/ghe-cafe/ghe-1-manh/) | từ 150.000 đồng |
 | [Ghế 3 mảnh](/san-pham/ghe-cafe/ghe-3-manh/) | từ 155.000 đồng (các lựa chọn khác nhau về giá) |
-| [Ghế 3 mảnh ống vuông](/san-pham/ghe-cafe/ghe-3-manh-ong-vuong/) | từ 150.000 đồng (các lựa chọn khác nhau về giá) |
+| [Ghế 3 mảnh ống vuông](/san-pham/ghe-cafe/ghe-3-manh-ong-vuong/) | từ 150.000 đồng |
 | [Ghế Sport](/san-pham/ghe-cafe/ghe-sport/) | từ 185.000 đồng |
 
 ### Ghế inox
 
 | Mẫu | Giá |
 |---|---|
-| [Ghế inox cao - lưới](/san-pham/ghe-cafe/ghe-inox-cao-luoi/) | từ 108.000 đồng (các lựa chọn khác nhau về giá) |
-| [Ghế inox cao - vải](/san-pham/ghe-cafe/ghe-inox-cao-vai/) | từ 105.000 đồng (các lựa chọn khác nhau về giá) |
-| [Ghế inox thấp - lưới](/san-pham/ghe-cafe/ghe-inox-thap-luoi/) | từ 100.000 đồng (các lựa chọn khác nhau về giá) |
-| [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/) | từ 95.000 đồng (các lựa chọn khác nhau về giá) |
+| [Ghế inox cao - lưới](/san-pham/ghe-cafe/ghe-inox-cao-luoi/) | từ 108.000 đồng |
+| [Ghế inox cao - vải](/san-pham/ghe-cafe/ghe-inox-cao-vai/) | từ 105.000 đồng |
+| [Ghế inox thấp - lưới](/san-pham/ghe-cafe/ghe-inox-thap-luoi/) | từ 100.000 đồng |
+| [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/) | từ 95.000 đồng |
 
 ### Ghế lò xo
 
@@ -61,15 +61,15 @@ Xem toàn bộ ghế ở danh mục [ghế cafe](/san-pham/ghe-cafe/).
 |---|---|
 | [Ghế lò xo cao](/san-pham/ghe-cafe/ghe-lo-xo-cao/) | từ 115.000 đồng |
 | [Ghế lò xo cao có tay tựa](/san-pham/ghe-cafe/ghe-lo-xo-cao-co-tay-tua/) | từ 160.000 đồng |
-| [Ghế lò xo thấp](/san-pham/ghe-cafe/ghe-lo-xo-thap/) | từ 105.000 đồng (các lựa chọn khác nhau về giá) |
+| [Ghế lò xo thấp](/san-pham/ghe-cafe/ghe-lo-xo-thap/) | từ 105.000 đồng |
 
 ### Ghế bắn lưới, bắn nệm
 
 | Mẫu | Giá |
 |---|---|
-| [Ghế bắn lưới](/san-pham/ghe-cafe/ghe-ban-luoi/) | từ 140.000 đồng (các lựa chọn khác nhau về giá) |
+| [Ghế bắn lưới](/san-pham/ghe-cafe/ghe-ban-luoi/) | từ 140.000 đồng |
 | [Ghế bắn lưới vuông chữ thập](/san-pham/ghe-cafe/ghe-ban-luoi-vuong-chu-thap/) | từ 155.000 đồng |
-| [Ghế bắn nệm](/san-pham/ghe-cafe/ghe-ban-nem/) | từ 150.000 đồng (các lựa chọn khác nhau về giá) |
+| [Ghế bắn nệm](/san-pham/ghe-cafe/ghe-ban-nem/) | từ 150.000 đồng |
 
 ### Ghế camping, ghế sắt vải bố, ghế bar
 
@@ -85,7 +85,7 @@ Xem toàn bộ bàn ở danh mục [bàn cafe](/san-pham/ban-cafe/).
 
 | Mẫu | Giá |
 |---|---|
-| [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/) | từ 88.000 đồng (các lựa chọn khác nhau về giá) |
+| [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/) | từ 88.000 đồng |
 | [Bàn CNC](/san-pham/ban-cafe/ban-cnc/) | từ 115.000 đồng |
 | [Bàn CNC cạnh vuông](/san-pham/ban-cafe/ban-cnc-canh-vuong/) | từ 145.000 đồng (các lựa chọn khác nhau về giá) |
 | [Bàn lá](/san-pham/ban-cafe/ban-la/) | từ 115.000 đồng |
@@ -103,7 +103,7 @@ Giả sử quán cần 10 bàn và 40 ghế, tức mỗi bàn 4 ghế. Đây là
 | Ghép giá thấp | 10 [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/): từ 880.000 đồng | 40 [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/): từ 3.800.000 đồng | từ 4.680.000 đồng |
 | Ghép ghế nhựa | 10 [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/): từ 880.000 đồng | 40 [Ghế lá](/san-pham/ghe-cafe/ghe-la/): từ 4.600.000 đồng | từ 5.480.000 đồng |
 
-Hai tổng này chưa gồm phí giao hàng: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]. Giá thực tế phụ thuộc lựa chọn bạn chọn trong từng mẫu. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh].
+Hai tổng này chưa gồm phí giao hàng: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]. Cả hai mẫu trong ví dụ này hiện có một mức giá trên trang sản phẩm. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh].
 
 ## Điều gì làm giá hai mẫu khác nhau
 
