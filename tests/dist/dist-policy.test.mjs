@@ -2,15 +2,15 @@
 // Not part of `pnpm test` (glob tests/*.test.mjs). Run after a build:
 //   env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build && node --test tests/dist/dist-policy.test.mjs
 //
-// Content: the sentences of tests/fixtures/policy-allowed-sentences.txt (facts the owner confirmed)
-// are the only source of sensitive copy. Every text unit a visitor or crawler reads on these pages
-// (the <article>, the descriptions, the titles, JSON-LD strings) that touches a sensitive topic
-// (warranty, deposit, inspection, delivery/assembly, showroom, returns, free, opening hours, a
-// clock time) must equal, after normalization, an allowlist sentence placed on that page
-// (PAGES[].sentences). Nothing tries to read meaning or detect negation: any other wording on those
-// topics fails. Structure (layout, title, canonical, indexing, sitemap, Zalo link) is checked
-// separately. The checkers are pure functions over HTML strings; the mutation tests at the bottom
-// run them on the real built HTML, changed in memory.
+// Content: a closed allowlist. Every text unit a visitor or crawler reads on these pages (the
+// <article>, the title/description metas incl. og/twitter, every JSON-LD string) must equal, after
+// normalization, either an allowlist sentence of tests/fixtures/policy-allowed-sentences.txt placed
+// on that page (PAGES[].sentences, facts the owner confirmed), or one of the page's structural
+// strings (structural(): its name, "<name> | <site name>", the Zalo line). Any other unit fails,
+// whatever its topic: nothing reads meaning, looks for keywords or detects negation. Structure
+// (layout, title, canonical, indexing, sitemap, Zalo link) is checked separately. The checkers are
+// pure functions over HTML strings; the mutation tests at the bottom run them on the real built
+// HTML, changed in memory.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,6 +23,16 @@ const SUFFIX = ' | Nội Thất Minh Phúc';
 const ZALO = '0799169486';
 const LAYOUT_DEFAULT_DESCRIPTION =
   'Nội thất phong cách Bắc Âu - Chất lượng cao, giá tốt. Giao hàng miễn phí toàn quốc.';
+
+/**
+ * Structural strings allowed besides the allowlist, matched exactly (after normalization). They are
+ * NOT business facts: the page name (H1), "<name> | <site name>" (<title>, og/twitter title, a
+ * JSON-LD breadcrumb name), and the one existing Zalo contact line. This is not a way around the
+ * allowlist: a new statement goes to tests/fixtures/policy-allowed-sentences.txt with the owner's
+ * sign-off.
+ */
+const ZALO_LINE = `Cần hỏi thêm, mời liên hệ Zalo ${ZALO}.`;
+const structural = (name) => [name, name + SUFFIX, ZALO_LINE];
 
 /** Each page and the allowlist sentences it carries (and the only page each one may appear on). */
 const PAGES = {
@@ -37,19 +47,9 @@ for (const p of Object.values(PAGES)) {
   p.file = `${p.slug}/index.html`;
   p.canonical = `${SITE}/${p.slug}/`;
   p.placed = new Set(p.sentences.map(normalizeSentence));
-  // The only exception: the page name, and "<name> | <site name>" (<title>, a JSON-LD breadcrumb
-  // name). A title names the page; it states no fact.
-  p.titles = new Set([p.name, p.name + SUFFIX].map(normalizeSentence));
+  p.structural = new Set(structural(p.name).map(normalizeSentence));
 }
 const ALLOWED = new Set(POLICY_ALLOWED_SENTENCES.map(normalizeSentence));
-
-const SENSITIVE_WORDS = [
-  'bảo hành', 'cọc', 'kiểm hàng', 'giao', 'lắp', 'showroom', 'đổi', 'trả hàng', 'miễn phí', 'mở cửa', 'kho mở',
-  'giờ làm việc',
-];
-const CLOCK_TIME = /\d{1,2}\s*(?:h|giờ|:\d\d)/u;
-/** `n` is a normalized unit (lower case). */
-const isSensitive = (n) => SENSITIVE_WORDS.some((word) => n.includes(word)) || CLOCK_TIME.test(n);
 
 const STRUCTURED_DATA = [
   'MerchantReturnPolicy', 'hasMerchantReturnPolicy', 'OfferShippingDetails', 'shippingDetails',
@@ -113,8 +113,13 @@ const metaContent = (metas, key) =>
 const titleTags = (head) => [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map((m) => decode(m[1]).trim());
 
 const LD_JSON = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
+// JSON-LD keywords (@context, @type, @id) hold vocabulary terms and addresses, not copy.
+const LD_KEYWORDS = new Set(['@context', '@type', '@id']);
 const jsonStrings = (v) =>
-  typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(jsonStrings) : [];
+  typeof v === 'string' ? [v]
+    : Array.isArray(v) ? v.flatMap(jsonStrings)
+      : v && typeof v === 'object' ? Object.entries(v).filter(([k]) => !LD_KEYWORDS.has(k)).flatMap(([, x]) => jsonStrings(x))
+        : [];
 
 // ---------------------------------------------------------------- content checker
 /**
@@ -150,12 +155,8 @@ function checkContent(html, key, { enforce = true } = {}) {
   if (enforce) {
     for (const unit of [...article, ...other]) {
       const n = normalizeSentence(unit);
-      if (page.titles.has(n)) continue;
-      if (ALLOWED.has(n)) {
-        if (!page.placed.has(n)) problems.push(`câu allowlist nằm sai trang: "${unit}"`);
-      } else if (isSensitive(n)) {
-        problems.push(`câu nhạy cảm không có trong allowlist: "${unit}"`);
-      }
+      if (page.placed.has(n) || page.structural.has(n)) continue;
+      problems.push(ALLOWED.has(n) ? `câu allowlist nằm sai trang: "${unit}"` : `đơn vị không có trong allowlist: "${unit}"`);
     }
   }
   const articleNorm = new Set(article.map(normalizeSentence));
@@ -289,7 +290,7 @@ for (const key of Object.keys(PAGES)) {
     assert.deepEqual(checkStructure(readPage(key).html, key), []);
   });
 
-  test(`${page.slug}: sensitive copy is only its allowlist sentences, all of them present`, () => {
+  test(`${page.slug}: every text unit is an allowlist sentence of this page or a structural string; all its sentences present`, () => {
     assert.deepEqual(checkContent(readPage(key).html, key), []);
   });
 
@@ -338,25 +339,44 @@ const PLACES = {
   'JSON-LD': (html, s) => replaceOnce(html, '</head>', `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', description: s })}</script></head>`),
 };
 
+// Sentences outside the allowlist: each must be reported on both pages and in every place, whatever
+// its topic (no keyword list decides what is checked).
+const OUTSIDE = [
+  'Thanh toán khi nhận hàng (COD).',
+  'Thanh toán trước 100%.',
+  'Được hoàn tiền nếu không hài lòng.',
+  'Trả lại hàng trong 30 ngày.',
+  'Ship nhanh trong ngày.',
+  'Sản phẩm lỗi được sửa không mất tiền.',
+  'Tư vấn cả ngày lẫn đêm.',
+  'Đơn lớn hoặc đặt mẫu, màu riêng được miễn đặt cọc.',
+  'Khách bị buộc kiểm hàng rồi mới nhận.',
+  'Khách được kiểm tra hàng rồi mới nhận.',
+  'Nhận hàng sau ba ngày.',
+  'Sản phẩm hỏng thì sửa.',
+  'Bảo hành 5 năm.',
+  'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.',
+  'Kho mở cửa 8h–22h.',
+  'Tư vấn 8h–23h.',
+  'Giao hàng miễn phí.',
+  'Có showroom.',
+  'Hàng giao lắp tận nơi.',
+];
 const MUST_FAIL = [
-  ['gh', 'Đơn lớn hoặc đặt mẫu, màu riêng được miễn đặt cọc.'],
-  ['gh', 'Khách bị buộc kiểm hàng rồi mới nhận.'],
-  ['bh', 'Bảo hành 5 năm.'],
-  ['bh', 'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.'],
-  ['gh', 'Kho mở cửa 8h–22h.'],
-  ['gh', 'Tư vấn 8h–23h.'],
-  ['gh', 'Giao hàng miễn phí.'],
-  ['gh', 'Có showroom.'],
-  ['gh', 'Hàng giao lắp tận nơi.'],
-  // An allowlist sentence on the page it does not belong to.
+  ...OUTSIDE.flatMap((s) => [['gh', s], ['bh', s]]),
+  // An allowlist sentence, or the other page's name, on the page it does not belong to.
   ['gh', 'Bảo hành 1 năm.'],
   ['bh', 'Kho mở cửa 8h–20h.'],
+  ['bh', 'Chính sách giao hàng'],
+  // The Zalo line, reworded.
+  ['gh', `Cần hỏi thêm, mời liên hệ Zalo ${ZALO}, hỗ trợ 24/7.`],
 ];
 const MUST_PASS = [
   ['gh', 'Tư vấn 8h–21h.'],
   ['bh', 'Bảo hành 1 năm.'],
-  ['gh', 'Cần hỏi thêm, mời liên hệ Zalo 0799169486.'],
-  ['bh', 'Cần hỏi thêm, mời liên hệ Zalo 0799169486.'],
+  ['gh', ZALO_LINE],
+  ['bh', ZALO_LINE],
+  ['bh', 'Chính sách bảo hành | Nội Thất Minh Phúc'],
 ];
 
 const plantedUnit = (html, sentence) => {
