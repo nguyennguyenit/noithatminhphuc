@@ -33,9 +33,12 @@ test('CI pins an exact Node version whose major is the engines.node major', () =
 test('a major mismatch or a malformed pin is caught (the check above is not vacuous)', () => {
   const base = { pkg: read('package.json'), ci: read('.github/workflows/ci.yml') };
   assert.deepEqual(pinProblems(nodePins(base)), []);
+  const major = Number(nodePins(base).ci.split('.')[0]);
+  const other = major - 2; // a different even (LTS) major
   const withEngines = (node) => nodePins({ ...base, pkg: JSON.stringify({ engines: { node } }) });
-  assert.match(pinProblems(withEngines('24.x')).join(), /major differs/);
-  assert.match(pinProblems(withEngines('>=22')).join(), /not "<major>.x"/);
-  assert.match(pinProblems(nodePins({ ...base, ci: base.ci.replace(/NODE_VERSION: \S+/, 'NODE_VERSION: 24.22.1') })).join(), /major differs/);
-  assert.match(pinProblems(nodePins({ ...base, ci: base.ci.replace(/NODE_VERSION: \S+/, 'NODE_VERSION: 22') })).join(), /not an exact/);
+  const withCi = (v) => nodePins({ ...base, ci: base.ci.replace(/NODE_VERSION: \S+/, `NODE_VERSION: ${v}`) });
+  assert.match(pinProblems(withEngines(`${other}.x`)).join(), /major differs/);
+  assert.match(pinProblems(withEngines(`>=${major}`)).join(), /not "<major>.x"/);
+  assert.match(pinProblems(withCi(`${other}.0.0`)).join(), /major differs/);
+  assert.match(pinProblems(withCi(`${major}`)).join(), /not an exact/);
 });
