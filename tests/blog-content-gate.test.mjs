@@ -157,6 +157,10 @@ test('a topic cut across blocks between whole words fails: paragraphs, list item
   await blocks('policy:gia-si', ['Có giá\n\nsỉ.', '- Giá\n- sỉ từ 10 ghế.', table('| Giá | sỉ |')]);
 });
 
+test('the words of a phrase separated by a comma, slash, dash, "&" or "và" still fail', async () => {
+  await blocks('policy:giao-lap', ['Shop giao, lắp bàn ghế.', 'giao/lắp', 'giao,lắp', 'giao - lắp', 'giao & lắp', 'giao và lắp']);
+});
+
 test('accepted trade-off: a policy word cut mid-word between blocks, or words split by punctuation, pass', async () => {
   // Topics are matched on the post's words joined with one space, never glued: a reader of two
   // separate blocks sees two separate words ("Đặt c" / "ọc", "show" / "room"). These cases failed

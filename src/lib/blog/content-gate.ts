@@ -36,9 +36,9 @@
 //    cut out of the joined text as a substring: "Không bảo hành 1 năm." stays a violation. Topic
 //    patterns are word-aware: COD only as a standalone word (not in "code", "barcode", "co dãn"
 //    across a space it is never glued); the words of a phrase (đặt cọc, kiểm hàng, đổi trả, giao
-//    lắp, …) may be separated by whitespace, hyphens, dashes or underscores ("Đặt-cọc"), never by
-//    . , ; : ! ? … brackets or quotes ("vị trí đặt. Cọc tre" passes). Issues found in both forms
-//    are reported once.
+//    lắp, …) may be separated by whitespace, hyphens, dashes, underscores, commas, slashes, "&" or
+//    the word "và" ("Đặt-cọc", "giao, lắp", "giao/lắp", "giao và lắp"), never by . ; : ! ? …
+//    brackets or quotes ("vị trí đặt. Cọc tre" passes). Issues found in both forms are reported once.
 // 4. Placeholders across blocks, whole post: the text of every frontmatter string and block joined
 //    with NO separator, then `flattenKeepBrackets` (invisible characters removed, NFC, lowercase,
 //    every whitespace, punctuation and symbol character removed EXCEPT "[" and "]") and searched
@@ -51,7 +51,7 @@
 // Known leftovers (accepted): a Markdown link whose TEXT starts with the words,
 // "[cần xác nhận kích thước](/x)", is bracketed in the source and fails; a POLICY keyword cut
 // mid-word between two blocks ("Đặt c" / "ọc", "show" / "room" as two paragraphs) is read as two
-// words and passes; hyphens, dashes and underscores between the words of a phrase still match.
+// words and passes; a phrase split by ; : brackets or quotes ("giao; lắp") passes.
 // Anything that still throws is reported as a `gate-error` issue for the file, not a crash.
 //
 // Dependency on PR #4 (ph/bg-chinh-sach): that PR adds POLICY_ALLOWED_SENTENCES and
@@ -95,8 +95,8 @@ export interface GateIssue {
   text: string;
 }
 
-/** Between the words of a phrase: whitespace, hyphens, dashes, underscores; never . , ; : ! ? … brackets or quotes. */
-const SEP = String.raw`[\s_\p{Pd}]*`;
+/** Between the words of a phrase: whitespace, hyphens, dashes, underscores, commas, slashes, "&", the word "và"; never . ; : ! ? … brackets or quotes. */
+const SEP = String.raw`(?:[\s_\p{Pd},/&]|và)*`;
 /** A topic pattern from phrases written with single spaces: each space becomes SEP. */
 const phrases = (...alternatives: string[]) => new RegExp(alternatives.map((a) => a.replaceAll(' ', SEP)).join('|'), 'iu');
 
@@ -108,7 +108,7 @@ export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
   { topic: 'doi-tra', pattern: phrases('đổi trả', 'đổi mới', 'trả hàng', 'hoàn tiền') },
   { topic: 'bao-hanh', pattern: phrases('bảo hành') },
   { topic: 'showroom', pattern: phrases('showroom', 'phòng trưng bày') },
-  { topic: 'giao-lap', pattern: phrases('giao (?:(?:&|và) )?lắp', 'lắp (?:đặt )?(?:tại|tận) (?:chỗ|nơi|nhà|quán)') },
+  { topic: 'giao-lap', pattern: phrases('giao lắp', 'lắp (?:đặt )?(?:tại|tận) (?:chỗ|nơi|nhà|quán)') },
   { topic: 'gia-si', pattern: phrases('giá sỉ') },
 ];
 
