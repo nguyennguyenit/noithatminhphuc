@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, SITE, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
+import { POLICY_ROUTES } from '../helpers/policy-routes.mjs';
 
 assertFreshBuild();
 
@@ -156,9 +157,11 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   assert.ok(!urls.some((u) => /\/(blog|studio)(\/|$)|\/404/.test(new URL(u).pathname)), 'no blog, studio or 404');
   const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(robotsOf(f) ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
-  // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/.
+  // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/,
+  // and each policy route whose page is built (none required).
   const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).length;
-  assert.equal(urls.length, 2 + listedCategories + 29 + 2, `categories with models: ${listedCategories}`);
+  const builtPolicies = Object.values(POLICY_ROUTES).filter((r) => htmlPages().includes(r.file)).length;
+  assert.equal(urls.length, 2 + listedCategories + 29 + 2 + builtPolicies, `categories with models: ${listedCategories}, policy pages built: ${builtPolicies}`);
 });
 
 test('a category with no model is built but noindex,follow and out of the sitemap; with models it is indexed and listed', () => {
