@@ -2,7 +2,10 @@
 // src/content/blog of a throwaway copy of the working tree (never into the repo, so no test post
 // can reach a production build). A published post is built with its table of contents, FAQ,
 // related models, quote block, BlogPosting + BreadcrumbList and a sitemap entry; the draft is not
-// built anywhere; a published post with a placeholder fails the build naming file and text.
+// built anywhere; a published post with a placeholder fails the build naming file and text. The
+// content gate also runs on the BUILT HTML of the post body: clean for the fixture, flagged once a
+// forbidden sentence is in it; and the build's own gate (on `entry.rendered.html`) flags cases only
+// rendered HTML shows (inline HTML, an entity line break).
 // The copy gets its own node_modules/.astro (Astro's content cache): the packages are linked one by
 // one, so no fixture entry is ever cached in the repo's node_modules.
 // Run: pnpm test:build
@@ -15,7 +18,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { OUTPUT_DIR, STATIC_DIR } from '../helpers/build-output.mjs';
-import { findFabricated } from '../helpers/fabricated-content.mjs';
+import * as fab from '../helpers/fabricated-content.mjs';
+import { checkPostContent } from '../../src/lib/blog/content-gate.ts';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = 'https://www.noithatminhphuc.com';
@@ -116,7 +120,13 @@ test('a published post is built with its parts and listed; the draft is built no
   assert.equal(crumbs.length, 1);
   assert.deepEqual(crumbs[0].itemListElement.map((i) => i.item), [`${SITE}/`, `${SITE}/blog/`, url]);
   assert.doesNotMatch(JSON.stringify(blocks), /LocalBusiness|openingHours|PostalAddress|"price"|Offer/);
-  assert.deepEqual(findFabricated(doc.querySelector('main').text), []);
+  assert.deepEqual(fab.findFabricated(doc.querySelector('main').text), []);
+
+  // The gate on the built post body: clean, and a forbidden sentence added to it is flagged.
+  const body = doc.querySelector('[data-post-body]').innerHTML;
+  const builtGate = (html) => checkPostContent({ file: `dist/blog/${POST}/index.html`, html, frontmatter: [] }, fab);
+  assert.deepEqual(builtGate(body), []);
+  assert.deepEqual(builtGate(`${body}<p>Shop có show<span>room</span>.</p>`).map((i) => [i.rule, i.text]), [['policy:showroom', 'Shop có showroom.']]);
 
   const list = html('blog/index.html');
   assert.equal(list.querySelector('meta[name="robots"]'), null, '/blog/ is indexable once a post is published');
@@ -147,12 +157,16 @@ test('only drafts: no post page, /blog/ stays noindex and out of the sitemap', a
 });
 
 test('a published post with a placeholder or a policy sentence fails the build, naming file and text', async () => {
-  const published = fixture(`${DRAFT}.md`).replace('draft: true', 'draft: false').replace('  - mau-khong-co-trong-catalog', '  - ghe-la');
+  const published = fixture(`${DRAFT}.md`).replace('draft: true', 'draft: false').replace('  - mau-khong-co-trong-catalog', '  - ghe-la')
+    + '\nĐặt <em>cọc</em> 30%.\n\nĐổi&NewLine;trả trong 7 ngày.\n';
   const run = await build({ [`${DRAFT}.md`]: published });
   assert.notEqual(run.code, 0);
   assert.match(run.log, /blog posts invalid/);
   assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: placeholder "\[CẦN XÁC NHẬN: phí giao hàng\]"/);
   assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:showroom "showroom" in: Shop có showroom ở Hà Nội\./);
+  assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:dat-coc "Đặt cọc" in: Đặt cọc 30%\./);
+  assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:doi-tra "Đổi trả" in: Đổi trả trong 7 ngày\./);
+  assert.doesNotMatch(run.log, /gate-error/, 'the gate read entry.rendered.html');
 });
 
 test('a published post naming a model outside the catalog fails the build', async () => {
