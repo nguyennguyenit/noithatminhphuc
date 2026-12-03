@@ -1,103 +1,34 @@
 ---
-// Blog listing ("Góc tư vấn"): Sanity posts only. The newest post is featured; when the
-// CMS has no posts an "updating" message is shown instead of demo articles.
-export const prerender = false;
-
+// Blog ("Góc tư vấn") placeholder: no posts yet (the blog batch adds them), kept out of
+// search results.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
-import { sanityFetch, urlFor } from '@lib/sanity';
-import { ALL_POSTS } from '@lib/queries';
-import { formatDate } from '@lib/utils';
 import { contact } from '@/config/site';
-
-interface Post {
-  _id: string;
-  title: string;
-  slug: { current: string };
-  excerpt?: string;
-  mainImage?: any;
-  publishedAt?: string;
-}
-
-const posts = (await sanityFetch<Post[]>(ALL_POSTS)).filter((p) => p.slug?.current);
-const [featured, ...rest] = posts;
 ---
 
-<BaseLayout
-  title="Blog"
-  description="Kinh nghiệm setup quán cafe: chọn ghế, chọn bàn, tính số lượng theo mặt bằng và bảo quản bàn ghế."
->
+<BaseLayout title="Blog" description="Bài viết của Nội Thất Minh Phúc về bàn ghế cafe." noindex>
   <Header slot="header" active="/blog" />
 
   <section class="wrap flex flex-col gap-5 pb-9 pt-6 md:pt-9">
-    <Breadcrumb items={[{ label: 'Blog' }]} />
+    <Breadcrumb items={[{ label: 'Blog', href: '/blog/' }]} />
     <div class="flex max-w-2xl flex-col gap-3.5">
       <span class="eyebrow">Góc tư vấn</span>
-      <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Kinh nghiệm setup quán cafe</h1>
+      <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Blog</h1>
       <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
-        Chọn ghế, chọn bàn, tính số lượng theo mặt bằng và giữ bàn ghế bền — viết cho chủ quán cafe, trà sữa, quán vỉa hè.
+        Kinh nghiệm chọn ghế, chọn bàn và tính số lượng theo mặt bằng, viết cho chủ quán cafe, trà sữa, quán vỉa hè.
       </p>
     </div>
   </section>
 
-  {featured ? (
-    <>
-      <section class="wrap pb-16 md:pb-[72px]">
-        <a href={`/blog/${featured.slug.current}`} class="grid grid-cols-1 items-center gap-6 text-ink no-underline md:grid-cols-[7fr_5fr] md:gap-12">
-          {featured.mainImage ? (
-            <img src={urlFor(featured.mainImage).width(960).height(600).url()} alt={featured.title} class="aspect-[16/10] w-full rounded-xl object-cover" width="960" height="600" />
-          ) : (
-            <div class="img-placeholder aspect-[16/10] rounded-xl" aria-hidden="true"></div>
-          )}
-          <div class="flex flex-col gap-4">
-            <h2 class="heading-display text-[26px] leading-[1.2] md:text-[40px] md:leading-[1.15]">{featured.title}</h2>
-            {featured.excerpt && <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{featured.excerpt}</p>}
-            {featured.publishedAt && <span class="text-sm text-ink-subtle">{formatDate(featured.publishedAt)}</span>}
-            <span class="font-semibold text-brand">Đọc bài →</span>
-          </div>
-        </a>
-      </section>
-
-      {rest.length > 0 && (
-        <section class="bg-surface py-16 md:py-20">
-          <ul class="wrap grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((post) => (
-              <li>
-                <a href={`/blog/${post.slug.current}`} class="flex flex-col gap-3.5 text-ink no-underline">
-                  {post.mainImage ? (
-                    <img src={urlFor(post.mainImage).width(600).height(400).url()} alt={post.title} class="aspect-[3/2] w-full rounded-lg object-cover" width="600" height="400" loading="lazy" />
-                  ) : (
-                    <div class="img-placeholder aspect-[3/2] rounded-lg" aria-hidden="true"></div>
-                  )}
-                  <span class="heading-display text-h3">{post.title}</span>
-                  {post.publishedAt && <span class="text-sm text-ink-subtle">{formatDate(post.publishedAt)}</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </>
-  ) : (
-    <section class="wrap pb-20">
-      <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
-        <h2 class="heading-display text-h3">Bài viết đang được cập nhật</h2>
-        <p class="max-w-md text-ink-muted">Cần tư vấn chọn bàn ghế cho quán ngay? Gọi hoặc nhắn Zalo {contact.hotline}.</p>
-      </div>
-    </section>
-  )}
-
-  <section class="bg-ink text-cream">
-    <div class="wrap flex flex-wrap items-center justify-between gap-6 py-14">
-      <div class="flex flex-col gap-2">
-        <h2 class="heading-display text-[26px] md:text-[32px]">Sắp mở quán?</h2>
-        <p class="text-cream/80">Gửi mẫu và số lượng cần mua, nhận báo giá qua Zalo.</p>
-      </div>
-      <div class="flex flex-wrap gap-3">
-        <button type="button" class="btn btn-light" data-quote-open data-quote-product="Setup bàn ghế cho quán mới">Nhận báo giá</button>
-        <a href={contact.hotlineHref} class="btn btn-outline-light">Gọi ngay</a>
+  <section class="wrap pb-20">
+    <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
+      <h2 class="heading-display text-h3">Chưa có bài viết</h2>
+      <p class="max-w-md text-ink-muted">Trong lúc chờ, bạn có thể xem các mẫu bàn ghế cafe hoặc nhắn Zalo {contact.hotline} để được tư vấn.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a href="/san-pham/" class="btn btn-primary">Xem sản phẩm</a>
+        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
       </div>
     </div>
   </section>

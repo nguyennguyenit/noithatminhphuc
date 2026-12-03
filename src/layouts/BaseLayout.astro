@@ -1,29 +1,31 @@
 ---
 import '@/styles/global.css';
 import QuoteDialog from '@components/quote/QuoteDialog.astro';
+import { canonicalUrl } from '@lib/seo/site-url';
 
 interface Props {
   title: string;
   description?: string;
+  /** Absolute or site-relative image for link previews. */
   image?: string;
-  canonical?: string;
-  /** Keep placeholder pages (e.g. a category not yet in the CMS) out of search results. */
+  /** Keep placeholder pages (the blog before its first post, a category with no model yet) out of
+   *  search results; their links are still followed (`noindex,follow`). */
   noindex?: boolean;
 }
 
 const {
   title,
-  description = 'Bàn ghế quán cafe cho chủ quán cafe, trà sữa, quán vỉa hè: ghế nhựa, ghế lưới, ghế inox, ghế xếp, bàn tròn, bàn vuông, xe quầy. Nhận báo giá qua điện thoại hoặc Zalo.',
-  image = '/images/og-image.jpg',
-  canonical,
+  description = 'Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.',
+  image = '/images/logo.png',
   noindex = false,
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
 const fullTitle = title === siteTitle ? title : `${title} | ${siteTitle}`;
-const canonicalUrl = canonical || Astro.url.href;
+const site = String(Astro.site);
+const canonical = canonicalUrl(site, Astro.url.pathname);
+const imageUrl = new URL(image, site).href;
 
-// GA4 Measurement ID - replace with actual ID or use env var
 const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
 ---
 
@@ -38,8 +40,8 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <title>{fullTitle}</title>
     <meta name="title" content={fullTitle} />
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/images/logo.png" />
@@ -47,18 +49,18 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:url" content={canonical} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={image} />
+    <meta property="og:image" content={imageUrl} />
     <meta property="og:locale" content="vi_VN" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonicalUrl} />
+    <meta property="twitter:url" content={canonical} />
     <meta property="twitter:title" content={fullTitle} />
     <meta property="twitter:description" content={description} />
-    <meta property="twitter:image" content={image} />
+    <meta property="twitter:image" content={imageUrl} />
 
     <!-- Fonts: Be Vietnam Pro (text) + Playfair Display (headings), both with Vietnamese glyphs -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -68,7 +70,7 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
       rel="stylesheet"
     />
 
-    <!-- Slot for additional head content -->
+    <!-- Slot for additional head content (JSON-LD) -->
     <slot name="head" />
 
     <!-- Google Analytics 4 -->

@@ -1,40 +1,30 @@
 ---
-// "Ghép bộ cho quán": other products from the same category, as product cards.
+// "Ghép bộ cho quán": other models of the same category, as product cards.
 import ProductCard from './ProductCard.astro';
-
-interface Product {
-  _id: string;
-  name: string;
-  slug?: { current?: string | null } | null;
-  category?: string;
-  categorySlug?: string | null;
-  images?: any[];
-  price?: number | null;
-  badges?: string[];
-}
+import type { PublicModel } from '@lib/catalog/types';
 
 interface Props {
-  products: Product[];
+  models: PublicModel[];
   title?: string;
 }
 
-const { products, title = 'Ghép bộ cho quán' } = Astro.props;
+const { models, title = 'Ghép bộ cho quán' } = Astro.props;
 ---
 
-{products.length > 0 && (
+{models.length > 0 && (
   <section class="bg-surface py-16 md:py-[88px]">
     <div class="wrap flex flex-col gap-9">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex flex-col gap-3">
-          <span class="eyebrow">Dùng kèm</span>
+          <span class="eyebrow">Cùng danh mục</span>
           <h2 class="heading-display text-[26px] md:text-[40px] md:leading-[1.1]">{title}</h2>
         </div>
         <a href="/san-pham/" class="font-semibold no-underline">Xem thêm →</a>
       </div>
       <div class="flex gap-3 overflow-x-auto pb-2 scrollbar-hide lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible">
-        {products.map((product) => (
+        {models.map((model) => (
           <div class="w-[156px] shrink-0 lg:w-auto">
-            <ProductCard product={product} />
+            <ProductCard model={model} />
           </div>
         ))}
       </div>

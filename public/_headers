@@ -1,0 +1,12 @@
+# Response headers for Cloudflare static assets. Rules apply in file order and a repeated
+# header is joined with ", ", so the narrow /images/* rule comes after /* and detaches
+# Cache-Control before setting it. Checked by tests/dist/dist-csp.test.mjs.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-XSS-Protection: 1; mode=block
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://content.pancake.vn https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none';
+
+/images/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

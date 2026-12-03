@@ -1,82 +1,41 @@
 ---
-// Category page: products of one Sanity category. Planned café categories that are not
-// in Sanity yet render an empty, noindex page; any other slug is a 404.
-// `tat-ca` is the production target of the vercel.json redirect for /san-pham, so it
-// renders the full "Bàn ghế cafe" listing (canonical /san-pham/).
-export const prerender = false;
-
+// Category page: the category's models with quick filters and sort. A category may have no
+// model yet (Bàn ghế ngoài trời): no "giá từ" then, and the page stays out of search results
+// (noindex,follow; astro.config.mjs keeps noindex pages out of the sitemap).
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import CatalogView from '@components/product/CatalogView.astro';
-import { sanityFetch } from '@lib/sanity';
-import { ALL_PRODUCTS, CATEGORY_BY_SLUG, PRODUCTS_BY_CATEGORY_SLUG } from '@lib/queries';
-import { PLANNED_CATEGORIES } from '@lib/navigation';
-import { productCategories } from '@/config/site';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { CATEGORIES, CATEGORY_ORDER, categoryTrail } from '@lib/catalog/taxonomy';
+import type { CategorySlug } from '@lib/catalog/types';
+import { formatPrice } from '@lib/utils';
 
-interface Category {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  description?: string;
+export function getStaticPaths() {
+  return CATEGORY_ORDER.map((category) => ({ params: { category } }));
 }
 
-interface Product {
-  _id: string;
-  name: string;
-  slug?: { current?: string | null } | null;
-  category?: string;
-  categorySlug?: string | null;
-  images?: any[];
-  price?: number | null;
-  material?: string;
-  badges?: string[];
-}
-
-const ALL_SLUG = 'tat-ca';
-const ALL_TITLE = 'Bàn ghế cafe';
-const { category: categorySlug } = Astro.params;
-const isAll = categorySlug === ALL_SLUG;
-
-const [category, products] = isAll
-  ? [null, await sanityFetch<Product[]>(ALL_PRODUCTS)]
-  : await Promise.all([
-      sanityFetch<Category | null>(CATEGORY_BY_SLUG, { slug: categorySlug }),
-      sanityFetch<Product[]>(PRODUCTS_BY_CATEGORY_SLUG, { categorySlug }),
-    ]);
-
-// Menu entry for this category (with or without a trailing slash); its label is the name
-// shown in the header, so the page title matches the link the visitor clicked.
-const menuEntry = isAll
-  ? productCategories.find((c) => c.href === '/san-pham/')
-  : productCategories.find((c) => c.href.replace(/\/$/, '') === `/san-pham/${categorySlug}`);
-const planned = PLANNED_CATEGORIES.find((c) => c.slug === categorySlug);
-const exists = isAll || Boolean(category) || Boolean(planned);
-const categoryName = isAll ? ALL_TITLE : (menuEntry?.label ?? planned?.name ?? category?.name);
-if (!exists || !categoryName) {
-  return Astro.redirect('/404');
-}
-
-const description = isAll
-  ? 'Ghế và bàn cho quán cafe, trà sữa, quán vỉa hè. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.'
-  : (category?.description ??
-    `${categoryName} cho quán cafe, trà sữa, quán vỉa hè. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`);
+const slug = Astro.params.category as CategorySlug;
+const category = CATEGORIES[slug];
+const models = (await getBuiltCatalog()).byCategory[slug];
+const href = `/san-pham/${slug}/`;
+const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
+const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} mẫu, giá từ ${formatPrice(from)}`;
 ---
 
 <BaseLayout
-  title={categoryName}
-  description={description}
-  noindex={!isAll && !category}
-  canonical={isAll ? new URL('/san-pham/', Astro.url).href : undefined}
+  title={category.name}
+  description={`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
+  noindex={models.length === 0}
 >
-  <Header slot="header" active={menuEntry?.href} />
+  <Header slot="header" active={href} />
 
   <CatalogView
-    title={categoryName}
-    description={description}
-    products={products}
-    activeHref={menuEntry?.href ?? ''}
-    breadcrumb={isAll ? [{ label: ALL_TITLE }] : [{ label: ALL_TITLE, href: '/san-pham/' }, { label: categoryName }]}
+    title={category.name}
+    description={`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
+    models={models}
+    activeHref={href}
+    breadcrumb={categoryTrail(slug)}
   />
 
   <Footer slot="footer" />

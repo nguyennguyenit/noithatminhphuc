@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { HOST, PORT, MOCK_PORT, MOCK_URL, LEAD_HOST_PATTERNS, EXTERNAL_READ_ALLOW, ensureDir } from './config.mjs';
+import { HOST, PORT, MOCK_PORT, MOCK_URL, LEAD_HOST_PATTERNS, EXTERNAL_READ_ALLOW, IMAGE_READ_ALLOW, ensureDir } from './config.mjs';
 
 export async function launchBrowser() {
   return chromium.launch({ headless: true });
@@ -12,8 +12,8 @@ export async function launchBrowser() {
 
 // Egress policy, applied to every request the page makes:
 //   our dev server / mock      -> continue
-//   lead/CRM host (Formspree)  -> re-routed to the local mock, response fulfilled from the mock
-//   allow-listed read (GET)    -> continue (fonts, Sanity CDN images)
+//   lead/CRM host (Formspree, POS API) -> re-routed to the local mock, response fulfilled from the mock
+//   allow-listed read (GET)    -> continue (fonts; POS product photos: resourceType image only)
 //   anything else              -> aborted and logged as blocked-external
 export async function newContext(browser, { netlog, viewport = { width: 1366, height: 900 }, isMobile = false } = {}) {
   const context = await browser.newContext({ viewport, isMobile, hasTouch: isMobile, locale: 'vi-VN' });
@@ -32,8 +32,10 @@ export async function newContext(browser, { netlog, viewport = { width: 1366, he
       const response = await route.fetch({ url: target, headers });
       return route.fulfill({ response });
     }
-    if (req.method() === 'GET' && EXTERNAL_READ_ALLOW.some((re) => re.test(u.hostname))) {
-      netlog.push({ kind: 'external-read-allowed', method: 'GET', url: req.url() });
+    const readAllowed = EXTERNAL_READ_ALLOW.some((re) => re.test(u.hostname))
+      || (req.resourceType() === 'image' && IMAGE_READ_ALLOW.some((re) => re.test(u.hostname)));
+    if (req.method() === 'GET' && readAllowed) {
+      netlog.push({ kind: 'external-read-allowed', method: 'GET', url: req.url(), resourceType: req.resourceType() });
       return route.continue();
     }
     netlog.push({ kind: 'blocked-external', method: req.method(), url: req.url(), resourceType: req.resourceType() });

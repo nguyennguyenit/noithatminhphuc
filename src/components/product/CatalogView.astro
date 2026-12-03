@@ -4,31 +4,19 @@
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
 import { productCategories } from '@/config/site';
-import { productDetailHref } from '@lib/utils';
-
-interface Product {
-  _id: string;
-  name: string;
-  slug?: { current?: string | null } | null;
-  category?: string;
-  categorySlug?: string | null;
-  images?: any[];
-  price?: number | null;
-  material?: string;
-  badges?: string[];
-}
+import type { PublicModel } from '@lib/catalog/types';
 
 interface Props {
   title: string;
   description: string;
-  products: Product[];
+  models: PublicModel[];
   /** href of the active category in src/config/site.ts. */
   activeHref: string;
-  breadcrumb: { label: string; href?: string }[];
+  breadcrumb: { label: string; href: string }[];
 }
 
-const { title, description, products, activeHref, breadcrumb } = Astro.props;
-const listed = products.filter((p) => productDetailHref(p));
+const { title, description, models, activeHref, breadcrumb } = Astro.props;
+const listed = models;
 
 // Quick filters: a product matches when its name (lowercase, without diacritics)
 // contains one of the keywords.
@@ -88,8 +76,8 @@ function normalize(text: string): string {
 
   <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
     {listed.length === 0 ? (
-      <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
-        <h2 class="heading-display text-h3">Danh mục đang được cập nhật</h2>
+      <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center" data-empty-category>
+        <h2 class="heading-display text-h3">Danh mục đang cập nhật mẫu</h2>
         <p class="max-w-md text-ink-muted">Gọi hoặc nhắn Zalo để được tư vấn mẫu phù hợp và nhận báo giá cho quán.</p>
         <button type="button" class="btn btn-primary" data-quote-open data-quote-product={`Tư vấn ${title.toLowerCase()}`}>Nhận báo giá</button>
       </div>
@@ -106,9 +94,9 @@ function normalize(text: string): string {
           </label>
         </div>
         <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-9 xl:grid-cols-3" id="product-grid">
-          {listed.map((product, index) => (
-            <div data-product-item data-name={normalize(product.name)} data-price={product.price ?? ''} data-order={index}>
-              <ProductCard product={product} showCategory={false} />
+          {listed.map((model, index) => (
+            <div data-product-item data-name={normalize(model.title)} data-price={model.priceFrom} data-order={index}>
+              <ProductCard model={model} />
             </div>
           ))}
         </div>

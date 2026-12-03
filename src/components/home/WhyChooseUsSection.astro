@@ -1,19 +1,14 @@
 ---
-// "Vì sao chủ quán chọn Minh Phúc" followed by the four-item service band.
-import { Truck, ShieldCheck, MessageSquare, MapPin } from 'lucide-astro';
-import { storeFacts } from '@/config/site';
+// "Vì sao chủ quán chọn Minh Phúc" followed by the service band.
+import ServiceBand from '@components/common/ServiceBand.astro';
+import { confirmedFact, storeFacts } from '@/config/site';
 
+const warranty = confirmedFact(storeFacts.warranty);
 const reasons = [
-  { title: 'Mẫu dành cho quán', text: 'Ghế nhựa, ghế lưới, ghế inox, ghế xếp — dễ lau, dễ xếp chồng.' },
+  { title: 'Mẫu dành cho quán', text: 'Ghế nhựa, ghế lò xo, ghế inox, bàn trà chanh: dễ lau, dễ xếp chồng.' },
+  { title: 'Giá từng mẫu trên web', text: 'Mỗi mẫu ghi giá thấp nhất, giá theo màu và số lượng có trong báo giá.' },
   { title: 'Báo giá theo số lượng quán cần', text: 'Gửi mẫu và số lượng, nhận báo giá qua điện thoại hoặc Zalo.' },
-  { title: `Bảo hành ${storeFacts.warranty}, giao & lắp ${storeFacts.deliveryFee}`, text: 'Giao tận quán, lắp đặt sẵn sàng mở bán.' },
-];
-
-const services = [
-  { icon: Truck, title: `Giao & lắp ${storeFacts.deliveryFee}`, text: 'Tận quán' },
-  { icon: ShieldCheck, title: `Bảo hành ${storeFacts.warranty}`, text: 'Hỗ trợ bảo trì' },
-  { icon: MessageSquare, title: 'Báo giá qua Zalo', text: 'Gửi mẫu và số lượng' },
-  { icon: MapPin, title: `Xem mẫu tại ${storeFacts.showroomCount} showroom`, text: 'TP.HCM & Hà Nội' },
+  ...(warranty ? [{ title: `Bảo hành ${warranty}`, text: 'Hỗ trợ bảo trì trong thời gian bảo hành.' }] : []),
 ];
 ---
 
@@ -41,16 +36,4 @@ const services = [
   </div>
 </section>
 
-<section class="border-y border-line bg-surface">
-  <ul class="wrap grid grid-cols-2 lg:grid-cols-4">
-    {services.map(({ icon: Icon, title, text }) => (
-      <li class="flex items-start gap-4 py-8 pr-4">
-        <Icon class="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
-        <span class="flex flex-col gap-1">
-          <span class="font-semibold">{title}</span>
-          <span class="text-sm text-ink-muted">{text}</span>
-        </span>
-      </li>
-    ))}
-  </ul>
-</section>
+<ServiceBand />

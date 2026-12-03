@@ -1,15 +1,11 @@
-# Robots.txt for Noi That Minh Phuc
-# https://noithatminhphuc.vn
+# Robots.txt for Nội Thất Minh Phúc
+# https://www.noithatminhphuc.com
 
 User-agent: *
 Allow: /
 
-# Block Sanity Studio
-Disallow: /studio/
-Disallow: /studio
-
-# Block API routes (if any)
+# API routes
 Disallow: /api/
 
 # Sitemap
-Sitemap: https://noithatminhphuc.vn/sitemap-index.xml
+Sitemap: https://www.noithatminhphuc.com/sitemap-index.xml

@@ -1,40 +1,29 @@
 ---
-// "Bàn ghế cafe": every product, with quick filters by chair/table type.
-export const prerender = false;
-
+// "Bàn ghế cafe" hub: every model in category order, with quick filters and sort.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import CatalogView from '@components/product/CatalogView.astro';
-import { sanityFetch } from '@lib/sanity';
-import { ALL_PRODUCTS } from '@lib/queries';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { HUB_NAME } from '@lib/catalog/taxonomy';
+import { NAV_CATEGORIES } from '@lib/navigation';
 
-interface Product {
-  _id: string;
-  name: string;
-  slug?: { current?: string | null } | null;
-  category?: string;
-  categorySlug?: string | null;
-  images?: any[];
-  price?: number | null;
-  badges?: string[];
-}
-
-const products = await sanityFetch<Product[]>(ALL_PRODUCTS);
+const { byCategory } = await getBuiltCatalog();
+const models = NAV_CATEGORIES.flatMap((cat) => byCategory[cat.slug]);
 ---
 
 <BaseLayout
-  title="Bàn ghế cafe"
-  description="Bàn ghế cafe cho quán cafe, trà sữa, quán vỉa hè: ghế nhựa, ghế lưới, ghế inox, ghế xếp, bàn tròn, bàn vuông. Nhận báo giá theo số lượng."
+  title={HUB_NAME}
+  description={`${HUB_NAME} Minh Phúc: ${models.length} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.`}
 >
   <Header slot="header" active="/san-pham/" />
 
   <CatalogView
-    title="Bàn ghế cafe"
-    description="Ghế và bàn cho quán cafe, trà sữa, quán vỉa hè. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần."
-    products={products}
+    title={HUB_NAME}
+    description={`${models.length} mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.`}
+    models={models}
     activeHref="/san-pham/"
-    breadcrumb={[{ label: 'Bàn ghế cafe' }]}
+    breadcrumb={[{ label: HUB_NAME, href: '/san-pham/' }]}
   />
 
   <Footer slot="footer" />

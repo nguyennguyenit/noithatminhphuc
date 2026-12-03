@@ -3,7 +3,7 @@
 // row, and a mobile menu. Store facts and links come from src/config/site.ts.
 import { Phone, Menu, X } from 'lucide-astro';
 import Logo from '@components/layout/Logo.astro';
-import { contact, productCategories, secondaryLinks, storeFacts } from '@/config/site';
+import { confirmedFact, contact, productCategories, secondaryLinks, storeFacts } from '@/config/site';
 
 interface Props {
   /** href of the current section, used to mark the active link. */
@@ -12,6 +12,9 @@ interface Props {
 
 const { active } = Astro.props;
 const isActive = (href: string) => active === href;
+// Unconfirmed facts are not shown (src/config/site.ts).
+const deliveryFee = confirmedFact(storeFacts.deliveryFee);
+const warranty = confirmedFact(storeFacts.warranty);
 ---
 
 <header class="bg-cream">
@@ -19,8 +22,9 @@ const isActive = (href: string) => active === href;
   <div class="bg-ink text-[13px] text-cream">
     <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
       <div class="flex flex-wrap items-center gap-5">
-        <span>Giao &amp; lắp đặt {storeFacts.deliveryFee}</span>
-        <span class="hidden md:inline">Bảo hành {storeFacts.warranty}</span>
+        {deliveryFee && <span>Giao &amp; lắp đặt {deliveryFee}</span>}
+        {warranty && <span class="hidden md:inline">Bảo hành {warranty}</span>}
+        {!deliveryFee && !warranty && <span>Bàn ghế cafe cho quán, giá từng mẫu</span>}
       </div>
       <div class="flex flex-wrap items-center gap-5">
         <nav aria-label="Liên kết phụ" class="hidden items-center gap-5 lg:flex">

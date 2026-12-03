@@ -1,149 +1,90 @@
 ---
-// Product detail: gallery, "Từ X đ" price, specs, quote / call / Zalo actions and
-// products from the same category.
-export const prerender = false;
-
+// Product page of one model: POS images, "Từ X đ" price, options with their price,
+// quote / call / Zalo actions and other models of the same category.
+// Stock and supplier codes are never shown.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductImageGallery from '@components/product/ProductImageGallery.astro';
-import ProductSpecsTable from '@components/product/ProductSpecsTable.astro';
 import RelatedProducts from '@components/product/RelatedProducts.astro';
-import { Truck, ShieldCheck, MapPin } from 'lucide-astro';
-import { sanityFetch, urlFor } from '@lib/sanity';
-import { PRODUCT_BY_SLUG, RELATED_PRODUCTS } from '@lib/queries';
-import { formatPriceFrom } from '@lib/utils';
-import { contact, productCategories, storeFacts } from '@/config/site';
+import ServiceBand from '@components/common/ServiceBand.astro';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { productPath } from '@lib/catalog/public-urls';
+import { CATEGORIES, categoryTrail } from '@lib/catalog/taxonomy';
+import type { PublicModel } from '@lib/catalog/types';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { productJsonLd } from '@lib/seo/json-ld';
+import { formatPrice, formatPriceFrom } from '@lib/utils';
+import { contact } from '@/config/site';
 
-interface Product {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  category: { name: string; slug: { current: string } };
-  images?: any[];
-  price?: number | null;
-  description?: string;
-  material?: string;
-  dimensions?: string;
-  colors?: string[];
-  badges?: string[];
+export async function getStaticPaths() {
+  const { models } = await getBuiltCatalog();
+  return models.map((model) => ({ params: { category: model.category, slug: model.slug }, props: { model } }));
 }
 
-interface RelatedProduct {
-  _id: string;
-  name: string;
-  slug?: { current?: string | null } | null;
-  category?: string;
-  categorySlug?: string | null;
-  images?: any[];
-  price?: number | null;
-  badges?: string[];
+interface Props {
+  model: PublicModel;
 }
 
-const { slug } = Astro.params;
-
-const product = await sanityFetch<Product | null>(PRODUCT_BY_SLUG, { slug });
-if (!product) {
-  return Astro.redirect('/404');
-}
-
-const relatedProducts = await sanityFetch<RelatedProduct[]>(RELATED_PRODUCTS, {
-  categorySlug: product.category?.slug?.current,
-  currentId: product._id,
-}).catch(() => []);
-
-const categorySlug = product.category.slug.current;
-const menuEntry = productCategories.find((c) => c.href.replace(/\/$/, '') === `/san-pham/${categorySlug}`);
-const isOutOfStock = product.badges?.includes('out-of-stock');
-
-const breadcrumbItems = [
-  { label: 'Bàn ghế cafe', href: '/san-pham/' },
-  { label: menuEntry?.label ?? product.category.name, href: menuEntry?.href ?? `/san-pham/${categorySlug}` },
-  { label: product.name },
-];
-
-const trust = [
-  { icon: Truck, title: `Giao & lắp ${storeFacts.deliveryFee}`, text: 'Tận quán' },
-  { icon: ShieldCheck, title: `Bảo hành ${storeFacts.warranty}`, text: 'Hỗ trợ bảo trì' },
-  { icon: MapPin, title: `Xem mẫu tại ${storeFacts.showroomCount} showroom`, text: 'TP.HCM & Hà Nội' },
-];
-
-const productSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: product.name,
-  image: product.images?.[0] ? urlFor(product.images[0]).width(800).url() : undefined,
-  description: product.description || `${product.name} cho quán cafe, trà sữa, quán vỉa hè`,
-  brand: { '@type': 'Brand', name: 'Nội Thất Minh Phúc' },
-  ...(product.price
-    ? {
-        offers: {
-          '@type': 'Offer',
-          price: product.price,
-          priceCurrency: 'VND',
-          availability: isOutOfStock ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
-          seller: { '@type': 'Organization', name: 'Nội Thất Minh Phúc' },
-        },
-      }
-    : {}),
-  category: product.category?.name,
-  material: product.material,
-};
+const { model } = Astro.props;
+const categoryName = CATEGORIES[model.category].name;
+const related = (await getBuiltCatalog()).byCategory[model.category].filter((m) => m.slug !== model.slug).slice(0, 4);
+const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 ---
 
-<BaseLayout title={product.name} description={product.description}>
-  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(productSchema)} />
+<BaseLayout title={model.title} description={schema.description as string} image={model.images[0]}>
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
 
-  <Header slot="header" active={menuEntry?.href} />
+  <Header slot="header" active={`/san-pham/${model.category}/`} />
 
   <div class="wrap flex flex-col gap-7 pb-20 pt-6 md:pb-24 md:pt-7">
-    <Breadcrumb items={breadcrumbItems} />
+    <Breadcrumb items={[...categoryTrail(model.category), { label: model.title, href: productPath(model) }]} />
 
     <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16">
-      <ProductImageGallery images={product.images || []} productName={product.name} />
+      <ProductImageGallery images={model.images} productName={model.title} />
 
       <div class="flex flex-col gap-6">
         <div class="flex flex-col gap-3.5">
-          <div class="flex flex-wrap gap-2">
-            {product.material && <span class="rounded-pill bg-moss px-3 py-1.5 text-xs font-semibold text-white">{product.material}</span>}
-            {isOutOfStock && <span class="rounded-pill bg-sand px-3 py-1.5 text-xs font-semibold text-ink-muted">Tạm hết hàng</span>}
-          </div>
-          <h1 class="heading-display text-[32px] leading-[1.12] md:text-[46px] md:leading-[1.1]">{product.name}</h1>
+          <span class="self-start rounded-pill bg-moss px-3 py-1.5 text-xs font-semibold text-white">{categoryName}</span>
+          <h1 class="heading-display text-[32px] leading-[1.12] md:text-[46px] md:leading-[1.1]">{model.title}</h1>
           <div class="flex flex-col gap-1">
-            <span class="text-2xl font-semibold text-brand md:text-[28px]">{formatPriceFrom(product.price)}</span>
+            <span class="text-2xl font-semibold text-brand md:text-[28px]" data-price-from={model.priceFrom}>{formatPriceFrom(model.priceFrom)}</span>
             <span class="text-[13px] text-ink-subtle">Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.</span>
           </div>
-          {product.description && <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{product.description}</p>}
         </div>
 
         <div class="flex flex-col gap-3">
-          <button type="button" class="btn btn-primary min-h-14 text-base" data-quote-open data-quote-product={product.name}>Nhận báo giá cho mẫu này</button>
+          <button type="button" class="btn btn-primary min-h-14 text-base" data-quote-open data-quote-product={model.title}>Nhận báo giá cho mẫu này</button>
           <div class="grid grid-cols-2 gap-3">
             <a href={contact.hotlineHref} class="btn btn-outline">Gọi ngay</a>
             <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
           </div>
           <p class="text-[13px] text-ink-subtle">
-            Hotline {contact.hotline} · Hoặc gửi yêu cầu chi tiết ở trang <a href="/lien-he">Liên hệ</a>.
+            Hotline {contact.hotline} · Hoặc gửi yêu cầu chi tiết ở trang <a href={`/lien-he?san-pham=${model.slug}`} class="font-semibold text-brand underline">Liên hệ</a>.
           </p>
         </div>
 
-        <ul class="grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-5 sm:grid-cols-3">
-          {trust.map(({ icon: Icon, title, text }) => (
-            <li class="flex flex-col gap-1.5 text-sm">
-              <Icon class="h-6 w-6 text-brand" aria-hidden="true" />
-              <span class="font-semibold">{title}</span>
-              <span class="text-ink-muted">{text}</span>
-            </li>
-          ))}
-        </ul>
-
-        <ProductSpecsTable material={product.material} dimensions={product.dimensions} colors={product.colors} />
+        {model.options.length > 0 && (
+          <table class="w-full border-collapse text-left text-[15px]" data-options>
+            <caption class="pb-3 text-left font-semibold">Lựa chọn và giá</caption>
+            <tbody>
+              {model.options.map((option) => (
+                <tr class="border-t border-line" data-option>
+                  <th scope="row" class="py-3 pr-4 font-normal text-ink-muted" data-option-label>{option.label}</th>
+                  <td class="py-3 text-right font-semibold text-brand" data-option-price={option.priceFrom}>{formatPrice(option.priceFrom)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   </div>
 
-  <RelatedProducts products={relatedProducts} />
+  <ServiceBand />
+
+  <RelatedProducts models={related} title={`${categoryName} khác`} />
 
   <Footer slot="footer" />
 </BaseLayout>

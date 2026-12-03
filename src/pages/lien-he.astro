@@ -10,14 +10,20 @@ import Breadcrumb from '@components/common/Breadcrumb.astro';
 import FaqList from '@components/common/FaqList.astro';
 import { Phone, MessageSquare, MapPin } from 'lucide-astro';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
-import { contact, locations, mapsHref, quoteAreas, storeFacts } from '@/config/site';
+import { confirmedFact, contact, locations, mapsHref, quoteAreas, storeFacts } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
+
+// Addresses, opening hours and the delivery fee stay hidden until the shop confirms them
+// (src/config/site.ts).
+const places = confirmedFact(locations) ?? [];
+const hours = confirmedFact(contact.workingHours);
+const deliveryFee = confirmedFact(storeFacts.deliveryFee);
 
 const steps = [
   'Nhân viên gọi lại để hỏi thêm về kiểu quán và mẫu bạn thích.',
   'Gửi báo giá theo số lượng và ảnh mẫu qua Zalo.',
-  `Chốt mẫu, giao và lắp đặt tận quán (phí giao & lắp ${storeFacts.deliveryFee}).`,
+  deliveryFee ? `Chốt mẫu, giao và lắp tại quán (phí giao & lắp ${deliveryFee}).` : 'Chốt mẫu, hẹn lịch giao hàng cho quán.',
 ];
 ---
 
@@ -28,20 +34,20 @@ const steps = [
   <Header slot="header" active="/lien-he" />
 
   <section class="wrap flex flex-col gap-9 pb-16 pt-6 md:pt-10">
-    <Breadcrumb items={[{ label: 'Liên hệ' }]} />
+    <Breadcrumb items={[{ label: 'Liên hệ', href: '/lien-he' }]} />
     <div class="flex max-w-3xl flex-col gap-4">
       <span class="eyebrow">Liên hệ</span>
       <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Nhận báo giá bàn ghế cho quán</h1>
       <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
-        Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá trong giờ làm việc.
+        Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
       </p>
     </div>
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+    <div class:list={['grid grid-cols-1 gap-6', places.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2']}>
       <a href={contact.hotlineHref} class="flex flex-col gap-3 rounded-xl bg-ink p-7 text-cream no-underline">
         <Phone class="h-7 w-7 text-clay-light" aria-hidden="true" />
         <span class="text-sm text-cream/80">Hotline / Zalo</span>
         <span class="heading-display text-[30px]">{contact.hotline}</span>
-        <span class="text-sm text-cream/80">{contact.workingHours}</span>
+        {hours && <span class="text-sm text-cream/80">{hours}</span>}
       </a>
       <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
         <MessageSquare class="h-7 w-7 text-brand" aria-hidden="true" />
@@ -49,12 +55,14 @@ const steps = [
         <span class="text-[19px] font-semibold">Gửi ảnh mẫu, ảnh mặt bằng quán</span>
         <span class="text-sm text-ink-subtle">Nhận báo giá kèm gợi ý mẫu</span>
       </a>
-      <a href="#showroom" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
-        <MapPin class="h-7 w-7 text-brand" aria-hidden="true" />
-        <span class="text-sm text-ink-subtle">Showroom</span>
-        <span class="text-[19px] font-semibold">{storeFacts.showroomCount} điểm tại TP.HCM &amp; Hà Nội</span>
-        <span class="text-sm text-ink-subtle">Đến ngồi thử trước khi đặt</span>
-      </a>
+      {places.length > 0 && (
+        <a href="#showroom" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
+          <MapPin class="h-7 w-7 text-brand" aria-hidden="true" />
+          <span class="text-sm text-ink-subtle">Showroom</span>
+          <span class="text-[19px] font-semibold">{places.length} điểm tại TP.HCM &amp; Hà Nội</span>
+          <span class="text-sm text-ink-subtle">Đến ngồi thử trước khi đặt</span>
+        </a>
+      )}
     </div>
   </section>
 
@@ -111,13 +119,14 @@ const steps = [
     </div>
   </section>
 
+  {places.length > 0 && (
   <section id="showroom" class="wrap flex flex-col gap-8 py-16 md:py-[88px]">
     <div class="flex flex-col gap-3">
       <span class="eyebrow">Showroom</span>
       <h2 class="heading-display text-[28px] md:text-h1">Ghé ngồi thử mẫu</h2>
     </div>
     <ul class="grid grid-cols-1 gap-6 md:grid-cols-3">
-      {locations.map((location) => (
+      {places.map((location) => (
         <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5">
           <span class="text-sm text-ink-subtle">{location.type}</span>
           <span class="text-lg font-bold">{location.area}</span>
@@ -127,6 +136,7 @@ const steps = [
       ))}
     </ul>
   </section>
+  )}
 
   <section class="bg-surface py-16 md:py-[88px]">
     <div class="wrap max-w-3xl">

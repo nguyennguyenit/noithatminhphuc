@@ -1,36 +1,24 @@
 ---
-// "Mẫu bán chạy": featured products from Sanity. Hidden when none are featured
-// (no demo items); items without a slug or category are skipped by ProductCard.
+// Home page product selection: the first 8 models in catalog order (deterministic, no
+// popularity data behind it). The heading is a hook of the verification suite.
 import ProductCard from '@components/product/ProductCard.astro';
-import { sanityFetch } from '@lib/sanity';
-import { FEATURED_PRODUCTS } from '@lib/queries';
-import { productDetailHref } from '@lib/utils';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 
-interface Product {
-  _id: string;
-  name: string;
-  slug?: { current?: string | null } | null;
-  category?: string;
-  categorySlug?: string | null;
-  images?: any[];
-  price?: number | null;
-  badges?: string[];
-}
-
-const products = (await sanityFetch<Product[]>(FEATURED_PRODUCTS)).filter((p) => productDetailHref(p));
+const { models } = await getBuiltCatalog();
+const featured = models.slice(0, 8);
 ---
 
-{products.length > 0 && (
+{featured.length > 0 && (
   <section class="wrap flex flex-col gap-10 py-16 md:py-24" id="featured-products">
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div class="flex flex-col gap-3">
-        <span class="eyebrow">Chủ quán hay chọn</span>
-        <h2 class="heading-display text-[30px] md:text-h1">Mẫu bán chạy</h2>
+        <span class="eyebrow">Giá từng mẫu</span>
+        <h2 class="heading-display text-[30px] md:text-h1">Mẫu bàn ghế cafe</h2>
       </div>
       <a href="/san-pham/" class="font-semibold no-underline">Xem tất cả →</a>
     </div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-6 lg:grid-cols-4">
-      {products.map((product) => <ProductCard product={product} />)}
+      {featured.map((model) => <ProductCard model={model} />)}
     </div>
   </section>
 )}

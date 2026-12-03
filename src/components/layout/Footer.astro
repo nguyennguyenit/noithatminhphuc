@@ -1,7 +1,7 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { contact, locations, productCategories } from '@/config/site';
+import { confirmedFact, contact, locations, productCategories } from '@/config/site';
 
 const supportLinks = [
   { href: '/lien-he', label: 'Nhận báo giá' },
@@ -11,6 +11,9 @@ const supportLinks = [
 ];
 
 const currentYear = new Date().getFullYear();
+// Addresses and opening hours stay hidden until the shop confirms them (src/config/site.ts).
+const places = confirmedFact(locations) ?? [];
+const hours = confirmedFact(contact.workingHours);
 ---
 
 <footer class="bg-ink-deep pb-8 pt-16 text-sm text-cream/80">
@@ -37,15 +40,17 @@ const currentYear = new Date().getFullYear();
         <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:text-cream">Zalo</a>
         <a href={`mailto:${contact.email}`} class="break-all text-cream/80 no-underline hover:text-cream">{contact.email}</a>
-        <span>{contact.workingHours}</span>
+        {hours && <span>{hours}</span>}
       </div>
     </div>
 
-    <ul class="grid grid-cols-1 gap-3 border-t border-cream/15 pt-6 md:grid-cols-3">
-      {locations.map((location) => (
-        <li><span class="font-medium text-cream">{location.type}:</span> {location.address}</li>
-      ))}
-    </ul>
+    {places.length > 0 && (
+      <ul class="grid grid-cols-1 gap-3 border-t border-cream/15 pt-6 md:grid-cols-3">
+        {places.map((location) => (
+          <li><span class="font-medium text-cream">{location.type}:</span> {location.address}</li>
+        ))}
+      </ul>
+    )}
 
     <div class="flex flex-wrap justify-between gap-3 border-t border-cream/15 pt-6">
       <span>© {currentYear} Nội Thất Minh Phúc</span>

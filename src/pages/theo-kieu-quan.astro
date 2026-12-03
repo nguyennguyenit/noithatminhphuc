@@ -1,7 +1,6 @@
 ---
 // "Theo kiểu quán": advice per shop type (vỉa hè, trà sữa/trà chanh, mini, sân vườn),
 // with category links and a "báo giá trọn bộ" action for each.
-export const prerender = false;
 
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
@@ -19,7 +18,7 @@ import { contact } from '@/config/site';
   <Header slot="header" active="/theo-kieu-quan" />
 
   <section class="wrap flex flex-col gap-8 pb-14 pt-6 md:pt-9">
-    <Breadcrumb items={[{ label: 'Theo kiểu quán' }]} />
+    <Breadcrumb items={[{ label: 'Theo kiểu quán', href: '/theo-kieu-quan' }]} />
     <div class="flex max-w-3xl flex-col gap-4">
       <span class="eyebrow">Theo kiểu quán</span>
       <h1 class="heading-display text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Mỗi kiểu quán, một cách chọn bàn ghế</h1>
