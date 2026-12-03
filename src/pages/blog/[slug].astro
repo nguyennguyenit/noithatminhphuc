@@ -14,6 +14,8 @@ import { render } from 'astro:content';
 import { getPublishedPosts, type BlogEntry } from '@lib/blog/load-posts';
 import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
 import type { PublicModel } from '@lib/catalog/types';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { blogPostingJsonLd } from '@lib/seo/json-ld';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -30,9 +32,19 @@ const post = entry.data;
 const { Content, headings } = await render(entry);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const path = `/blog/${post.slug}/`;
+const schema = blogPostingJsonLd(post, String(Astro.site));
 ---
 
-<BaseLayout title={post.seoTitle ?? post.title} description={post.description} image={post.image}>
+<BaseLayout
+  title={post.seoTitle ?? post.title}
+  description={post.description}
+  image={post.image}
+  ogType="article"
+  publishedTime={post.publishedAt ? isoDateTime(post.publishedAt) : undefined}
+  modifiedTime={post.updatedAt ? isoDateTime(post.updatedAt) : undefined}
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
+
   <Header slot="header" active="/blog" />
 
   <article>
