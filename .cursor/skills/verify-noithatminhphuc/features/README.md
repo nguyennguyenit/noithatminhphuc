@@ -35,6 +35,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - [Home page and navigation](./home-navigation.md) covers home render, console and asset health, every internal link, the desktop header links and quote dialog, hero CTAs, the mobile menu, a depth-3 crawl that must reach every catalog page, and production redirect targets.
 - [Contact / lead form](./contact-lead-form.md) covers the `/lien-he` quote form (valid, empty, missing phone, and whitespace-only submits), the form action target, the `Nhận báo giá` dialog, and the no-real-egress invariant.
+- [Policy pages](./policy-pages.md) covers the footer links to `/chinh-sach-giao-hang/` and `/chinh-sach-bao-hanh/` and checks each page's title and claims against `src/data/shop-policy.json`.
 - [Product catalog](./product-catalog.md) covers `/san-pham`, category pages, product detail, the detail contact link, the `Mẫu bàn ghế cafe` models on the home page, the product URL set, supplier codes, and the no-POS-request invariant.
 
 ## Not yet mapped
