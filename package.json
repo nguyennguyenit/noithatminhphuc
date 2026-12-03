@@ -8,9 +8,9 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
-    "test": "node --test tests/*.test.mjs .cursor/skills/verify-noithatminhphuc/tests/*.test.mjs",
-    "test:build": "node --test --test-concurrency=1 \"tests/build/*.test.mjs\"",
-    "test:dist": "node --test \"tests/dist/*.test.mjs\"",
+    "test": "node scripts/test-nonempty.mjs \"tests/*.test.mjs\" \"tests/props/*.test.mjs\" \".cursor/skills/verify-noithatminhphuc/tests/*.test.mjs\"",
+    "test:build": "node scripts/test-nonempty.mjs --test-concurrency=1 \"tests/build/*.test.mjs\"",
+    "test:dist": "node scripts/test-nonempty.mjs --empty-build \"tests/dist/*.test.mjs\"",
     "catalog:check": "node scripts/catalog.mjs check"
   },
   "dependencies": {
@@ -22,6 +22,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
     "@tailwindcss/vite": "^4.1.18",
+    "fast-check": "^4.11.0",
     "node-html-parser": "^9.0.7",
     "schema-dts": "^2.1.0",
     "tailwindcss": "^4.1.1",

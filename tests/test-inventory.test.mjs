@@ -11,11 +11,16 @@ const REPO = fileURLToPath(new URL('..', import.meta.url));
 const git = (...args) => execFileSync('git', args, { cwd: REPO, encoding: 'utf8' });
 const tracked = (glob) => git('ls-files', '--', glob).split('\n').filter(Boolean);
 
-test('package scripts run the three test globs this check covers', () => {
+test('package scripts run the test globs this check covers, each through the non-empty gate', () => {
   const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.match(scripts.test, /tests\/\*\.test\.mjs/);
-  assert.match(scripts['test:build'], /tests\/build\/\*\.test\.mjs/);
-  assert.match(scripts['test:dist'], /tests\/dist\/\*\.test\.mjs/);
+  assert.match(scripts.test, /"tests\/\*\.test\.mjs"/);
+  assert.match(scripts.test, /"tests\/props\/\*\.test\.mjs"/);
+  assert.match(scripts['test:build'], /"tests\/build\/\*\.test\.mjs"/);
+  assert.match(scripts['test:dist'], /"tests\/dist\/\*\.test\.mjs"/);
+  // scripts/test-nonempty.mjs fails a file with 0 tests or any skip/todo/cancelled; test:dist also
+  // fails a test that passes on an empty build.
+  for (const name of ['test', 'test:build', 'test:dist']) assert.match(scripts[name], /^node scripts\/test-nonempty\.mjs /, name);
+  assert.match(scripts['test:dist'], / --empty-build /);
 });
 
 test('the dist and build suites are tracked by git', () => {
@@ -25,7 +30,7 @@ test('the dist and build suites are tracked by git', () => {
 });
 
 test('every test file on disk is tracked and not ignored', () => {
-  for (const dir of ['tests', 'tests/build', 'tests/dist']) {
+  for (const dir of ['tests', 'tests/props', 'tests/build', 'tests/dist']) {
     for (const name of readdirSync(new URL(`../${dir}/`, import.meta.url)).filter((n) => n.endsWith('.test.mjs'))) {
       const rel = `${dir}/${name}`;
       assert.doesNotThrow(() => git('ls-files', '--error-unmatch', '--', rel), `${rel} is not tracked`);
