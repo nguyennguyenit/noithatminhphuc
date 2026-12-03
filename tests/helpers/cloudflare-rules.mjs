@@ -61,6 +61,18 @@ export function parseHeaders(text = readFileSync(HEADERS_FILE, 'utf8')) {
   return rules;
 }
 
+/** The Content-Security-Policy `_headers` attaches to `pathname`: the raw value and { directive: [sources] }. */
+export function cspFor(pathname = '/', rules = parseHeaders()) {
+  const csp = headersFor(pathname, rules)['content-security-policy'];
+  const directives = Object.fromEntries(
+    (csp ?? '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+      const [name, ...values] = d.split(/\s+/);
+      return [name, values];
+    }),
+  );
+  return { csp, directives };
+}
+
 /** Headers `_headers` attaches to `pathname` (lower-case names). */
 export function headersFor(pathname, rules = parseHeaders()) {
   const out = {};
