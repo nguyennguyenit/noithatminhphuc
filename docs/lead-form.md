@@ -7,7 +7,9 @@ Trạng thái: đã có endpoint `/api/lead`, component form, trang `/cam-on`. *
 
 ```mermaid
 flowchart LR
-  F[LeadForm] -->|POST JSON / form| G{Origin lạ hoặc Sec-Fetch-Site: cross-site?}
+  F[LeadForm] -->|POST JSON / form| A{"Astro checkOrigin: body form-like (urlencoded, multipart, text/plain) hoặc thiếu Content-Type, mà thiếu Origin hoặc Origin khác origin request?"}
+  A -->|có| A403["403 Cross-site POST form submissions are forbidden (trước handler)"]
+  A -->|không| G{Origin lạ hoặc Sec-Fetch-Site: cross-site?}
   G -->|có| E403[403]
   G -->|không| B{body ≤ 16 KB trong 5 s, JSON/urlencoded?}
   B -->|quá cỡ| E413["413 (form: 303 /lien-he?loi=1)"]
@@ -66,7 +68,9 @@ Bất biến: một `submission_id` không bao giờ làm Telegram hay POS nhậ
 
 - **IP**: chỉ lấy từ adapter nền tảng (`context.clientAddress` của Astro), handler nhận qua tham số `clientIp`. Không đọc `cf-connecting-ip`, `x-forwarded-for`, `x-real-ip` (client tự đặt được). Rate limit 5 lần/10 phút/IP (khoá HMAC). Không có IP → mọi request đó chung một bucket `unknown` 20 lần/10 phút.
 - **Body**: đọc stream, đếm byte, quá 16 KB (16384 byte) thì huỷ stream và trả 413, kể cả khi không có `content-length`; đọc cả body quá 5 s thì huỷ stream, trả 408. Chỉ nhận `application/json` và `application/x-www-form-urlencoded` (bỏ qua charset, không phân biệt hoa thường); multipart, loại khác, thiếu Content-Type → 415.
-- **Gửi chéo trang**: có `Origin` mà không phải origin của chính request, `https://noithatminhphuc.vn` hay `https://www.noithatminhphuc.vn` → 403; `Sec-Fetch-Site: cross-site` → 403. Thiếu cả hai (curl, trình duyệt cũ) vẫn qua.
+- **Gửi chéo trang**: hai lớp nối tiếp.
+  - Lớp Astro (đứng trước handler): `security.checkOrigin` mặc định `true` khi output server, repo không tắt; middleware trong `astro/dist/core/app/middlewares.js`. Với `POST` form-like (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`), Astro so header `Origin` với đúng origin của request: **thiếu `Origin` hoặc Origin khác** → 403 `Cross-site POST form submissions are forbidden`, handler không chạy. Vậy form không JS và curl gửi urlencoded mà không có `Origin` bị 403, không qua. Thiếu Content-Type mà Origin không khớp cũng bị lớp này chặn 403 (trước 415 của handler). `POST application/json` (form có JS) không bị lớp này chặn khi thiếu Origin.
+  - Lớp handler: có `Origin` mà không phải origin của chính request, `https://noithatminhphuc.vn` hay `https://www.noithatminhphuc.vn` → 403; `Sec-Fetch-Site: cross-site` → 403. Bản thân handler cho qua khi thiếu cả hai (unit test gọi `handleLead` trực tiếp kiểm hành vi này); khi chạy qua Astro, chỉ request JSON thiếu cả hai mới tới được đây và qua.
 - **Ký tự điều khiển**: trường một dòng (`name`, `phone`, `product`, `product_name`, `submission_id`) có ký tự Cc (`\r \n \t` NUL…), Cf (bidi, zero-width, BOM…), U+2028/2029, U+034F → 400 lỗi theo trường. `note` giữ xuống dòng (`\r\n` → `\n`), bỏ ký tự điều khiển/định dạng khác, tối đa 1000. Dấu kết hợp khác (Mn) vẫn nhận vì tiếng Việt dạng tổ hợp cần; chưa có ví dụ Mn nào giả được dòng.
 - **Khối ghi chú**: trong Telegram và ghi chú POS, note nằm dưới dòng `Ghi chú:`, mỗi dòng có tiền tố `> `, nên không giả được dòng hệ thống `POS:`/`Mã:`. Telegram plain text, tắt link preview, `http(s)://` trong tên/sản phẩm/note/trang đổi thành `hxxp(s)://`; POS giữ URL gốc trong khối `> `.
 - **page_url**: `new URL(value, https://noithatminhphuc.vn)`, chỉ http/https, chỉ path tương đối hoặc cùng origin (site, www, origin request), chỉ giữ pathname (bỏ query/hash); pathname sau percent-encode dài hơn 200, có `:` hoặc `//`, origin lạ, có khoảng trắng/ký tự điều khiển → bỏ (không lỗi). Form gửi `location.pathname`.
