@@ -161,3 +161,25 @@ test('a published post naming a model outside the catalog fails the build', asyn
   assert.notEqual(run.code, 0);
   assert.match(run.log, /src\/content\/blog\/bai-mau-kiem-thu\.md: relatedProducts "ban-khong-co" is not a catalog model/);
 });
+
+test('the post date: only updatedAt shows "Cập nhật <date>"; neither date shows none', async () => {
+  const updatedOnly = fixture(`${POST}.md`).replace('publishedAt: 2026-12-01', 'publishedAt:');
+  const undated = updatedOnly.replace('updatedAt: 2026-12-02', 'updatedAt:').replace(`slug: ${POST}`, `slug: ${POST}-khong-ngay`);
+  const run = await build({ [`${POST}.md`]: updatedOnly, [`${POST}-khong-ngay.md`]: undated });
+  assert.equal(run.code, 0, run.log.slice(-3000));
+
+  const doc = html(`blog/${POST}/index.html`);
+  const date = doc.querySelector('[data-post-date]');
+  assert.ok(date, 'a date is shown when only updatedAt is set');
+  assert.equal(date.text.replace(/\s+/g, ' ').trim(), 'Cập nhật 2 tháng 12, 2026');
+  assert.deepEqual(date.querySelectorAll('time').map((t) => t.getAttribute('datetime')), ['2026-12-02T00:00:00.000Z']);
+  assert.equal(doc.querySelector('meta[property="article:published_time"]'), null);
+  assert.equal(doc.querySelector('meta[property="article:modified_time"]').getAttribute('content'), '2026-12-02T00:00:00.000Z');
+  const posting = ld(doc).find((b) => b['@type'] === 'BlogPosting');
+  assert.equal(posting.dateModified, '2026-12-02T00:00:00.000Z');
+  assert.equal(posting.datePublished, undefined);
+
+  const none = html(`blog/${POST}-khong-ngay/index.html`);
+  assert.equal(none.querySelector('[data-post-date]'), null, 'no date when neither is set');
+  assert.equal(none.querySelector('meta[property="article:modified_time"]'), null);
+});

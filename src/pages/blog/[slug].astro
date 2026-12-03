@@ -54,10 +54,14 @@ const schema = blogPostingJsonLd(post, String(Astro.site));
         <span class="eyebrow">Góc tư vấn</span>
         <h1 class="heading-display text-[32px] leading-[1.12] md:text-[48px] md:leading-[1.1]">{post.title}</h1>
         <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">{post.description}</p>
-        {post.publishedAt && (
+        {post.publishedAt ? (
           <p class="text-sm text-ink-subtle" data-post-date>
             <time datetime={isoDateTime(post.publishedAt)}>{formatPostDate(post.publishedAt)}</time>
             {post.updatedAt && <> · Cập nhật <time datetime={isoDateTime(post.updatedAt)}>{formatPostDate(post.updatedAt)}</time></>}
+          </p>
+        ) : post.updatedAt && (
+          <p class="text-sm text-ink-subtle" data-post-date>
+            Cập nhật <time datetime={isoDateTime(post.updatedAt)}>{formatPostDate(post.updatedAt)}</time>
           </p>
         )}
       </div>

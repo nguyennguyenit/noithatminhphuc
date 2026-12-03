@@ -59,7 +59,7 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 
 ## Blog
 
-One Markdown file per post: `src/content/blog/<slug>.md`, the file name equal to `slug`. Frontmatter (checked by `src/lib/blog/schema.ts`, a wrong field fails the build):
+One Markdown file per post: `src/content/blog/<slug>.md` (directly in that folder: the collection loads `*.md` one level deep, a file in a subfolder is not a post), the file name equal to `slug`. Frontmatter (checked by `src/lib/blog/schema.ts`, a wrong field fails the build):
 
 | Field | Value |
 | :-- | :-- |
