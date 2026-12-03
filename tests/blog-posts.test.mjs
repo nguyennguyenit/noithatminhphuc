@@ -44,6 +44,12 @@ Thân bài [CẦN XÁC NHẬN: phí giao hàng].
 Phí lắp [CẦN XÁ
 
 C NHẬN: phí].
+
+Đặt
+
+cọc 30%, có giá
+
+sỉ.
 `);
 
 test('schema accepts the five batch shapes unchanged: empty publishedAt is null, draft true', () => {

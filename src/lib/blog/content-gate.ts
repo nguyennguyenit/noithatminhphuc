@@ -7,7 +7,7 @@
 // - a claim the shared matcher rejects: `findFabricated` of tests/helpers/fabricated-content.mjs
 //   (the same module the page tests use, never a fork of it);
 // - a policy topic the shared matcher does not cover (BLOG_POLICY_TOPICS: COD, đặt cọc, kiểm hàng,
-//   đổi trả, bảo hành, showroom, giao lắp).
+//   đổi trả, bảo hành, showroom, giao lắp, giá sỉ).
 // Exemptions come only from the shared module's allowlist: a sentence unit equal (after
 // `normalizeSentence`) to a sentence of `POLICY_ALLOWED_SENTENCES` is left out before matching.
 // Nothing smaller than a whole unit is exempted, so "Không bảo hành 1 năm." stays a violation when
@@ -28,9 +28,13 @@
 //    space — "Đặt\u200Bcọc" is "Đặt cọc". Then NFC and every whitespace run (line breaks,
 //    U+2028/U+2029, NBSP, Unicode spaces) one space.
 // 3. Units: a block is split into sentences after . ! ? … followed by a space. Placeholders are
-//    matched on the whole block; claims and topics on each unit, then on the non-exempt units of
-//    the post joined with a space (a topic cut across blocks: "Đặt" / "cọc"). Issues found in both
-//    forms are reported once.
+//    matched on the whole block; claims and topics on each unit, claims then on the non-exempt
+//    units of the post joined with a space. Topics across units: the non-exempt units joined with
+//    NO separator and `despace`d (see 4), searched for each topic's keywords also despaced
+//    ("đặtcọc", "showroom", "giásỉ", …), so a keyword cut between paragraphs, list items or table
+//    cells ("Đặt" / "cọc"), or by punctuation, is found. An exempt unit is left out WHOLE before
+//    the join, never cut out of the joined text as a substring: "Không bảo hành 1 năm." stays
+//    "khôngbảohành1năm", not "không". Issues found in both forms are reported once.
 // 4. Placeholders across blocks, whole post: the text of every frontmatter string and block joined
 //    with NO separator, then `despace` (invisible characters removed, NFC, lowercase, every
 //    whitespace, punctuation and symbol character removed) and searched for "cầnxácnhận" or
@@ -81,15 +85,20 @@ export interface GateIssue {
   text: string;
 }
 
-/** Policy topics a blog post may only state through an allowlisted sentence. */
-export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
-  { topic: 'cod', pattern: /\bCOD\b|thanh toán khi nhận/iu },
-  { topic: 'dat-coc', pattern: /đặt cọc|tiền cọc/iu },
-  { topic: 'kiem-hang', pattern: /kiểm hàng|kiểm tra hàng|đồng kiểm/iu },
-  { topic: 'doi-tra', pattern: /đổi trả|đổi mới|trả hàng|hoàn tiền/iu },
-  { topic: 'bao-hanh', pattern: /bảo hành/iu },
-  { topic: 'showroom', pattern: /showroom|phòng trưng bày/iu },
-  { topic: 'giao-lap', pattern: /giao\s*(?:&|và|,|-)?\s*lắp|lắp(?:\s*đặt)?\s*(?:tại|tận)\s*(?:chỗ|nơi|nhà|quán)/iu },
+/** Policy topics a blog post may only state through an allowlisted sentence: `pattern` per unit, `keywords` across units (despaced). */
+export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp; keywords: string[] }[] = [
+  { topic: 'cod', pattern: /\bCOD\b|thanh toán khi nhận/iu, keywords: ['COD', 'thanh toán khi nhận'] },
+  { topic: 'dat-coc', pattern: /đặt cọc|tiền cọc/iu, keywords: ['đặt cọc', 'tiền cọc'] },
+  { topic: 'kiem-hang', pattern: /kiểm hàng|kiểm tra hàng|đồng kiểm/iu, keywords: ['kiểm hàng', 'kiểm tra hàng', 'đồng kiểm'] },
+  { topic: 'doi-tra', pattern: /đổi trả|đổi mới|trả hàng|hoàn tiền/iu, keywords: ['đổi trả', 'đổi mới', 'trả hàng', 'hoàn tiền'] },
+  { topic: 'bao-hanh', pattern: /bảo hành/iu, keywords: ['bảo hành'] },
+  { topic: 'showroom', pattern: /showroom|phòng trưng bày/iu, keywords: ['showroom', 'phòng trưng bày'] },
+  {
+    topic: 'giao-lap',
+    pattern: /giao\s*(?:&|và|,|-)?\s*lắp|lắp(?:\s*đặt)?\s*(?:tại|tận)\s*(?:chỗ|nơi|nhà|quán)/iu,
+    keywords: ['giao lắp', 'giao và lắp', ...['lắp', 'lắp đặt'].flatMap((a) => ['tại', 'tận'].flatMap((b) => ['chỗ', 'nơi', 'nhà', 'quán'].map((c) => `${a} ${b} ${c}`)))],
+  },
+  { topic: 'gia-si', pattern: /giá sỉ/iu, keywords: ['giá sỉ'] },
 ];
 
 const PLACEHOLDER = /\[\s*c(?:ầ|â|a)n\s*x(?:á|a)c\s*nh(?:ậ|â|a)n[^\]]{0,200}\]?/giu;
@@ -115,6 +124,9 @@ const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 export function despace(text: string): string {
   return text.replace(INVISIBLE, '').normalize('NFC').toLowerCase().replace(/[\s\p{Z}\p{P}\p{S}]/gu, '');
 }
+
+/** Each topic's keywords despaced, as one pattern for the despaced text (letters and digits only, nothing to escape). */
+const TOPIC_KEYWORDS = BLOG_POLICY_TOPICS.map(({ topic, keywords }) => ({ topic, despaced: new RegExp(keywords.map(despace).join('|'), 'u') }));
 
 /** The first placeholder in `text` once despaced, as an issue body; `where` names the text searched. */
 function despacedPlaceholder(text: string, where: string): Pick<GateIssue, 'match' | 'text'> | undefined {
@@ -168,11 +180,11 @@ export function normalizedForms(text: string): [string, string] {
 const around = (text: string, start: number, end: number) =>
   text.slice(Math.max(0, start - 60), end + 60).replaceAll('\u0001', '…').trim();
 
-/** Issues of one normalized form of the post's blocks. */
-function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: (unit: string) => boolean): GateIssue[] {
+/** Issues of one normalized form of the post's blocks, and its non-exempt units despaced and joined with nothing between them. */
+function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: (unit: string) => boolean): { issues: GateIssue[]; leftover: string } {
   const issues: GateIssue[] = [];
   let joined = '';
-  const spans: [number, number][] = [];
+  let leftover = '';
   for (const block of blocks) {
     for (const m of block.matchAll(PLACEHOLDER)) issues.push({ file, rule: 'placeholder', match: m[0], text: block });
     // Sentence units: split after . ! ? … followed by a space.
@@ -182,8 +194,8 @@ function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: 
         continue;
       }
       if (joined && !joined.endsWith(' ')) joined += ' ';
-      spans.push([joined.length, joined.length + unit.length]);
       joined += unit;
+      leftover += despace(unit);
       for (const match of matcher.findFabricated(unit)) issues.push({ file, rule: 'fabricated', match, text: unit });
       for (const { topic, pattern } of BLOG_POLICY_TOPICS) {
         const m = unit.match(pattern);
@@ -192,20 +204,13 @@ function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: 
     }
   }
   // Across units: only what no single unit holds.
-  const inOneUnit = (start: number, end: number) => spans.some(([s, e]) => start >= s && end <= e);
   const unitMatches = new Set(issues.filter((i) => i.rule === 'fabricated').map((i) => i.match));
   for (const match of matcher.findFabricated(joined)) {
     if (unitMatches.has(match)) continue;
     const start = joined.indexOf(match);
     issues.push({ file, rule: 'fabricated', match, text: around(joined, start, start + match.length) });
   }
-  for (const { topic, pattern } of BLOG_POLICY_TOPICS) {
-    for (const m of joined.matchAll(new RegExp(pattern.source, 'giu'))) {
-      if (inOneUnit(m.index, m.index + m[0].length)) continue;
-      issues.push({ file, rule: `policy:${topic}`, match: m[0], text: around(joined, m.index, m.index + m[0].length) });
-    }
-  }
-  return issues;
+  return { issues, leftover };
 }
 
 export function checkPostContent(
@@ -220,11 +225,22 @@ export function checkPostContent(
     const isExempt = (unit: string) => approved.has(normalize(unit));
     const texts = [...frontmatter, ...htmlBlocks(html)];
     const forms = texts.map(normalizedForms);
+    const scans = [0, 1].map((f) => scan(file, forms.map((pair) => pair[f]), matcher, isExempt));
     const seen = new Set<string>();
-    const issues = [0, 1].flatMap((f) => scan(file, forms.map((pair) => pair[f]), matcher, isExempt)).filter((issue) => {
+    const issues = scans.flatMap((s) => s.issues).filter((issue) => {
       const key = [issue.rule, issue.match, issue.text].map((s) => s.replace(/\s+/gu, '')).join('\u0000');
       return !seen.has(key) && seen.add(key);
     });
+    // A topic no unit of either form states: its keywords in the leftover (exempt units left out whole).
+    for (const { topic, despaced } of TOPIC_KEYWORDS) {
+      if (issues.some((i) => i.rule === `policy:${topic}`)) continue;
+      for (const { leftover } of scans) {
+        const m = leftover.match(despaced);
+        if (!m) continue;
+        issues.push({ file, rule: `policy:${topic}`, match: m[0], text: around(leftover, m.index!, m.index! + m[0].length) });
+        break;
+      }
+    }
     // A placeholder no block holds whole: the post's text joined with no separator, then its source.
     if (!issues.some((i) => i.rule === 'placeholder')) {
       const hidden = despacedPlaceholder(texts.join(''), 'post text')

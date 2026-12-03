@@ -36,6 +36,7 @@ const FORBIDDEN = {
   'bao-hanh': ['Bảo hành 1 năm.', 'Bảo hành 12 tháng.', 'Bảo hành 2 năm.', 'Bảo hành bao lâu?'],
   showroom: ['Ghé showroom để ngồi thử.', 'Không có showroom.'],
   'giao-lap': ['Giao lắp tận quán.', 'Giao & lắp trong ngày.', 'Lắp đặt tại chỗ cho quán.'],
+  'gia-si': ['Có giá sỉ cho quán.', 'Giá sỉ từ 10 ghế.'],
 };
 
 test('every blog policy topic fails on this base, in the body or inside Markdown markup', async () => {
@@ -144,8 +145,25 @@ test('invisible characters inside or between words are removed or read as a spac
   await blocks('placeholder', ['[C\u200bẦN XÁC NHẬN: phí]', '[CẦN\u2060XÁC NHẬN]']);
 });
 
-test('a topic cut across blocks fails: paragraphs, list items, table cells, heading and paragraph', async () => {
-  await blocks('policy:dat-coc', ['Đặt\n\ncọc 30%.', '- Đặt\n- cọc 30%.', '| Đặt | cọc |\n|---|---|\n| a | b |', '## Đặt\ncọc 30%.']);
+test('a topic cut across blocks or by punctuation fails: paragraphs, list items, table cells, heading and paragraph, mid-word', async () => {
+  const table = (row) => `${row}\n|---|---|\n| a | b |`;
+  await blocks('policy:dat-coc', ['Đặt\n\ncọc 30%.', '- Đặt\n- cọc 30%.', table('| Đặt | cọc |'), '## Đặt\ncọc 30%.', 'Đặt c\n\nọc 30%.', '- Đặt c\n- ọc 30%.', table('| Đặt c | ọc |'), 'Đặt. Cọc 30%.', 'Đặt-cọc 30%.']);
+  await blocks('policy:showroom', ['Shop có show\n\nroom.', '- show\n- room', table('| show | room |'), 'Shop có show.room.']);
+  await blocks('policy:bao-hanh', ['Bảo\n\nhành 1 năm.', '- Bảo\n- hành 1 năm.', table('| Bảo | hành 1 năm |'), 'Bả\n\no hành.']);
+  await blocks('policy:cod', ['Có C\n\nOD.', '- thanh toán\n- khi nhận hàng']);
+  await blocks('policy:kiem-hang', ['Được kiểm\n\nhàng.']);
+  await blocks('policy:doi-tra', ['Đổi\n\ntrả 7 ngày.', '- Lỗi thì đổi\n- mới.']);
+  await blocks('policy:giao-lap', ['Giao\n\nlắp tận quán.', table('| Lắp đặt | tại chỗ |')]);
+  await blocks('policy:gia-si', ['Có giá\n\nsỉ.', '- Giá\n- sỉ từ 10 ghế.', table('| Giá | sỉ |')]);
+});
+
+test('across blocks, an allowlisted sentence is left out whole, never cut out of the text', async () => {
+  const allowedSentences = ['Bảo hành 1 năm.', 'Hàng lắp sẵn.'];
+  for (const s of ['Bảo hành 1 năm.', 'Hàng lắp sẵn.\n\nBảo hành 1 năm.', '- Hàng lắp sẵn.\n- Bảo hành 1 năm.', 'Không\n\nBảo hành 1 năm.']) {
+    assert.deepEqual(await gate(s, { allowedSentences }), [], s);
+  }
+  await blocks('policy:bao-hanh', ['Không bảo hành 1 năm.', 'Không&#10;&#10;Bảo hành 1 năm.', 'Bảo\n\nhành 1 năm.', 'Bảo hành\n\n1 năm.', 'Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.'], { allowedSentences });
+  await blocks('policy:dat-coc', ['Đặt\n\nBảo hành 1 năm.\n\ncọc 30%.'], { allowedSentences });
 });
 
 test('frontmatter strings are plain text blocks: line breaks and invisible characters normalized, entities shown as written', () => {
