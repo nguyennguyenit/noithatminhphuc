@@ -109,8 +109,14 @@ test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor und
   assert.deepEqual(ofType(outdoor, 'BreadcrumbList')[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Sản phẩm', 'Bàn ghế ngoài trời']);
 });
 
-test('one Organization, on the home page only, with name, url, logo, telephone and confirmed opening hours', () => {
-  for (const f of htmlPages()) assert.equal(ofType(page(f), 'Organization').length, f === 'index.html' ? 1 : 0, f);
+test('one Organization block, on the home page only, with name, url, logo, telephone and confirmed opening hours; elsewhere only as a blog post author and publisher', () => {
+  for (const f of htmlPages()) {
+    const blocks = jsonLdBlocks(page(f));
+    const home = f === 'index.html' ? 1 : 0;
+    assert.equal(blocks.filter((b) => b['@type'] === 'Organization').length, home, f);
+    const posts = blocks.filter((b) => b['@type'] === 'BlogPosting').length;
+    assert.equal(ofType(page(f), 'Organization').length, home + 2 * posts, f);
+  }
   const [org] = ofType(page('index.html'), 'Organization');
   assert.deepEqual(org, {
     '@context': 'https://schema.org',
@@ -144,7 +150,7 @@ const robotsOf = (f) => page(f).querySelector('meta[name="robots"]')?.getAttribu
 // Model count of each category, read from the product pages built under it.
 const modelCount = (cat) => htmlPages().filter((f) => f.startsWith(`san-pham/${cat}/`) && f !== `san-pham/${cat}/index.html`).length;
 
-test('sitemap lists every indexable page on the www host: the 29 products exactly, no blog yet', () => {
+test('sitemap lists every indexable page on the www host: the 29 products exactly, blog only once published', () => {
   const parts = sitemapParts();
   assert.ok(parts.length >= 1);
   for (const u of parts) assert.ok(staticFiles().includes(toOutputPath(u).slice(1)), `${u} missing`);
@@ -157,13 +163,36 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   const cli = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO, encoding: 'utf8' }).trim().split('\n').map((p) => `${SITE}${p}`).sort();
   assert.deepEqual(productLocs, cli);
 
-  assert.ok(!urls.some((u) => /\/(blog|studio)(\/|$)|\/404/.test(new URL(u).pathname)), 'no blog, studio or 404');
+  assert.ok(!urls.some((u) => /\/studio(\/|$)|\/404/.test(new URL(u).pathname)), 'no studio or 404');
+  const blogPages = htmlPages().filter((f) => f.startsWith('blog/') && !/noindex/.test(robotsOf(f) ?? ''));
+  const blogLocs = urls.filter((u) => /^\/blog\//.test(new URL(u).pathname));
+  assert.deepEqual(blogLocs.sort(), blogPages.map((f) => `${SITE}${pathOfFile(f)}`).sort(), 'blog: /blog/ and the published posts, never a draft');
+  if (blogPages.length > 0) assert.ok(blogLocs.includes(`${SITE}/blog/`), 'a published post makes /blog/ indexable');
   const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(robotsOf(f) ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
   // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/,
-  // /theo-kieu-quan/.
+  // /theo-kieu-quan/, and /blog/ with its posts once one is published.
   const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).length;
-  assert.equal(urls.length, 2 + listedCategories + 29 + 3, `categories with models: ${listedCategories}`);
+  assert.equal(urls.length, 2 + listedCategories + 29 + 3 + blogPages.length, `categories with models: ${listedCategories}, blog pages: ${blogPages.length}`);
+});
+
+test('each blog post page: one BlogPosting on its canonical URL, breadcrumb Trang chủ > Blog > title, og:type article; none elsewhere', () => {
+  const postFiles = htmlPages().filter((f) => /^blog\/[^/]+\/index\.html$/.test(f));
+  for (const f of htmlPages()) {
+    const root = page(f);
+    const posts = ofType(root, 'BlogPosting');
+    assert.equal(posts.length, postFiles.includes(f) ? 1 : 0, f);
+    if (!postFiles.includes(f)) continue;
+    const url = `${SITE}${pathOfFile(f)}`;
+    const h1 = root.querySelector('h1').text.trim();
+    assert.equal(posts[0].headline, h1, f);
+    assert.equal(posts[0].mainEntityOfPage['@id'], url, f);
+    assert.equal(posts[0].inLanguage, 'vi', f);
+    assert.equal(root.querySelector('meta[property="og:type"]')?.getAttribute('content'), 'article', f);
+    const [crumbs] = ofType(root, 'BreadcrumbList');
+    assert.deepEqual(crumbs.itemListElement.map((i) => i.name), ['Trang chủ', 'Blog', h1], f);
+    assert.deepEqual(crumbs.itemListElement.map((i) => i.item), [`${SITE}/`, `${SITE}/blog/`, url], f);
+  }
 });
 
 test('a category with no model is built but noindex,follow and out of the sitemap; with models it is indexed and listed', () => {
