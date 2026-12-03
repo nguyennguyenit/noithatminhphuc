@@ -74,11 +74,15 @@ export function jsonLdNodes(block) {
   return out;
 }
 
-/** What a visitor or a crawler reads: visible text, meta content, alt, aria-label, JSON-LD strings. */
+/**
+ * What a visitor or a crawler reads: visible text, meta content, alt, aria-label, JSON-LD strings.
+ * Visible text keeps a line break at each block element (h1, li, p...), so a sentence unit ends
+ * where its element does (findFabricated exempts an allowlist sentence only as a whole unit).
+ */
 export function readableText(root) {
   const clone = parse(root.toString());
   const ld = jsonLdBlocks(clone).flatMap((b) => jsonLdNodes(b).flatMap((n) => Object.values(n).filter((x) => typeof x === 'string')));
   for (const el of clone.querySelectorAll('script, style, noscript, template')) el.remove();
   const attrs = clone.querySelectorAll('[content], [alt], [aria-label], [title]').flatMap((el) => ['content', 'alt', 'aria-label', 'title'].map((a) => el.getAttribute(a)).filter(Boolean));
-  return [clone.text, ...attrs, ...ld].join('\n');
+  return [clone.structuredText, ...attrs, ...ld].join('\n');
 }

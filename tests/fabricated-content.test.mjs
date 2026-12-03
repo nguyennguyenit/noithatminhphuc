@@ -48,12 +48,18 @@ test('matcher leaves real copy alone', () => {
 });
 
 // The owner-confirmed sentence (tests/fixtures/policy-allowed-sentences.txt) passes as a whole
-// sentence only; any other warranty length or wording around it is still caught.
+// sentence unit only; any other warranty length or wording around it, in the same unit, is caught.
 test('matcher lets the approved "Bảo hành 1 năm." through and nothing near it', () => {
   for (const sentence of ['Bảo hành 1 năm.', 'BẢO HÀNH 1 NĂM', '<li>Bảo hành 1 năm.</li>', 'description="Bảo hành 1 năm."', 'Kho mở cửa 8h–20h. Tư vấn 8h-21h.']) {
     assert.deepEqual(findFabricated(sentence), [], sentence);
   }
-  for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 10 năm', 'Bảo hành 2 năm.', 'Bảo hành trọn đời', 'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.', 'Bảo hành 1 năm rưỡi.', 'Bảo hành 1 năm. Bảo hành 5 năm.']) {
+  for (const sentence of [
+    'Bảo hành 5 năm.', 'bảo hành 10 năm', 'Bảo hành 2 năm.', 'Bảo hành trọn đời', 'Bảo hành 1 năm, hỏng thì đổi mới trong 7 ngày.',
+    'Bảo hành 1 năm rưỡi.', 'Bảo hành 1 năm. Bảo hành 5 năm.', 'Bảo hành 1 năm, hỏng thì đổi.',
+    'Không bảo hành 1 năm.', 'Hết bảo hành 1 năm.', 'Chưa bảo hành 1 năm.', 'Sản phẩm này không được bảo hành 1 năm.',
+    '<p>Không bảo hành 1 năm.</p>', '<p>Hết bảo hành 1 năm.</p>', '<p>Chưa bảo hành 1 năm.</p>', '<p>Sản phẩm này không được bảo hành 1 năm.</p>',
+    'description="Không bảo hành 1 năm."', 'Bảo hành 1 năm.\nKhông bảo hành 1 năm.',
+  ]) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
 });
