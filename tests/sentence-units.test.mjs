@@ -2,7 +2,7 @@
 // a sentence is cut, and where it is not.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { htmlUnits, normalizeText, plainUnits, sentenceUnits } from './helpers/sentence-units.mjs';
+import { htmlUnits, normalizeText, plainUnits, sentenceUnitContexts, sentenceUnits } from './helpers/sentence-units.mjs';
 
 test('block elements and . ! ? … cut; inline elements, <br>, line breaks, references, dashes and colons do not', () => {
   const html = '<h2>Chính sách</h2><p>Không\r\n<STRONG><em>bảo</em></STRONG> hành&nbsp;1&#xA0;năm. Đổi: 7 ngày - 8h–20h! Hết…  Còn?</p>' +
@@ -18,7 +18,7 @@ test('comments, script, style, plain template and svg non-text content leave not
     '<meta name="description" content="Bảo hành 1 năm. Đổi mới trong 7 ngày.">' +
     '<a href="/lien-he" title="Gọi &amp; nhắn">Không <img alt="Ảnh"> bảo hành 1 năm.</a>';
   assert.deepEqual(sentenceUnits(html), {
-    text: ['Không bảo hành 1 năm.'],
+    text: ['Không Ảnh bảo hành 1 năm.'],
     attributes: ['application/ld+json', '0 0 1 1', 'M0 0', 'Mẫu', 'description', 'Bảo hành 1 năm.', 'Đổi mới trong 7 ngày.', '/lien-he', 'Gọi & nhắn', 'Ảnh'],
   });
   // A skipped element is not a boundary either: the words on both sides join.
@@ -82,7 +82,7 @@ test('normalizeText: NFC, invisible characters dropped, every spacing or control
     assert.equal(normalizeText(` Miễn${c}${c}phí `), 'Miễn phí', JSON.stringify(c));
   }
   // Characters drawn as an empty cell are a space, not dropped.
-  for (const c of ['\u2800', '\u115F', '\u1160', '\u3164', '\uFFA0', '\u180E']) {
+  for (const c of ['\u2800', '\u115F', '\u1160', '\u3164', '\uFFA0', '\u180E', '\uFFFC']) {
     assert.equal(normalizeText(`Miễn${c}phí`), 'Miễn phí', `U+${c.codePointAt(0).toString(16)}`);
   }
   assert.equal(normalizeText('Miễn phí'.normalize('NFD')), 'Miễn phí');
@@ -99,4 +99,47 @@ test('plain text is never read as markup; arrays are separate blocks', () => {
   });
   // A name="value" pair outside any tag is plain text in HTML too.
   assert.deepEqual(sentenceUnits('description="Không bảo hành 1 năm."'), { text: ['description="Không bảo hành 1 năm."'], attributes: [] });
+});
+
+// Metadata for the gates that look at neighbouring units: the segment each unit was cut from, and one
+// context per HTML block's text, per attribute value and per plain-text block. sentenceUnits is the
+// same units without it. Rendered attribute values (img alt here) are also read in place (rule 6).
+test('sentenceUnitContexts: segment and contexts; sentenceUnits drops them', () => {
+  const html = '<h2>Chính <em>sách</em></h2><p>Bảo hành 1 năm. Không</p><table><tr><th>A</th><td>B</td></tr></table>' +
+    '<details><summary>Tóm</summary> tắt</details><img alt="Một. Hai" title="Ba">';
+  const u = (text, segment) => ({ text, segment });
+  const contexts = sentenceUnitContexts([html, { text: 'Bốn. Năm' }]);
+  assert.deepEqual(contexts, {
+    text: [
+      [u('Chính sách', 1), u('Bảo hành 1 năm.', 3), u('Không', 3), u('A', 7), u('B', 9), u('Tóm tắt Một.', 12), u('Hai', 12)],
+      [u('Bốn.', 0), u('Năm', 0)],
+    ],
+    attributes: [[u('Một.', 0), u('Hai', 0)], [u('Ba', 0)]],
+  });
+  assert.deepEqual(sentenceUnits([html, { text: 'Bốn. Năm' }]), {
+    text: contexts.text.flat().map((x) => x.text),
+    attributes: contexts.attributes.flat().map((x) => x.text),
+  });
+});
+
+// Rule 6: alt of img/area/input[type=image], value and placeholder of a non-hidden input, read in
+// place with a space on each side, inside the block around the element; still attribute units too.
+test('rendered attribute values are inline text at the element position', () => {
+  assert.deepEqual(htmlUnits('<p>Không<img alt="bảo hành">1 năm.</p><p>x</p>'), {
+    text: ['Không bảo hành 1 năm.', 'x'], attributes: ['bảo hành'],
+  });
+  for (const [html, want] of [
+    ['<p><input value="Miễn" readonly>phí</p>', ['Miễn phí']],
+    ['<p><input type="text" placeholder="Tên">bạn</p>', ['Tên bạn']],
+    ['<p><input type="submit" value="Gửi" placeholder="x">đi</p>', ['Gửi x đi']],
+    ['<p><input type="image" alt="Gửi" value="v">đi</p>', ['Gửi v đi']],
+    ['<p>A<map><area alt="B"></map>C</p>', ['A B C']],
+    ['<p>A<input type="HIDDEN" value="B">C</p>', ['AC']],
+    // Not trimmed (enumerated attribute): " hidden " is an invalid type, read as text, so shown.
+    ['<p>A<input type=" hidden " value="B">C</p>', ['A B C']],
+    ['<p>A<img src="x">C</p>', ['AC']],
+    ['<p>A<button value="B">C</button></p>', ['AC']],
+    ['<p>A<template><img alt="B"></template>C</p>', ['AC']],
+    ['<p>A<svg><image alt="B"/></svg>C</p>', ['AC']],
+  ]) assert.deepEqual(htmlUnits(html).text, want, html);
 });

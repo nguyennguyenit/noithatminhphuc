@@ -2,8 +2,10 @@
 // after it, for the property tests of the copy gates (tests/fabricated-content.test.mjs,
 // tests/policy-guard.test.mjs). None of them is a sentence boundary: the qualifier and the sentence
 // must end up in one unit, so an allowlist sentence never passes with a qualifier in front of it.
-// Real block boundaries (<p>, <div>, <li>) are left out on purpose: they cut by design (see
-// BLOCK_SEPARATORS and the tests that use it).
+// Real block boundaries (<p>, <div>, <li>, …) cut the units by design (BLOCK_SEPARATORS, BLOCK_PAIRS):
+// findFabricated still matches across them and takes the exemption away from an allowlist sentence
+// next to an unfinished fragment; the policy guard reports the orphan qualifier.
+import { BLOCK_ELEMENTS } from '../helpers/sentence-units.mjs';
 
 /** Qualifiers that turn an allowlist sentence into a different claim. */
 export const PREFIXES = ['Không', 'Hết', 'Chưa'];
@@ -32,11 +34,52 @@ export const SEPARATORS = {
     .map((tag) => [`<${tag}> around the prefix`, (p, s) => `<${tag}>${p}</${tag}> ${s}`])),
 };
 
-/** Block elements between the prefix and the sentence: a boundary by design, not a leak. */
+/** Block elements between the prefix and the sentence: a unit boundary by design. */
 export const BLOCK_SEPARATORS = {
   '<p>': (p, s) => `${p}<p>${s}</p>`,
   '<div>': (p, s) => `<div>${p}</div><div>${s}</div>`,
   '<li>': (p, s) => `<ul><li>${p}</li><li>${s}</li></ul>`,
+};
+
+// Every element of BLOCK_ELEMENTS, as `<x>…</x>` inside the parent it needs to be parsed as itself
+// (fragment parsing drops a <li>, <tr> or <td> outside its list or table). `hr` is a void element:
+// BLOCK_PAIRS puts it between the two words instead.
+const PARENT = { li: 'ul', dt: 'dl', dd: 'dl', tr: 'table', td: 'tr', th: 'tr' };
+const OPEN = { ul: '<ul>', dl: '<dl>', table: '<table>', tr: '<table><tr>' };
+const CLOSE = { ul: '</ul>', dl: '</dl>', table: '</table>', tr: '</tr></table>' };
+const inner = (el, s) => (el === 'tr' ? `<tr><td>${s}</td></tr>` : el === 'table' ? `<table><tr><td>${s}</td></tr></table>` : `<${el}>${s}</${el}>`);
+const full = (el, s) => (PARENT[el] ? `${OPEN[PARENT[el]]}${inner(el, s)}${CLOSE[PARENT[el]]}` : inner(el, s));
+const PAIRED = [...BLOCK_ELEMENTS].filter((el) => el !== 'hr');
+
+/**
+ * name -> (left, right) -> HTML: every ordered pair of block elements side by side, `left` in the
+ * first, `right` in the second (siblings in one parent when both need the same one: `</li><li>`,
+ * `</td><td>`, `</tr><tr>`, `</dt><dd>`), plus `<hr>` between.
+ */
+export const BLOCK_PAIRS = {
+  ...Object.fromEntries(PAIRED.flatMap((a) => PAIRED.map((b) => [`</${a}><${b}>`, (l, r) => (PARENT[a] && PARENT[a] === PARENT[b]
+    ? `${OPEN[PARENT[a]]}${inner(a, l)}${inner(b, r)}${CLOSE[PARENT[a]]}`
+    : `${full(a, l)}${full(b, r)}`)]))),
+  '<hr>': (l, r) => `${l}<hr>${r}`,
+};
+
+/**
+ * name -> (left, right) -> HTML for two words that a space separated in a claim: the space replaced
+ * by another layout character, a reference or <br>, or kept next to markup that is not a boundary
+ * (inline tag, comment, template, svg, script, invisible character).
+ */
+export const NON_BLOCK_JOINS = {
+  ...Object.fromEntries(['\n', '\r\n', '\t', ' \n\t ', '\u00a0', '\u2028', '\u2029', '\u0085', '\u3000', '\u2800',
+    '&nbsp;', '&#160;', '&NewLine;', '&Tab;', '<br>', '<br/>', ' <br /> ']
+    .map((sep) => [JSON.stringify(sep), (l, r) => `${l}${sep}${r}`])),
+  'inline tag around the right word': (l, r) => `${l} <span>${r}</span>`,
+  'inline tag around the left word': (l, r) => `<strong>${l}</strong> ${r}`,
+  'nested inline tags': (l, r) => `<a href="/"><em>${l}</em></a> <b><i>${r}</i></b>`,
+  'comment': (l, r) => `${l} <!-- x -->${r}`,
+  'template': (l, r) => `${l}<template><p>x</p></template> ${r}`,
+  'svg': (l, r) => `${l} <svg><path d="M0 0"/></svg>${r}`,
+  'script': (l, r) => `${l} <script>x</script>${r}`,
+  'invisible characters': (l, r) => `${l}\u200b\u200e \u2060\u00ad${r}`,
 };
 
 /** The allowlist sentence "Bảo hành 1 năm." written with references, inline markup, invisibles, layout. */

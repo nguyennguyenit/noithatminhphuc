@@ -360,3 +360,27 @@ test('M14/S3: sitemap and robots checks', () => {
   assert.equal(robotsBlocking(`User-agent: *\nDisallow: ${gh.path}`, gh).length, 1);
   assert.equal(robotsBlocking('User-agent: *\nDisallow: /', gh).length, 1);
 });
+
+// D1 checks NFC on the source as written. A character reference that decodes to a combining sequence
+// is not a decomposed character in the source: the sentence passes D1 and the content guard. A
+// decomposed (NFD) character typed in the source still fails D1 (the content guard, which reads
+// NFC-normalized units, passes it: D1 is what keeps the source itself in NFC).
+test('D1: NFC is checked on the source as written, not on decoded references', () => {
+  const byReference = 'Được ki&ecirc;&#777;m hàng rồi mới nhận.';
+  const nfd = 'Được kiểm hàng rồi mới nhận.'.normalize('NFD');
+  for (const route of [gh, bh]) {
+    const withReference = replaceOnce(html[route.key], '</ul>', `<li>${byReference}</li></ul>`);
+    assert.ok(plantedUnit(withReference, 'Được kiểm hàng rồi mới nhận.'), route.key);
+    assert.deepEqual(checkContent(withReference, route), [], route.key);
+    assert.deepEqual(checkStructure(withReference, route), [], route.key);
+    const typed = replaceOnce(html[route.key], '</ul>', `<li>${nfd}</li></ul>`);
+    assert.deepEqual(checkContent(typed, route), [], route.key);
+    assert.deepEqual(checkStructure(typed, route), ['D1'], route.key);
+    // The same in the head copy: a reference in the description passes, a typed NFD title fails.
+    const desc = descriptionOf(html[route.key]);
+    assert.deepEqual(checkStructure(replaceOnce(html[route.key], `content="${desc}"`, `content="${desc} ${byReference}"`), route), [], route.key);
+    expectCodes(html[route.key].replace(/<title>([^<]*)<\/title>/, (_, t) => `<title>${t.normalize('NFD')}</title>`), route, ['D1']);
+    // A U+FFFD written as a reference is still damage.
+    assert.deepEqual(checkStructure(replaceOnce(html[route.key], '</ul>', '<li>Đổi mới trong 7 ng&#xFFFD;y.</li></ul>'), route), ['D1'], route.key);
+  }
+});

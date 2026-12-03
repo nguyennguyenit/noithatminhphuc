@@ -145,14 +145,21 @@ export function checkStructure(html, route) {
     return false;
   };
 
-  // D1: Vietnamese text intact.
+  // D1: Vietnamese text intact: no U+FFFD in the decoded text of <main> (attribute values included) and
+  // of the head copy, and that text written in NFC in the source. The NFC check reads the source as
+  // written (sourceCodeLocation slices of <main>, the <title> and the head copy metas), not the decoded
+  // text: a character reference that decodes to a combining sequence ("ki&ecirc;&#777;m") is not
+  // penalized (the content guard reads it, NFC-normalized, as the sentence), a decomposed character
+  // typed in the source is.
   if (attrOf(findElements(doc, 'html')[0], 'lang') !== 'vi' || !metas.some((m) => lower(m.charset ?? '') === 'utf-8')) v.add('D1');
   const headText = [title, ...HEAD_COPY.slice(1).flatMap((k) => metaContent(metas, k))];
   const mainText = main ? [textContent(main), ...selfAndDescendants(main).flatMap((el) => el.attrs.map((a) => a.value))] : [];
-  for (const s of [...mainText, ...headText]) {
-    if (s === undefined) continue;
-    if (s.includes('\ufffd') || s !== s.normalize('NFC')) v.add('D1');
-  }
+  if ([...mainText, ...headText].some((s) => s !== undefined && s.includes('\ufffd'))) v.add('D1');
+  const headCopy = findElements(page.head, (el) => el.tagName === 'meta' &&
+    metaKeys(Object.fromEntries(el.attrs.map((a) => [a.name, a.value]))).some((k) => HEAD_COPY.slice(1).includes(k)));
+  const written = [main, findElements(page.head, 'title')[0], ...headCopy].filter((el) => el?.sourceCodeLocation)
+    .map((el) => html.slice(el.sourceCodeLocation.startOffset, el.sourceCodeLocation.endOffset));
+  if (written.some((s) => s !== s.normalize('NFC'))) v.add('D1');
 
   // D2: layout skeleton (Header before <main>, Footer after) and H1 inside <main>.
   const h1s = findElements(doc, 'h1');

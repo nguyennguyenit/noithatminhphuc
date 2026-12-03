@@ -5,7 +5,10 @@
 // is KNOWN TO LEAK: tests/legacy-leaks.test.mjs runs every leak reported against it to show each one
 // passes here and is caught by the parse5-based gate. Never import it from tests/helpers or from
 // any gate: it exists only so the "fix switched off -> red" proof has something real to run.
+// At the end: the findFabricated of ae75f8a (legacyNewlineFindFabricated), on the current parse5
+// sentenceUnits, which joined the kept units with "\n" and left out exempt units.
 import { readFileSync } from 'node:fs';
+import { normalizeText as currentNormalizeText, sentenceUnits as currentSentenceUnits } from '../helpers/sentence-units.mjs';
 
 
 const BLOCK = '\u{E000}'; // private-use: not whitespace, never in copy, survives rule 6
@@ -129,3 +132,28 @@ export const legacyCopyUnits = (s) => {
 
 /** sentenceUnits at 1e14716e. */
 export { sentenceUnits as legacySentenceUnits };
+
+// ---- findFabricated at ae75f8a, verbatim, on the current sentenceUnits (tests/helpers/sentence-units.mjs).
+// FABRICATED_PATTERNS above are the same list as at ae75f8a. Known to leak: a claim cut by a block
+// boundary ("<p>Miễn</p><p>phí</p>") is two units joined with "\n", where a pattern with a fixed space
+// cannot match; a qualifier in its own block ("<p>Không</p><p>Bảo hành 1 năm.</p>") is kept while the
+// allowlist sentence after it is left out.
+const AE75_DASHES = '\\u2010-\\u2015\\u2212';
+const ae75NormalizeSentence = (s) =>
+  currentNormalizeText(s)
+    .replace(new RegExp(`[${AE75_DASHES}]`, 'gu'), '-')
+    .replace(/[\s.]+$/u, '')
+    .toLowerCase();
+const AE75_APPROVED_UNITS = new Set(readFileSync(new URL('./policy-allowed-sentences.txt', import.meta.url), 'utf8')
+  .split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#')).map(ae75NormalizeSentence));
+
+/** findFabricated at ae75f8a: kept units joined with "\n". */
+export function legacyNewlineFindFabricated(input) {
+  const { text, attributes } = currentSentenceUnits(input);
+  const kept = [...text, ...attributes].filter((u) => !AE75_APPROVED_UNITS.has(ae75NormalizeSentence(u)));
+  const t = kept.join('\n').normalize('NFKC');
+  return FABRICATED_PATTERNS.flatMap((re) => {
+    const m = t.match(re);
+    return m ? [m[0]] : [];
+  });
+}

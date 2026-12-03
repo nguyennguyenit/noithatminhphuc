@@ -27,10 +27,21 @@
 //     the text around it.
 //  5. Every attribute value of every element (dropped ones included), as decoded by parse5, is cut on
 //     its own into `attributes` units.
+//  6. The attribute values a reader or a screen reader meets in place (renderedValues: `alt` of <img>,
+//     <area> and <input type=image>; `value` and `placeholder` of an <input> whose type is not
+//     hidden) are also read as inline text at the element's position, with a space on each side, in
+//     the segment of the block around the element: "<p>Không <img alt="Bảo hành 1 năm."></p>" is
+//     one unit "Không Bảo hành 1 năm.". They stay in `attributes` too (rule 5).
 // Plain-text rules (plainUnits): the string is copy already (a title, a meta value, a JSON-LD string):
 // no tag is stripped, no reference decoded, no comment or script removed.
 // Both then run normalizeText and cut each segment after . ! ? … followed by whitespace. Never at a
 // line break, a tag, a dash or a colon. A unit without a letter or digit is dropped.
+//
+// Unit metadata (sentenceUnitContexts, nodeUnitDetails), for gates that look at neighbouring units
+// (findFabricated): each unit as { text, segment }. `segment`: index of the run of text between block
+// boundaries the unit was cut from (units of one segment were cut only after . ! ? …). Units are
+// grouped in contexts, streams in which adjacency means something: the text of one HTML block, one
+// attribute value, one plain-text block. sentenceUnits and nodeUnits are the same units, text only.
 import { parse, parseFragment } from 'parse5';
 
 /** Elements that cut a sentence on both sides. Every other element is inline. */
@@ -46,17 +57,28 @@ export const SKIPPED_ELEMENTS = new Set(['script', 'style', 'template']);
 export const SVG_SKIPPED_ELEMENTS = new Set(['script', 'style', 'title', 'desc', 'metadata']);
 /** SVG elements whose text is rendered (rule 3). */
 export const SVG_TEXT_ELEMENTS = new Set(['text', 'tspan', 'textPath']);
+/** Attribute values of `el` read in place as inline text (rule 6). */
+export function renderedValues(el) {
+  const name = el.tagName;
+  if (name === 'img' || name === 'area') return [attrOf(el, 'alt')].filter((v) => v !== undefined);
+  if (name !== 'input') return [];
+  const type = (attrOf(el, 'type') ?? '').toLowerCase(); // enumerated: ASCII case-insensitive, never trimmed
+  if (type === 'hidden') return [];
+  return [...(type === 'image' ? [attrOf(el, 'alt')] : []), attrOf(el, 'value'), attrOf(el, 'placeholder')].filter((v) => v !== undefined);
+}
 
 const PARSE_OPTIONS = { scriptingEnabled: false };
 /** parse5 fragment of an HTML string (the tree nodeUnits walks). */
 export const parseHtmlFragment = (html) => parseFragment(html, PARSE_OPTIONS);
-/** parse5 document of a whole page (<head> and <body> kept apart). */
-export const parseHtmlDocument = (html) => parse(html, PARSE_OPTIONS);
+/** parse5 document of a whole page (<head> and <body> kept apart), each element with its
+ * sourceCodeLocation (offsets into `html`, for checks on the source as written). */
+export const parseHtmlDocument = (html) => parse(html, { ...PARSE_OPTIONS, sourceCodeLocationInfo: true });
 
 // Named exceptions to the property classes below: default-ignorable or symbol (So) characters that
-// fonts draw as an empty cell (braille blank, Hangul fillers, Mongolian vowel separator). They read as
-// a gap, so they become a space before the invisible characters are dropped.
-const BLANK_GLYPHS = /[\u2800\u115F\u1160\u3164\uFFA0\u180E]/gu;
+// fonts draw as an empty cell (braille blank, Hangul fillers, Mongolian vowel separator), and the
+// object replacement character U+FFFC (a blank box or nothing where no object is attached). They read
+// as a gap, so they become a space before the invisible characters are dropped.
+const BLANK_GLYPHS = /[\u2800\u115F\u1160\u3164\uFFA0\u180E\uFFFC]/gu;
 // Dropped: default-ignorable, format (Cf), private-use (Co, U+E000…) and the combining grapheme
 // joiner. Turned into a space: separators (Zs, Zl, Zp), NEL, whitespace, controls (Cc).
 const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Co}\u034f]/gu;
@@ -96,13 +118,14 @@ function modeOf(el, parent) {
 }
 
 /**
- * Units of a parse5 node (a fragment, a document or an element) and everything under it.
- * `omit`: elements left out entirely, text and attribute values (the policy guard reads a <main>
- * without its <article>).
- * @returns {{ text: string[], attributes: string[] }} `text`: the units of the text a reader sees, in
- *   document order; `attributes`: the units of every attribute value, in document order.
+ * Units of a parse5 node (a fragment, a document or an element) and everything under it, with their
+ * metadata (top of file). `omit`: elements left out entirely, text and attribute values (the policy
+ * guard reads a <main> without its <article>).
+ * @returns {{ text: Unit[], attributes: Unit[][] }} `text`: the units of the text a reader sees, in
+ *   document order (one context); `attributes`: the units of each attribute value, one context per
+ *   value, in document order. Unit: { text: string, segment: number }.
  */
-export function nodeUnits(root, { omit } = {}) {
+export function nodeUnitDetails(root, { omit } = {}) {
   const segments = [''];
   const values = [];
   const add = (s) => { segments[segments.length - 1] += s; };
@@ -115,8 +138,10 @@ export function nodeUnits(root, { omit } = {}) {
       if (!child.tagName || omit?.has(child)) continue; // comment, doctype, omitted
       for (const a of child.attrs) values.push(a.value);
       const childMode = modeOf(child, mode);
-      if (mode === 'html' && childMode === 'html' && child.tagName === 'br') add(' ');
-      else if (mode === 'html' && childMode === 'html' && BLOCK_ELEMENTS.has(child.tagName)) {
+      const inHtml = mode === 'html' && childMode === 'html';
+      if (inHtml) for (const v of renderedValues(child)) add(` ${v} `);
+      if (inHtml && child.tagName === 'br') add(' ');
+      else if (inHtml && BLOCK_ELEMENTS.has(child.tagName)) {
         segments.push('');
         walk(child, childMode);
         segments.push('');
@@ -125,29 +150,55 @@ export function nodeUnits(root, { omit } = {}) {
   };
   if (root.tagName) for (const a of root.attrs) values.push(a.value);
   walk(root, root.tagName ? modeOf(root, 'html') : 'html');
-  return { text: segments.flatMap(cut), attributes: values.flatMap(cut) };
+  return {
+    text: segments.flatMap((seg, segment) => cut(seg).map((text) => ({ text, segment }))),
+    attributes: values.map((v) => cut(v).map((text) => ({ text, segment: 0 }))),
+  };
+}
+
+const texts = (units) => units.map((u) => u.text);
+
+/**
+ * Units of a parse5 node (nodeUnitDetails without metadata).
+ * @returns {{ text: string[], attributes: string[] }} `text`: the units of the text a reader sees, in
+ *   document order; `attributes`: the units of every attribute value, in document order.
+ */
+export function nodeUnits(root, options) {
+  const d = nodeUnitDetails(root, options);
+  return { text: texts(d.text), attributes: d.attributes.flatMap(texts) };
 }
 
 /** Units of an HTML string (rules above). */
 export const htmlUnits = (html) => nodeUnits(parseHtmlFragment(html));
 
 /**
- * Units of `input`: an HTML string, or an array of blocks read separately (a unit never spans two
- * blocks), each an HTML string or `{ text }` for plain text (plainUnits).
+ * Units of `input` with their metadata, grouped in contexts (top of file): `input` is an HTML string,
+ * or an array of blocks read separately (a unit never spans two blocks), each an HTML string or
+ * `{ text }` for plain text (plainUnits).
  * @param {string | readonly (string | { text: string })[]} input
- * @returns {{ text: string[], attributes: string[] }}
+ * @returns {{ text: Unit[][], attributes: Unit[][] }} one context per block of text, one per attribute value.
  */
-export function sentenceUnits(input) {
+export function sentenceUnitContexts(input) {
   const text = [];
   const attributes = [];
   for (const block of typeof input === 'string' ? [input] : input) {
     if (typeof block === 'string') {
-      const u = htmlUnits(block);
-      text.push(...u.text);
-      attributes.push(...u.attributes);
-    } else text.push(...plainUnits(block.text));
+      const d = nodeUnitDetails(parseHtmlFragment(block));
+      text.push(d.text);
+      attributes.push(...d.attributes);
+    } else text.push(plainUnits(block.text).map((t) => ({ text: t, segment: 0 })));
   }
   return { text, attributes };
+}
+
+/**
+ * Units of `input` (sentenceUnitContexts without metadata or contexts).
+ * @param {string | readonly (string | { text: string })[]} input
+ * @returns {{ text: string[], attributes: string[] }}
+ */
+export function sentenceUnits(input) {
+  const { text, attributes } = sentenceUnitContexts(input);
+  return { text: text.flatMap(texts), attributes: attributes.flatMap(texts) };
 }
 
 // ---------------------------------------------------------------- tree helpers for the gates

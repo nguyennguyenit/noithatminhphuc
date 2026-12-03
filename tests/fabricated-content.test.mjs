@@ -9,7 +9,7 @@ import { parse } from 'node-html-parser';
 import { FABRICATED_PATTERNS, POLICY_ALLOWED_SENTENCES, findFabricated } from './helpers/fabricated-content.mjs';
 import { readableSources } from './dist/dist-helpers.mjs';
 import { isJsonLdType, jsonLdStrings } from './helpers/json-ld-copy.mjs';
-import { ALLOWED_WARRANTY_FORMS, BLOCK_SEPARATORS, PREFIXES, SEPARATORS } from './fixtures/sentence-separators.mjs';
+import { ALLOWED_WARRANTY_FORMS, PREFIXES, SEPARATORS } from './fixtures/sentence-separators.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
@@ -154,16 +154,8 @@ test('an allowlist sentence behind a qualifier is caught, whatever separates the
   }
 });
 
-// A block element between the qualifier and the sentence is a sentence boundary by design (headings,
-// list items, paragraphs are separate statements): the allowlist sentence is its own unit and exempt.
-// The policy guard still reports the orphan qualifier (tests/policy-guard.test.mjs).
-test('a block element between the qualifier and the allowlist sentence is a boundary', () => {
-  for (const prefix of PREFIXES) {
-    for (const [name, join] of Object.entries(BLOCK_SEPARATORS)) {
-      assert.deepEqual(findFabricated(join(prefix, 'Bảo hành 1 năm.')), [], name);
-    }
-  }
-});
+// Block boundaries between a qualifier, a claim's words or an allowlist sentence:
+// tests/fabricated-block-boundaries.test.mjs.
 
 // Matching runs on NFKC: fullwidth and compatibility forms of a claim are caught. An allowlist sentence
 // is exempt only as written (NFC), so its fullwidth form is caught as well.

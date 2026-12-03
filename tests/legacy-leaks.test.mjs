@@ -4,6 +4,9 @@
 //   round 1: leaked through the cut before sentenceUnits (legacyFindFabricated `normalize: false`);
 //   round 2: leaked through the hand-written sentenceUnits of 1e14716e (regex tags, entity table,
 //            U+E000 sentinel, BLOCK_TAGS with form controls and <title>).
+//   round 4: leaked through the findFabricated of ae75f8a (legacyNewlineFindFabricated): units joined
+//            with "\n", so a claim cut by a block boundary did not match, and an allowlist sentence
+//            next to a qualifier in its own block was left out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +14,7 @@ import { findFabricated } from './helpers/fabricated-content.mjs';
 import { POLICY_ROUTES } from './helpers/policy-routes.mjs';
 import { checkContent, contentUnits } from './helpers/policy-checker.mjs';
 import { htmlUnits } from './helpers/sentence-units.mjs';
-import { legacyCopyUnits, legacyFindFabricated, legacySentenceUnits } from './fixtures/legacy-sentence-units.mjs';
+import { legacyCopyUnits, legacyFindFabricated, legacyNewlineFindFabricated, legacySentenceUnits } from './fixtures/legacy-sentence-units.mjs';
 
 const ROUND_1 = [
   'Không bảo hành <strong>1 năm.</strong>', 'Không <span>bảo hành 1 năm.</span>', 'Không bảo hành <strong><em>1 năm.</em></strong>',
@@ -96,6 +99,27 @@ test('the guard: round 2 leaks in an article <li>, plain-text leaks in the meta 
       });
     }
   }
+});
+
+const ROUND_4 = [
+  // Reported by Tiên.
+  '<p>Miễn</p><p>phí</p>', '<td>Miễn</td><td>phí</td>', '<li>Gỗ</li><li>thật</li>', '<p>Hết</p><p>hàng</p>',
+  '<div>Giao hàng miễn</div><div>phí</div>', '<p>Trọn</p><p>đời</p>', '<p>Bắc</p><p>Âu</p>',
+  '<ul><li>Lắp đặt</li><li>tận nơi</li></ul>', '<table><tr><td>Còn</td></tr><tr><td>hàng</td></tr></table>',
+  '<dl><dt>Chuyên</dt><dd>gia</dd></dl>', '<h2>Toàn</h2><p>quốc</p>', '<p>Miễn</p><hr><p>phí</p>',
+  // A qualifier in a block of its own next to the allowlist sentence.
+  '<p>Không</p><p>Bảo hành 1 năm.</p>', '<li>Không</li><li>Bảo hành 1 năm.</li>', '<td>Chưa</td><td>Bảo hành 1 năm.</td>',
+  '<p>Hết</p><p>Bảo hành 1 năm.</p>', '<div>Không</div>\n<div>Bảo hành 1 năm.</div>', '<p>Bảo hành 1 năm.</p><p>không</p>',
+];
+
+test('round 4 leaks: pass the ae75f8a matcher, caught now', () => {
+  for (const s of ROUND_4) {
+    assert.deepEqual(legacyNewlineFindFabricated(s), [], `bản ae75f8a phải lọt: ${JSON.stringify(s)}`);
+    assert.notDeepEqual(findFabricated(s), [], `bản mới phải bắt: ${JSON.stringify(s)}`);
+  }
+  // Positive control: the frozen matcher is a working matcher, not a stub.
+  assert.deepEqual(legacyNewlineFindFabricated('<p>Giao hàng miễn phí</p>'), ['miễn phí']);
+  assert.deepEqual(legacyNewlineFindFabricated('<p>Không bảo hành 1 năm.</p>'), ['bảo hành 1 năm']);
 });
 
 test('the reference resolved names through Object.prototype; the parser does not', () => {
