@@ -4,8 +4,9 @@
 //
 // Content: a closed allowlist. Every text unit a visitor or crawler reads on a policy page (the
 // <article>, the title/description metas incl. og/twitter, every JSON-LD string) must equal, after
-// normalization, either an allowlist sentence of tests/fixtures/policy-allowed-sentences.txt placed
-// on that route (route.sentences, facts the owner confirmed), or one of the route's structural
+// normalization, either an allowlist sentence of tests/fixtures/policy-allowed-sentences.txt allowed
+// on that route (route.allowed: its required route.sentences plus the sentences shared by every
+// route, facts the owner confirmed), or one of the route's structural
 // strings (structuralStrings()). Any other unit fails, whatever its topic: nothing reads meaning,
 // looks for keywords or detects negation. Structure (layout, title, canonical, indexing, sitemap,
 // Zalo link) is checked separately.
@@ -20,7 +21,7 @@ export const LAYOUT_DEFAULT_DESCRIPTION =
 /** Absolute canonical URL of a policy route. */
 export const canonicalOf = (route) => `${SITE}${route.path}`;
 
-const placed = new Map(Object.values(POLICY_ROUTES).map((r) => [r, new Set(r.sentences.map(normalizeSentence))]));
+const allowedOn = new Map(Object.values(POLICY_ROUTES).map((r) => [r, new Set(r.allowed.map(normalizeSentence))]));
 const structural = new Map(Object.values(POLICY_ROUTES).map((r) => [r, new Set(structuralStrings(r).map(normalizeSentence))]));
 export const ALLOWED = new Set(POLICY_ALLOWED_SENTENCES.map(normalizeSentence));
 
@@ -119,9 +120,11 @@ export function contentUnits(html) {
 }
 
 /**
- * Problems in the copy of a policy page at `route` (empty = passes). With `enforce: false` the
- * allowlist mechanism is switched off (only the presence of the route's sentences is checked): the
- * mutation tests use it to show that the allowlist, not something else, turns each mutation red.
+ * Problems in the copy of a policy page at `route` (empty = passes): a text unit that is neither a
+ * sentence allowed on the route (route.allowed) nor a structural string, or a required sentence of
+ * the route (route.sentences) missing from the <article>. With `enforce: false` the allowlist
+ * mechanism is switched off (only the presence of the required sentences is checked): the mutation
+ * tests use it to show that the allowlist, not something else, turns each mutation red.
  */
 export function checkContent(html, route, { enforce = true } = {}) {
   const { article, other } = contentUnits(html);
@@ -129,7 +132,7 @@ export function checkContent(html, route, { enforce = true } = {}) {
   if (enforce) {
     for (const unit of [...article, ...other]) {
       const n = normalizeSentence(unit);
-      if (placed.get(route).has(n) || structural.get(route).has(n)) continue;
+      if (allowedOn.get(route).has(n) || structural.get(route).has(n)) continue;
       problems.push(ALLOWED.has(n) ? `câu allowlist nằm sai trang: "${unit}"` : `đơn vị không có trong allowlist: "${unit}"`);
     }
   }

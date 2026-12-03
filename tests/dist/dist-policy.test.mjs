@@ -3,7 +3,7 @@
 //
 // For every route of tests/helpers/policy-routes.mjs whose static file is in dist/, the checkers of
 // tests/helpers/policy-checker.mjs run in full: closed allowlist over the article, title/description
-// metas and JSON-LD strings; the route's allowlist sentences present; layout, title, canonical,
+// metas and JSON-LD strings; the route's required allowlist sentences present; layout, title, canonical,
 // indexing; listed once in the sitemap, not disallowed by robots.txt. A route with no built page
 // still runs and passes after asserting the file is absent (no skip): the pages come from a separate
 // content change. The mutation controls that prove these checkers red live in
@@ -50,7 +50,7 @@ for (const route of routes) {
     assert.deepEqual(checkStructure(html(), route), []);
   }));
 
-  test(`${route.path}: every text unit is an allowlist sentence of this route or a structural string; all its sentences present`, whenBuilt(route, () => {
+  test(`${route.path}: every text unit is an allowlist sentence allowed on this route or a structural string; all its required sentences present`, whenBuilt(route, () => {
     assert.deepEqual(checkContent(html(), route), []);
   }));
 

@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { POLICY_ALLOWED_SENTENCES, normalizeSentence } from './helpers/fabricated-content.mjs';
-import { POLICY_ROUTES, SITE_NAME_SUFFIX, ZALO, ZALO_LINE } from './helpers/policy-routes.mjs';
+import { POLICY_ROUTES, SHARED_POLICY_SENTENCES, SITE_NAME_SUFFIX, ZALO, ZALO_LINE } from './helpers/policy-routes.mjs';
 import {
   ALLOWED, LAYOUT_DEFAULT_DESCRIPTION, canonicalOf, checkContent, checkSitemap, checkStructure,
   contentUnits, descriptionOf, mainHtml, robotsBlocking,
@@ -18,10 +18,14 @@ const { gh, bh } = POLICY_ROUTES;
 const fixture = (route) => readFileSync(new URL(`./fixtures/policy-pages/${route.file}`, import.meta.url), 'utf8');
 const html = { gh: fixture(gh), bh: fixture(bh) };
 
-test('the allowlist file is exactly the sentences placed on the policy routes, each once', () => {
-  const placed = Object.values(POLICY_ROUTES).flatMap((r) => r.sentences);
-  assert.deepEqual([...POLICY_ALLOWED_SENTENCES].sort(), [...placed].sort());
+test('the allowlist file is exactly the sentences allowed on the policy routes, each once', () => {
+  const allowed = new Set(Object.values(POLICY_ROUTES).flatMap((r) => r.allowed));
+  assert.deepEqual([...POLICY_ALLOWED_SENTENCES].sort(), [...allowed].sort());
   assert.equal(ALLOWED.size, POLICY_ALLOWED_SENTENCES.length, 'allowlist trùng câu sau chuẩn hoá');
+  // Required sentences stay those of each route; the shared ones are allowed on every route, required on none.
+  assert.deepEqual(gh.sentences, ['Hàng lắp sẵn.', 'Không có showroom.', 'Kho mở cửa 8h–20h.', 'Tư vấn 8h–21h.']);
+  assert.deepEqual(bh.sentences, ['Bảo hành 1 năm.']);
+  for (const route of [gh, bh]) assert.deepEqual(route.allowed, [...route.sentences, ...SHARED_POLICY_SENTENCES], route.key);
 });
 
 test('the fixture pages pass every check (so each mutation below is what turns them red)', () => {
@@ -47,9 +51,9 @@ const PLACES = {
 };
 
 // Sentences outside the allowlist: each must be reported on both routes and in every place, whatever
-// its topic (no keyword list decides what is checked).
+// its topic (no keyword list decides what is checked). Reversals, negations and near misses of the
+// confirmed sentences are outside too: only the exact sentence (after normalization) passes.
 const OUTSIDE = [
-  'Thanh toán khi nhận hàng (COD).',
   'Thanh toán trước 100%.',
   'Được hoàn tiền nếu không hài lòng.',
   'Trả lại hàng trong 30 ngày.',
@@ -59,6 +63,16 @@ const OUTSIDE = [
   'Đơn lớn hoặc đặt mẫu, màu riêng được miễn đặt cọc.',
   'Khách bị buộc kiểm hàng rồi mới nhận.',
   'Khách được kiểm tra hàng rồi mới nhận.',
+  'Khách được kiểm hàng rồi mới nhận.',
+  'Không được kiểm hàng.',
+  'Được miễn đặt cọc.',
+  'Đơn lớn không cần đặt cọc.',
+  'Mọi đơn đều cần đặt cọc.',
+  'Đơn thường không cần đặt cọc.',
+  'Đơn lớn thì có đặt cọc.',
+  'Đổi mới trong 30 ngày.',
+  'Có giá sỉ.',
+  'Không bảo hành 1 năm.',
   'Nhận hàng sau ba ngày.',
   'Sản phẩm hỏng thì sửa.',
   'Bảo hành 5 năm.',
@@ -71,9 +85,9 @@ const OUTSIDE = [
 ];
 const MUST_FAIL = [
   ...OUTSIDE.flatMap((s) => [[gh, s], [bh, s]]),
-  // An allowlist sentence, or the other route's name, on the route it does not belong to.
+  // A required sentence of one route, or the other route's name, on the route it does not belong to.
   [gh, 'Bảo hành 1 năm.'],
-  [bh, 'Kho mở cửa 8h–20h.'],
+  ...gh.sentences.map((s) => [bh, s]),
   [bh, gh.name],
   // The Zalo line, reworded.
   [gh, `Cần hỏi thêm, mời liên hệ Zalo ${ZALO}, hỗ trợ 24/7.`],
@@ -81,6 +95,8 @@ const MUST_FAIL = [
 const MUST_PASS = [
   [gh, 'Tư vấn 8h–21h.'],
   [bh, 'Bảo hành 1 năm.'],
+  // The owner-confirmed sentences shared by every policy route, verbatim, on both routes.
+  ...SHARED_POLICY_SENTENCES.flatMap((s) => [[gh, s], [bh, s]]),
   [gh, ZALO_LINE],
   [bh, ZALO_LINE],
   [bh, bh.name + SITE_NAME_SUFFIX],

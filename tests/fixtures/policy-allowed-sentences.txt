@@ -1,9 +1,14 @@
 # Câu nhạy cảm (bảo hành, giao/lắp, showroom, giờ mở cửa...) được phép đăng trên site: mỗi dòng một câu.
 # Sự thật do chủ shop xác nhận qua người điều phối; chủ shop xác nhận lại lúc merge.
 # Thêm câu mới cần chủ shop duyệt. Dòng bắt đầu bằng # là chú thích.
-# Dùng bởi tests/helpers/fabricated-content.mjs và tests/helpers/policy-checker.mjs (trang của từng câu: tests/helpers/policy-routes.mjs).
+# Dùng bởi tests/helpers/fabricated-content.mjs và tests/helpers/policy-checker.mjs (trang được phép của từng câu, câu dùng chung cho mọi trang chính sách: tests/helpers/policy-routes.mjs).
 Bảo hành 1 năm.
 Hàng lắp sẵn.
 Không có showroom.
 Kho mở cửa 8h–20h.
 Tư vấn 8h–21h.
+Thanh toán khi nhận hàng (COD).
+Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.
+Được kiểm hàng rồi mới nhận.
+Đổi mới trong 7 ngày.
+Một giá cho mọi đơn, không có giá sỉ.
