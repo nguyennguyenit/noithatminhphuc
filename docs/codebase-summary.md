@@ -93,8 +93,8 @@ This summary will be updated as the project evolves, reflecting changes in codeb
 ## SEO Optimization (Phase 05 Completion):
 
 ### Schema.org Structured Data:
-- **LocalBusiness/FurnitureStore** (`src/pages/index.astro`): Homepage includes full business schema with name, contact info, multiple addresses (3 locations), opening hours, and price range.
-- **Product Schema** (`src/pages/san-pham/[category]/[slug].astro`): Product detail pages include Product schema with name, image, description, brand, offers (price, availability), category, and material.
+- **Organization** (`src/pages/index.astro`, built by `organizationJsonLd` in `src/lib/seo/json-ld.ts`): Homepage only; name, url, logo, telephone. No LocalBusiness/FurnitureStore, no address, no openingHours: there is no showroom, and the warehouse/advice hours (8h–20h / 8h–21h) are shown only in the UI (footer, `/lien-he`) because no weekdays are confirmed. `tests/dist/dist-seo.test.mjs` forbids those fields.
+- **Product Schema** (`src/pages/san-pham/[category]/[slug].astro`, `productJsonLd`): name, image, description, url, and one `Offer` (price from, VND, url, new condition). No brand, availability, sku or ratings (forbidden in `dist-seo`).
 - **BreadcrumbList** (`src/components/common/Breadcrumb.astro`): Navigation breadcrumbs include schema markup for improved search results display.
 
 ### Sitemap Configuration (`astro.config.mjs`):

@@ -51,7 +51,7 @@
 ## SEO Features
 - Sitemap XML auto-generation
 - robots.txt configuration
-- Schema.org structured data (Product, LocalBusiness, BreadcrumbList)
+- Schema.org structured data (Organization, Product, BreadcrumbList)
 - Open Graph / Twitter Cards
 - Canonical URLs
 - Meta tags optimization

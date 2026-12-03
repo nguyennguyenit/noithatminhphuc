@@ -2,6 +2,8 @@
 
 ASCII wireframes for all pages. Reference design-guidelines.md for colors, typography, spacing.
 
+> Layout reference only, not a copy source. Sample text here (free delivery, "5 năm", stock counts) predates the shop's confirmed facts (2026-12-03) and is not on the site. Policy wording lives in `src/pages/chinh-sach-giao-hang.astro` and `src/pages/chinh-sach-bao-hanh.astro`.
+
 ---
 
 ## Global Components
@@ -377,7 +379,7 @@ ASCII wireframes for all pages. Reference design-guidelines.md for colors, typog
 │  │                                      │                           │  ││
 │  │                                      │  ✓ Còn hàng (15 sản phẩm) │  ││
 │  │                                      │  🚚 Giao hàng miễn phí     │  ││
-│  │                                      │  🛡️ Bảo hành 5 năm         │  ││
+│  │                                      │  🛡️ Bảo hành 1 năm         │  ││
 │  │                                      │                           │  ││
 │  │                                      └───────────────────────────┘  ││
 │  └─────────────────────────────────────────────────────────────────────┘│
