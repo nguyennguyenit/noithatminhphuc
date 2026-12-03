@@ -1,7 +1,8 @@
 ---
 // Contact page with the Formspree form
-// Rendered on demand so the form endpoint comes from FORMSPREE_ENDPOINT at request time,
-// the same value the footer newsletter uses on every other page.
+// Rendered on demand so the form endpoint comes from the runtime FORMSPREE_ENDPOINT (Worker
+// variable) at request time; the footer newsletter on prerendered pages uses the build variable,
+// so production sets both (src/lib/lead-endpoint.ts).
 export const prerender = false;
 
 import BaseLayout from '@layouts/BaseLayout.astro';

@@ -9,6 +9,7 @@ import { isDailySchedule, runFreshnessCron, runRebuildCron } from '../src/lib/re
 import * as rebuildRoute from '../src/pages/api/rebuild-cron.ts';
 import * as freshnessRoute from '../src/pages/api/freshness-cron.ts';
 import { startLoopback, captureConsole } from './helpers/loopback-server.mjs';
+import { wranglerConfig } from './helpers/wrangler-config.mjs';
 
 const CRON = 'CRON-CANARY-0123456789abcdefghijkl';
 const HOOK_PATH = '/v1/integrations/deploy/prj_HOOKCANARY/HOOK-CANARY-TOKEN';
@@ -28,12 +29,12 @@ const info = (catalogFetchedAt, extra = {}) => ({
 });
 const ago = (ms) => new Date(NOW.getTime() - ms).toISOString();
 
-test('vercel.json declares exactly the two daily crons (valid on Hobby)', () => {
-  assert.deepEqual(vercel.crons, [
-    { path: '/api/rebuild-cron', schedule: '0 20 * * *' },
-    { path: '/api/freshness-cron', schedule: '0 0 * * *' },
-  ]);
-  for (const c of vercel.crons) assert.ok(isDailySchedule(c.schedule), c.schedule);
+test('the two daily crons are declared in wrangler.jsonc only, none in vercel.json', () => {
+  // One cron source, shipped with the code: Cloudflare Cron Triggers. vercel.json keeps none, so
+  // a Vercel project that still builds main never runs them a second time.
+  assert.equal(vercel.crons, undefined);
+  assert.deepEqual(wranglerConfig().triggers.crons, ['0 20 * * *', '0 0 * * *']);
+  for (const c of wranglerConfig().triggers.crons) assert.ok(isDailySchedule(c), c);
   assert.equal(isDailySchedule('*/15 * * * *'), false);
   assert.equal(isDailySchedule('0 * * * *'), false);
   assert.equal(isDailySchedule('0 24 * * *'), false);
