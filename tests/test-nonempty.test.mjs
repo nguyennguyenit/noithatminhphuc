@@ -43,8 +43,10 @@ const failures = {
   'no tests (node:test reports it as one passing test named after the file)': ['// nothing registered\n', /t\/a\.test\.mjs: 0 tests/],
   'a skipped test': ["test('later', { skip: 'not built' }, () => {});\ntest('real', () => {});\n", /t\/a\.test\.mjs: 1 skipped/],
   'a todo test': ["test('later', { todo: true }, () => {});\ntest('real', () => {});\n", /t\/a\.test\.mjs: 1 todo/],
-  // The shape of c7251c5: an unref'd timer is the only pending work, node:test cancels the rest.
-  'cancelled tests': ["test('hangs', () => new Promise((r) => setTimeout(r, 60_000).unref()));\ntest('after', () => {});\n", /t\/a\.test\.mjs: 2 cancelled/],
+  // A suite that times out cancels its tests (cancelledByParent) on Node 22 and 24 alike. The shape
+  // of c7251c5 (an unref'd timer as the only pending work) is cancelled on Node 22 but simply waited
+  // for on Node 24, so it cannot serve as a fixture.
+  'cancelled tests': ["import { describe, it } from 'node:test';\ndescribe('suite', { timeout: 200 }, () => {\n  it('slow', () => new Promise((r) => setTimeout(r, 2000)));\n  it('next', () => {});\n});\n", /t\/a\.test\.mjs: 2 cancelled/],
   'a crash while loading': ["import './missing.mjs';\n", /t\/a\.test\.mjs: failed outside any test/],
 };
 for (const [name, [body, expected]] of Object.entries(failures)) {
