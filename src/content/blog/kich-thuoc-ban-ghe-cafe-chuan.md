@@ -102,7 +102,7 @@ Trang sản phẩm không có số đo vẫn hỏi được. Bốn số đủ đ
 
 Hỏi thêm nếu quán cần: chiều rộng và chiều sâu toàn bộ của ghế, ghế có tay tựa cao bao nhiêu, ghế xếp chồng hoặc gấp được không. Với ghế bar, hỏi thêm chiều cao chỗ gác chân và khoảng trống gầm quầy.
 
-Khi hàng về, đo lại bốn số trên một bộ, rồi mới nhận nốt. Cách kiểm tra lúc nhận hàng được nói ở bài chọn mua.
+Khi hàng về, đo lại bốn số trên một bộ.
 
 ## Câu hỏi thường gặp
 
