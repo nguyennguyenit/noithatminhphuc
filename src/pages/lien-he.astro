@@ -1,6 +1,7 @@
 ---
-// Contact / "Nhận báo giá" page. The form posts to the existing lead endpoint
-// (FORMSPREE_ENDPOINT), read at request time like the quote dialog on every page.
+// Contact / "Nhận báo giá" page. Rendered on demand so the form endpoint comes from the runtime
+// FORMSPREE_ENDPOINT (Worker variable) at request time; the quote dialog on prerendered pages
+// uses the build variable, so production sets both (src/lib/lead-endpoint.ts).
 export const prerender = false;
 
 import BaseLayout from '@layouts/BaseLayout.astro';

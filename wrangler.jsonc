@@ -1,0 +1,26 @@
+// Cloudflare Workers config (Workers Builds runs `pnpm build`, then `npx wrangler deploy`).
+// The Worker name on the dashboard must equal `name`, or the build fails.
+// No account_id, routes, domains, vars or secrets here: those live on the dashboard
+// (docs/cloudflare-setup.md). Static pages are served from ./dist before the Worker runs;
+// the Worker (dist/_worker.js, entry src/worker.ts) answers /lien-he and /api/*, and the crons.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "noithatminhphuc",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Deploys keep the plain variables set on the dashboard (secrets are kept anyway); without
+  // this, every `wrangler deploy` would delete them.
+  "keep_vars": true,
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  },
+  // UTC: 03:00 VN rebuild, 07:00 VN freshness. The only cron source: vercel.json has none.
+  "triggers": {
+    "crons": ["0 20 * * *", "0 0 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}
