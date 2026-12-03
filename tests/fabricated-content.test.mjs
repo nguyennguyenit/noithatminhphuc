@@ -26,7 +26,7 @@ const CAUGHT = [
   '8:00 - 21:00 (T2 - CN)',
   'GIAO HÀNG MIỄN PHÍ',
   // Warranty lengths other than the confirmed 1 year.
-  'Bảo hành 2 năm: sản phẩm hỏng thì sửa.',
+  'Bảo hành 2 năm.',
   'bảo hành 10 năm',
   'bảo hành 11 năm',
   'Bảo Hành 5 Năm',
@@ -40,7 +40,8 @@ const CLEAN = [
   'Chúng tôi sẵn sàng hỗ trợ bạn',
   'Màu lạ (cam, xanh, trắng, hồng)',
   'Bàn ghế cafe Minh Phúc',
-  'Bảo hành 1 năm: sản phẩm hỏng thì sửa.',
+  'Bảo hành 1 năm.',
+  'Hàng lắp sẵn, bảo hành 1 năm.',
   'bảo hành 1năm',
   'class="text-walnut-700 bg-walnut-800"',
 ];

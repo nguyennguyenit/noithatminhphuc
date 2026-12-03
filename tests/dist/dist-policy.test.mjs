@@ -2,18 +2,19 @@
 // Run after a build:
 //   env -u PANCAKE_POS_SHOP_API_KEY -u VERCEL_ENV -u DEPLOY_ENV pnpm build && pnpm test:dist
 //
-// Content criteria come from the five points the owner confirmed on 2026-12-03: COD without deposit,
-// deposit for large or custom-pattern/colour orders, inspect before accepting (delivery page);
-// 1-year repair warranty, replacement if broken within 7 days of receipt (warranty page).
-// Each point is matched by meaning (regex), not by exact wording, because the wording is still
-// awaiting the owner's review. Everything else in <main> must be one of: the page name, one of
-// those points, or a single Zalo contact line. The checkers are pure functions over HTML strings,
-// so the mutation tests at the bottom prove each check turns red on the defect it guards.
+// Content criteria come from the decision on PR #13 (2026-12-03 10:35, Asia/Saigon): keep only the
+// points the owner confirmed. Delivery page: ready-assembled goods ("hàng lắp sẵn"), warehouse hours
+// 8h–20h. Warranty page: 1-year warranty. COD, deposits, inspection before acceptance and 7-day
+// replacement were never confirmed and must be absent (FORBIDDEN, plus the absence test on the built
+// pages and the product one-liner). Each point is matched by meaning (regex), not by exact wording.
+// Everything else in <main> must be one of: the page name, one of those points, or a single Zalo
+// contact line. The checkers are pure functions over HTML strings, so the mutation tests at the
+// bottom prove each check turns red on the defect it guards.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { REPO, SITE, STATIC, assertFreshBuild } from './dist-helpers.mjs';
 
 assertFreshBuild();
@@ -37,30 +38,21 @@ const strip = (text, src) => text.replace(new RegExp(w(src), 'giu'), ' ');
 const seq = (text, ...parts) => new RegExp(parts.map(w).join('.*'), 'isu').test(text);
 
 const PHONE = '0799[ .]?169[ .]?486';
-const KHONG_COC = 'không(?:\\s+\\p{L}+){0,3}\\s+cọc';
-const KIEM = 'kiểm(?:\\s+tra)?\\s+(?:hàng|sản\\s+phẩm)';
-// Words that reverse or end a commitment. A point's unit may not contain any of them, except the
-// "không ... cọc" that the COD point itself states.
+// The confirmed warehouse hours, en-dash and all. "giờ" and digits stay forbidden elsewhere, so this
+// exact phrase is stripped (in <main> of the delivery page only) before those checks.
+const GIO_KHO = 'giờ\\s+kho:?\\s*8h–20h';
+// Words that reverse or end a commitment. A point's unit may not contain any of them.
 const NEGATORS = 'không|chưa|chẳng|chả|hết|đừng|cấm|ngừng|ngưng';
 const NOT = (u) => !has(u, NEGATORS);
 
 const IDEAS = {
   gh: {
-    'C-GH1': (u) =>
-      (has(u, 'COD') || has(u, '(?:thanh\\s+toán|trả\\s+tiền)\\s+khi\\s+nhận\\s+hàng')) && has(u, KHONG_COC) &&
-      NOT(strip(u, KHONG_COC)),
-    'C-GH2': (u) =>
-      NOT(u) && has(u, 'đơn(?:\\s+hàng)?\\s+lớn') && has(u, 'mẫu') && has(u, 'màu') && has(u, 'riêng') && has(u, 'cọc'),
-    'C-GH3': (u) =>
-      NOT(u) && (seq(u, KIEM, 'rồi|xong|trước\\s+khi', 'nhận') || seq(u, 'trước\\s+khi\\s+nhận', KIEM)),
+    'C-GH1': (u) => NOT(u) && has(u, 'lắp\\s+sẵn') && !has(u, 'lắp\\s+(?:đặt|ráp)'),
+    'C-GH2': (u) => NOT(u) && has(u, GIO_KHO),
   },
   bh: {
     // "bảo hành 1 năm" contiguous: "bảo hành sau 1 năm" states when warranty ends, not its length.
     'C-BH1': (u) => NOT(u) && has(u, 'bảo\\s+hành\\s+1\\s+năm'),
-    'C-BH2': (u) => NOT(u) && seq(u, 'hỏng|hư', 'sửa'),
-    // The window is "within 7 days"; "sau 7 ngày" (after) reverses it.
-    'C-BH3': (u) =>
-      NOT(u) && has(u, 'hỏng|hư') && has(u, 'nhận') && seq(u, 'trong(?:\\s+vòng)?\\s+7\\s+ngày', 'đổi', 'mới'),
   },
 };
 
@@ -83,12 +75,16 @@ const FORBIDDEN = [
   'cam\\s+kết', 'đảm\\s+bảo', 'bảo\\s+đảm', 'trọn\\s+đời', 'vĩnh\\s+viễn', 'hoàn', 'đổi\\s+trả', 'trả\\s+hàng',
   'trả\\s+lại', 'từ\\s+chối', 'bồi\\s+thường', 'đền', 'tận\\s+nơi', 'tại\\s+nhà', 'lắp\\s+đặt', 'lắp\\s+ráp',
   'bảo\\s+trì', 'bảo\\s+dưỡng', 'chuyển\\s+khoản', 'ngân\\s+hàng', 'tài\\s+khoản', 'stk',
+  // no showroom
+  'showroom', 'địa\\s+chỉ', 'ghé', 'bản\\s+đồ',
+  // not confirmed by the owner (2026-12-03 10:35): payment on delivery, deposits, inspection, exchange
+  'cod', 'cọc', 'kiểm', 'thanh\\s+toán', 'trả\\s+tiền', 'đổi', 'đơn\\s+lớn',
   // placeholders
   'lorem', 'todo', 'tbd', 'undefined', 'null', 'nan',
 ];
 const CROSS = {
-  gh: ['bảo\\s+hành', 'sửa', 'đổi', 'hỏng', 'hư', 'năm', 'ngày'],
-  bh: ['cod', 'cọc', 'kiểm', 'thanh\\s+toán', 'trả\\s+tiền', 'giao', 'đơn\\s+lớn', 'riêng'],
+  gh: ['bảo\\s+hành', 'sửa', 'hỏng', 'hư', 'năm', 'ngày'],
+  bh: ['giao', 'lắp', 'kho', 'riêng'],
 };
 const STRUCTURED_DATA = [
   'MerchantReturnPolicy', 'hasMerchantReturnPolicy', 'OfferShippingDetails', 'shippingDetails',
@@ -161,12 +157,18 @@ const isLabel = (u, page) =>
   u.split(/[›»>/|•·–]/u).map((x) => x.trim()).filter(Boolean)
     .every((x) => ['trang chủ', 'chính sách', 'nội thất minh phúc', lower(page.name)].includes(lower(x)));
 
-const digitsViolation = (text, key, { phone }) => {
-  let t = phone ? strip(text, PHONE) : text;
-  if (key === 'bh') t = strip(strip(t, '1\\s+năm'), '7\\s+ngày');
+// `main`: text of <main>, where the Zalo phone and (delivery page) the warehouse-hours phrase are allowed.
+// Descriptions are checked with main: false, so neither may appear there.
+const digitsViolation = (text, key, { main }) => {
+  let t = main ? strip(text, PHONE) : text;
+  if (main && key === 'gh') t = strip(t, GIO_KHO);
+  if (key === 'bh') t = strip(t, '1\\s+năm');
   return /\p{N}/u.test(t) || (key === 'bh' && has(t, 'năm'));
 };
-const forbiddenViolation = (text) => /[%₫]/u.test(text) || FORBIDDEN.some((src) => has(text, src));
+const forbiddenViolation = (text, { hours = false } = {}) => {
+  const t = hours ? strip(text, GIO_KHO) : text;
+  return /[%₫]/u.test(t) || FORBIDDEN.some((src) => has(t, src));
+};
 const crossViolation = (text, key) => CROSS[key].some((src) => has(text, src));
 
 // ---------------------------------------------------------------- page checker
@@ -215,7 +217,7 @@ function checkPage(html, key) {
   if (
     descriptions.length !== 1 || description.length < 40 || description.length > 160 ||
     !lower(description).includes(page.topic) || description === LAYOUT_DEFAULT_DESCRIPTION ||
-    /miễn\s*phí/iu.test(description) || digitsViolation(description, key, { phone: false }) ||
+    /miễn\s*phí/iu.test(description) || digitsViolation(description, key, { main: false }) ||
     forbiddenViolation(description) || crossViolation(description, key)
   ) v.add('D4');
 
@@ -255,9 +257,9 @@ function checkPage(html, key) {
     v.add('N1');
   }
   // N2: digits.
-  if (digitsViolation(text, key, { phone: true })) v.add('N2');
-  // N3: forbidden words (main text, title, description).
-  if ([text, title, description].some(forbiddenViolation)) v.add('N3');
+  if (digitsViolation(text, key, { main: true })) v.add('N2');
+  // N3: forbidden words (main text, title, description); only main may carry the warehouse hours.
+  if (forbiddenViolation(text, { hours: key === 'gh' }) || [title, description].some((s) => forbiddenViolation(s))) v.add('N3');
   // N4: the other page's points do not leak in.
   if ([text, title, description].some((s) => crossViolation(s, key))) v.add('N4');
   // N5: at most one Zalo line; the phone number only appears inside it.
@@ -358,6 +360,35 @@ test('S1: every sitemap in sitemap-index.xml exists', () => {
   assert.ok(readSitemaps().length > 0);
 });
 
+// Points that were drafted but never confirmed by the owner: none may reach the built policy pages or
+// the product pages' policy one-liner.
+const UNCONFIRMED = [
+  'cod', 'thanh\\s+toán\\s+khi\\s+nhận', 'cọc', 'kiểm(?:\\s+tra)?\\s+hàng', '7\\s+ngày', 'đổi\\s+(?:sản\\s+phẩm\\s+)?mới', 'đổi\\s+trả',
+];
+const productFiles = () =>
+  readdirSync(join(STATIC, 'san-pham'), { recursive: true })
+    .map(String)
+    .filter((f) => /^[^/]+\/[^/]+\/index\.html$/.test(f.split(sep).join('/')))
+    .map((f) => join(STATIC, 'san-pham', f));
+
+test('unconfirmed points (COD, deposit, inspection, 7-day exchange) are absent from the built pages', () => {
+  for (const key of Object.keys(PAGES)) {
+    const text = lower(decode(readPage(key).html));
+    for (const src of UNCONFIRMED) assert.ok(!has(text, src), `${PAGES[key].slug}: ${src}`);
+  }
+  const products = productFiles();
+  assert.ok(products.length > 0, 'có trang sản phẩm đã build');
+  for (const file of products) {
+    const html = readFileSync(file, 'utf8');
+    const summary = html.match(/<p\b[^>]*data-policy-summary[^>]*>([\s\S]*?)<\/p>/i)?.[1];
+    assert.ok(summary, `${file}: thiếu one-liner chính sách`);
+    const text = toText(summary).replace(/\s+/g, ' ').trim();
+    assert.ok(has(text, 'hàng\\s+lắp\\s+sẵn') && has(text, 'bảo\\s+hành\\s+1\\s+năm'), `${file}: ${text}`);
+    assert.ok(summary.includes('href="/chinh-sach-giao-hang/"') && summary.includes('href="/chinh-sach-bao-hanh/"'), file);
+    for (const src of UNCONFIRMED) assert.ok(!has(lower(decode(html)), src), `${file}: ${src}`);
+  }
+});
+
 // ---------------------------------------------------------------- mutation controls
 // Each mutation is applied in memory to the real built HTML; the checker must report the listed codes.
 const inMain = (html, fn) => html.replace(/(<main\b[^>]*>)([\s\S]*)(<\/main>)/i, (_, o, body, c) => o + fn(body) + c);
@@ -390,7 +421,7 @@ test('M: mutations of the built pages are caught', async (t) => {
   await t.test('M3 keyword-free invented line', () =>
     expectCodes(beforeMainClose(gh, '<p>Sản phẩm được đóng gói cẩn thận.</p>'), 'gh', ['N1'], { exact: true }));
   await t.test('M4 warranty 2 years', () => expectCodes(inMain(bh, (b) => replaceOnce(b, '1 năm', '2 năm')), 'bh', ['C-BH1', 'N2']));
-  await t.test('M5 seven spelled out', () => expectCodes(inMain(bh, (b) => replaceOnce(b, '7 ngày', 'bảy ngày')), 'bh', ['C-BH3', 'N3']));
+  await t.test('M5 one spelled out', () => expectCodes(inMain(bh, (b) => replaceOnce(b, '1 năm', 'một năm')), 'bh', ['C-BH1', 'N3']));
   await t.test('M6 points swapped across pages', () => {
     expectCodes(beforeMainClose(gh, `<p>${unitOf(bh, 'bh', 'C-BH1')}</p>`), 'gh', ['N4']);
     expectCodes(beforeMainClose(bh, `<p>${unitOf(gh, 'gh', 'C-GH1')}</p>`), 'bh', ['N4']);
@@ -402,10 +433,36 @@ test('M: mutations of the built pages are caught', async (t) => {
     const got = checkPage(inMain(gh, (b) => b.replaceAll(ZALO, '0799169487')), 'gh');
     assert.ok(got.includes('N5') || got.includes('N2'), `checker báo [${got}]`);
   });
-  await t.test('M9 inspection point removed', () =>
-    expectCodes(inMain(gh, (b) => replaceOnce(b, unitOf(gh, 'gh', 'C-GH3'), '')), 'gh', ['C-GH3']));
-  await t.test('M10 inspection negated', () =>
-    expectCodes(inMain(gh, (b) => b.replace(/kiểm(?:\s+tra)?\s+(?:hàng|sản\s+phẩm)/u, 'không được $&')), 'gh', ['C-GH3']));
+  await t.test('M9 ready-assembled point removed', () =>
+    expectCodes(inMain(gh, (b) => replaceOnce(b, unitOf(gh, 'gh', 'C-GH1'), '')), 'gh', ['C-GH1'], { exact: true }));
+  await t.test('M9b warehouse hours removed', () =>
+    expectCodes(inMain(gh, (b) => replaceOnce(b, unitOf(gh, 'gh', 'C-GH2'), '')), 'gh', ['C-GH2'], { exact: true }));
+  await t.test('M10 ready-assembled turned into installation', () =>
+    expectCodes(inMain(gh, (b) => replaceOnce(b, 'Hàng lắp sẵn.', 'Hàng lắp đặt sẵn.')), 'gh', ['C-GH1', 'N3']));
+  await t.test('M10b free installation added', () =>
+    expectCodes(beforeMainClose(gh, '<p>Lắp đặt miễn phí.</p>'), 'gh', ['N1', 'N3']));
+  await t.test('M10c warehouse hours changed', () => {
+    expectCodes(inMain(gh, (b) => replaceOnce(b, '8h–20h', '7h–20h')), 'gh', ['C-GH2', 'N2', 'N3']);
+    expectCodes(inMain(gh, (b) => replaceOnce(b, '8h–20h', '8:00–20:00')), 'gh', ['C-GH2', 'N2', 'N3']);
+  });
+  await t.test('M10d weekdays invented next to the hours', () =>
+    expectCodes(inMain(gh, (b) => replaceOnce(b, '8h–20h', '8h–20h (thứ 2 – thứ 7)')), 'gh', ['N2']));
+  await t.test('M10e delivery promise in hours', () =>
+    expectCodes(beforeMainClose(gh, '<p>Giao trong 2 giờ.</p>'), 'gh', ['N1', 'N2', 'N3']));
+  await t.test('M10f warehouse hours leaked into the warranty page', () =>
+    expectCodes(beforeMainClose(bh, '<p>Giờ kho: 8h–20h</p>'), 'bh', ['N1', 'N2', 'N3', 'N4']));
+  await t.test('M10g showroom invented', () =>
+    expectCodes(beforeMainClose(gh, '<p>Mời ghé showroom xem mẫu.</p>'), 'gh', ['N1', 'N3']));
+  await t.test('M10h unconfirmed points re-added', () => {
+    expectCodes(beforeMainClose(gh, '<p>Thanh toán khi nhận hàng (COD).</p>'), 'gh', ['N1', 'N3']);
+    expectCodes(beforeMainClose(gh, '<p>Đơn lớn cần đặt cọc.</p>'), 'gh', ['N1', 'N3']);
+    expectCodes(beforeMainClose(gh, '<p>Khách được kiểm hàng rồi mới nhận.</p>'), 'gh', ['N1', 'N3']);
+    expectCodes(beforeMainClose(bh, '<p>Hỏng trong 7 ngày thì đổi sản phẩm mới.</p>'), 'bh', ['N1', 'N2', 'N3']);
+  });
+  await t.test('M10i unconfirmed point in the description', () => {
+    const desc = metaContent(metaTags(headHtml(gh)), 'description')[0];
+    expectCodes(gh.replaceAll(desc, `${desc.slice(0, -1)}, thanh toán khi nhận hàng.`), 'gh', ['D4', 'N3']);
+  });
   await t.test('M11 layout default description', () => {
     const desc = metaContent(metaTags(headHtml(gh)), 'description')[0];
     expectCodes(gh.replace(`name="description" content="${desc}"`, `name="description" content="${LAYOUT_DEFAULT_DESCRIPTION}"`), 'gh', ['D4']);
@@ -432,16 +489,11 @@ test('M: mutations of the built pages are caught', async (t) => {
 // Meaning-reversing rewrites of each approved point (QA review of the first draft). Each one keeps the
 // keywords of the point, so the point's pattern must reject it on the negation or the changed anchor.
 const NEGATIONS = [
-  ['bh', 'Bảo hành 1 năm: sản phẩm hỏng thì sửa.', 'Không bảo hành 1 năm. Sản phẩm hỏng thì sửa.', 'C-BH1'],
+  ['bh', 'Bảo hành 1 năm.', 'Không bảo hành 1 năm.', 'C-BH1'],
   ['bh', 'Bảo hành 1 năm', 'Hết bảo hành sau 1 năm', 'C-BH1'],
-  ['bh', 'Hỏng trong 7 ngày', 'Hỏng sau 7 ngày', 'C-BH3'],
-  ['bh', 'thì đổi sản phẩm mới', 'thì chưa đổi sản phẩm mới', 'C-BH3'],
-  ['bh', 'sản phẩm hỏng thì sửa', 'sản phẩm hỏng thì chưa sửa', 'C-BH2'],
-  ['gh', 'Thanh toán khi nhận hàng (COD), không cần đặt cọc.', 'Không thanh toán khi nhận hàng (COD), không cần đặt cọc.', 'C-GH1'],
-  ['gh', 'Khách được kiểm hàng rồi mới nhận.', 'Khách chưa được kiểm hàng rồi mới nhận.', 'C-GH3'],
-  ['gh', 'thì cần đặt cọc', 'thì không cần đặt cọc', 'C-GH2'],
-  ['gh', 'Khách được kiểm hàng', 'Khách không được kiểm hàng', 'C-GH3'],
-  ['bh', 'sản phẩm hỏng thì sửa', 'sản phẩm hỏng thì không sửa', 'C-BH2'],
+  ['gh', 'Hàng lắp sẵn.', 'Hàng chưa lắp sẵn.', 'C-GH1'],
+  ['gh', 'Hàng lắp sẵn.', 'Hàng không lắp sẵn.', 'C-GH1'],
+  ['gh', 'Giờ kho: 8h–20h', 'Ngừng giờ kho: 8h–20h', 'C-GH2'],
 ];
 
 test('M17: meaning-reversed points are caught', async (t) => {
