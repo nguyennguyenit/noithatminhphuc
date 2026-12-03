@@ -1,9 +1,9 @@
 // Content gate for published blog posts (drafts skip it, src/lib/blog/select-posts.ts). It checks
-// the text a reader is shown, not the Markdown source: the post body as RENDERED HTML (the glob
-// loader's `entry.rendered.html`, made by Astro's own Markdown pipeline with the site's config)
-// and the frontmatter strings the pages print (title, seoTitle, description, FAQ q/a). A post
-// fails the build when that text contains:
-// - a "[CẦN XÁC NHẬN ...]" placeholder (any case or spacing, accents or not);
+// the text a reader is shown: the post body as RENDERED HTML (the glob loader's
+// `entry.rendered.html`, made by Astro's own Markdown pipeline with the site's config) and the
+// frontmatter strings the pages print (title, seoTitle, description, FAQ q/a); for placeholders
+// also the Markdown file as written (see 4). A post fails the build when that text contains:
+// - a "[CẦN XÁC NHẬN ...]" placeholder (any case, spacing or block cut, accents or not);
 // - a claim the shared matcher rejects: `findFabricated` of tests/helpers/fabricated-content.mjs
 //   (the same module the page tests use, never a fork of it);
 // - a policy topic the shared matcher does not cover (BLOG_POLICY_TOPICS: COD, đặt cọc, kiểm hàng,
@@ -51,8 +51,8 @@
 // a published post fails. Once it merges, the allowlist applies with no change here.
 //
 // Not adversarial-proof: posts are written by our own bots and this is a safety layer. Lookalike
-// letters (Cyrillic "о" in "showrооm"), text in attributes or images, and anything the shared
-// matcher does not know pass.
+// letters (Cyrillic "о" in "showrооm"), claims and topics in attributes or images, and anything
+// the shared matcher does not know pass.
 //
 // Pure: the caller passes the matcher module (load-posts.ts imports it at build time, tests import
 // it directly) and may pass `allowedSentences` to check the exemption rule.
