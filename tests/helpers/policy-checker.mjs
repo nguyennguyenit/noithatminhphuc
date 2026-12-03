@@ -12,6 +12,7 @@
 // Zalo link) is checked separately.
 
 import { POLICY_ALLOWED_SENTENCES, normalizeSentence } from './fabricated-content.mjs';
+import { decodeEntities as decode, sentenceUnits } from './sentence-units.mjs';
 import { POLICY_ROUTES, SITE_NAME_SUFFIX, ZALO, structuralStrings } from './policy-routes.mjs';
 import { SITE } from '../dist/dist-helpers.mjs';
 
@@ -34,12 +35,6 @@ const PHONE = /(?<![\p{L}\p{N}])0799[ .]?169[ .]?486(?![\p{L}\p{N}])/gu;
 const countPhone = (s) => (s.match(PHONE) || []).length;
 
 // ---------------------------------------------------------------- HTML helpers
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-export const decode = (s) =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-    if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1));
-    return ENTITIES[e.toLowerCase()] ?? m;
-  });
 const lower = (s) => s.toLocaleLowerCase('vi');
 
 const parseAttrs = (tag) => {
@@ -58,28 +53,16 @@ export const mainHtml = (html) => {
 export const headHtml = (html) => html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
 const ARTICLE = /<article\b[^>]*>([\s\S]*)<\/article>/i;
 
-/** Visible text of an HTML fragment: inline tags vanish, other tags become line breaks. */
-const toText = (fragment) => {
-  let s = fragment
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\/?(?:a|span|strong|b|em|i|u|small|mark|abbr)\b[^>]*>/gi, '')
-    .replace(/<[^>]*>/g, '\n');
-  s = decode(s).normalize('NFC').replace(/[\u200b-\u200d\ufeff\u00ad]/g, '');
-  return s
-    .split('\n')
-    .map((line) => line.replace(/[\s\u00a0]+/g, ' ').trim())
-    .filter(Boolean)
-    .join('\n');
+/**
+ * Text units a reader sees in an HTML fragment (sentenceUnits, the same cut findFabricated uses).
+ * Attribute values are left out here: links are checked by N6, copy-carrying attributes by N7.
+ */
+const textUnits = (fragment) => sentenceUnits(fragment).text;
+/** Units of a string that is copy already (a title, a meta value, a JSON-LD string). */
+const copyUnits = (s) => {
+  const { text, attributes } = sentenceUnits(s);
+  return [...text, ...attributes];
 };
-
-/** Text units: lines, further cut after . ! ? (never at a dash or a colon). */
-const toUnits = (text) =>
-  text
-    .split('\n')
-    .flatMap((line) => line.split(/(?<=[.!?])\s+/u))
-    .map((u) => u.trim())
-    .filter((u) => /[\p{L}\p{N}]/u.test(u));
 
 export const metaTags = (head) => [...head.matchAll(/<meta\b[^>]*>/gi)].map((m) => parseAttrs(m[0]));
 export const metaContent = (metas, key) =>
@@ -99,9 +82,9 @@ const jsonStrings = (v) =>
 
 // ---------------------------------------------------------------- content checker
 /**
- * Text units of a page: the <article> (cut at block tags and <br>, so at li, p, h1–h6; then at
- * . ! ?; source line breaks are plain whitespace), and the title/description metas and every
- * JSON-LD string (cut at line breaks and . ! ?). JSON-LD strings that are a bare URL are
+ * Text units of a page, all cut by sentenceUnits (tests/helpers/sentence-units.mjs): the <article>
+ * (cut at block tags and after . ! ? …; inline tags, <br>, line breaks and entities never cut), and
+ * the title/description metas and every JSON-LD string. JSON-LD strings that are a bare URL are
  * addresses, not copy (a breadcrumb item URL holds the slug).
  */
 export function contentUnits(html) {
@@ -114,8 +97,8 @@ export function contentUnits(html) {
   ];
   const ld = [...html.matchAll(LD_JSON)].flatMap((m) => jsonStrings(JSON.parse(m[1]))).filter((s) => !/^https?:\/\/\S+$/.test(s.trim()));
   return {
-    article: toUnits(toText(article.replace(/\s+/g, ' '))),
-    other: [...headTexts, ...ld].flatMap((s) => toUnits(s.normalize('NFC'))),
+    article: textUnits(article),
+    other: [...headTexts, ...ld].flatMap(copyUnits),
   };
 }
 
@@ -172,7 +155,7 @@ export function checkStructure(html, route) {
   if (
     mains.length !== 1 || h1s.length !== 1 ||
     !(h1s[0].index > mainOpen && h1s[0].index < mainClose) ||
-    lower(toText(h1s[0][1])) !== lower(route.name) ||
+    lower(textUnits(h1s[0][1]).join(' ')) !== lower(route.name) ||
     headers.length !== 1 || headers[0].index > mainOpen ||
     footers.length !== 1 || footers[0].index < mainClose
   ) v.add('D2');
@@ -199,10 +182,10 @@ export function checkStructure(html, route) {
   if (main === null) return [...v, 'A1'].sort();
 
   // A1: <main> holds one <article> and no text outside it (the copy is read from the article).
-  if ((main.match(/<article[\s>]/gi) || []).length !== 1 || /[\p{L}\p{N}]/u.test(toText(main.replace(ARTICLE, '')))) v.add('A1');
+  if ((main.match(/<article[\s>]/gi) || []).length !== 1 || textUnits(main.replace(ARTICLE, '')).length > 0) v.add('A1');
 
-  const text = toText(main);
-  const units = toUnits(text);
+  const units = textUnits(main);
+  const text = units.join('\n');
   // N5: one Zalo line linking the Zalo number; the phone number appears only inside it.
   const zaloUnits = units.filter((u) => /zalo/iu.test(u));
   if (zaloUnits.length !== 1 || countPhone(text) !== 1 || countPhone(zaloUnits[0]) !== 1 ||
@@ -211,7 +194,7 @@ export function checkStructure(html, route) {
   for (const m of main.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     if (!ALLOWED_HREFS.has(decode(m[1] ?? m[2] ?? m[3]))) v.add('N6');
   }
-  // N7: no text outside what toText sees.
+  // N7: no text outside what sentenceUnits reads as text.
   if (/<(?:img|picture|video|iframe|object|embed|canvas|form|input|script|style)[\s>/]/i.test(main)) v.add('N7');
   for (const m of main.matchAll(/\s(alt|title|aria-label|aria-description|placeholder|value|content)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     if ((m[2] ?? m[3] ?? m[4]).trim() !== '') v.add('N7');

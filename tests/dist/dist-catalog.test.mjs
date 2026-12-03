@@ -9,7 +9,7 @@ import path from 'node:path';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
 import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
 import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
-import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
+import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableSources, readableText, staticFiles } from './dist-helpers.mjs';
 
 assertFreshBuild();
 
@@ -199,7 +199,7 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
 });
 
 test('no fabricated claim in what visitors or crawlers read (visible text, meta, alt, JSON-LD)', () => {
-  const hits = htmlPages().flatMap((f) => findFabricated(readableText(page(f))).map((m) => `${f}: ${m}`));
+  const hits = htmlPages().flatMap((f) => findFabricated(readableSources(page(f))).map((m) => `${f}: ${m}`));
   assert.deepEqual(hits, []);
 });
 

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { POLICY_ALLOWED_SENTENCES, findFabricated } from './helpers/fabricated-content.mjs';
-import { readableText } from './dist/dist-helpers.mjs';
+import { readableSources } from './dist/dist-helpers.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 
@@ -90,8 +90,41 @@ test('every allowlist sentence is clean, alone and as the whole-site scan reads 
   const items = POLICY_ALLOWED_SENTENCES.map((s) => `<li>${s}</li>`).join('');
   const html = `<html><head><meta name="description" content="${POLICY_ALLOWED_SENTENCES.join(' ')}"></head>` +
     `<body><ul>${items}</ul><p>Giờ kho: 8h–20h</p><p>Giờ tư vấn: 8h-21h</p></body></html>`;
-  assert.deepEqual(findFabricated(readableText(parse(html))), []);
-  assert.deepEqual(findFabricated(readableText(parse(html.replace('</ul>', '</ul><p>8:00 - 21:00 (T2 - CN)</p>')))), ['8:00']);
+  assert.deepEqual(findFabricated(readableSources(parse(html))), []);
+  assert.deepEqual(findFabricated(readableSources(parse(html.replace('</ul>', '</ul><p>8:00 - 21:00 (T2 - CN)</p>')))), ['8:00']);
+});
+
+// The negated "Không bảo hành 1 năm." split by markup or layout: a line break, an inline tag (nested,
+// any case), <br>, a no-break space as entity. Normalized (sentenceUnits) it is one unit, not the
+// allowlist sentence, and caught. The old cut (normalize: false) let every one of them through: it
+// split "Không" off at the line break or tag bracket, or left the entity between the words.
+const SPLIT_NEGATIONS = [
+  'Không bảo hành <strong>1 năm.</strong>',
+  'Không <span>bảo hành 1 năm.</span>',
+  'Không bảo hành <strong><em>1 năm.</em></strong>',
+  'Không bảo hành <STRONG><Em class="x">1 năm.</Em></STRONG>',
+  'Không<br>bảo hành 1 năm.', 'Không<br/>bảo hành 1 năm.', 'Không<br />bảo hành 1 năm.',
+  'Không\nbảo hành 1 năm.', 'Không\r\nbảo hành 1 năm.',
+  'Không bảo hành&nbsp;1 năm.', 'Không bảo hành 1&nbsp;năm.', 'Không bảo hành&#160;1 năm.', 'Không bảo hành&#xA0;1 năm.',
+  '<p>Không\n  <strong>bảo hành</strong>&nbsp;1 năm.</p>',
+  '<li>Không\n<a href="/">bảo hành 1 năm.</a></li>',
+];
+
+test('a negation split by a line break, a tag, <br> or an entity is one unit and caught', () => {
+  for (const sentence of SPLIT_NEGATIONS) {
+    assert.notDeepEqual(findFabricated(sentence), [], `chuẩn hoá phải bắt: ${JSON.stringify(sentence)}`);
+    assert.deepEqual(findFabricated(sentence, { normalize: false }), [], `đường tách cũ phải lọt: ${JSON.stringify(sentence)}`);
+  }
+});
+
+test('the allowlist sentence split only by markup or layout is still the allowlist sentence', () => {
+  for (const sentence of [
+    'Bảo hành&nbsp;1 năm.', 'Bảo hành 1&#160;năm.', 'Bảo hành\n1 năm.', 'Bảo hành\r\n1 năm.', 'Bảo hành<br>1 năm.',
+    '<p>Bảo hành 1 năm.</p>', '<li>\n  Bảo hành 1 năm.\n</li>', '<p><strong>Bảo hành</strong> 1 năm.</p>',
+    '<ul><li>Bảo hành 1 năm.</li><li>Đổi mới trong 7 ngày.</li></ul>', '<meta name="description" content="Bảo hành 1 năm.">',
+  ]) {
+    assert.deepEqual(findFabricated(sentence), [], JSON.stringify(sentence));
+  }
 });
 
 // Page sources. src/lib/catalog is excluded on purpose: its normalizer must name the supplier
@@ -104,9 +137,16 @@ function files(rel) {
   return readdirSync(abs, { withFileTypes: true }).flatMap((e) => files(path.join(rel, e.name)));
 }
 
+// Contents of <script> and <template> elements of a source file, scanned as blocks of their own:
+// sentenceUnits drops those elements (not visible text of a page), but a client script can still
+// show its strings (a validation message).
+const embedded = (source) => [...source.matchAll(/<(script|template)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi)].map((m) => m[2]);
+
 test('page sources carry no fabricated claim', () => {
   const scanned = SCANNED.flatMap(files);
   assert.ok(scanned.some((f) => f.endsWith('lien-he.astro')), 'positive control: the SSR contact page is scanned');
-  const hits = scanned.flatMap((f) => findFabricated(readFileSync(path.join(REPO, f), 'utf8')).map((m) => `${f}: ${m}`));
+  const scan = (source) => findFabricated([source, ...embedded(source)]);
+  assert.deepEqual(scan('<p>Liên hệ</p><script>el.textContent = "Tư vấn miễn phí";</script>'), ['miễn phí'], 'positive control: script strings are scanned');
+  const hits = scanned.flatMap((f) => scan(readFileSync(path.join(REPO, f), 'utf8')).map((m) => `${f}: ${m}`));
   assert.deepEqual(hits, []);
 });

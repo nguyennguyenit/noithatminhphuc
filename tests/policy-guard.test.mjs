@@ -135,6 +135,43 @@ test('M: content mutations of the fixture pages', async (t) => {
   });
 });
 
+// The same sentences planted in an article list item with markup or layout inside them: an inline
+// tag (also nested), a line break, a no-break space as entity, <br>. contentUnits cuts the article
+// with sentenceUnits, so each is read as the one unit it is: the negation is reported whole, the
+// allowlist sentence passes.
+const SPLIT_NEGATION = 'Không bảo hành 1 năm.';
+const SPLIT_NEGATION_FORMS = [
+  'Không bảo hành <strong>1 năm.</strong>', 'Không bảo hành <strong><em>1 năm.</em></strong>', 'Không <span>bảo hành 1 năm.</span>',
+  'Không\nbảo hành 1 năm.', 'Không\r\n  bảo hành 1 năm.', 'Không bảo hành&nbsp;1 năm.', 'Không bảo hành 1&#160;năm.',
+  'Không<br>bảo hành 1 năm.', 'Không<br />bảo hành 1 năm.',
+];
+const SPLIT_ALLOWED_FORMS = [
+  'Bảo hành <strong>1 năm.</strong>', '<b><i>Bảo hành</i></b> 1 năm.', 'Bảo hành\n1 năm.', 'Bảo hành\r\n  1 năm.',
+  'Bảo hành&nbsp;1 năm.', 'Bảo hành 1&#xA0;năm.', 'Bảo hành<br>1 năm.',
+];
+
+test('M: sentences split by a tag, a line break, &nbsp; or <br> in the article', async (t) => {
+  for (const route of [gh, bh]) {
+    for (const form of SPLIT_NEGATION_FORMS) {
+      await t.test(`FAIL ${route.key}: ${JSON.stringify(form)}`, () => {
+        assert.notEqual(form, SPLIT_NEGATION, 'đột biến phải đổi câu');
+        const mutated = replaceOnce(html[route.key], '</ul>', `<li>${form}</li></ul>`);
+        assert.ok(contentUnits(mutated).article.includes(SPLIT_NEGATION), 'câu phải được đọc thành một đơn vị');
+        const problems = checkContent(mutated, route);
+        assert.ok(problems.some((p) => p.includes(`"${SPLIT_NEGATION}"`)), `checker phải báo cả câu, báo [${problems}]`);
+        assert.deepEqual(checkContent(mutated, route, { enforce: false }), []);
+      });
+    }
+  }
+  for (const form of SPLIT_ALLOWED_FORMS) {
+    await t.test(`PASS bh: ${JSON.stringify(form)}`, () => {
+      const mutated = replaceOnce(html.bh, '</ul>', `<li>${form}</li></ul>`);
+      assert.ok(contentUnits(mutated).article.filter((u) => u === 'Bảo hành 1 năm.').length >= 2, 'câu đột biến phải thành đúng câu allowlist');
+      assert.deepEqual(checkContent(mutated, bh), []);
+    });
+  }
+});
+
 // ---------------------------------------------------------------- structural mutations
 const zaloElement = (page) => {
   const el = mainHtml(page).match(/<p\b[^>]*>(?:(?!<\/p>)[\s\S])*?zalo(?:(?!<\/p>)[\s\S])*?<\/p>/i)?.[0];
