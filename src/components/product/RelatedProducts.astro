@@ -1,14 +1,15 @@
 ---
-// "Ghép bộ cho quán": other models of the same category, as product cards.
+// Product cards under a page: other models of the same category, or the models a blog post names.
 import ProductCard from './ProductCard.astro';
 import type { PublicModel } from '@lib/catalog/types';
 
 interface Props {
   models: PublicModel[];
   title?: string;
+  eyebrow?: string;
 }
 
-const { models, title = 'Ghép bộ cho quán' } = Astro.props;
+const { models, title = 'Ghép bộ cho quán', eyebrow = 'Cùng danh mục' } = Astro.props;
 ---
 
 {models.length > 0 && (
@@ -16,7 +17,7 @@ const { models, title = 'Ghép bộ cho quán' } = Astro.props;
     <div class="wrap flex flex-col gap-9">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div class="flex flex-col gap-3">
-          <span class="eyebrow">Cùng danh mục</span>
+          <span class="eyebrow">{eyebrow}</span>
           <h2 class="heading-display text-[26px] md:text-[40px] md:leading-[1.1]">{title}</h2>
         </div>
         <a href="/san-pham/" class="font-semibold no-underline">Xem thêm →</a>
