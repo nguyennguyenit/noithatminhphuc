@@ -1,5 +1,6 @@
 ---
 // Breadcrumb "Trang chủ / … / current page" with its BreadcrumbList structured data.
+// The "/" separators are CSS-generated so each item's text is only its label.
 // "Trang chủ" is prepended; every item carries its path (the last one is the current page,
 // shown as plain text).
 import { jsonLd } from '@lib/seo/json-ld-escape';
@@ -27,8 +28,7 @@ const schema = breadcrumbJsonLd(String(Astro.site), [
   <ol class="flex flex-wrap items-center gap-2.5 text-sm text-ink-subtle">
     <li><a href="/" class="text-ink-subtle no-underline hover:text-brand">Trang chủ</a></li>
     {items.map((item, index) => (
-      <li class="flex items-center gap-2.5">
-        <span aria-hidden="true">/</span>
+      <li class="crumb flex items-center gap-2.5">
         {index < items.length - 1 ? (
           <a href={item.href} class="text-ink-subtle no-underline hover:text-brand">{item.label}</a>
         ) : (
@@ -38,3 +38,10 @@ const schema = breadcrumbJsonLd(String(Astro.site), [
     ))}
   </ol>
 </nav>
+
+<style>
+  .crumb::before {
+    content: '/';
+    content: '/' / '';
+  }
+</style>

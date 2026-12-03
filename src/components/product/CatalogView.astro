@@ -65,6 +65,7 @@ const filters = quickFilters(listed);
   <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
     {listed.length === 0 ? (
       <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center" data-empty-category>
+        <span class="text-sm text-ink-subtle"><span data-product-count>{listed.length}</span> mẫu</span>
         <h2 class="heading-display text-h3">Danh mục đang cập nhật mẫu</h2>
         <p class="max-w-md text-ink-muted">Gọi hoặc nhắn Zalo để được tư vấn mẫu phù hợp và nhận báo giá cho quán.</p>
         <button type="button" class="btn btn-primary" data-quote-open data-quote-product={`Tư vấn ${title.toLowerCase()}`}>Nhận báo giá</button>
