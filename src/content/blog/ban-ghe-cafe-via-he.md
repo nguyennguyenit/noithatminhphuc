@@ -48,7 +48,7 @@ Ba bộ dưới đây cùng dùng [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-c
 
 Cách tính: cộng giá từng món theo giá từ trong danh mục, chưa gồm phí giao. Mỗi món chỉ có một giá cho mọi người mua, mua nhiều không giảm thêm. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh]
 
-Nhiều mẫu có nhiều lựa chọn trong cùng một trang, nên giá thật của lựa chọn bạn chọn có thể cao hơn mức "từ". Xem giá chi tiết ở trang từng sản phẩm. Bảng giá đầy đủ nằm ở bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
+Bốn mẫu trong ba bộ này hiện đều có một mức giá trên trang sản phẩm. Bảng giá đầy đủ nằm ở bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
 Nếu quán có khách ngồi lâu hơn, như quán cafe làm việc, xem thêm [Ghế nhựa cafe](/blog/ghe-nhua-cafe/) hoặc nhóm [ghế lò xo](/san-pham/ghe-cafe/).
 
