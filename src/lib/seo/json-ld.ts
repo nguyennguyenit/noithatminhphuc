@@ -2,14 +2,12 @@
 // - Product with a single Offer at the model's "từ" price (Q11: no AggregateOffer for variants,
 //   no availability: stock is not published, no brand: the shop resells several makers).
 // - BreadcrumbList with absolute URLs.
-// - Organization (Q6): no address until confirmed. Confirmed consultation and warehouse
-//   hours are published as openingHoursSpecification (days of the week were not confirmed).
-// - BlogPosting for a blog post: the shop's Organization identity (name, url, logo, telephone)
-//   as author and publisher, dates only when the post has them, no price or store claim
-//   (no opening hours either: they belong to the home page Organization).
+// - Organization (Q6): name, url, logo and telephone only. No address (not confirmed) and no
+//   opening hours in JSON-LD: the confirmed hours stay as visible page text only.
+// - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone)
+//   as author and publisher, dates only when the post has them, no price or store claim.
 // Serialize with jsonLd() from json-ld-escape.ts.
 import type { BlogPosting, BreadcrumbList, Organization, Product, WithContext } from 'schema-dts';
-import { openingHoursForSchema } from '../../config/site.ts';
 import type { BlogPostData } from '../blog/schema.ts';
 import { productPath } from '../catalog/public-urls.ts';
 import type { PublicModel } from '../catalog/types.ts';
@@ -65,21 +63,7 @@ function organizationNode(site: string) {
 }
 
 export function organizationJsonLd(site: string): WithContext<Organization> {
-  const hours = openingHoursForSchema();
-  return {
-    '@context': 'https://schema.org',
-    ...organizationNode(site),
-    ...(hours.length
-      ? {
-          openingHoursSpecification: hours.map((h) => ({
-            '@type': 'OpeningHoursSpecification' as const,
-            name: h.name,
-            opens: h.opens,
-            closes: h.closes,
-          })),
-        }
-      : {}),
-  };
+  return { '@context': 'https://schema.org', ...organizationNode(site) };
 }
 
 type BlogPostLd = Pick<BlogPostData, 'title' | 'description' | 'slug' | 'publishedAt' | 'updatedAt' | 'image'>;

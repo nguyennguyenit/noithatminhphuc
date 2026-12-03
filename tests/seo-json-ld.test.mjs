@@ -49,7 +49,7 @@ test('BreadcrumbList numbers its items 1..n with absolute URLs', () => {
   assert.ok(b.itemListElement.every((i) => i['@type'] === 'ListItem'));
 });
 
-test('Organization carries name, url, logo, telephone and confirmed opening hours (no address until confirmed)', () => {
+test('Organization carries only name, url, logo and telephone (no address, no opening hours)', () => {
   const o = organizationJsonLd(SITE);
   assert.deepEqual(o, {
     '@context': 'https://schema.org',
@@ -58,11 +58,8 @@ test('Organization carries name, url, logo, telephone and confirmed opening hour
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
-    openingHoursSpecification: [
-      { '@type': 'OpeningHoursSpecification', name: 'Tư vấn', opens: '08:00', closes: '21:00' },
-      { '@type': 'OpeningHoursSpecification', name: 'Kho', opens: '08:00', closes: '20:00' },
-    ],
   });
+  assert.doesNotMatch(JSON.stringify(o), /openingHours/);
 });
 
 test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author/publisher; dates only when set', () => {
@@ -75,8 +72,8 @@ test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author
   assert.equal(undated.url, url);
   assert.deepEqual(undated.mainEntityOfPage, { '@type': 'WebPage', '@id': url });
   assert.equal(undated.inLanguage, 'vi');
-  // Author and publisher carry the shop's identity only; opening hours stay on the home page Organization.
-  const { '@context': _, openingHoursSpecification: __, ...org } = organizationJsonLd(SITE);
+  // Author and publisher carry the shop's Organization identity, without the JSON-LD context.
+  const { '@context': _, ...org } = organizationJsonLd(SITE);
   assert.deepEqual(undated.author, org);
   assert.deepEqual(undated.publisher, org);
 
