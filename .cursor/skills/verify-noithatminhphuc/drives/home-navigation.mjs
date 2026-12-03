@@ -1,6 +1,7 @@
 // Feature: home page and navigation (see features/home-navigation.md).
-import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Checks } from '../lib/checks.mjs';
 import { newContext, observe, capture, settle, lastDocStatus, jsConsoleErrors } from '../lib/browser.mjs';
 import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs';
@@ -8,7 +9,11 @@ import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
 const HEADER_NAV = ['Sản phẩm', 'Bộ sưu tập', 'Blog', 'Liên hệ'];
-const CRAWL_LIMIT = 40;
+// Crawl budget: at least the sitemap (38 pages) + 10; crawl-complete fails if it is ever hit
+// with pages still queued.
+const CRAWL_LIMIT = 60;
+const CRAWL_DEPTH = 3;
+const crawlKey = (p) => p.split('?')[0].replace(/(.)\/+$/, '$1');
 
 const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url));
 
@@ -27,8 +32,8 @@ export async function run({ browser, dir, netlog, request }) {
   const h1 = (await page.locator('h1').first().innerText()).replace(/\s+/g, ' ').trim();
   checks.add({
     id: 'home-load', title: 'GET / renders the home page',
-    pass: resp?.status() === 200 && title === SITE_TITLE && /Nội thất đẹp/.test(h1),
-    expected: { status: 200, title: SITE_TITLE, h1: /Nội thất đẹp/.source },
+    pass: resp?.status() === 200 && title === SITE_TITLE && /Bàn ghế cafe/.test(h1),
+    expected: { status: 200, title: SITE_TITLE, h1: /Bàn ghế cafe/.source },
     actual: { status: resp?.status(), title, h1 }, evidence: shots.map(rel),
   });
   checks.add({
@@ -103,24 +108,27 @@ export async function run({ browser, dir, netlog, request }) {
   await page.goto(`${BASE_URL}/`);
   await settle(page);
   await page.locator('header nav').getByRole('link', { name: /^Sản phẩm/ }).hover();
-  const ghe = page.locator('header nav').getByRole('link', { name: 'Ghế', exact: true });
+  const ghe = page.locator('header nav').getByRole('link', { name: 'Ghế cafe', exact: true });
   await ghe.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
   const dropShots = await capture(page, dir, '03-header-dropdown-open');
   const dropVisible = await ghe.isVisible();
-  checks.add({ id: 'header-dropdown-opens', title: 'hovering "Sản phẩm" reveals the category dropdown', pass: dropVisible, expected: 'link "Ghế" visible', actual: { visible: dropVisible }, evidence: dropShots.map(rel) });
+  checks.add({ id: 'header-dropdown-opens', title: 'hovering "Sản phẩm" reveals the category dropdown', pass: dropVisible, expected: 'link "Ghế cafe" visible', actual: { visible: dropVisible }, evidence: dropShots.map(rel) });
+  const dropdownCheck = { id: 'header-dropdown:Ghế cafe', title: 'choosing "Ghế cafe" from the dropdown lands on the chair category', expected: 'document 200 at /san-pham/ghe-cafe/' };
   if (dropVisible) {
     const before = rec.documents.length;
     await ghe.click();
     await settle(page);
     const status = rec.documents.length > before ? lastDocStatus(rec) : null;
     const landed = new URL(page.url()).pathname;
-    const s = await capture(page, dir, '04-header-dropdown-ghe');
+    const s = await capture(page, dir, '04-header-dropdown-ghe-cafe');
     checks.add({
-      id: 'header-dropdown:Ghế', title: 'choosing "Ghế" from the dropdown lands on the chair category',
-      pass: status === 200 && landed !== '/404', expected: 'document 200 at /san-pham/ghe',
+      ...dropdownCheck,
+      pass: status === 200 && landed === '/san-pham/ghe-cafe/',
       actual: { documents: rec.documents.slice(before), landed }, evidence: s.map(rel),
-      repro: `User path: ${BASE_URL}/ -> hover header "Sản phẩm" -> click "Ghế"`,
+      repro: `User path: ${BASE_URL}/ -> hover header "Sản phẩm" -> click "Ghế cafe"`,
     });
+  } else {
+    checks.add({ ...dropdownCheck, pass: false, severity: 'precondition', actual: 'dropdown link not visible', evidence: dropShots.map(rel) });
   }
 
   // Logo returns home.
@@ -131,7 +139,7 @@ export async function run({ browser, dir, netlog, request }) {
   checks.add({ id: 'logo-home', title: 'header logo returns to /', pass: new URL(page.url()).pathname === '/', expected: '/', actual: new URL(page.url()).pathname, evidence: [] });
 
   // ---- hero CTAs -----------------------------------------------------------
-  for (const [name, want, h1Re] of [['Xem sản phẩm', '/san-pham', /Tất cả sản phẩm/], ['Liên hệ tư vấn', '/lien-he', /sẵn sàng/]]) {
+  for (const [name, want, h1Re] of [['Xem sản phẩm', '/san-pham', /^Bàn ghế cafe$/], ['Liên hệ tư vấn', '/lien-he', /sẵn sàng/]]) {
     await page.goto(`${BASE_URL}/`);
     await settle(page);
     const before = rec.documents.length;
@@ -170,16 +178,25 @@ export async function run({ browser, dir, netlog, request }) {
     const status = mrec.documents.length > before ? lastDocStatus(mrec) : null;
     const s = await capture(mpage, dir, '07-mobile-menu-lien-he');
     checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: status === 200 && new URL(mpage.url()).pathname === '/lien-he', expected: '200 /lien-he', actual: { status, path: new URL(mpage.url()).pathname }, evidence: s.map(rel) });
+  } else {
+    checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: false, severity: 'precondition', expected: 'mobile menu open', actual: 'menu did not open', evidence: mShots.map(rel) });
   }
   writeJson(path.join(dir, 'console-mobile.json'), mrec);
   await mctx.close();
 
-  // ---- nav-crawl: visit every reachable internal page (depth 2) -----------
+  // ---- nav-crawl: visit every reachable internal page (depth 3) -----------
   const cctx = await newContext(browser, { netlog });
   const crawl = [];
-  // "/" itself is already covered by home-load/home-assets above.
-  const queue = [...linkResults.entries()].filter(([p, v]) => v.result.ok && p !== '/').map(([p]) => ({ p, depth: 1 }));
-  const seen = new Set(['/', ...queue.map((q) => q.p)]);
+  // "/" itself is already covered by home-load/home-assets above. Pages are visited once per
+  // path: /x, /x/ and /x?query are the same page (29 product pages link /lien-he?san-pham=...).
+  const seen = new Set(['/']);
+  const queue = [];
+  for (const [p, v] of linkResults) {
+    if (v.result.ok && !seen.has(crawlKey(p))) {
+      seen.add(crawlKey(p));
+      queue.push({ p, depth: 1 });
+    }
+  }
   while (queue.length && crawl.length < CRAWL_LIMIT) {
     const { p, depth } = queue.shift();
     const cpage = await cctx.newPage();
@@ -196,8 +213,9 @@ export async function run({ browser, dir, netlog, request }) {
       } else {
         linkResults.get(lp).sources.push({ page: p, region: l.region, text: l.text });
       }
-      if (!seen.has(lp) && depth < 2 && linkResults.get(lp).result.ok && lp !== '/studio') {
-        seen.add(lp);
+      const key = crawlKey(lp);
+      if (!seen.has(key) && depth < CRAWL_DEPTH && linkResults.get(lp).result.ok) {
+        seen.add(key);
         queue.push({ p: lp, depth: depth + 1 });
       }
     }
@@ -206,6 +224,28 @@ export async function run({ browser, dir, netlog, request }) {
   }
   await cctx.close();
   writeJson(path.join(dir, 'crawl.json'), crawl);
+  // Crawl coverage: every catalog page, the hub, every category (CATEGORY_ORDER, empty ones
+  // included) and the menu pages were visited and nothing was left in the queue (the old
+  // 40-page cap silently dropped pages).
+  let expectedPages = [];
+  let catalogCli = 'ok';
+  try {
+    const products = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO_DIR, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+    const { CATEGORY_ORDER } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/taxonomy.ts')).href);
+    const categories = CATEGORY_ORDER.map((c) => `/san-pham/${c}`);
+    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', '/blog'].map(crawlKey);
+  } catch (e) {
+    catalogCli = `scripts/catalog.mjs urls failed: ${e.message.split('\n')[0]}`;
+  }
+  const crawled = new Set(crawl.map((c) => crawlKey(c.path)));
+  const missing = expectedPages.filter((p) => !crawled.has(p));
+  checks.add({
+    id: 'crawl-complete', title: 'the crawl reached every catalog and menu page and stopped with an empty queue',
+    pass: catalogCli === 'ok' && expectedPages.length > 0 && missing.length === 0 && queue.length === 0,
+    expected: { pages: expectedPages.length, missing: 0, queueLeft: 0 },
+    actual: { catalogCli, expectedPages: expectedPages.length, crawled: crawled.size, missing, queueLeft: queue.length, limit: CRAWL_LIMIT },
+    evidence: ['crawl.json'],
+  });
   for (const c of crawl) {
     const problems = { consoleErrors: c.consoleErrors, pageErrors: c.pageErrors, assetErrors: c.assetErrors.map((e) => `${e.status} ${pathOf(e.url)}`) };
     checks.add({
@@ -226,20 +266,21 @@ export async function run({ browser, dir, netlog, request }) {
   }
   writeJson(path.join(dir, 'link-checks.json'), Object.fromEntries(linkResults));
 
-  // ---- prod-redirects: where vercel.json sends users in production --------
-  // The dev server does not apply vercel.json, so resolve each destination directly.
-  const vercel = JSON.parse(fs.readFileSync(path.join(REPO_DIR, 'vercel.json'), 'utf8'));
-  for (const r of vercel.redirects || []) {
+  // ---- prod-redirects: where public/_redirects sends users in production ---
+  // The dev server does not apply public/_redirects, so resolve each destination directly.
+  const { parseRedirects } = await import(pathToFileURL(path.join(REPO_DIR, 'tests/helpers/cloudflare-rules.mjs')).href);
+  const redirects = parseRedirects();
+  for (const r of redirects) {
     const res = await resolvePath(request, r.destination);
     checks.add({
       id: `prod-redirect:${r.source}`, title: `production redirect ${r.source} -> ${r.destination} lands on a real page`,
       pass: res.ok, expected: `${r.destination} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
       evidence: ['prod-redirects.json'],
-      repro: res.ok ? undefined : `vercel.json redirects ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
+      repro: res.ok ? undefined : `public/_redirects line ${r.line}: ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
     });
     r.resolved = res;
   }
-  writeJson(path.join(dir, 'prod-redirects.json'), vercel.redirects || []);
+  writeJson(path.join(dir, 'prod-redirects.json'), redirects);
 
   return checks;
 }

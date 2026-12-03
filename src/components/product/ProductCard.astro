@@ -1,89 +1,34 @@
 ---
-// Reusable product card component with badges and price display
-import { urlFor } from '@lib/sanity';
-import { formatPrice, getDiscountPercentage } from '@lib/utils';
+// Product card: first POS image, model title and its "từ" price, linking to the model page.
+import { productPath } from '@lib/catalog/public-urls';
+import type { PublicModel } from '@lib/catalog/types';
+import { formatPrice } from '@lib/utils';
 
 interface Props {
-  product: {
-    _id: string;
-    name: string;
-    slug: { current: string } | string;
-    category?: string;
-    categorySlug?: string;
-    images?: any[];
-    price: number;
-    originalPrice?: number;
-    badges?: string[];
-    isNew?: boolean;
-  };
-  showCategory?: boolean;
+  model: PublicModel;
 }
 
-const { product, showCategory = true } = Astro.props;
-const slug = typeof product.slug === 'string' ? product.slug : product.slug?.current;
-const discount = product.originalPrice ? getDiscountPercentage(product.price, product.originalPrice) : 0;
-const href = product.categorySlug
-  ? `/san-pham/${product.categorySlug}/${slug}`
-  : `/san-pham/${slug}`;
+const { model } = Astro.props;
 ---
 
 <a
-  href={href}
+  href={productPath(model)}
   class="group block bg-cream-50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300"
 >
-  <!-- Product Image -->
   <div class="aspect-square relative overflow-hidden bg-sand-100">
-    {product.images?.[0] ? (
-      <img
-        src={urlFor(product.images[0]).width(400).height(400).url()}
-        alt={product.name}
-        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        width="400"
-        height="400"
-        loading="lazy"
-      />
-    ) : (
-      <div class="w-full h-full flex items-center justify-center text-charcoal-800/30">
-        <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-        </svg>
-      </div>
-    )}
-
-    <!-- Badges -->
-    <div class="absolute top-3 left-3 flex flex-col gap-2">
-      {product.isNew && (
-        <span class="bg-sage-500 text-white text-xs font-medium px-2 py-1 rounded">MỚI</span>
-      )}
-      {discount > 0 && (
-        <span class="bg-terra-500 text-white text-xs font-medium px-2 py-1 rounded">-{discount}%</span>
-      )}
-      {product.badges?.includes('bestseller') && (
-        <span class="bg-walnut-700 text-white text-xs font-medium px-2 py-1 rounded">BÁN CHẠY</span>
-      )}
-    </div>
-
-    <!-- Out of stock overlay -->
-    {product.badges?.includes('out-of-stock') && (
-      <div class="absolute inset-0 bg-charcoal-800/50 flex items-center justify-center">
-        <span class="bg-charcoal-800 text-white text-sm font-medium px-4 py-2 rounded">HẾT HÀNG</span>
-      </div>
-    )}
+    <img
+      src={model.images[0]}
+      alt={model.title}
+      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+      width="400"
+      height="400"
+      loading="lazy"
+    />
   </div>
-
-  <!-- Product Info -->
   <div class="p-4">
-    {showCategory && product.category && (
-      <span class="text-xs text-charcoal-800/50 uppercase tracking-wide">{product.category}</span>
-    )}
-    <h3 class="font-medium text-charcoal-800 group-hover:text-walnut-700 transition-colors mt-1 line-clamp-2">
-      {product.name}
+    <h3 class="font-medium text-charcoal-800 group-hover:text-walnut-700 transition-colors line-clamp-2">
+      {model.title}
     </h3>
-    <div class="mt-2 flex items-center gap-2 flex-wrap">
-      <span class="font-bold text-walnut-700">{formatPrice(product.price)}</span>
-      {product.originalPrice && product.originalPrice > product.price && (
-        <span class="text-sm text-charcoal-800/40 line-through">{formatPrice(product.originalPrice)}</span>
-      )}
-    </div>
+    <p class="mt-2 font-bold text-walnut-700" data-price-from={model.priceFrom}>Từ {formatPrice(model.priceFrom)}</p>
   </div>
 </a>

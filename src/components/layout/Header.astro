@@ -1,7 +1,7 @@
 ---
-// Floating navigation bar with Scandinavian warm styling
-import { Phone, Search, Menu, X } from 'lucide-astro';
-import { getNavCategories } from '@lib/navigation';
+// Floating navigation bar: menu, product category dropdown, hotline
+import { Phone, Menu, X } from 'lucide-astro';
+import { NAV_CATEGORIES } from '@lib/navigation';
 
 const navLinks = [
   { href: '/san-pham', label: 'Sản phẩm', hasDropdown: true },
@@ -10,10 +10,7 @@ const navLinks = [
   { href: '/lien-he', label: 'Liên hệ' },
 ];
 
-const productCategories = (await getNavCategories(Astro.request)).map((cat) => ({
-  href: `/san-pham/${cat.slug}`,
-  label: cat.name,
-}));
+const productCategories = NAV_CATEGORIES.map((cat) => ({ href: cat.href, label: cat.name }));
 ---
 
 <header class="fixed top-4 left-4 right-4 z-50">
@@ -76,14 +73,6 @@ const productCategories = (await getNavCategories(Astro.request)).map((cat) => (
           <span>0799 169 486</span>
         </a>
 
-        <!-- Search -->
-        <button
-          type="button"
-          class="p-2 text-charcoal-800 hover:text-walnut-700 hover:bg-sand-100 rounded-lg transition-colors cursor-pointer"
-          aria-label="Tìm kiếm"
-        >
-          <Search class="w-5 h-5" />
-        </button>
 
         <!-- Mobile Menu Toggle -->
         <button

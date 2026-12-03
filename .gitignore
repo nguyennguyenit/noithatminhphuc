@@ -2,7 +2,7 @@
 node_modules/
 
 # Output
-dist/
+/dist/
 .vercel/
 
 # Environment

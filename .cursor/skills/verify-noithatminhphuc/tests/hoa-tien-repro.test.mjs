@@ -249,8 +249,7 @@ describe('Hoa Tiên harness regressions', { concurrency: 1 }, () => {
     assert.equal(alive(mockPid), true, 'A-mock-KILLED');
     assert.equal(read(stateFile), before, 'session-A state file changed');
     assert.equal(fs.existsSync(path.join(sessionA, 'cleanup.json')), false);
-    const proveB = JSON.parse(read(path.join(evB, 'session-B/prove.json')));
-    assert.equal(proveB.steps.some((s) => s.name === 'cleanup'), false, 'refused prove ran cleanup');
+    assert.deepEqual(fs.readdirSync(evB), [], 'refused prove wrote into its evidence root');
   });
 
   test('bug 2: refused prove, same runId, session A stays alive', { timeout: 30_000 }, async () => {
@@ -294,8 +293,52 @@ describe('Hoa Tiên harness regressions', { concurrency: 1 }, () => {
     assert.equal(read(stateFile), before, 'session-A state file changed');
     assert.equal(fs.readdirSync(sessionA).sort().join(','), beforeA, 'session-A evidence dir changed');
     assert.equal(fs.existsSync(path.join(sessionA, 'cleanup.json')), false);
-    const proveB = JSON.parse(read(path.join(evB, 'same-id/prove.json')));
-    assert.equal(proveB.steps.some((s) => s.name === 'cleanup'), false, 'refused prove ran cleanup');
+    assert.deepEqual(fs.readdirSync(evB), [], 'refused prove wrote into its evidence root');
+  });
+
+  test('bug 2: refused prove, same runId and same evidence dir, session A evidence untouched', { timeout: 30_000 }, async () => {
+    const port = await freePort();
+    const mockPort = await freePort();
+    const stateDir = tmpDir('ntmp-b2shared-state-');
+    const evRoot = tmpDir('ntmp-b2shared-ev-');
+    const astroPid = spawnSleep(86400);
+    const mockPid = spawnSleep(86400);
+    const sessionA = path.join(evRoot, 'shared-id');
+    fs.mkdirSync(path.join(sessionA, 'logs'), { recursive: true });
+    fs.writeFileSync(path.join(sessionA, 'prove.json'), '{"owner":"session-A"}\n');
+    fs.writeFileSync(path.join(sessionA, 'logs', 'step-1-launch.log'), 'session-A launch log\n');
+    fs.writeFileSync(path.join(sessionA, 'owned-by-A.txt'), 'session-A\n');
+    const stateFile = writeState(stateDir, {
+      runId: 'shared-id',
+      evidenceDir: sessionA,
+      astroPid,
+      mockPid,
+      port,
+      mockPort,
+      baseUrl: `http://127.0.0.1:${port}`,
+      mockUrl: `http://127.0.0.1:${mockPort}`,
+      gitSha: 'x',
+      astroDirExisted: true,
+      listenerPids: [],
+    });
+    const before = read(stateFile);
+    const snapshot = () => fs.readdirSync(evRoot, { recursive: true }).sort().map((rel) => {
+      const abs = path.join(evRoot, rel);
+      return [rel, fs.statSync(abs).isFile() ? read(abs) : '<dir>'];
+    });
+    const beforeEv = snapshot();
+    const r = runProve({
+      runId: 'shared-id',
+      evidenceDir: evRoot,
+      stateDir,
+      port,
+      mockPort,
+    });
+    assert.equal(r.code, 3, r.combined);
+    assert.equal(alive(astroPid), true, 'A-astro-KILLED');
+    assert.equal(alive(mockPid), true, 'A-mock-KILLED');
+    assert.equal(read(stateFile), before, 'session-A state file changed');
+    assert.deepEqual(snapshot(), beforeEv, 'session-A evidence (prove.json, logs) changed');
   });
 
   test('bug 3: resolvePath does not follow off-origin redirect', { timeout: 30_000 }, async (t) => {

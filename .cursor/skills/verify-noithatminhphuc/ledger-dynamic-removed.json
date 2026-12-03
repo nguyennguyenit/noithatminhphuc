@@ -1,0 +1,18 @@
+[
+  { "id": "link:/san-pham/ghe", "url": "/san-pham/ghe", "reason": "Danh mục tạm \"Ghế\" của Sanity bị gỡ (brief §1); thay bằng /san-pham/ghe-cafe/", "expect": "301", "destination": "/san-pham/ghe-cafe/" },
+  { "id": "crawl:/san-pham/ghe", "url": "/san-pham/ghe", "reason": "Danh mục tạm \"Ghế\" của Sanity bị gỡ (brief §1); thay bằng /san-pham/ghe-cafe/", "expect": "301", "destination": "/san-pham/ghe-cafe/" },
+  { "id": "link:/san-pham/ban-ghe-ngoai-troi/ban-ghe-cnc", "url": "/san-pham/ban-ghe-ngoai-troi/ban-ghe-cnc", "reason": "Sản phẩm Sanity bị gỡ (brief §1); về trang danh mục /san-pham/ban-ghe-ngoai-troi/ (danh mục thật, chưa có mẫu)", "expect": "301", "destination": "/san-pham/ban-ghe-ngoai-troi/" },
+  { "id": "crawl:/san-pham/ban-ghe-ngoai-troi/ban-ghe-cnc", "url": "/san-pham/ban-ghe-ngoai-troi/ban-ghe-cnc", "reason": "Sản phẩm Sanity bị gỡ (brief §1); về trang danh mục /san-pham/ban-ghe-ngoai-troi/ (danh mục thật, chưa có mẫu)", "expect": "301", "destination": "/san-pham/ban-ghe-ngoai-troi/" },
+  { "id": "link:/blog/xu-huong-noi-that-bac-au-2024", "url": "/blog/xu-huong-noi-that-bac-au-2024", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "crawl:/blog/xu-huong-noi-that-bac-au-2024", "url": "/blog/xu-huong-noi-that-bac-au-2024", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "link:/blog/cach-chon-go-tu-nhien", "url": "/blog/cach-chon-go-tu-nhien", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "crawl:/blog/cach-chon-go-tu-nhien", "url": "/blog/cach-chon-go-tu-nhien", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "link:/blog/trang-tri-phong-khach-nho", "url": "/blog/trang-tri-phong-khach-nho", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "crawl:/blog/trang-tri-phong-khach-nho", "url": "/blog/trang-tri-phong-khach-nho", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "link:/blog/bao-quan-noi-that-go", "url": "/blog/bao-quan-noi-that-go", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "crawl:/blog/bao-quan-noi-that-go", "url": "/blog/bao-quan-noi-that-go", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "link:/blog/phoi-mau-phong-thuy", "url": "/blog/phoi-mau-phong-thuy", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "crawl:/blog/phoi-mau-phong-thuy", "url": "/blog/phoi-mau-phong-thuy", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "link:/blog/thiet-ke-phong-ngu-toi-gian", "url": "/blog/thiet-ke-phong-ngu-toi-gian", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" },
+  { "id": "crawl:/blog/thiet-ke-phong-ngu-toi-gian", "url": "/blog/thiet-ke-phong-ngu-toi-gian", "reason": "Bài blog demo (template) bị gỡ, blog chưa có bài thật tới đợt blog", "expect": "404" }
+]

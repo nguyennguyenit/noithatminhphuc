@@ -1,0 +1,4968 @@
+[
+  {
+    "id": "fx-001",
+    "display_id": "BQ-GCF020",
+    "product_id": "fx-p-001",
+    "product": {
+      "name": "Ghế Sport- BQ",
+      "display_id": "BQ-GCF020",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-001"
+      ],
+      "note": "CANARY-SENSITIVE-001"
+    },
+    "retail_price": 185000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/001-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-001",
+    "last_imported_price": "CANARY-SENSITIVE-001",
+    "total_purchase_price": "CANARY-SENSITIVE-001",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-001"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-001"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-001",
+    "supplier": "CANARY-SENSITIVE-001",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-001",
+        "warehouse_id": "CANARY-SENSITIVE-001"
+      }
+    ]
+  },
+  {
+    "id": "fx-002",
+    "display_id": "BQ-LGCF001",
+    "product_id": "fx-p-002",
+    "product": {
+      "name": "Lưới Ghế lò xo cao - BQ",
+      "display_id": "BQ-LGCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-002"
+      ],
+      "note": "CANARY-SENSITIVE-002"
+    },
+    "retail_price": 55000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/002-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-002",
+    "last_imported_price": "CANARY-SENSITIVE-002",
+    "total_purchase_price": "CANARY-SENSITIVE-002",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-002"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-002"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-002",
+    "supplier": "CANARY-SENSITIVE-002",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-002",
+        "warehouse_id": "CANARY-SENSITIVE-002"
+      }
+    ]
+  },
+  {
+    "id": "fx-003",
+    "display_id": "BQ-GCF018",
+    "product_id": "fx-p-003",
+    "product": {
+      "name": "Ghế 3 mảnh ống vuông-BQ",
+      "display_id": "BQ-GCF018",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-003"
+      ],
+      "note": "CANARY-SENSITIVE-003"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/003-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-003",
+    "last_imported_price": "CANARY-SENSITIVE-003",
+    "total_purchase_price": "CANARY-SENSITIVE-003",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-003"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-003"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-003",
+    "supplier": "CANARY-SENSITIVE-003",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-003",
+        "warehouse_id": "CANARY-SENSITIVE-003"
+      }
+    ]
+  },
+  {
+    "id": "fx-004",
+    "display_id": "BQ-GCF019",
+    "product_id": "fx-p-004",
+    "product": {
+      "name": "Ghế cnc lỗ oval-BQ",
+      "display_id": "BQ-GCF019",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-004"
+      ],
+      "note": "CANARY-SENSITIVE-004"
+    },
+    "retail_price": 145000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/004-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-004",
+    "last_imported_price": "CANARY-SENSITIVE-004",
+    "total_purchase_price": "CANARY-SENSITIVE-004",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-004"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-004"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-004",
+    "supplier": "CANARY-SENSITIVE-004",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-004",
+        "warehouse_id": "CANARY-SENSITIVE-004"
+      }
+    ]
+  },
+  {
+    "id": "fx-005",
+    "display_id": "BQ-GCF009-1",
+    "product_id": "fx-p-005",
+    "product": {
+      "name": "Ghế Kim Cương - BQ",
+      "display_id": "BQ-GCF009-1",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-005"
+      ],
+      "note": "CANARY-SENSITIVE-005"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/005-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-005",
+    "last_imported_price": "CANARY-SENSITIVE-005",
+    "total_purchase_price": "CANARY-SENSITIVE-005",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-005"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-005"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-005",
+    "supplier": "CANARY-SENSITIVE-005",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-005",
+        "warehouse_id": "CANARY-SENSITIVE-005"
+      }
+    ]
+  },
+  {
+    "id": "fx-006",
+    "display_id": "BQ-GCF011",
+    "product_id": "fx-p-006",
+    "product": {
+      "name": "Ghế 3 mảnh xám - BQ",
+      "display_id": "BQ-GCF011",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-006"
+      ],
+      "note": "CANARY-SENSITIVE-006"
+    },
+    "retail_price": 160000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/006-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-006",
+    "last_imported_price": "CANARY-SENSITIVE-006",
+    "total_purchase_price": "CANARY-SENSITIVE-006",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-006"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-006"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-006",
+    "supplier": "CANARY-SENSITIVE-006",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-006",
+        "warehouse_id": "CANARY-SENSITIVE-006"
+      }
+    ]
+  },
+  {
+    "id": "fx-007",
+    "display_id": "BQ-GCF008",
+    "product_id": "fx-p-007",
+    "product": {
+      "name": "Ghế sắt vải bố - BQ",
+      "display_id": "BQ-GCF008",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-007"
+      ],
+      "note": "CANARY-SENSITIVE-007"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/007-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-007",
+    "last_imported_price": "CANARY-SENSITIVE-007",
+    "total_purchase_price": "CANARY-SENSITIVE-007",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-007"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-007"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-007",
+    "supplier": "CANARY-SENSITIVE-007",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-007",
+        "warehouse_id": "CANARY-SENSITIVE-007"
+      }
+    ]
+  },
+  {
+    "id": "fx-008",
+    "display_id": "BQ-GCF009",
+    "product_id": "fx-p-008",
+    "product": {
+      "name": "Ghế CNC - BQ",
+      "display_id": "BQ-GCF009",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-008"
+      ],
+      "note": "CANARY-SENSITIVE-008"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/008-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-008",
+    "last_imported_price": "CANARY-SENSITIVE-008",
+    "total_purchase_price": "CANARY-SENSITIVE-008",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-008"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-008"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-008",
+    "supplier": "CANARY-SENSITIVE-008",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-008",
+        "warehouse_id": "CANARY-SENSITIVE-008"
+      }
+    ]
+  },
+  {
+    "id": "fx-009",
+    "display_id": "BQ-GCF010",
+    "product_id": "fx-p-009",
+    "product": {
+      "name": "Ghế 1 mảnh- BQ",
+      "display_id": "BQ-GCF010",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-009"
+      ],
+      "note": "CANARY-SENSITIVE-009"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/009-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-009",
+    "last_imported_price": "CANARY-SENSITIVE-009",
+    "total_purchase_price": "CANARY-SENSITIVE-009",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-009"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-009"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-009",
+    "supplier": "CANARY-SENSITIVE-009",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-009",
+        "warehouse_id": "CANARY-SENSITIVE-009"
+      }
+    ]
+  },
+  {
+    "id": "fx-010",
+    "display_id": "BQ-GCF006",
+    "product_id": "fx-p-010",
+    "product": {
+      "name": "Ghế lò xo thấp  - BQ",
+      "display_id": "BQ-GCF006",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-010"
+      ],
+      "note": "CANARY-SENSITIVE-010"
+    },
+    "retail_price": 110000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/010-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-010",
+    "last_imported_price": "CANARY-SENSITIVE-010",
+    "total_purchase_price": "CANARY-SENSITIVE-010",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-010"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-010"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-010",
+    "supplier": "CANARY-SENSITIVE-010",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-010",
+        "warehouse_id": "CANARY-SENSITIVE-010"
+      }
+    ]
+  },
+  {
+    "id": "fx-011",
+    "display_id": "BQ-GCF005",
+    "product_id": "fx-p-011",
+    "product": {
+      "name": "Ghế inox cao - lưới - BQ",
+      "display_id": "BQ-GCF005",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-011"
+      ],
+      "note": "CANARY-SENSITIVE-011"
+    },
+    "retail_price": 130000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/011-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-011",
+    "last_imported_price": "CANARY-SENSITIVE-011",
+    "total_purchase_price": "CANARY-SENSITIVE-011",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-011"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-011"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-011",
+    "supplier": "CANARY-SENSITIVE-011",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-011",
+        "warehouse_id": "CANARY-SENSITIVE-011"
+      }
+    ]
+  },
+  {
+    "id": "fx-012",
+    "display_id": "BQ-GCF003",
+    "product_id": "fx-p-012",
+    "product": {
+      "name": "Ghế inox cao - vải - BQ",
+      "display_id": "BQ-GCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-012"
+      ],
+      "note": "CANARY-SENSITIVE-012"
+    },
+    "retail_price": 120000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/012-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-012",
+    "last_imported_price": "CANARY-SENSITIVE-012",
+    "total_purchase_price": "CANARY-SENSITIVE-012",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-012"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-012"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-012",
+    "supplier": "CANARY-SENSITIVE-012",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-012",
+        "warehouse_id": "CANARY-SENSITIVE-012"
+      }
+    ]
+  },
+  {
+    "id": "fx-013",
+    "display_id": "BQ-GCF0019",
+    "product_id": "fx-p-013",
+    "product": {
+      "name": "Ghế lò xo cao có tay tựa - BQ",
+      "display_id": "BQ-GCF0019",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-013"
+      ],
+      "note": "CANARY-SENSITIVE-013"
+    },
+    "retail_price": 160000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/013-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-013",
+    "last_imported_price": "CANARY-SENSITIVE-013",
+    "total_purchase_price": "CANARY-SENSITIVE-013",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-013"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-013"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-013",
+    "supplier": "CANARY-SENSITIVE-013",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-013",
+        "warehouse_id": "CANARY-SENSITIVE-013"
+      }
+    ]
+  },
+  {
+    "id": "fx-014",
+    "display_id": "BQ-GCF001",
+    "product_id": "fx-p-014",
+    "product": {
+      "name": "Ghế lá - BQ",
+      "display_id": "BQ-GCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-014"
+      ],
+      "note": "CANARY-SENSITIVE-014"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/014-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-014",
+    "last_imported_price": "CANARY-SENSITIVE-014",
+    "total_purchase_price": "CANARY-SENSITIVE-014",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-014"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-014"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-014",
+    "supplier": "CANARY-SENSITIVE-014",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-014",
+        "warehouse_id": "CANARY-SENSITIVE-014"
+      }
+    ]
+  },
+  {
+    "id": "fx-015",
+    "display_id": "BQ-GCF002",
+    "product_id": "fx-p-015",
+    "product": {
+      "name": "Ghế Inox lưng thấp  - Vải - BQ",
+      "display_id": "BQ-GCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-015"
+      ],
+      "note": "CANARY-SENSITIVE-015"
+    },
+    "retail_price": 110000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/015-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-015",
+    "last_imported_price": "CANARY-SENSITIVE-015",
+    "total_purchase_price": "CANARY-SENSITIVE-015",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-015"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-015"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-015",
+    "supplier": "CANARY-SENSITIVE-015",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-015",
+        "warehouse_id": "CANARY-SENSITIVE-015"
+      }
+    ]
+  },
+  {
+    "id": "fx-016",
+    "display_id": "BQ-BCF005A",
+    "product_id": "fx-p-016",
+    "product": {
+      "name": "Bàn Đa Giác - BQ",
+      "display_id": "BQ-BCF005A",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-016"
+      ],
+      "note": "CANARY-SENSITIVE-016"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/016-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-016",
+    "last_imported_price": "CANARY-SENSITIVE-016",
+    "total_purchase_price": "CANARY-SENSITIVE-016",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-016"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-016"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-016",
+    "supplier": "CANARY-SENSITIVE-016",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-016",
+        "warehouse_id": "CANARY-SENSITIVE-016"
+      }
+    ]
+  },
+  {
+    "id": "fx-017",
+    "display_id": "BQ-BCF003",
+    "product_id": "fx-p-017",
+    "product": {
+      "name": "Bàn CNC - BQ",
+      "display_id": "BQ-BCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-017"
+      ],
+      "note": "CANARY-SENSITIVE-017"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/017-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-017",
+    "last_imported_price": "CANARY-SENSITIVE-017",
+    "total_purchase_price": "CANARY-SENSITIVE-017",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-017"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-017"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-017",
+    "supplier": "CANARY-SENSITIVE-017",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-017",
+        "warehouse_id": "CANARY-SENSITIVE-017"
+      }
+    ]
+  },
+  {
+    "id": "fx-018",
+    "display_id": "BQ-BCF004",
+    "product_id": "fx-p-018",
+    "product": {
+      "name": "Bàn cnc cạnh vuông - BQ",
+      "display_id": "BQ-BCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-018"
+      ],
+      "note": "CANARY-SENSITIVE-018"
+    },
+    "retail_price": 145000,
+    "fields": [
+      {
+        "id": "fx-f-018",
+        "name": "Size",
+        "value": "40x60"
+      }
+    ],
+    "images": [
+      "https://content.pancake.vn/fixture/018-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-018",
+    "last_imported_price": "CANARY-SENSITIVE-018",
+    "total_purchase_price": "CANARY-SENSITIVE-018",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-018"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-018"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-018",
+    "supplier": "CANARY-SENSITIVE-018",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-018",
+        "warehouse_id": "CANARY-SENSITIVE-018"
+      }
+    ]
+  },
+  {
+    "id": "fx-019",
+    "display_id": "BQ-BCF004-3",
+    "product_id": "fx-p-019",
+    "product": {
+      "name": "Bàn cnc cạnh vuông - BQ",
+      "display_id": "BQ-BCF004-3",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-019"
+      ],
+      "note": "CANARY-SENSITIVE-019"
+    },
+    "retail_price": 190000,
+    "fields": [
+      {
+        "id": "fx-f-019",
+        "name": "Size",
+        "value": "50x70"
+      }
+    ],
+    "images": [
+      "https://content.pancake.vn/fixture/019-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-019",
+    "last_imported_price": "CANARY-SENSITIVE-019",
+    "total_purchase_price": "CANARY-SENSITIVE-019",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-019"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-019"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-019",
+    "supplier": "CANARY-SENSITIVE-019",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-019",
+        "warehouse_id": "CANARY-SENSITIVE-019"
+      }
+    ]
+  },
+  {
+    "id": "fx-020",
+    "display_id": "BQ-BCF004SIZE50X90",
+    "product_id": "fx-p-020",
+    "product": {
+      "name": "Bàn cnc cạnh vuông - BQ",
+      "display_id": "BQ-BCF004SIZE50X90",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-020"
+      ],
+      "note": "CANARY-SENSITIVE-020"
+    },
+    "retail_price": 270000,
+    "fields": [
+      {
+        "id": "fx-f-020",
+        "name": "size",
+        "value": "50x90"
+      }
+    ],
+    "images": [
+      "https://content.pancake.vn/fixture/020-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-020",
+    "last_imported_price": "CANARY-SENSITIVE-020",
+    "total_purchase_price": "CANARY-SENSITIVE-020",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-020"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-020"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-020",
+    "supplier": "CANARY-SENSITIVE-020",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-020",
+        "warehouse_id": "CANARY-SENSITIVE-020"
+      }
+    ]
+  },
+  {
+    "id": "fx-021",
+    "display_id": "BQ-BCF002",
+    "product_id": "fx-p-021",
+    "product": {
+      "name": "Bàn trà chanh - BQ",
+      "display_id": "BQ-BCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-021"
+      ],
+      "note": "CANARY-SENSITIVE-021"
+    },
+    "retail_price": 88000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/021-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-021",
+    "last_imported_price": "CANARY-SENSITIVE-021",
+    "total_purchase_price": "CANARY-SENSITIVE-021",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-021"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-021"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-021",
+    "supplier": "CANARY-SENSITIVE-021",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-021",
+        "warehouse_id": "CANARY-SENSITIVE-021"
+      }
+    ]
+  },
+  {
+    "id": "fx-022",
+    "display_id": "BQ-BCF001",
+    "product_id": "fx-p-022",
+    "product": {
+      "name": "Bàn lá - BQ",
+      "display_id": "BQ-BCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-022"
+      ],
+      "note": "CANARY-SENSITIVE-022"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/022-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-022",
+    "last_imported_price": "CANARY-SENSITIVE-022",
+    "total_purchase_price": "CANARY-SENSITIVE-022",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-022"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-022"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-022",
+    "supplier": "CANARY-SENSITIVE-022",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-022",
+        "warehouse_id": "CANARY-SENSITIVE-022"
+      }
+    ]
+  },
+  {
+    "id": "fx-023",
+    "display_id": "BQ-GCF007",
+    "product_id": "fx-p-023",
+    "product": {
+      "name": "Ghế lò xo cao - BQ",
+      "display_id": "BQ-GCF007",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-023"
+      ],
+      "note": "CANARY-SENSITIVE-023"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/023-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-023",
+    "last_imported_price": "CANARY-SENSITIVE-023",
+    "total_purchase_price": "CANARY-SENSITIVE-023",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-023"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-023"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-023",
+    "supplier": "CANARY-SENSITIVE-023",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-023",
+        "warehouse_id": "CANARY-SENSITIVE-023"
+      }
+    ]
+  },
+  {
+    "id": "fx-024",
+    "display_id": "BTD-GCF019",
+    "product_id": "fx-p-024",
+    "product": {
+      "name": "Ghế cnc lỗ oval-BTD",
+      "display_id": "BTD-GCF019",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-024"
+      ],
+      "note": "CANARY-SENSITIVE-024"
+    },
+    "retail_price": 145000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/024-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-024",
+    "last_imported_price": "CANARY-SENSITIVE-024",
+    "total_purchase_price": "CANARY-SENSITIVE-024",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-024"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-024"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-024",
+    "supplier": "CANARY-SENSITIVE-024",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-024",
+        "warehouse_id": "CANARY-SENSITIVE-024"
+      }
+    ]
+  },
+  {
+    "id": "fx-025",
+    "display_id": "PAK-GCF002",
+    "product_id": "fx-p-025",
+    "product": {
+      "name": "Ghế Bắn Lưới-Màu Trắng- PAK",
+      "display_id": "PAK-GCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-025"
+      ],
+      "note": "CANARY-SENSITIVE-025"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/025-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-025",
+    "last_imported_price": "CANARY-SENSITIVE-025",
+    "total_purchase_price": "CANARY-SENSITIVE-025",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-025"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-025"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-025",
+    "supplier": "CANARY-SENSITIVE-025",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-025",
+        "warehouse_id": "CANARY-SENSITIVE-025"
+      }
+    ]
+  },
+  {
+    "id": "fx-026",
+    "display_id": "BTD-BCF005A",
+    "product_id": "fx-p-026",
+    "product": {
+      "name": "Bàn Đa Giác - BTD",
+      "display_id": "BTD-BCF005A",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-026"
+      ],
+      "note": "CANARY-SENSITIVE-026"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/026-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-026",
+    "last_imported_price": "CANARY-SENSITIVE-026",
+    "total_purchase_price": "CANARY-SENSITIVE-026",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-026"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-026"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-026",
+    "supplier": "CANARY-SENSITIVE-026",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-026",
+        "warehouse_id": "CANARY-SENSITIVE-026"
+      }
+    ]
+  },
+  {
+    "id": "fx-027",
+    "display_id": "BTD-GCF0019",
+    "product_id": "fx-p-027",
+    "product": {
+      "name": "Ghế lò xo cao có tay tựa - BTD",
+      "display_id": "BTD-GCF0019",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-027"
+      ],
+      "note": "CANARY-SENSITIVE-027"
+    },
+    "retail_price": 160000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/027-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-027",
+    "last_imported_price": "CANARY-SENSITIVE-027",
+    "total_purchase_price": "CANARY-SENSITIVE-027",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-027"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-027"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-027",
+    "supplier": "CANARY-SENSITIVE-027",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-027",
+        "warehouse_id": "CANARY-SENSITIVE-027"
+      }
+    ]
+  },
+  {
+    "id": "fx-028",
+    "display_id": "BTD-LGCF001",
+    "product_id": "fx-p-028",
+    "product": {
+      "name": "Lưới Ghế lò xo cao - BTD",
+      "display_id": "BTD-LGCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-028"
+      ],
+      "note": "CANARY-SENSITIVE-028"
+    },
+    "retail_price": 55000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/028-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-028",
+    "last_imported_price": "CANARY-SENSITIVE-028",
+    "total_purchase_price": "CANARY-SENSITIVE-028",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-028"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-028"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-028",
+    "supplier": "CANARY-SENSITIVE-028",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-028",
+        "warehouse_id": "CANARY-SENSITIVE-028"
+      }
+    ]
+  },
+  {
+    "id": "fx-029",
+    "display_id": "HL-GCF021",
+    "product_id": "fx-p-029",
+    "product": {
+      "name": "Ghế Bar 90cm- HL",
+      "display_id": "HL-GCF021",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-029"
+      ],
+      "note": "CANARY-SENSITIVE-029"
+    },
+    "retail_price": 240000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/029-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-029",
+    "last_imported_price": "CANARY-SENSITIVE-029",
+    "total_purchase_price": "CANARY-SENSITIVE-029",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-029"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-029"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-029",
+    "supplier": "CANARY-SENSITIVE-029",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-029",
+        "warehouse_id": "CANARY-SENSITIVE-029"
+      }
+    ]
+  },
+  {
+    "id": "fx-030",
+    "display_id": "HL-GCF020",
+    "product_id": "fx-p-030",
+    "product": {
+      "name": "Ghế Sport- HL",
+      "display_id": "HL-GCF020",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-030"
+      ],
+      "note": "CANARY-SENSITIVE-030"
+    },
+    "retail_price": 185000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/030-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-030",
+    "last_imported_price": "CANARY-SENSITIVE-030",
+    "total_purchase_price": "CANARY-SENSITIVE-030",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-030"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-030"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-030",
+    "supplier": "CANARY-SENSITIVE-030",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-030",
+        "warehouse_id": "CANARY-SENSITIVE-030"
+      }
+    ]
+  },
+  {
+    "id": "fx-031",
+    "display_id": "HL-GCF019",
+    "product_id": "fx-p-031",
+    "product": {
+      "name": "Ghế Kim Cương- HL",
+      "display_id": "HL-GCF019",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-031"
+      ],
+      "note": "CANARY-SENSITIVE-031"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/031-1.jpg",
+      "https://content.pancake.vn/fixture/031-2.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-031",
+    "last_imported_price": "CANARY-SENSITIVE-031",
+    "total_purchase_price": "CANARY-SENSITIVE-031",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-031"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-031"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-031",
+    "supplier": "CANARY-SENSITIVE-031",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-031",
+        "warehouse_id": "CANARY-SENSITIVE-031"
+      }
+    ]
+  },
+  {
+    "id": "fx-032",
+    "display_id": "HL-BCF0017",
+    "product_id": "fx-p-032",
+    "product": {
+      "name": "Bàn giả dày màu lạ( cam, xanh, trắng, hồng) - HL",
+      "display_id": "HL-BCF0017",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-032"
+      ],
+      "note": "CANARY-SENSITIVE-032"
+    },
+    "retail_price": 145000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/032-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-032",
+    "last_imported_price": "CANARY-SENSITIVE-032",
+    "total_purchase_price": "CANARY-SENSITIVE-032",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-032"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-032"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-032",
+    "supplier": "CANARY-SENSITIVE-032",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-032",
+        "warehouse_id": "CANARY-SENSITIVE-032"
+      }
+    ]
+  },
+  {
+    "id": "fx-033",
+    "display_id": "HL-XECAFE01",
+    "product_id": "fx-p-033",
+    "product": {
+      "name": "Xe quầy café- HL",
+      "display_id": "HL-XECAFE01",
+      "categories": [],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-033"
+      ],
+      "note": "CANARY-SENSITIVE-033"
+    },
+    "retail_price": 3450000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/033-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-033",
+    "last_imported_price": "CANARY-SENSITIVE-033",
+    "total_purchase_price": "CANARY-SENSITIVE-033",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-033"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-033"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-033",
+    "supplier": "CANARY-SENSITIVE-033",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-033",
+        "warehouse_id": "CANARY-SENSITIVE-033"
+      }
+    ]
+  },
+  {
+    "id": "fx-034",
+    "display_id": "HL-GCF018",
+    "product_id": "fx-p-034",
+    "product": {
+      "name": "Ghế 3 mảnh ống vuông",
+      "display_id": "HL-GCF018",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-034"
+      ],
+      "note": "CANARY-SENSITIVE-034"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/034-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-034",
+    "last_imported_price": "CANARY-SENSITIVE-034",
+    "total_purchase_price": "CANARY-SENSITIVE-034",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-034"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-034"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-034",
+    "supplier": "CANARY-SENSITIVE-034",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-034",
+        "warehouse_id": "CANARY-SENSITIVE-034"
+      }
+    ]
+  },
+  {
+    "id": "fx-035",
+    "display_id": "HL-GCF013",
+    "product_id": "fx-p-035",
+    "product": {
+      "name": "Ghế caming - HL",
+      "display_id": "HL-GCF013",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-035"
+      ],
+      "note": "CANARY-SENSITIVE-035"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/035-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-035",
+    "last_imported_price": "CANARY-SENSITIVE-035",
+    "total_purchase_price": "CANARY-SENSITIVE-035",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-035"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-035"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-035",
+    "supplier": "CANARY-SENSITIVE-035",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-035",
+        "warehouse_id": "CANARY-SENSITIVE-035"
+      }
+    ]
+  },
+  {
+    "id": "fx-036",
+    "display_id": "HL-GCF012",
+    "product_id": "fx-p-036",
+    "product": {
+      "name": "Ghế bắn nệm - HL",
+      "display_id": "HL-GCF012",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-036"
+      ],
+      "note": "CANARY-SENSITIVE-036"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/036-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-036",
+    "last_imported_price": "CANARY-SENSITIVE-036",
+    "total_purchase_price": "CANARY-SENSITIVE-036",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-036"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-036"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-036",
+    "supplier": "CANARY-SENSITIVE-036",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-036",
+        "warehouse_id": "CANARY-SENSITIVE-036"
+      }
+    ]
+  },
+  {
+    "id": "fx-037",
+    "display_id": "HL-GCF017",
+    "product_id": "fx-p-037",
+    "product": {
+      "name": "Ghế camping size L",
+      "display_id": "HL-GCF017",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-037"
+      ],
+      "note": "CANARY-SENSITIVE-037"
+    },
+    "retail_price": 175000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/037-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-037",
+    "last_imported_price": "CANARY-SENSITIVE-037",
+    "total_purchase_price": "CANARY-SENSITIVE-037",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-037"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-037"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-037",
+    "supplier": "CANARY-SENSITIVE-037",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-037",
+        "warehouse_id": "CANARY-SENSITIVE-037"
+      }
+    ]
+  },
+  {
+    "id": "fx-038",
+    "display_id": "Sao chép HL-GCF013",
+    "product_id": "fx-p-038",
+    "product": {
+      "name": "Ghế caming - HL- Màu Sáng",
+      "display_id": "Sao chép HL-GCF013",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-038"
+      ],
+      "note": "CANARY-SENSITIVE-038"
+    },
+    "retail_price": 160000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/038-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-038",
+    "last_imported_price": "CANARY-SENSITIVE-038",
+    "total_purchase_price": "CANARY-SENSITIVE-038",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-038"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-038"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-038",
+    "supplier": "CANARY-SENSITIVE-038",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-038",
+        "warehouse_id": "CANARY-SENSITIVE-038"
+      }
+    ]
+  },
+  {
+    "id": "fx-039",
+    "display_id": "HL-GCF009",
+    "product_id": "fx-p-039",
+    "product": {
+      "name": "Ghế CNC - HL",
+      "display_id": "HL-GCF009",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-039"
+      ],
+      "note": "CANARY-SENSITIVE-039"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/039-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-039",
+    "last_imported_price": "CANARY-SENSITIVE-039",
+    "total_purchase_price": "CANARY-SENSITIVE-039",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-039"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-039"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-039",
+    "supplier": "CANARY-SENSITIVE-039",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-039",
+        "warehouse_id": "CANARY-SENSITIVE-039"
+      }
+    ]
+  },
+  {
+    "id": "fx-040",
+    "display_id": "HL-GCF008",
+    "product_id": "fx-p-040",
+    "product": {
+      "name": "Ghế sắt vải bố - HL",
+      "display_id": "HL-GCF008",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-040"
+      ],
+      "note": "CANARY-SENSITIVE-040"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/040-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-040",
+    "last_imported_price": "CANARY-SENSITIVE-040",
+    "total_purchase_price": "CANARY-SENSITIVE-040",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-040"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-040"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-040",
+    "supplier": "CANARY-SENSITIVE-040",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-040",
+        "warehouse_id": "CANARY-SENSITIVE-040"
+      }
+    ]
+  },
+  {
+    "id": "fx-041",
+    "display_id": "HL-GCF010",
+    "product_id": "fx-p-041",
+    "product": {
+      "name": "Ghế bắn lưới - HL",
+      "display_id": "HL-GCF010",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-041"
+      ],
+      "note": "CANARY-SENSITIVE-041"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/041-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-041",
+    "last_imported_price": "CANARY-SENSITIVE-041",
+    "total_purchase_price": "CANARY-SENSITIVE-041",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-041"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-041"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-041",
+    "supplier": "CANARY-SENSITIVE-041",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-041",
+        "warehouse_id": "CANARY-SENSITIVE-041"
+      }
+    ]
+  },
+  {
+    "id": "fx-042",
+    "display_id": "HL-GCF007",
+    "product_id": "fx-p-042",
+    "product": {
+      "name": "Ghế lò xo cao - HL",
+      "display_id": "HL-GCF007",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-042"
+      ],
+      "note": "CANARY-SENSITIVE-042"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/042-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-042",
+    "last_imported_price": "CANARY-SENSITIVE-042",
+    "total_purchase_price": "CANARY-SENSITIVE-042",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-042"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-042"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-042",
+    "supplier": "CANARY-SENSITIVE-042",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-042",
+        "warehouse_id": "CANARY-SENSITIVE-042"
+      }
+    ]
+  },
+  {
+    "id": "fx-043",
+    "display_id": "HL-GCF011",
+    "product_id": "fx-p-043",
+    "product": {
+      "name": "Ghế ba mảnh đen - HL",
+      "display_id": "HL-GCF011",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-043"
+      ],
+      "note": "CANARY-SENSITIVE-043"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/043-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-043",
+    "last_imported_price": "CANARY-SENSITIVE-043",
+    "total_purchase_price": "CANARY-SENSITIVE-043",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-043"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-043"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-043",
+    "supplier": "CANARY-SENSITIVE-043",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-043",
+        "warehouse_id": "CANARY-SENSITIVE-043"
+      }
+    ]
+  },
+  {
+    "id": "fx-044",
+    "display_id": "HL-GCF004",
+    "product_id": "fx-p-044",
+    "product": {
+      "name": "Ghế inox lùn - lưới - HL",
+      "display_id": "HL-GCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-044"
+      ],
+      "note": "CANARY-SENSITIVE-044"
+    },
+    "retail_price": 100000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/044-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-044",
+    "last_imported_price": "CANARY-SENSITIVE-044",
+    "total_purchase_price": "CANARY-SENSITIVE-044",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-044"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-044"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-044",
+    "supplier": "CANARY-SENSITIVE-044",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-044",
+        "warehouse_id": "CANARY-SENSITIVE-044"
+      }
+    ]
+  },
+  {
+    "id": "fx-045",
+    "display_id": "HL-GCF005",
+    "product_id": "fx-p-045",
+    "product": {
+      "name": "Ghế inox cao - lưới - HL",
+      "display_id": "HL-GCF005",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-045"
+      ],
+      "note": "CANARY-SENSITIVE-045"
+    },
+    "retail_price": 108000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/045-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-045",
+    "last_imported_price": "CANARY-SENSITIVE-045",
+    "total_purchase_price": "CANARY-SENSITIVE-045",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-045"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-045"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-045",
+    "supplier": "CANARY-SENSITIVE-045",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-045",
+        "warehouse_id": "CANARY-SENSITIVE-045"
+      }
+    ]
+  },
+  {
+    "id": "fx-046",
+    "display_id": "HL-GCF003",
+    "product_id": "fx-p-046",
+    "product": {
+      "name": "Ghế inox cao - vải - HL",
+      "display_id": "HL-GCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-046"
+      ],
+      "note": "CANARY-SENSITIVE-046"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/046-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-046",
+    "last_imported_price": "CANARY-SENSITIVE-046",
+    "total_purchase_price": "CANARY-SENSITIVE-046",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-046"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-046"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-046",
+    "supplier": "CANARY-SENSITIVE-046",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-046",
+        "warehouse_id": "CANARY-SENSITIVE-046"
+      }
+    ]
+  },
+  {
+    "id": "fx-047",
+    "display_id": "HL-GCF006",
+    "product_id": "fx-p-047",
+    "product": {
+      "name": "Ghế lò xo lùn - HL",
+      "display_id": "HL-GCF006",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-047"
+      ],
+      "note": "CANARY-SENSITIVE-047"
+    },
+    "retail_price": 110000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/047-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-047",
+    "last_imported_price": "CANARY-SENSITIVE-047",
+    "total_purchase_price": "CANARY-SENSITIVE-047",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-047"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-047"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-047",
+    "supplier": "CANARY-SENSITIVE-047",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-047",
+        "warehouse_id": "CANARY-SENSITIVE-047"
+      }
+    ]
+  },
+  {
+    "id": "fx-048",
+    "display_id": "HL-GCF001",
+    "product_id": "fx-p-048",
+    "product": {
+      "name": "Ghế lá - HL",
+      "display_id": "HL-GCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-048"
+      ],
+      "note": "CANARY-SENSITIVE-048"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/048-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-048",
+    "last_imported_price": "CANARY-SENSITIVE-048",
+    "total_purchase_price": "CANARY-SENSITIVE-048",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-048"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-048"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-048",
+    "supplier": "CANARY-SENSITIVE-048",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-048",
+        "warehouse_id": "CANARY-SENSITIVE-048"
+      }
+    ]
+  },
+  {
+    "id": "fx-049",
+    "display_id": "HL-BCF004",
+    "product_id": "fx-p-049",
+    "product": {
+      "name": "Bàn giả dày - HL",
+      "display_id": "HL-BCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-049"
+      ],
+      "note": "CANARY-SENSITIVE-049"
+    },
+    "retail_price": 145000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/049-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-049",
+    "last_imported_price": "CANARY-SENSITIVE-049",
+    "total_purchase_price": "CANARY-SENSITIVE-049",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-049"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-049"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-049",
+    "supplier": "CANARY-SENSITIVE-049",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-049",
+        "warehouse_id": "CANARY-SENSITIVE-049"
+      }
+    ]
+  },
+  {
+    "id": "fx-050",
+    "display_id": "HL-GCF002",
+    "product_id": "fx-p-050",
+    "product": {
+      "name": "Ghế Bắn Lưới-Màu Trắng- HL",
+      "display_id": "HL-GCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-050"
+      ],
+      "note": "CANARY-SENSITIVE-050"
+    },
+    "retail_price": 140000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/050-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-050",
+    "last_imported_price": "CANARY-SENSITIVE-050",
+    "total_purchase_price": "CANARY-SENSITIVE-050",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-050"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-050"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-050",
+    "supplier": "CANARY-SENSITIVE-050",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-050",
+        "warehouse_id": "CANARY-SENSITIVE-050"
+      }
+    ]
+  },
+  {
+    "id": "fx-051",
+    "display_id": "HL-BCF003",
+    "product_id": "fx-p-051",
+    "product": {
+      "name": "Bàn CNC - HL",
+      "display_id": "HL-BCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-051"
+      ],
+      "note": "CANARY-SENSITIVE-051"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/051-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-051",
+    "last_imported_price": "CANARY-SENSITIVE-051",
+    "total_purchase_price": "CANARY-SENSITIVE-051",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-051"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-051"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-051",
+    "supplier": "CANARY-SENSITIVE-051",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-051",
+        "warehouse_id": "CANARY-SENSITIVE-051"
+      }
+    ]
+  },
+  {
+    "id": "fx-052",
+    "display_id": "HL-BCF002",
+    "product_id": "fx-p-052",
+    "product": {
+      "name": "Bàn trà chanh - HL",
+      "display_id": "HL-BCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-052"
+      ],
+      "note": "CANARY-SENSITIVE-052"
+    },
+    "retail_price": 90000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/052-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-052",
+    "last_imported_price": "CANARY-SENSITIVE-052",
+    "total_purchase_price": "CANARY-SENSITIVE-052",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-052"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-052"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-052",
+    "supplier": "CANARY-SENSITIVE-052",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-052",
+        "warehouse_id": "CANARY-SENSITIVE-052"
+      }
+    ]
+  },
+  {
+    "id": "fx-053",
+    "display_id": "HL-BCF001",
+    "product_id": "fx-p-053",
+    "product": {
+      "name": "Bàn lá - HL",
+      "display_id": "HL-BCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-053"
+      ],
+      "note": "CANARY-SENSITIVE-053"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/053-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-053",
+    "last_imported_price": "CANARY-SENSITIVE-053",
+    "total_purchase_price": "CANARY-SENSITIVE-053",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-053"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-053"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-053",
+    "supplier": "CANARY-SENSITIVE-053",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-053",
+        "warehouse_id": "CANARY-SENSITIVE-053"
+      }
+    ]
+  },
+  {
+    "id": "fx-054",
+    "display_id": "BTD-GCF018",
+    "product_id": "fx-p-054",
+    "product": {
+      "name": "Ghế 3 mảnh ống vuông-BTD",
+      "display_id": "BTD-GCF018",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-054"
+      ],
+      "note": "CANARY-SENSITIVE-054"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/054-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-054",
+    "last_imported_price": "CANARY-SENSITIVE-054",
+    "total_purchase_price": "CANARY-SENSITIVE-054",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-054"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-054"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-054",
+    "supplier": "CANARY-SENSITIVE-054",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-054",
+        "warehouse_id": "CANARY-SENSITIVE-054"
+      }
+    ]
+  },
+  {
+    "id": "fx-055",
+    "display_id": "PAK-GCF003",
+    "product_id": "fx-p-055",
+    "product": {
+      "name": "Ghế inox cao - vải - PAK",
+      "display_id": "PAK-GCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-055"
+      ],
+      "note": "CANARY-SENSITIVE-055"
+    },
+    "retail_price": 110000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/055-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-055",
+    "last_imported_price": "CANARY-SENSITIVE-055",
+    "total_purchase_price": "CANARY-SENSITIVE-055",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-055"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-055"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-055",
+    "supplier": "CANARY-SENSITIVE-055",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-055",
+        "warehouse_id": "CANARY-SENSITIVE-055"
+      }
+    ]
+  },
+  {
+    "id": "fx-056",
+    "display_id": "BQ-GCF004",
+    "product_id": "fx-p-056",
+    "product": {
+      "name": "Ghế inox lùn - lưới - BQ",
+      "display_id": "BQ-GCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-056"
+      ],
+      "note": "CANARY-SENSITIVE-056"
+    },
+    "retail_price": 120000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/056-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-056",
+    "last_imported_price": "CANARY-SENSITIVE-056",
+    "total_purchase_price": "CANARY-SENSITIVE-056",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-056"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-056"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-056",
+    "supplier": "CANARY-SENSITIVE-056",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-056",
+        "warehouse_id": "CANARY-SENSITIVE-056"
+      }
+    ]
+  },
+  {
+    "id": "fx-057",
+    "display_id": "PAK-BCF003",
+    "product_id": "fx-p-057",
+    "product": {
+      "name": "Bàn lá - PAK",
+      "display_id": "PAK-BCF003",
+      "categories": [],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-057"
+      ],
+      "note": "CANARY-SENSITIVE-057"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/057-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-057",
+    "last_imported_price": "CANARY-SENSITIVE-057",
+    "total_purchase_price": "CANARY-SENSITIVE-057",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-057"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-057"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-057",
+    "supplier": "CANARY-SENSITIVE-057",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-057",
+        "warehouse_id": "CANARY-SENSITIVE-057"
+      }
+    ]
+  },
+  {
+    "id": "fx-058",
+    "display_id": "PAK-BCF002",
+    "product_id": "fx-p-058",
+    "product": {
+      "name": "Bàn trà chanh -PAK",
+      "display_id": "PAK-BCF002",
+      "categories": [],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-058"
+      ],
+      "note": "CANARY-SENSITIVE-058"
+    },
+    "retail_price": 90000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/058-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-058",
+    "last_imported_price": "CANARY-SENSITIVE-058",
+    "total_purchase_price": "CANARY-SENSITIVE-058",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-058"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-058"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-058",
+    "supplier": "CANARY-SENSITIVE-058",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-058",
+        "warehouse_id": "CANARY-SENSITIVE-058"
+      }
+    ]
+  },
+  {
+    "id": "fx-059",
+    "display_id": "PAK-GCF01",
+    "product_id": "fx-p-059",
+    "product": {
+      "name": "Ghế caming-PAK",
+      "display_id": "PAK-GCF01",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-059"
+      ],
+      "note": "CANARY-SENSITIVE-059"
+    },
+    "retail_price": 160000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/059-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-059",
+    "last_imported_price": "CANARY-SENSITIVE-059",
+    "total_purchase_price": "CANARY-SENSITIVE-059",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-059"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-059"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-059",
+    "supplier": "CANARY-SENSITIVE-059",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-059",
+        "warehouse_id": "CANARY-SENSITIVE-059"
+      }
+    ]
+  },
+  {
+    "id": "fx-060",
+    "display_id": "BTD-GCF017",
+    "product_id": "fx-p-060",
+    "product": {
+      "name": "Ghế camping size L",
+      "display_id": "BTD-GCF017",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-060"
+      ],
+      "note": "CANARY-SENSITIVE-060"
+    },
+    "retail_price": 175000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/060-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-060",
+    "last_imported_price": "CANARY-SENSITIVE-060",
+    "total_purchase_price": "CANARY-SENSITIVE-060",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-060"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-060"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-060",
+    "supplier": "CANARY-SENSITIVE-060",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-060",
+        "warehouse_id": "CANARY-SENSITIVE-060"
+      }
+    ]
+  },
+  {
+    "id": "fx-061",
+    "display_id": "XECAFE01",
+    "product_id": "fx-p-061",
+    "product": {
+      "name": "Xe quầy cafe",
+      "display_id": "XECAFE01",
+      "categories": [],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-061"
+      ],
+      "note": "CANARY-SENSITIVE-061"
+    },
+    "retail_price": 2972000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/061-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-061",
+    "last_imported_price": "CANARY-SENSITIVE-061",
+    "total_purchase_price": "CANARY-SENSITIVE-061",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-061"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-061"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-061",
+    "supplier": "CANARY-SENSITIVE-061",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-061",
+        "warehouse_id": "CANARY-SENSITIVE-061"
+      }
+    ]
+  },
+  {
+    "id": "fx-062",
+    "display_id": "BTD-GCF009-1",
+    "product_id": "fx-p-062",
+    "product": {
+      "name": "Ghế Kim Cương - BTD",
+      "display_id": "BTD-GCF009-1",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-062"
+      ],
+      "note": "CANARY-SENSITIVE-062"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/062-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-062",
+    "last_imported_price": "CANARY-SENSITIVE-062",
+    "total_purchase_price": "CANARY-SENSITIVE-062",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-062"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-062"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-062",
+    "supplier": "CANARY-SENSITIVE-062",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-062",
+        "warehouse_id": "CANARY-SENSITIVE-062"
+      }
+    ]
+  },
+  {
+    "id": "fx-063",
+    "display_id": "Sao chép BTD-GCF013",
+    "product_id": "fx-p-063",
+    "product": {
+      "name": "Ghế caming - BTD- Màu Sáng",
+      "display_id": "Sao chép BTD-GCF013",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-063"
+      ],
+      "note": "CANARY-SENSITIVE-063"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/063-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-063",
+    "last_imported_price": "CANARY-SENSITIVE-063",
+    "total_purchase_price": "CANARY-SENSITIVE-063",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-063"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-063"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-063",
+    "supplier": "CANARY-SENSITIVE-063",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-063",
+        "warehouse_id": "CANARY-SENSITIVE-063"
+      }
+    ]
+  },
+  {
+    "id": "fx-064",
+    "display_id": "BTD-BCF002",
+    "product_id": "fx-p-064",
+    "product": {
+      "name": "Bàn trà chanh - BTD",
+      "display_id": "BTD-BCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-064"
+      ],
+      "note": "CANARY-SENSITIVE-064"
+    },
+    "retail_price": 88000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/064-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-064",
+    "last_imported_price": "CANARY-SENSITIVE-064",
+    "total_purchase_price": "CANARY-SENSITIVE-064",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-064"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-064"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-064",
+    "supplier": "CANARY-SENSITIVE-064",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-064",
+        "warehouse_id": "CANARY-SENSITIVE-064"
+      }
+    ]
+  },
+  {
+    "id": "fx-065",
+    "display_id": "BTD-GCF002",
+    "product_id": "fx-p-065",
+    "product": {
+      "name": "Ghế Inox lưng thấp  - Vải - BTD",
+      "display_id": "BTD-GCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-065"
+      ],
+      "note": "CANARY-SENSITIVE-065"
+    },
+    "retail_price": 110000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/065-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-065",
+    "last_imported_price": "CANARY-SENSITIVE-065",
+    "total_purchase_price": "CANARY-SENSITIVE-065",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-065"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-065"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-065",
+    "supplier": "CANARY-SENSITIVE-065",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-065",
+        "warehouse_id": "CANARY-SENSITIVE-065"
+      }
+    ]
+  },
+  {
+    "id": "fx-066",
+    "display_id": "BTD-BCF003",
+    "product_id": "fx-p-066",
+    "product": {
+      "name": "Bàn CNC - BTD",
+      "display_id": "BTD-BCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-066"
+      ],
+      "note": "CANARY-SENSITIVE-066"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/066-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-066",
+    "last_imported_price": "CANARY-SENSITIVE-066",
+    "total_purchase_price": "CANARY-SENSITIVE-066",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-066"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-066"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-066",
+    "supplier": "CANARY-SENSITIVE-066",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-066",
+        "warehouse_id": "CANARY-SENSITIVE-066"
+      }
+    ]
+  },
+  {
+    "id": "fx-067",
+    "display_id": "BTD-GCF001",
+    "product_id": "fx-p-067",
+    "product": {
+      "name": "Ghế lá - BTD",
+      "display_id": "BTD-GCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-067"
+      ],
+      "note": "CANARY-SENSITIVE-067"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/067-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-067",
+    "last_imported_price": "CANARY-SENSITIVE-067",
+    "total_purchase_price": "CANARY-SENSITIVE-067",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-067"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-067"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-067",
+    "supplier": "CANARY-SENSITIVE-067",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-067",
+        "warehouse_id": "CANARY-SENSITIVE-067"
+      }
+    ]
+  },
+  {
+    "id": "fx-068",
+    "display_id": "BTD-BCF004",
+    "product_id": "fx-p-068",
+    "product": {
+      "name": "Bàn cnc cạnh vuông - BTD",
+      "display_id": "BTD-BCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-068"
+      ],
+      "note": "CANARY-SENSITIVE-068"
+    },
+    "retail_price": 145000,
+    "fields": [
+      {
+        "id": "fx-f-068",
+        "name": "Size",
+        "value": "40x60"
+      }
+    ],
+    "images": [
+      "https://content.pancake.vn/fixture/068-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-068",
+    "last_imported_price": "CANARY-SENSITIVE-068",
+    "total_purchase_price": "CANARY-SENSITIVE-068",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-068"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-068"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-068",
+    "supplier": "CANARY-SENSITIVE-068",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-068",
+        "warehouse_id": "CANARY-SENSITIVE-068"
+      }
+    ]
+  },
+  {
+    "id": "fx-069",
+    "display_id": "BTD-BCF004-3",
+    "product_id": "fx-p-069",
+    "product": {
+      "name": "Bàn cnc cạnh vuông - BTD",
+      "display_id": "BTD-BCF004-3",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-069"
+      ],
+      "note": "CANARY-SENSITIVE-069"
+    },
+    "retail_price": 190000,
+    "fields": [
+      {
+        "id": "fx-f-069",
+        "name": "Size",
+        "value": "50x70"
+      }
+    ],
+    "images": [
+      "https://content.pancake.vn/fixture/069-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-069",
+    "last_imported_price": "CANARY-SENSITIVE-069",
+    "total_purchase_price": "CANARY-SENSITIVE-069",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-069"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-069"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-069",
+    "supplier": "CANARY-SENSITIVE-069",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-069",
+        "warehouse_id": "CANARY-SENSITIVE-069"
+      }
+    ]
+  },
+  {
+    "id": "fx-070",
+    "display_id": "BTD-BCF004SIZE50X90",
+    "product_id": "fx-p-070",
+    "product": {
+      "name": "Bàn cnc cạnh vuông - BTD",
+      "display_id": "BTD-BCF004SIZE50X90",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-070"
+      ],
+      "note": "CANARY-SENSITIVE-070"
+    },
+    "retail_price": 270000,
+    "fields": [
+      {
+        "id": "fx-f-070",
+        "name": "size",
+        "value": "50x90"
+      }
+    ],
+    "images": [
+      "https://content.pancake.vn/fixture/070-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-070",
+    "last_imported_price": "CANARY-SENSITIVE-070",
+    "total_purchase_price": "CANARY-SENSITIVE-070",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-070"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-070"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-070",
+    "supplier": "CANARY-SENSITIVE-070",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-070",
+        "warehouse_id": "CANARY-SENSITIVE-070"
+      }
+    ]
+  },
+  {
+    "id": "fx-071",
+    "display_id": "BTD-BCF001",
+    "product_id": "fx-p-071",
+    "product": {
+      "name": "Bàn lá - BTD",
+      "display_id": "BTD-BCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-071"
+      ],
+      "note": "CANARY-SENSITIVE-071"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/071-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-071",
+    "last_imported_price": "CANARY-SENSITIVE-071",
+    "total_purchase_price": "CANARY-SENSITIVE-071",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-071"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-071"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-071",
+    "supplier": "CANARY-SENSITIVE-071",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-071",
+        "warehouse_id": "CANARY-SENSITIVE-071"
+      }
+    ]
+  },
+  {
+    "id": "fx-072",
+    "display_id": "BTD-GCF004",
+    "product_id": "fx-p-072",
+    "product": {
+      "name": "Ghế inox thấp - lưới - BTD",
+      "display_id": "BTD-GCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-072"
+      ],
+      "note": "CANARY-SENSITIVE-072"
+    },
+    "retail_price": 101000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/072-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-072",
+    "last_imported_price": "CANARY-SENSITIVE-072",
+    "total_purchase_price": "CANARY-SENSITIVE-072",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-072"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-072"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-072",
+    "supplier": "CANARY-SENSITIVE-072",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-072",
+        "warehouse_id": "CANARY-SENSITIVE-072"
+      }
+    ]
+  },
+  {
+    "id": "fx-073",
+    "display_id": "BTD-GCF003",
+    "product_id": "fx-p-073",
+    "product": {
+      "name": "Ghế inox cao - vải - BTD",
+      "display_id": "BTD-GCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-073"
+      ],
+      "note": "CANARY-SENSITIVE-073"
+    },
+    "retail_price": 120000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/073-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-073",
+    "last_imported_price": "CANARY-SENSITIVE-073",
+    "total_purchase_price": "CANARY-SENSITIVE-073",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-073"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-073"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-073",
+    "supplier": "CANARY-SENSITIVE-073",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-073",
+        "warehouse_id": "CANARY-SENSITIVE-073"
+      }
+    ]
+  },
+  {
+    "id": "fx-074",
+    "display_id": "BTD-GCF005",
+    "product_id": "fx-p-074",
+    "product": {
+      "name": "Ghế inox cao - lưới - BTD",
+      "display_id": "BTD-GCF005",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-074"
+      ],
+      "note": "CANARY-SENSITIVE-074"
+    },
+    "retail_price": 130000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/074-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-074",
+    "last_imported_price": "CANARY-SENSITIVE-074",
+    "total_purchase_price": "CANARY-SENSITIVE-074",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-074"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-074"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-074",
+    "supplier": "CANARY-SENSITIVE-074",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-074",
+        "warehouse_id": "CANARY-SENSITIVE-074"
+      }
+    ]
+  },
+  {
+    "id": "fx-075",
+    "display_id": "BTD-GCF006",
+    "product_id": "fx-p-075",
+    "product": {
+      "name": "Ghế lò xo thấp  - BTD",
+      "display_id": "BTD-GCF006",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-075"
+      ],
+      "note": "CANARY-SENSITIVE-075"
+    },
+    "retail_price": 110000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/075-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-075",
+    "last_imported_price": "CANARY-SENSITIVE-075",
+    "total_purchase_price": "CANARY-SENSITIVE-075",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-075"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-075"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-075",
+    "supplier": "CANARY-SENSITIVE-075",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-075",
+        "warehouse_id": "CANARY-SENSITIVE-075"
+      }
+    ]
+  },
+  {
+    "id": "fx-076",
+    "display_id": "BTD-GCF008",
+    "product_id": "fx-p-076",
+    "product": {
+      "name": "Ghế sắt vải bố - BTD",
+      "display_id": "BTD-GCF008",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-076"
+      ],
+      "note": "CANARY-SENSITIVE-076"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/076-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-076",
+    "last_imported_price": "CANARY-SENSITIVE-076",
+    "total_purchase_price": "CANARY-SENSITIVE-076",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-076"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-076"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-076",
+    "supplier": "CANARY-SENSITIVE-076",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-076",
+        "warehouse_id": "CANARY-SENSITIVE-076"
+      }
+    ]
+  },
+  {
+    "id": "fx-077",
+    "display_id": "BTD-GCF009",
+    "product_id": "fx-p-077",
+    "product": {
+      "name": "Ghế CNC - BTD",
+      "display_id": "BTD-GCF009",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-077"
+      ],
+      "note": "CANARY-SENSITIVE-077"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/077-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-077",
+    "last_imported_price": "CANARY-SENSITIVE-077",
+    "total_purchase_price": "CANARY-SENSITIVE-077",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-077"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-077"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-077",
+    "supplier": "CANARY-SENSITIVE-077",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-077",
+        "warehouse_id": "CANARY-SENSITIVE-077"
+      }
+    ]
+  },
+  {
+    "id": "fx-078",
+    "display_id": "BTD-GCF007",
+    "product_id": "fx-p-078",
+    "product": {
+      "name": "Ghế lò xo cao - BTD",
+      "display_id": "BTD-GCF007",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-078"
+      ],
+      "note": "CANARY-SENSITIVE-078"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/078-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-078",
+    "last_imported_price": "CANARY-SENSITIVE-078",
+    "total_purchase_price": "CANARY-SENSITIVE-078",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-078"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-078"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-078",
+    "supplier": "CANARY-SENSITIVE-078",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-078",
+        "warehouse_id": "CANARY-SENSITIVE-078"
+      }
+    ]
+  },
+  {
+    "id": "fx-079",
+    "display_id": "BTD-GCF010",
+    "product_id": "fx-p-079",
+    "product": {
+      "name": "Ghế 1 mảnh- BTD",
+      "display_id": "BTD-GCF010",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-079"
+      ],
+      "note": "CANARY-SENSITIVE-079"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/079-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-079",
+    "last_imported_price": "CANARY-SENSITIVE-079",
+    "total_purchase_price": "CANARY-SENSITIVE-079",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-079"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-079"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-079",
+    "supplier": "CANARY-SENSITIVE-079",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-079",
+        "warehouse_id": "CANARY-SENSITIVE-079"
+      }
+    ]
+  },
+  {
+    "id": "fx-080",
+    "display_id": "BTD-GCF013",
+    "product_id": "fx-p-080",
+    "product": {
+      "name": "Ghế caming - BTD",
+      "display_id": "BTD-GCF013",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-080"
+      ],
+      "note": "CANARY-SENSITIVE-080"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/080-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-080",
+    "last_imported_price": "CANARY-SENSITIVE-080",
+    "total_purchase_price": "CANARY-SENSITIVE-080",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-080"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-080"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-080",
+    "supplier": "CANARY-SENSITIVE-080",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-080",
+        "warehouse_id": "CANARY-SENSITIVE-080"
+      }
+    ]
+  },
+  {
+    "id": "fx-081",
+    "display_id": "BTD-GCF011",
+    "product_id": "fx-p-081",
+    "product": {
+      "name": "Ghế 3 mảnh xám - BTD",
+      "display_id": "BTD-GCF011",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-081"
+      ],
+      "note": "CANARY-SENSITIVE-081"
+    },
+    "retail_price": 160000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/081-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-081",
+    "last_imported_price": "CANARY-SENSITIVE-081",
+    "total_purchase_price": "CANARY-SENSITIVE-081",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-081"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-081"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-081",
+    "supplier": "CANARY-SENSITIVE-081",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-081",
+        "warehouse_id": "CANARY-SENSITIVE-081"
+      }
+    ]
+  },
+  {
+    "id": "fx-082",
+    "display_id": "BTD-GCF012",
+    "product_id": "fx-p-082",
+    "product": {
+      "name": "Ghế bắn nệm - BTD",
+      "display_id": "BTD-GCF012",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-082"
+      ],
+      "note": "CANARY-SENSITIVE-082"
+    },
+    "retail_price": 165000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/082-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-082",
+    "last_imported_price": "CANARY-SENSITIVE-082",
+    "total_purchase_price": "CANARY-SENSITIVE-082",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-082"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-082"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-082",
+    "supplier": "CANARY-SENSITIVE-082",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-082",
+        "warehouse_id": "CANARY-SENSITIVE-082"
+      }
+    ]
+  },
+  {
+    "id": "fx-083",
+    "display_id": "PAK-BCF001",
+    "product_id": "fx-p-083",
+    "product": {
+      "name": "Bàn giả dày - PAK",
+      "display_id": "PAK-BCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-083"
+      ],
+      "note": "CANARY-SENSITIVE-083"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/083-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-083",
+    "last_imported_price": "CANARY-SENSITIVE-083",
+    "total_purchase_price": "CANARY-SENSITIVE-083",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-083"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-083"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-083",
+    "supplier": "CANARY-SENSITIVE-083",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-083",
+        "warehouse_id": "CANARY-SENSITIVE-083"
+      }
+    ]
+  },
+  {
+    "id": "fx-084",
+    "display_id": "PAK-GCF001",
+    "product_id": "fx-p-084",
+    "product": {
+      "name": "Ghế CNC - PAK",
+      "display_id": "PAK-GCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-084"
+      ],
+      "note": "CANARY-SENSITIVE-084"
+    },
+    "retail_price": 130000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/084-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-084",
+    "last_imported_price": "CANARY-SENSITIVE-084",
+    "total_purchase_price": "CANARY-SENSITIVE-084",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-084"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-084"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-084",
+    "supplier": "CANARY-SENSITIVE-084",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-084",
+        "warehouse_id": "CANARY-SENSITIVE-084"
+      }
+    ]
+  },
+  {
+    "id": "fx-085",
+    "display_id": "GCF012",
+    "product_id": "fx-p-085",
+    "product": {
+      "name": "Ghế bắn nệm",
+      "display_id": "GCF012",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-085"
+      ],
+      "note": "CANARY-SENSITIVE-085"
+    },
+    "retail_price": 150000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/085-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-085",
+    "last_imported_price": "CANARY-SENSITIVE-085",
+    "total_purchase_price": "CANARY-SENSITIVE-085",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-085"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-085"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-085",
+    "supplier": "CANARY-SENSITIVE-085",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-085",
+        "warehouse_id": "CANARY-SENSITIVE-085"
+      }
+    ]
+  },
+  {
+    "id": "fx-086",
+    "display_id": "GCF010",
+    "product_id": "fx-p-086",
+    "product": {
+      "name": "Ghế bắn lưới",
+      "display_id": "GCF010",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-086"
+      ],
+      "note": "CANARY-SENSITIVE-086"
+    },
+    "retail_price": 140000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/086-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-086",
+    "last_imported_price": "CANARY-SENSITIVE-086",
+    "total_purchase_price": "CANARY-SENSITIVE-086",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-086"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-086"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-086",
+    "supplier": "CANARY-SENSITIVE-086",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-086",
+        "warehouse_id": "CANARY-SENSITIVE-086"
+      }
+    ]
+  },
+  {
+    "id": "fx-087",
+    "display_id": "GCF013",
+    "product_id": "fx-p-087",
+    "product": {
+      "name": "Ghế caming",
+      "display_id": "GCF013",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-087"
+      ],
+      "note": "CANARY-SENSITIVE-087"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/087-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-087",
+    "last_imported_price": "CANARY-SENSITIVE-087",
+    "total_purchase_price": "CANARY-SENSITIVE-087",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-087"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-087"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-087",
+    "supplier": "CANARY-SENSITIVE-087",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-087",
+        "warehouse_id": "CANARY-SENSITIVE-087"
+      }
+    ]
+  },
+  {
+    "id": "fx-088",
+    "display_id": "GCF011",
+    "product_id": "fx-p-088",
+    "product": {
+      "name": "Ghế bắn lưới vuông chữ thập",
+      "display_id": "GCF011",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-088"
+      ],
+      "note": "CANARY-SENSITIVE-088"
+    },
+    "retail_price": 155000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/088-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-088",
+    "last_imported_price": "CANARY-SENSITIVE-088",
+    "total_purchase_price": "CANARY-SENSITIVE-088",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-088"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-088"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-088",
+    "supplier": "CANARY-SENSITIVE-088",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-088",
+        "warehouse_id": "CANARY-SENSITIVE-088"
+      }
+    ]
+  },
+  {
+    "id": "fx-089",
+    "display_id": "GCF009",
+    "product_id": "fx-p-089",
+    "product": {
+      "name": "Ghế CNC",
+      "display_id": "GCF009",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-089"
+      ],
+      "note": "CANARY-SENSITIVE-089"
+    },
+    "retail_price": 130000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/089-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-089",
+    "last_imported_price": "CANARY-SENSITIVE-089",
+    "total_purchase_price": "CANARY-SENSITIVE-089",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-089"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-089"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-089",
+    "supplier": "CANARY-SENSITIVE-089",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-089",
+        "warehouse_id": "CANARY-SENSITIVE-089"
+      }
+    ]
+  },
+  {
+    "id": "fx-090",
+    "display_id": "GCF008",
+    "product_id": "fx-p-090",
+    "product": {
+      "name": "Ghế sắt vải bố",
+      "display_id": "GCF008",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-090"
+      ],
+      "note": "CANARY-SENSITIVE-090"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/090-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-090",
+    "last_imported_price": "CANARY-SENSITIVE-090",
+    "total_purchase_price": "CANARY-SENSITIVE-090",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-090"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-090"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-090",
+    "supplier": "CANARY-SENSITIVE-090",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-090",
+        "warehouse_id": "CANARY-SENSITIVE-090"
+      }
+    ]
+  },
+  {
+    "id": "fx-091",
+    "display_id": "GCF007",
+    "product_id": "fx-p-091",
+    "product": {
+      "name": "Ghế lò xo cao",
+      "display_id": "GCF007",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-091"
+      ],
+      "note": "CANARY-SENSITIVE-091"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/091-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-091",
+    "last_imported_price": "CANARY-SENSITIVE-091",
+    "total_purchase_price": "CANARY-SENSITIVE-091",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-091"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-091"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-091",
+    "supplier": "CANARY-SENSITIVE-091",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-091",
+        "warehouse_id": "CANARY-SENSITIVE-091"
+      }
+    ]
+  },
+  {
+    "id": "fx-092",
+    "display_id": "GCF006",
+    "product_id": "fx-p-092",
+    "product": {
+      "name": "Ghế lò xo lùn",
+      "display_id": "GCF006",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-092"
+      ],
+      "note": "CANARY-SENSITIVE-092"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/092-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-092",
+    "last_imported_price": "CANARY-SENSITIVE-092",
+    "total_purchase_price": "CANARY-SENSITIVE-092",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-092"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-092"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-092",
+    "supplier": "CANARY-SENSITIVE-092",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-092",
+        "warehouse_id": "CANARY-SENSITIVE-092"
+      }
+    ]
+  },
+  {
+    "id": "fx-093",
+    "display_id": "GCF005",
+    "product_id": "fx-p-093",
+    "product": {
+      "name": "Ghế inox cao - lưới",
+      "display_id": "GCF005",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-093"
+      ],
+      "note": "CANARY-SENSITIVE-093"
+    },
+    "retail_price": 111000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/093-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-093",
+    "last_imported_price": "CANARY-SENSITIVE-093",
+    "total_purchase_price": "CANARY-SENSITIVE-093",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-093"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-093"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-093",
+    "supplier": "CANARY-SENSITIVE-093",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-093",
+        "warehouse_id": "CANARY-SENSITIVE-093"
+      }
+    ]
+  },
+  {
+    "id": "fx-094",
+    "display_id": "GCF004",
+    "product_id": "fx-p-094",
+    "product": {
+      "name": "Ghế inox lùn - lưới",
+      "display_id": "GCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-094"
+      ],
+      "note": "CANARY-SENSITIVE-094"
+    },
+    "retail_price": 101000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/094-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-094",
+    "last_imported_price": "CANARY-SENSITIVE-094",
+    "total_purchase_price": "CANARY-SENSITIVE-094",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-094"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-094"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-094",
+    "supplier": "CANARY-SENSITIVE-094",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-094",
+        "warehouse_id": "CANARY-SENSITIVE-094"
+      }
+    ]
+  },
+  {
+    "id": "fx-095",
+    "display_id": "GCF003",
+    "product_id": "fx-p-095",
+    "product": {
+      "name": "Ghế inox cao - vải",
+      "display_id": "GCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-095"
+      ],
+      "note": "CANARY-SENSITIVE-095"
+    },
+    "retail_price": 105000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/095-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-095",
+    "last_imported_price": "CANARY-SENSITIVE-095",
+    "total_purchase_price": "CANARY-SENSITIVE-095",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-095"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-095"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-095",
+    "supplier": "CANARY-SENSITIVE-095",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-095",
+        "warehouse_id": "CANARY-SENSITIVE-095"
+      }
+    ]
+  },
+  {
+    "id": "fx-096",
+    "display_id": "BCF004",
+    "product_id": "fx-p-096",
+    "product": {
+      "name": "Bàn giả dày",
+      "display_id": "BCF004",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-096"
+      ],
+      "note": "CANARY-SENSITIVE-096"
+    },
+    "retail_price": 135000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/096-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-096",
+    "last_imported_price": "CANARY-SENSITIVE-096",
+    "total_purchase_price": "CANARY-SENSITIVE-096",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-096"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-096"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-096",
+    "supplier": "CANARY-SENSITIVE-096",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-096",
+        "warehouse_id": "CANARY-SENSITIVE-096"
+      }
+    ]
+  },
+  {
+    "id": "fx-097",
+    "display_id": "BCF003",
+    "product_id": "fx-p-097",
+    "product": {
+      "name": "Bàn CNC",
+      "display_id": "BCF003",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-097"
+      ],
+      "note": "CANARY-SENSITIVE-097"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/097-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-097",
+    "last_imported_price": "CANARY-SENSITIVE-097",
+    "total_purchase_price": "CANARY-SENSITIVE-097",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-097"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-097"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-097",
+    "supplier": "CANARY-SENSITIVE-097",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-097",
+        "warehouse_id": "CANARY-SENSITIVE-097"
+      }
+    ]
+  },
+  {
+    "id": "fx-098",
+    "display_id": "BCF001",
+    "product_id": "fx-p-098",
+    "product": {
+      "name": "Bàn lá",
+      "display_id": "BCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-098"
+      ],
+      "note": "CANARY-SENSITIVE-098"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/098-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-098",
+    "last_imported_price": "CANARY-SENSITIVE-098",
+    "total_purchase_price": "CANARY-SENSITIVE-098",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-098"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-098"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-098",
+    "supplier": "CANARY-SENSITIVE-098",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-098",
+        "warehouse_id": "CANARY-SENSITIVE-098"
+      }
+    ]
+  },
+  {
+    "id": "fx-099",
+    "display_id": "BCF002",
+    "product_id": "fx-p-099",
+    "product": {
+      "name": "Bàn trà chanh",
+      "display_id": "BCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-099"
+      ],
+      "note": "CANARY-SENSITIVE-099"
+    },
+    "retail_price": 90000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/099-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-099",
+    "last_imported_price": "CANARY-SENSITIVE-099",
+    "total_purchase_price": "CANARY-SENSITIVE-099",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-099"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-099"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-099",
+    "supplier": "CANARY-SENSITIVE-099",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-099",
+        "warehouse_id": "CANARY-SENSITIVE-099"
+      }
+    ]
+  },
+  {
+    "id": "fx-100",
+    "display_id": "GCF001",
+    "product_id": "fx-p-100",
+    "product": {
+      "name": "Ghế lá",
+      "display_id": "GCF001",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-100"
+      ],
+      "note": "CANARY-SENSITIVE-100"
+    },
+    "retail_price": 115000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/100-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-100",
+    "last_imported_price": "CANARY-SENSITIVE-100",
+    "total_purchase_price": "CANARY-SENSITIVE-100",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-100"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-100"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-100",
+    "supplier": "CANARY-SENSITIVE-100",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-100",
+        "warehouse_id": "CANARY-SENSITIVE-100"
+      }
+    ]
+  },
+  {
+    "id": "fx-101",
+    "display_id": "GCF002",
+    "product_id": "fx-p-101",
+    "product": {
+      "name": "Ghế Inox lưng thấp (lùn) - Vải",
+      "display_id": "GCF002",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Bàn Ghế Cafe"
+        }
+      ],
+      "is_published": true,
+      "supplier_product_ids": [
+        "CANARY-SENSITIVE-101"
+      ],
+      "note": "CANARY-SENSITIVE-101"
+    },
+    "retail_price": 95000,
+    "fields": [],
+    "images": [
+      "https://content.pancake.vn/fixture/101-1.jpg"
+    ],
+    "is_hidden": false,
+    "is_locked": false,
+    "average_imported_price": "CANARY-SENSITIVE-101",
+    "last_imported_price": "CANARY-SENSITIVE-101",
+    "total_purchase_price": "CANARY-SENSITIVE-101",
+    "wholesale_price": [
+      {
+        "price": "CANARY-SENSITIVE-101"
+      }
+    ],
+    "price_table": [
+      {
+        "name": "Giá bán sỉ",
+        "price": "CANARY-SENSITIVE-101"
+      }
+    ],
+    "remain_quantity": "CANARY-SENSITIVE-101",
+    "supplier": "CANARY-SENSITIVE-101",
+    "variations_warehouses": [
+      {
+        "remain_quantity": "CANARY-SENSITIVE-101",
+        "warehouse_id": "CANARY-SENSITIVE-101"
+      }
+    ]
+  }
+]

@@ -1,69 +1,42 @@
 ---
-// Category grid section - Fetches from Sanity
-import { sanityFetch, urlFor } from '@lib/sanity';
-import { ALL_CATEGORIES } from '@lib/queries';
-import { PLANNED_CATEGORIES } from '@lib/navigation';
+// The product categories with their number of models and lowest "từ" price (none while empty).
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { NAV_CATEGORIES } from '@lib/navigation';
+import { formatPrice } from '@lib/utils';
 
-interface Category {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  image?: any;
-  description?: string;
-}
-
-const categories = await sanityFetch<Category[]>(ALL_CATEGORIES);
-
-// Fallback when Sanity has no categories: only the planned ones (no invented categories)
-const fallbackCategories = PLANNED_CATEGORIES;
-
-const displayCategories = categories.length > 0 ? categories : fallbackCategories;
+const { byCategory } = await getBuiltCatalog();
+const categories = NAV_CATEGORIES.map((cat) => {
+  const models = byCategory[cat.slug];
+  return { ...cat, image: models[0]?.images[0], count: models.length, from: models.length ? Math.min(...models.map((m) => m.priceFrom)) : null };
+});
 ---
 
 <section class="py-20 bg-cream-50">
   <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-    <!-- Section Header -->
     <div class="text-center mb-12">
       <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
         Danh mục
       </span>
-      <h2 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-4">
+      <h2 class="text-3xl md:text-4xl font-bold text-charcoal-800">
         Khám phá sản phẩm
       </h2>
-      <p class="text-charcoal-800/60 max-w-xl mx-auto">
-        Đa dạng các loại nội thất phong cách Bắc Âu cho mọi không gian sống
-      </p>
     </div>
 
-    <!-- Category Grid -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
-      {displayCategories.map((cat: any) => (
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
+      {categories.map((cat) => (
         <a
-          href={`/san-pham/${cat.slug?.current || cat.slug}`}
-          class="group relative bg-white rounded-2xl p-6 text-center shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+          href={cat.href}
+          class="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300"
         >
-          {/* Category Image or Icon */}
-          <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-oak-200 flex items-center justify-center overflow-hidden">
-            {cat.image ? (
-              <img
-                src={urlFor(cat.image).width(64).height(64).url()}
-                alt={cat.name}
-                class="w-full h-full object-cover"
-                width="64"
-                height="64"
-                loading="lazy"
-              />
-            ) : (
-              <span class="text-2xl">{cat.icon || '📦'}</span>
+          <div class="aspect-[4/3] bg-oak-200 overflow-hidden">
+            {cat.image && (
+              <img src={cat.image} alt={cat.name} class="w-full h-full object-cover" width="400" height="300" loading="lazy" />
             )}
           </div>
-
-          <h3 class="font-semibold text-charcoal-800 group-hover:text-walnut-700 transition-colors">
-            {cat.name}
-          </h3>
-
-          {/* Hover indicator */}
-          <div class="absolute bottom-0 left-0 right-0 h-1 bg-walnut-700 rounded-b-2xl scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
+          <div class="p-4 text-center">
+            <h3 class="font-semibold text-charcoal-800 group-hover:text-walnut-700 transition-colors">{cat.name}</h3>
+            <p class="text-sm text-charcoal-800/60 mt-1">{cat.from === null ? 'Đang cập nhật mẫu' : `${cat.count} mẫu, từ ${formatPrice(cat.from)}`}</p>
+          </div>
         </a>
       ))}
     </div>
