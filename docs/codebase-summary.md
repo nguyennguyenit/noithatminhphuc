@@ -4,7 +4,7 @@ This document provides a high-level overview of the Noithatminhphuc codebase, su
 
 ## Project Overview
 
-Nội Thất Minh Phúc (https://www.noithatminhphuc.com) is an Astro 5 site for bàn ghế cafe Minh Phúc. Every page is prerendered except `/lien-he` (rendered on demand for its form endpoint) and three machine endpoints under `/api/` (rebuild and freshness). The product catalog is read from Pancake POS at build time, grouped into the models pinned in `src/lib/catalog/model-map.ts`, and checked by a guard: a POS error, an empty or unknown catalog, a price jump, or an outside image host fails the build, so the previous deployment stays live.
+Nội Thất Minh Phúc (https://www.noithatminhphuc.com) is an Astro 5 site for bàn ghế cafe Minh Phúc. Every page is prerendered except `/lien-he` (rendered on demand for its form endpoint) and three machine endpoints under `/api/` (rebuild and freshness). The product catalog is read at build time from Pancake POS or from the committed snapshot (see Catalog below), grouped into the models pinned in `src/lib/catalog/model-map.ts`, and checked by a guard so a failed build leaves the previous deployment live. The hard layer always runs: an empty or unknown catalog, a mapped model with nothing on sale, a missing or invalid field, a "từ" price below 10.000 đ, or an image outside the POS image host. A live POS error or a missing API key on a live build also fails the build; there is no fallback to the snapshot. The soft layer (on-sale variation count below 80% of baseline, or a model's "từ" price changing by more than 30%) runs only when there is a baseline, which `resolveSoftBaseline` does not provide for a snapshot source (`CATALOG_SOURCE=snapshot`).
 
 Sanity.io was removed in PR #5 (`ph/bg-02-catalog-cutover`). There is no Sanity Studio, schema, client, or GROQ query in the repo.
 
@@ -35,9 +35,9 @@ Sanity.io was removed in PR #5 (`ph/bg-02-catalog-cutover`). There is no Sanity 
 
 | Where | Source |
 | :-- | :-- |
-| Production (`DEPLOY_ENV=production`, or `VERCEL_ENV=production`) | live POS (`PANCAKE_POS_SHOP_API_KEY`, required), compared with the committed snapshot; `PUBLIC_SITE_URL` ignored |
-| Dev, CI, preview | committed snapshot `src/data/catalog-snapshot.json` |
-| Escape hatch | `CATALOG_SOURCE=snapshot` forces the snapshot (warned in production) |
+| Production (`DEPLOY_ENV=production`, or `VERCEL_ENV=production`) | live POS by default (`PANCAKE_POS_SHOP_API_KEY`, required), compared with the committed snapshot (and with live `/build-info.json` when it can be read); a POS error or missing key fails the build, with no snapshot fallback; `PUBLIC_SITE_URL` ignored |
+| Dev, CI, preview | committed snapshot `src/data/catalog-snapshot.json` by default (no POS key). `CATALOG_SOURCE=live` is an explicit choice the code and tests support (for example a local mock); it requires the key. Do not put a production key on preview |
+| Escape hatch | `CATALOG_SOURCE=snapshot` forces the snapshot (warned in production; no key; the soft variation-drop and price-jump checks do not run) |
 
 Every build also publishes `/catalog-public.json` (the snapshot format) and `/build-info.json`. Details: README, sections "Catalog source" and "Rebuild and freshness". Environment variable names: `.env.example`.
 

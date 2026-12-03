@@ -13,9 +13,9 @@ The site deploys as the Cloudflare Worker `noithatminhphuc` (PR #12). The produc
 | `DEPLOY_ENV` | Set to `production` only for the production build. `VERCEL_ENV=production` is still accepted (`src/lib/deploy-env.ts`). |
 | `PANCAKE_POS_SHOP_API_KEY` | Required for a production (live POS) build. |
 | `PANCAKE_POS_SHOP_ID` | Shop id for the POS client. |
-| `CATALOG_SOURCE` | Optional. `snapshot` forces the committed snapshot `src/data/catalog-snapshot.json` (escape hatch, warned in production). |
+| `CATALOG_SOURCE` | Optional. `live` reads POS even outside production (requires `PANCAKE_POS_SHOP_API_KEY`; supported in tests and local mocks; do not put a production key on preview). `snapshot` forces the committed snapshot `src/data/catalog-snapshot.json` (escape hatch in production, warned; no key; the soft variation-drop and price-jump checks do not run). |
 
-Dev, CI, and preview builds use the committed snapshot and do not use the POS key. See README, section "Catalog source".
+Without `CATALOG_SOURCE`, the default is the committed snapshot in dev, CI, and preview (no POS key), and live POS in production (`PANCAKE_POS_SHOP_API_KEY` required; a POS error or missing key fails the build, with no snapshot fallback). See README, section "Catalog source".
 
 ### Lead form endpoint (`FORMSPREE_ENDPOINT`)
 
@@ -25,7 +25,7 @@ Dev, CI, and preview builds use the committed snapshot and do not use the POS ke
 
 - Must be an absolute `https://` URL (a bare form id or a URL without scheme is rejected).
 - Set it on Cloudflare both as a build variable (footer newsletter on prerendered pages) and as a runtime variable (`/lien-he`, read at request time); a build variable change needs a new build. See `cloudflare-setup.md` §2.
-- If it is missing or invalid, the contact form is disabled with a hotline notice and the footer newsletter is hidden on every page; the server logs `[lead-endpoint] FORMSPREE_ENDPOINT is missing…`. No lead is posted anywhere.
+- `/lien-he` reads a non-empty runtime `FORMSPREE_ENDPOINT` first, then the build value (`src/lib/lead-endpoint.ts`). The footer newsletter on prerendered pages uses the build value only; a later runtime change does not update those pages. A valid runtime value can keep the contact form working when the build variable was missing; a non-empty invalid runtime value locks `/lien-he` even if the build value was valid. The newsletter on static pages is hidden when the build value is missing or invalid. Only when both sources are unusable is the contact form disabled (with a hotline notice) and the newsletter hidden site-wide. The server logs `[lead-endpoint] FORMSPREE_ENDPOINT is missing…` when the value used for that render is rejected. No lead is posted from a disabled form.
 - The newsletter posts to the same form with `subject=Đăng ký nhận tin (footer)`; both forms carry the `_gotcha` honeypot.
 
 ### Optional Variables

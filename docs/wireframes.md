@@ -392,7 +392,7 @@ ASCII wireframes for all pages. Reference design-guidelines.md for colors, typog
 │  │  ┌─────────────────────────────────────────────────────────────────┐││
 │  │  │  Rich text content                                              │││
 │  │  │                                                                  │││
-│  │  │  Portable Text:                                                  │││
+│  │  │  Rich text:                                                      │││
 │  │  │  - Headings                                                      │││
 │  │  │  - Paragraphs                                                    │││
 │  │  │  - Lists                                                         │││

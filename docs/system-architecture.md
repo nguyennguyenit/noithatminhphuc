@@ -57,11 +57,12 @@ graph TD
 
 There is no headless CMS in the repo. Product data is read at build time:
 
-- Production (`DEPLOY_ENV=production` or `VERCEL_ENV=production`): live POS, `PANCAKE_POS_SHOP_API_KEY` required. Compared with the committed snapshot (and with live `/build-info.json` when it can be read).
-- Other environments: `src/data/catalog-snapshot.json`.
-- `CATALOG_SOURCE=snapshot` forces the snapshot (warned in production).
+- Default in dev, CI, and preview: the committed snapshot `src/data/catalog-snapshot.json` (no POS key).
+- Default in production (`DEPLOY_ENV=production` or `VERCEL_ENV=production`): live POS, `PANCAKE_POS_SHOP_API_KEY` required. Compared with the committed snapshot (and with live `/build-info.json` when it can be read). A POS error or a missing key fails the build; there is no fallback to the snapshot.
+- `CATALOG_SOURCE=live` is an explicit choice the code and tests support (for example a local mock). It requires `PANCAKE_POS_SHOP_API_KEY`. Do not put a production key on preview.
+- `CATALOG_SOURCE=snapshot` forces the snapshot (escape hatch, warned in production; no key required).
 
-Variations are grouped into models pinned in `src/lib/catalog/model-map.ts`. The guard fails the build on a POS error, an empty or unknown catalog, a price jump, or an outside image host.
+Variations are grouped into models pinned in `src/lib/catalog/model-map.ts`. The hard guard always runs (empty or unknown catalog, mapped model with nothing on sale, missing or invalid field, "từ" price below 10.000 đ, image outside the POS image host). Variation-drop (on-sale count below 80% of baseline) and price-jump (more than 30%) run only when the source is live: `resolveSoftBaseline` returns null for a snapshot source.
 
 ### 3.3. Rebuild and freshness
 
