@@ -3,7 +3,7 @@
 // - every post's `slug` equals its file name (the glob loader uses `slug` as the entry id);
 // - `draft: true` posts are skipped: no page, not in /blog/, not in the sitemap, no content gate;
 // - a published post passes the content gate (content-gate.ts: placeholders, fabricated claims,
-//   policy topics outside the shared allowlist);
+//   policy topics outside the shared allowlist), run on its rendered HTML and frontmatter text;
 // - a published post's `relatedProducts` must all be catalog models: an unknown slug (typo, or a
 //   model gone from POS) fails the build with the file and the slug, like the catalog guard;
 // - newest first by `publishedAt`, posts without a date last, then by slug.
@@ -17,8 +17,8 @@ export interface BlogEntryLike {
   id: string;
   /** Project-relative path of the Markdown file (set by the glob loader). */
   filePath?: string;
-  /** Raw Markdown body. */
-  body?: string;
+  /** The body rendered by Astro's Markdown pipeline (set by the glob loader). */
+  rendered?: { html: string };
   data: BlogPostData;
 }
 
@@ -50,7 +50,7 @@ export function selectPublishedPosts<E extends BlogEntryLike>(
     if (entry.data.draft) continue;
     const { title, seoTitle, description, faq = [] } = entry.data;
     const frontmatter = [title, seoTitle ?? '', description, ...faq.flatMap(({ q, a }) => [q, a])];
-    problems.push(...formatGateIssues(checkPostContent({ file, body: entry.body ?? '', frontmatter }, matcher)));
+    problems.push(...formatGateIssues(checkPostContent({ file, html: entry.rendered?.html, frontmatter }, matcher)));
     for (const slug of entry.data.relatedProducts) {
       if (!bySlug.has(slug)) problems.push(`${file}: relatedProducts "${slug}" is not a catalog model`);
     }

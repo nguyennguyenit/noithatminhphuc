@@ -1,37 +1,51 @@
-// Content gate for published blog posts (drafts skip it, src/lib/blog/select-posts.ts). A post
-// fails the build when its body or frontmatter text contains:
-// - a "[CẦN XÁC NHẬN ...]" placeholder (any case or spacing);
+// Content gate for published blog posts (drafts skip it, src/lib/blog/select-posts.ts). It checks
+// the text a reader is shown, not the Markdown source: the post body as RENDERED HTML (the glob
+// loader's `entry.rendered.html`, made by Astro's own Markdown pipeline with the site's config)
+// and the frontmatter strings the pages print (title, seoTitle, description, FAQ q/a). A post
+// fails the build when that text contains:
+// - a "[CẦN XÁC NHẬN ...]" placeholder (any case or spacing, accents or not);
 // - a claim the shared matcher rejects: `findFabricated` of tests/helpers/fabricated-content.mjs
 //   (the same module the page tests use, never a fork of it);
 // - a policy topic the shared matcher does not cover (BLOG_POLICY_TOPICS: COD, đặt cọc, kiểm hàng,
 //   đổi trả, bảo hành, showroom, giao lắp).
 // Exemptions come only from the shared module's allowlist: a sentence unit equal (after
-// `normalizeSentence`) to a sentence of `POLICY_ALLOWED_SENTENCES` is left out before matching,
-// as findFabricated itself does. Nothing smaller than a whole unit is exempted, so "Không bảo hành
-// 1 năm." stays a violation when "Bảo hành 1 năm." is allowed.
+// `normalizeSentence`) to a sentence of `POLICY_ALLOWED_SENTENCES` is left out before matching.
+// Nothing smaller than a whole unit is exempted, so "Không bảo hành 1 năm." stays a violation when
+// "Bảo hành 1 năm." is allowed.
 //
-// Text is normalized before anything is split or matched (`normalizePostText`): HTML character
-// references decoded (html-entities.ts), Unicode NFC, invisible format characters (soft hyphen,
-// zero-width space/joiners, word joiner, BOM) removed, every other whitespace (tab, NBSP, thin and
-// other Unicode spaces) made one ASCII space. A line break inside a paragraph is a space too
-// (Markdown renders it so), so "Đặt\ncọc 30%." is the one sentence "Đặt cọc 30%.". Only Markdown
-// block boundaries (blank line, heading, list item, blockquote start, table row, thematic break)
-// end a block; units are the sentences of each block, split after . ! ? … followed by a space.
-// Placeholders are matched on the whole text with every line break collapsed, so no boundary hides
-// one. A topic or claim cut across units ("Đặt\n\ncọc", "- Đặt\n- cọc") is caught by matching the
-// non-exempt units joined with a space as well.
+// One mechanism, in this order:
+// 1. Blocks. The HTML is parsed by node-html-parser, which decodes every HTML5 character
+//    reference (its `entities` dependency; an unknown name such as `&constructor;` stays literal
+//    text). Each block element (p, li, h1–h6, td, th, blockquote, pre, …) is one block of the text
+//    directly inside it; a nested block (`li > p`) is a block of its own, never counted twice.
+//    Inline elements (em, strong, span, a, code, …) are transparent: `show<span>room</span>` is
+//    "showroom". `<br>` is a space. script/style/noscript/template content, comments and attribute
+//    text (img alt, title) are not read. A frontmatter string is one block of plain text: the pages
+//    print it escaped, so an entity in it is shown as written and is not decoded.
+// 2. Normalization, in two forms matched alike: invisible characters (Unicode Cf and
+//    Default_Ignorable_Code_Point: soft hyphen, zero-width space/joiners, LRM/RLM, word joiner,
+//    combining grapheme joiner, BOM, …) removed — "show\u200Eroom" is "showroom" — or made a
+//    space — "Đặt\u200Bcọc" is "Đặt cọc". Then NFC and every whitespace run (line breaks,
+//    U+2028/U+2029, NBSP, Unicode spaces) one space.
+// 3. Units: a block is split into sentences after . ! ? … followed by a space. Placeholders are
+//    matched on the whole block; claims and topics on each unit, then on the non-exempt units of
+//    the post joined with a space (a topic cut across blocks: "Đặt" / "cọc"). Issues found in both
+//    forms are reported once.
+// Anything that still throws is reported as a `gate-error` issue for the file, not a crash.
 //
 // Dependency on PR #4 (ph/bg-chinh-sach): that PR adds POLICY_ALLOWED_SENTENCES and
 // normalizeSentence to tests/helpers/fabricated-content.mjs (list in
 // tests/fixtures/policy-allowed-sentences.txt). Until it merges the module exports neither, the
 // allowlist is empty and the gate is stricter: even a confirmed fact such as "Bảo hành 1 năm." in
-// a published post fails. Once it merges, the allowlist applies with no change here. Units reach
-// the shared module already normalized (one line, NFC, entities decoded), so its own line handling
-// does not matter.
+// a published post fails. Once it merges, the allowlist applies with no change here.
+//
+// Not adversarial-proof: posts are written by our own bots and this is a safety layer. Lookalike
+// letters (Cyrillic "о" in "showrооm"), text in attributes or images, and anything the shared
+// matcher does not know pass.
 //
 // Pure: the caller passes the matcher module (load-posts.ts imports it at build time, tests import
 // it directly) and may pass `allowedSentences` to check the exemption rule.
-import { decodeHtmlEntities } from './html-entities.ts';
+import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
 export interface SharedMatcher {
@@ -43,16 +57,16 @@ export interface SharedMatcher {
 export interface GateInput {
   /** Project-relative path, for the error message. */
   file: string;
-  /** Raw Markdown body. */
-  body: string;
-  /** Frontmatter strings readers see (title, seoTitle, description, FAQ). */
+  /** Rendered HTML of the body (`entry.rendered.html`); undefined when Astro could not render it. */
+  html: string | undefined;
+  /** Frontmatter strings readers see (title, seoTitle, description, FAQ), plain text. */
   frontmatter: string[];
 }
 
 export interface GateIssue {
   file: string;
-  rule: 'placeholder' | 'fabricated' | `policy:${string}`;
-  /** The matched text. */
+  rule: 'placeholder' | 'fabricated' | 'gate-error' | `policy:${string}`;
+  /** The matched text (the error message for `gate-error`). */
   match: string;
   /** The sentence unit it was found in, or the text around a match that spans units. */
   text: string;
@@ -71,132 +85,90 @@ export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
 
 const PLACEHOLDER = /\[\s*c(?:ầ|â|a)n\s*x(?:á|a)c\s*nh(?:ậ|â|a)n[^\]]{0,200}\]?/giu;
 
+/** Elements whose text is a block of its own; every other element is inline (transparent). */
+const BLOCK_TAGS = new Set([
+  'address', 'article', 'aside', 'blockquote', 'caption', 'dd', 'details', 'div', 'dl', 'dt',
+  'figcaption', 'figure', 'footer', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li',
+  'main', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'table', 'tbody', 'td', 'tfoot', 'th',
+  'thead', 'tr', 'ul',
+]);
+/** Elements whose content a browser does not show as text. */
+const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'template']);
+
+/** Characters a browser draws as nothing: format characters (Cf) and default-ignorable ones. */
+const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+
 /** Comparison form used when the shared module has no normalizeSentence (before PR #4). */
 const fallbackNormalize = (s: string) =>
   s.normalize('NFC').replace(/\s+/g, ' ').trim().replace(/[\s.!?…,;:]+$/u, '').toLowerCase();
 
-/**
- * Text as the reader sees its characters: HTML references decoded, NFC, invisible format
- * characters removed, line breaks kept as "\n" and every other whitespace run one ASCII space.
- */
-export function normalizePostText(text: string): string {
-  return decodeHtmlEntities(text)
-    .normalize('NFC')
-    .replace(/[\u00AD\u180E\u200B-\u200D\u2060\uFEFF]/gu, '')
-    .replace(/\r\n?|[\u2028\u2029]/gu, '\n')
-    .replace(/[^\S\n]+/gu, ' ');
-}
-
-/** A line that opens a new block (heading, list item, table row; blockquotes are handled apart). */
-const BLOCK_START = /^(?:#{1,6}(?: |$)|[-*+] |\d{1,9}[.)] |\|)/u;
-/** A line that only separates blocks: thematic break or setext underline. */
-const BLOCK_BREAK = /^(?:([-*_])(?: ?\1){2,}|=+) ?$/u;
-
-/**
- * Markdown blocks of normalized text, each on one line: paragraph lines (and lazy continuation
- * lines of a list item or blockquote) joined with a space; a heading or table row is a block alone.
- */
-function markdownBlocks(text: string): string[] {
+/** Text of each block of rendered HTML, entities decoded by the parser, inline markup joined. */
+export function htmlBlocks(html: string): string[] {
+  // `pre` parsed as markup (code blocks hold spans); the hidden ones kept as raw text, then skipped.
+  const root = parse(html, { blockTextElements: { script: true, noscript: true, style: true } });
   const blocks: string[] = [];
-  let lines: string[] = [];
-  let inQuote = false;
-  const close = () => {
-    if (lines.length > 0) blocks.push(lines.join(' '));
-    lines = [];
+  let current = '';
+  const flush = () => {
+    if (current.trim()) blocks.push(current);
+    current = '';
   };
-  for (const raw of text.split('\n')) {
-    let line = raw.trim();
-    let quoted = false;
-    while (line.startsWith('>')) {
-      line = line.slice(1).trimStart();
-      quoted = true;
+  const walk = (node: Node) => {
+    for (const child of node.childNodes) {
+      if (child instanceof TextNode) {
+        current += child.text;
+      } else if (child instanceof HTMLElement) {
+        const tag = child.rawTagName?.toLowerCase() ?? '';
+        if (HIDDEN_TAGS.has(tag)) continue;
+        if (tag === 'br') current += ' ';
+        else if (BLOCK_TAGS.has(tag)) {
+          flush();
+          walk(child);
+          flush();
+        } else walk(child);
+      }
     }
-    if (!line || BLOCK_BREAK.test(line)) {
-      close();
-      continue;
-    }
-    // Paragraph continuation, or a lazy continuation line of a list item or blockquote.
-    const continues = lines.length > 0 && !BLOCK_START.test(line) && (!quoted || inQuote);
-    if (!continues) {
-      close();
-      inQuote = quoted;
-    }
-    lines.push(line);
-    if (/^(?:#{1,6}(?: |$)|\|)/u.test(line)) close();
-  }
-  close();
+  };
+  walk(root);
+  flush();
   return blocks;
 }
 
-/** One block → plain text pieces: block markers, emphasis, links and table pipes removed. */
-function plainPieces(block: string): string[] {
-  let text = block;
-  for (let prev = ''; prev !== text; ) {
-    prev = text;
-    text = text.replace(/^\s*(?:#{1,6}(?:\s+|$)|>\s?|[-*+]\s+|\d+[.)]\s+)/u, '');
-  }
-  text = text
-    .replace(/!\[([^\]]*)\]\([^)]*\)/gu, '$1')
-    .replace(/\[([^\]]*)\]\([^)]*\)/gu, '$1')
-    .replace(/[*`]+/gu, '')
-    .replace(/(^|\s)_{1,2}|_{1,2}(?=\s|$|[.!?,;:])/gu, '$1')
-    .replace(/ {2,}/gu, ' ');
-  return text.split('|').map((cell) => cell.trim()).filter((cell) => cell && !/^:?-{2,}:?$/u.test(cell));
-}
-
-/** Sentence units of Markdown text: normalized, per block, split after . ! ? … followed by a space. */
-export function sentenceUnits(markdown: string): string[] {
-  return markdownBlocks(normalizePostText(markdown))
-    .flatMap(plainPieces)
-    .flatMap((piece) => piece.split(/(?<=[.!?…]) /u))
-    .map((unit) => unit.trim())
-    .filter(Boolean);
+/** The two normalized forms of a block: invisible characters removed, and made a space. */
+export function normalizedForms(text: string): [string, string] {
+  const tidy = (s: string) => s.normalize('NFC').replace(/\s+/gu, ' ').trim();
+  return [tidy(text.replace(INVISIBLE, '')), tidy(text.replace(INVISIBLE, ' '))];
 }
 
 /** Up to 60 characters of `text` on each side of [start, end), for an error message (an exempt unit shows as "…"). */
 const around = (text: string, start: number, end: number) =>
   text.slice(Math.max(0, start - 60), end + 60).replaceAll('\u0001', '…').trim();
 
-export function checkPostContent(
-  input: GateInput,
-  matcher: SharedMatcher,
-  { allowedSentences = matcher.POLICY_ALLOWED_SENTENCES ?? [] }: { allowedSentences?: readonly string[] } = {},
-): GateIssue[] {
-  const { file } = input;
-  const normalize = matcher.normalizeSentence ?? fallbackNormalize;
-  const approved = new Set(allowedSentences.map((s) => normalize(normalizePostText(s).replace(/\s+/gu, ' ').trim())));
-  // Each frontmatter field is a block of its own.
-  const raw = [...input.frontmatter, input.body].join('\n\n');
+/** Issues of one normalized form of the post's blocks. */
+function scan(file: string, blocks: string[], matcher: SharedMatcher, isExempt: (unit: string) => boolean): GateIssue[] {
   const issues: GateIssue[] = [];
-
-  // Placeholders: on the whole text, line breaks and emphasis markers gone.
-  const flat = normalizePostText(raw).replace(/\s+/gu, ' ').replace(/[*_`~]+/gu, '');
-  for (const m of flat.matchAll(PLACEHOLDER)) {
-    issues.push({ file, rule: 'placeholder', match: m[0], text: around(flat, m.index, m.index + m[0].length) });
-  }
-
-  // Policy topics and claims: per non-exempt unit, then across units (an exempt unit separates).
   let joined = '';
   const spans: [number, number][] = [];
-  const unitMatches = new Set<string>();
-  for (const unit of sentenceUnits(raw)) {
-    if (approved.has(normalize(unit))) {
-      joined += ' \u0001 ';
-      continue;
-    }
-    if (joined && !joined.endsWith(' ')) joined += ' ';
-    spans.push([joined.length, joined.length + unit.length]);
-    joined += unit;
-    for (const match of matcher.findFabricated(unit)) {
-      unitMatches.add(match);
-      issues.push({ file, rule: 'fabricated', match, text: unit });
-    }
-    for (const { topic, pattern } of BLOG_POLICY_TOPICS) {
-      const m = unit.match(pattern);
-      if (m) issues.push({ file, rule: `policy:${topic}`, match: m[0], text: unit });
+  for (const block of blocks) {
+    for (const m of block.matchAll(PLACEHOLDER)) issues.push({ file, rule: 'placeholder', match: m[0], text: block });
+    // Sentence units: split after . ! ? … followed by a space.
+    for (const unit of block.split(/(?<=[.!?…]) /u)) {
+      if (isExempt(unit)) {
+        joined += ' \u0001 ';
+        continue;
+      }
+      if (joined && !joined.endsWith(' ')) joined += ' ';
+      spans.push([joined.length, joined.length + unit.length]);
+      joined += unit;
+      for (const match of matcher.findFabricated(unit)) issues.push({ file, rule: 'fabricated', match, text: unit });
+      for (const { topic, pattern } of BLOG_POLICY_TOPICS) {
+        const m = unit.match(pattern);
+        if (m) issues.push({ file, rule: `policy:${topic}`, match: m[0], text: unit });
+      }
     }
   }
+  // Across units: only what no single unit holds.
   const inOneUnit = (start: number, end: number) => spans.some(([s, e]) => start >= s && end <= e);
+  const unitMatches = new Set(issues.filter((i) => i.rule === 'fabricated').map((i) => i.match));
   for (const match of matcher.findFabricated(joined)) {
     if (unitMatches.has(match)) continue;
     const start = joined.indexOf(match);
@@ -209,6 +181,27 @@ export function checkPostContent(
     }
   }
   return issues;
+}
+
+export function checkPostContent(
+  { file, html, frontmatter }: GateInput,
+  matcher: SharedMatcher,
+  { allowedSentences = matcher.POLICY_ALLOWED_SENTENCES ?? [] }: { allowedSentences?: readonly string[] } = {},
+): GateIssue[] {
+  try {
+    if (html === undefined) return [{ file, rule: 'gate-error', match: 'no rendered HTML', text: 'Astro could not render the post body' }];
+    const normalize = matcher.normalizeSentence ?? fallbackNormalize;
+    const approved = new Set(allowedSentences.map((s) => normalize(normalizedForms(s)[0])));
+    const isExempt = (unit: string) => approved.has(normalize(unit));
+    const forms = [...frontmatter, ...htmlBlocks(html)].map(normalizedForms);
+    const seen = new Set<string>();
+    return [0, 1].flatMap((f) => scan(file, forms.map((pair) => pair[f]), matcher, isExempt)).filter((issue) => {
+      const key = [issue.rule, issue.match, issue.text].map((s) => s.replace(/\s+/gu, '')).join('\u0000');
+      return !seen.has(key) && seen.add(key);
+    });
+  } catch (error) {
+    return [{ file, rule: 'gate-error', match: error instanceof Error ? error.message : String(error), text: 'the content gate could not read this post' }];
+  }
 }
 
 /** One line per issue: `<file>: <rule> "<match>" in: <sentence>`. */

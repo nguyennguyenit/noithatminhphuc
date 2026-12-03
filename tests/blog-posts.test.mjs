@@ -1,16 +1,18 @@
 // Blog collection schema (src/lib/blog/schema.ts) and the choice of built posts
 // (src/lib/blog/select-posts.ts): drafts skipped, slug = file name, unknown related models fail,
-// newest first. The real build of a fixture post is tests/build/blog-build.test.mjs.
+// newest first. Entries carry `rendered.html` from the build's Markdown pipeline, as the glob
+// loader's do. The real build of a fixture post is tests/build/blog-build.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fab from './helpers/fabricated-content.mjs';
 import { parsePost, readFixture } from './helpers/blog-fixtures.mjs';
+import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { blogPostSchema } from '../src/lib/blog/schema.ts';
 import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
 
 const models = ['ghe-camping', 'ban-tra-chanh', 'ghe-la'].map((slug) => ({ slug, title: slug, category: 'ghe-cafe', priceFrom: 1, options: [], images: [], variationIds: [] }));
-const entry = (name, data, body = '') => ({ id: data.slug, filePath: `src/content/blog/${name}.md`, body, data: blogPostSchema.parse(data) });
-const select = (entries) => selectPublishedPosts(entries, { models, matcher: fab });
+const entry = async (name, data, body = '') => ({ id: data.slug, filePath: `src/content/blog/${name}.md`, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse(data) });
+const select = async (entries) => selectPublishedPosts(await Promise.all(entries), { models, matcher: fab });
 
 // Frontmatter shape of the five draft posts of the first blog batch (branch mh/blog-cafe-1):
 // keys, value kinds, empty publishedAt and draft: true as written there; texts shortened.
@@ -68,19 +70,19 @@ test('schema: draft defaults to true; bad intent, slug, source URL or image fail
   }
 });
 
-test('drafts are never selected, and skip the gate and the catalog check', () => {
+test('drafts are never selected, and skip the gate and the catalog check', async () => {
   const draft = readFixture('bai-nhap-kiem-thu.md');
   const published = readFixture('bai-mau-kiem-thu.md');
-  const posts = select([entry('bai-nhap-kiem-thu', draft.frontmatter, draft.body), entry('bai-mau-kiem-thu', published.frontmatter, published.body)]);
+  const posts = await select([entry('bai-nhap-kiem-thu', draft.frontmatter, draft.body), entry('bai-mau-kiem-thu', published.frontmatter, published.body)]);
   assert.deepEqual(posts.map((p) => p.entry.data.slug), ['bai-mau-kiem-thu']);
   assert.deepEqual(posts[0].related.map((m) => m.slug), ['ghe-camping', 'ban-tra-chanh']);
   const batch = BATCH_SHAPES.map(parsePost).map(({ frontmatter, body }) => entry(frontmatter.slug, frontmatter, body));
-  assert.deepEqual(select(batch), []);
+  assert.deepEqual(await select(batch), []);
 });
 
-test('published posts: newest first, undated last', () => {
+test('published posts: newest first, undated last', async () => {
   const base = { description: 'D', intent: 'informational', sources: ['https://example.com/'], draft: false };
-  const posts = select([
+  const posts = await select([
     entry('cu', { ...base, title: 'Cũ', slug: 'cu', publishedAt: '2026-01-01' }),
     entry('chua-co-ngay', { ...base, title: 'Chưa có ngày', slug: 'chua-co-ngay' }),
     entry('moi', { ...base, title: 'Mới', slug: 'moi', publishedAt: '2026-12-01' }),
@@ -88,18 +90,18 @@ test('published posts: newest first, undated last', () => {
   assert.deepEqual(posts.map((p) => p.entry.data.slug), ['moi', 'cu', 'chua-co-ngay']);
 });
 
-test('an unknown related model or a slug unlike the file name fails with the file named', () => {
+test('an unknown related model or a slug unlike the file name fails with the file named', async () => {
   const base = { title: 'T', description: 'D', intent: 'informational', sources: ['https://example.com/'], draft: false };
-  assert.throws(() => select([entry('bai-a', { ...base, slug: 'bai-a', relatedProducts: ['ghe-khong-co'] })]),
+  await assert.rejects(select([entry('bai-a', { ...base, slug: 'bai-a', relatedProducts: ['ghe-khong-co'] })]),
     /src\/content\/blog\/bai-a\.md: relatedProducts "ghe-khong-co" is not a catalog model/);
-  assert.throws(() => select([entry('ten-file', { ...base, slug: 'slug-khac', draft: true })]),
+  await assert.rejects(select([entry('ten-file', { ...base, slug: 'slug-khac', draft: true })]),
     /src\/content\/blog\/ten-file\.md: slug "slug-khac" differs from the file name/);
 });
 
-test('a published post failing the gate stops the selection with file, rule and sentence', () => {
+test('a published post failing the gate stops the selection with file, rule and sentence', async () => {
   const draft = readFixture('bai-nhap-kiem-thu.md');
   const published = { ...draft.frontmatter, draft: false, relatedProducts: [] };
-  assert.throws(() => select([entry('bai-nhap-kiem-thu', published, draft.body)]), (err) => {
+  await assert.rejects(select([entry('bai-nhap-kiem-thu', published, draft.body)]), (err) => {
     assert.match(err.message, /src\/content\/blog\/bai-nhap-kiem-thu\.md: placeholder "\[CẦN XÁC NHẬN: phí giao hàng\]"/);
     assert.match(err.message, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:showroom "showroom" in: Shop có showroom ở Hà Nội\./);
     return true;
