@@ -1,6 +1,6 @@
 ---
 name: verify-noithatminhphuc
-description: "Drive the Nội Thất Minh Phúc storefront (Astro, catalog from Pancake POS via a committed snapshot, web UI) the way a shopper does and capture proof: launch astro dev on 127.0.0.1:4377 with a local mock for lead endpoints and POS, run Playwright journeys for home/navigation, the contact and newsletter lead forms, and the product catalog, then build the static site and test its output, and collect screenshots, ARIA snapshots, HTTP/console logs, and the requests the mock received. Use when you must prove a page, link, or form in this repo works (or find out that it doesn't), before or after changing src/, or when asked to verify noithatminhphuc."
+description: "Drive the Nội Thất Minh Phúc storefront (Astro, catalog from Pancake POS via a committed snapshot, web UI) the way a shopper does and capture proof: launch astro dev on 127.0.0.1:4377 with a local mock for lead endpoints and POS, run Playwright journeys for home/navigation, the contact form and the quote dialog, and the product catalog, then build the static site and test its output, and collect screenshots, ARIA snapshots, HTTP/console logs, and the requests the mock received. Use when you must prove a page, link, or form in this repo works (or find out that it doesn't), before or after changing src/, or when asked to verify noithatminhphuc."
 ---
 
 # verify-noithatminhphuc
@@ -74,10 +74,10 @@ node $V/bin/verify.mjs static-check               # pnpm run check (astro check)
 node $V/bin/verify.mjs static-build               # pnpm build from the snapshot, then pnpm test:dist (pass only if tests > 0, pass == tests, 0 fail, 0 skipped)
 ```
 
-Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`, `getByRole('button', { name: 'Gửi tin nhắn' })`, `header nav` links, `header` → `button "Menu"`, `footer form` → `Đăng ký`, `form#contact-form`, `#mobile-menu`, `#product-grid` and `[data-product-count]`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
+Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles and accessible names from the source: `header` → `getByRole('link', { name: 'Liên hệ', exact: true })`, `form.getByLabel('Họ và tên', { exact: true })`, `getByRole('button', { name: 'Gửi yêu cầu báo giá' })`, `header nav` links, `header` → `button "Menu"` and `button "Nhận báo giá"`, `dialog#quote-dialog`, `form#contact-form`, `#mobile-menu`, `#product-grid` and `[data-product-count]`. The exact recipe per feature, with selectors and expected end state, is in `$V/features/<feature>.md`:
 
-- [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and dropdown, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `public/_redirects` redirect targets.
-- [contact-lead-form](features/contact-lead-form.md): `/lien-he` form (empty, bad email, whitespace-only, and valid fake lead), form action target, footer newsletter, and the no-real-egress invariant.
+- [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and the quote dialog, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `public/_redirects` redirect targets.
+- [contact-lead-form](features/contact-lead-form.md): `/lien-he` quote form (empty, missing phone, missing area, whitespace-only, and valid fake lead), form action target, the `Nhận báo giá` dialog opened from a product card, and the no-real-egress invariant.
 - [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, home featured products, the product URL set of the category pages, supplier codes on every catalog page, and no POS request during the run.
 
 The egress policy (`$V/lib/browser.mjs`) applies to every browser context:

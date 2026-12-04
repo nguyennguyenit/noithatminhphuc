@@ -1,5 +1,6 @@
 ---
-// Product page of one model: POS images, "Giá từ" price, options with their price, contact.
+// Product page of one model: POS images, "Từ X đ" price, options with their price,
+// quote / call / Zalo actions and other models of the same category.
 // Stock and supplier codes are never shown.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
@@ -7,13 +8,15 @@ import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductImageGallery from '@components/product/ProductImageGallery.astro';
 import RelatedProducts from '@components/product/RelatedProducts.astro';
+import ServiceBand from '@components/common/ServiceBand.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { productPath } from '@lib/catalog/public-urls';
 import { CATEGORIES, categoryTrail } from '@lib/catalog/taxonomy';
 import type { PublicModel } from '@lib/catalog/types';
 import { jsonLd } from '@lib/seo/json-ld-escape';
 import { productJsonLd } from '@lib/seo/json-ld';
-import { formatPrice } from '@lib/utils';
+import { formatPrice, formatPriceFrom } from '@lib/utils';
+import { contact } from '@/config/site';
 
 export async function getStaticPaths() {
   const { models } = await getBuiltCatalog();
@@ -33,68 +36,55 @@ const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 <BaseLayout title={model.title} description={schema.description as string} image={model.images[0]}>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
 
-  <Header slot="header" />
+  <Header slot="header" active={`/san-pham/${model.category}/`} />
 
-  <div class="bg-white py-8 lg:py-12">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <Breadcrumb items={[...categoryTrail(model.category), { label: model.title, href: productPath(model) }]} />
+  <div class="wrap flex flex-col gap-7 pb-20 pt-6 md:pb-24 md:pt-7">
+    <Breadcrumb items={[...categoryTrail(model.category), { label: model.title, href: productPath(model) }]} />
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-        <div>
-          <ProductImageGallery images={model.images} productName={model.title} />
-        </div>
+    <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16">
+      <ProductImageGallery images={model.images} productName={model.title} />
 
-        <div class="space-y-6">
-          <h1 class="text-3xl lg:text-4xl font-bold text-charcoal-800">{model.title}</h1>
-
-          <p class="text-lg text-charcoal-800" data-price-from={model.priceFrom}>
-            Giá từ <strong class="text-3xl font-bold text-walnut-700">{formatPrice(model.priceFrom)}</strong>
-          </p>
-
-          {model.options.length > 0 && (
-            <table class="w-full text-left border-collapse" data-options>
-              <caption class="text-left font-semibold text-charcoal-800 mb-2">Lựa chọn và giá</caption>
-              <tbody>
-                {model.options.map((option) => (
-                  <tr class="border-b border-sand-200" data-option>
-                    <th scope="row" class="py-2 font-normal text-charcoal-800" data-option-label>{option.label}</th>
-                    <td class="py-2 text-right font-medium text-walnut-700" data-option-price={option.priceFrom}>{formatPrice(option.priceFrom)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          <div class="bg-cream-50 rounded-xl p-4 lg:p-6 space-y-4">
-            <a
-              href={`/lien-he?san-pham=${model.slug}`}
-              class="w-full inline-flex items-center justify-center gap-2 font-medium py-4 rounded-lg transition-colors bg-walnut-700 hover:bg-walnut-800 text-white"
-            >
-              Liên hệ đặt hàng
-            </a>
-            <div class="grid grid-cols-2 gap-3">
-              <a
-                href="https://zalo.me/0799169486"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center justify-center py-3 rounded-lg border-2 border-walnut-700 text-walnut-700 font-medium hover:bg-oak-200 transition-colors"
-              >
-                Nhắn Zalo
-              </a>
-              <a
-                href="tel:0799169486"
-                class="inline-flex items-center justify-center py-3 rounded-lg border-2 border-walnut-700 text-walnut-700 font-medium hover:bg-oak-200 transition-colors"
-              >
-                Gọi 0799 169 486
-              </a>
-            </div>
+      <div class="flex flex-col gap-6">
+        <div class="flex flex-col gap-3.5">
+          <span class="self-start rounded-pill bg-moss px-3 py-1.5 text-xs font-semibold text-white">{categoryName}</span>
+          <h1 class="heading-display text-[32px] leading-[1.12] md:text-[46px] md:leading-[1.1]">{model.title}</h1>
+          <div class="flex flex-col gap-1">
+            <span class="text-2xl font-semibold text-brand md:text-[28px]" data-price-from={model.priceFrom}>{formatPriceFrom(model.priceFrom)}</span>
+            <span class="text-[13px] text-ink-subtle">Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.</span>
           </div>
         </div>
-      </div>
 
-      <RelatedProducts models={related} title={`${categoryName} khác`} />
+        <div class="flex flex-col gap-3">
+          <button type="button" class="btn btn-primary min-h-14 text-base" data-quote-open data-quote-product={model.title}>Nhận báo giá cho mẫu này</button>
+          <div class="grid grid-cols-2 gap-3">
+            <a href={contact.hotlineHref} class="btn btn-outline">Gọi ngay</a>
+            <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
+          </div>
+          <p class="text-[13px] text-ink-subtle">
+            Hotline {contact.hotline} · Hoặc gửi yêu cầu chi tiết ở trang <a href={`/lien-he?san-pham=${model.slug}`} class="font-semibold text-brand underline">Liên hệ</a>.
+          </p>
+        </div>
+
+        {model.options.length > 0 && (
+          <table class="w-full border-collapse text-left text-[15px]" data-options>
+            <caption class="pb-3 text-left font-semibold">Lựa chọn và giá</caption>
+            <tbody>
+              {model.options.map((option) => (
+                <tr class="border-t border-line" data-option>
+                  <th scope="row" class="py-3 pr-4 font-normal text-ink-muted" data-option-label>{option.label}</th>
+                  <td class="py-3 text-right font-semibold text-brand" data-option-price={option.priceFrom}>{formatPrice(option.priceFrom)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   </div>
+
+  <ServiceBand />
+
+  <RelatedProducts models={related} title={`${categoryName} khác`} />
 
   <Footer slot="footer" />
 </BaseLayout>

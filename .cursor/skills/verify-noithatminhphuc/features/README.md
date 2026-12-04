@@ -14,7 +14,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 ## Driving conventions
 
 - Start every recipe from `/` or the entry point it names. Do not reuse state from another recipe.
-- Prefer ARIA roles and accessible names (`getByRole('link', { name: 'Liên hệ tư vấn' })`, `getByLabel('Họ tên')`) over CSS. The few CSS handles used (`form#contact-form`, `#mobile-menu`, `#product-grid`, `[data-product-count]`) are ids or data attributes in the source.
+- Prefer ARIA roles and accessible names (`getByRole('link', { name: 'Liên hệ', exact: true })`, `form.getByLabel('Họ và tên', { exact: true })`) over CSS. The few CSS handles used (`form#contact-form`, `dialog#quote-dialog`, `#mobile-menu`, `#product-grid`, `[data-product-card]`, `[data-product-count]`) are ids or data attributes in the source.
 - Browser egress policy (in `lib/browser.mjs`): our two local ports continue; Formspree, the POS API and other lead/CRM hosts are re-routed to the mock; GETs to Google Fonts continue; `content.pancake.vn` continues for image GETs only; everything else is aborted and logged in `network.json`.
 - Leads are fake. They are tagged with the run ID and use `@example.invalid` addresses and phone `0900000000`.
 
@@ -33,12 +33,13 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Home page and navigation](./home-navigation.md) covers home render, console and asset health, every internal link, desktop header and dropdown, hero CTAs, the mobile menu, a depth-3 crawl that must reach every catalog page, and production redirect targets.
-- [Contact / lead form](./contact-lead-form.md) covers the `/lien-he` form (valid, empty, bad email, and whitespace-only submits), the form action target, the footer newsletter form, and the no-real-egress invariant.
-- [Product catalog](./product-catalog.md) covers `/san-pham`, category pages, product detail, the detail contact CTA, featured products on the home page, the product URL set, supplier codes, and the no-POS-request invariant.
+- [Home page and navigation](./home-navigation.md) covers home render, console and asset health, every internal link, the desktop header links and quote dialog, hero CTAs, the mobile menu, a depth-3 crawl that must reach every catalog page, and production redirect targets.
+- [Contact / lead form](./contact-lead-form.md) covers the `/lien-he` quote form (valid, empty, missing phone, and whitespace-only submits), the form action target, the `Nhận báo giá` dialog, and the no-real-egress invariant.
+- [Product catalog](./product-catalog.md) covers `/san-pham`, category pages, product detail, the detail contact link, the `Mẫu bàn ghế cafe` models on the home page, the product URL set, supplier codes, and the no-POS-request invariant.
 
 ## Not yet mapped
 
+- Quick filters (`Lọc nhanh` chips) and sort on `#product-grid` (client-side); the filter rule itself is covered by `tests/catalog-quick-filters.test.mjs`.
 - Blog posts: `/blog` is an empty `noindex` page until the blog batch adds posts.
 - Production-only behavior: Cloudflare headers/CSP and redirects as served (the static-build step checks them as configuration), a production build reading live POS, and a real Formspree response.
 - Rebuild endpoints and files: `/api/pos-webhook`, `/api/rebuild-cron`, `/api/freshness-cron`, `/build-info.json`, `/catalog-public.json` have no browser journey (machines call them). They are covered by `pnpm test` (`tests/rebuild-*.test.mjs`: secret, Deploy Hook, Telegram, freshness, baseline), `pnpm test:build` (production builds g, h, i) and the static-build step (`tests/dist/dist-rebuild.test.mjs`).

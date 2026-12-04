@@ -1,14 +1,14 @@
 ---
-// Category page: the category's models, in sections per subgroup (subgroups are not URLs).
+// Category page: the category's models with quick filters and sort. A category may have no
+// model yet (Bàn ghế ngoài trời): no "giá từ" then, and the page stays out of search results
+// (noindex,follow; astro.config.mjs keeps noindex pages out of the sitemap).
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import Breadcrumb from '@components/common/Breadcrumb.astro';
-import ProductCard from '@components/product/ProductCard.astro';
+import CatalogView from '@components/product/CatalogView.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { CATEGORIES, CATEGORY_ORDER, categoryTrail } from '@lib/catalog/taxonomy';
 import type { CategorySlug } from '@lib/catalog/types';
-import { NAV_CATEGORIES } from '@lib/navigation';
 import { formatPrice } from '@lib/utils';
 
 export function getStaticPaths() {
@@ -18,12 +18,7 @@ export function getStaticPaths() {
 const slug = Astro.params.category as CategorySlug;
 const category = CATEGORIES[slug];
 const models = (await getBuiltCatalog()).byCategory[slug];
-const sections = category.subgroups
-  .map((subgroup) => ({ ...subgroup, models: models.filter((m) => m.subgroup === subgroup.slug) }))
-  .filter((s) => s.models.length > 0);
-// A category may have no model yet (Bàn ghế ngoài trời): no "giá từ" then, and the page stays
-// out of search results (noindex,follow; astro.config.mjs keeps noindex pages out of the sitemap)
-// until a model is mapped to it.
+const href = `/san-pham/${slug}/`;
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
 const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} mẫu, giá từ ${formatPrice(from)}`;
 ---
@@ -33,43 +28,15 @@ const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} m
   description={`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
   noindex={models.length === 0}
 >
-  <Header slot="header" />
+  <Header slot="header" active={href} />
 
-  <div class="bg-white py-8 lg:py-12">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <Breadcrumb items={categoryTrail(slug)} />
-
-      <div class="mb-8">
-        <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{category.name}</h1>
-        <p class="text-charcoal-800/60"><span data-product-count>{models.length}</span> mẫu{from !== null && `, giá từ ${formatPrice(from)}`}</p>
-        {from === null && (
-          <p class="mt-4 text-charcoal-800" data-empty-category>
-            Danh mục đang cập nhật mẫu. <a href="/lien-he" class="font-medium text-walnut-700 underline">Liên hệ</a> hoặc gọi, nhắn Zalo 0799 169 486 để được tư vấn.
-          </p>
-        )}
-      </div>
-
-      <div id="product-grid" class="space-y-12">
-        {sections.map((section) => (
-          <section>
-            {sections.length > 1 && <h2 class="text-xl font-semibold text-charcoal-800 mb-4">{section.name}</h2>}
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-              {section.models.map((model) => <ProductCard model={model} />)}
-            </div>
-          </section>
-        ))}
-      </div>
-
-      <section class="mt-16 pt-12 border-t border-sand-200">
-        <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Danh mục khác</h2>
-        <div class="flex flex-wrap gap-3">
-          {NAV_CATEGORIES.filter((c) => c.slug !== slug).map((c) => (
-            <a href={c.href} class="px-4 py-2 bg-cream-50 hover:bg-oak-200 text-charcoal-800 rounded-full transition-colors">{c.name}</a>
-          ))}
-        </div>
-      </section>
-    </div>
-  </div>
+  <CatalogView
+    title={category.name}
+    description={`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
+    models={models}
+    activeHref={href}
+    breadcrumb={categoryTrail(slug)}
+  />
 
   <Footer slot="footer" />
 </BaseLayout>

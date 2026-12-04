@@ -4,7 +4,7 @@
 // Acceptance: reports/fable-acceptance-dot2.md B10. Matching is case-insensitive on NFC text with
 // collapsed whitespace; run it on visible text, not raw HTML (CSS classes and SVG paths).
 export const FABRICATED_PATTERNS = [
-  /bảo hành\s*\d+\s*năm/iu,
+  /bảo hành\s*5\s*năm/iu,
   /trọn đời/iu,
   /miễn phí/iu,
   /gỗ (thật|tự nhiên)/iu,
@@ -18,7 +18,7 @@ export const FABRICATED_PATTERNS = [
   // `(?![-\w])`: the Tailwind palette is named walnut (text-walnut-700), the demo product was not.
   /Eames|Coffee Oak|Nordic|Walnut(?![-\w])/iu,
   /Van Phuc City|Hiệp Bình Phước|Vĩnh Lộc B|Đông Anh|Bình Chánh/iu,
-  /8:00|21:00|T2 - CN/iu,
+  /T2\s*-\s*CN/iu,
   /hết hàng|còn hàng|tồn kho/iu,
   /Sao chép/iu,
   /caming/iu,

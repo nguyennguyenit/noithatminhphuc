@@ -1,201 +1,148 @@
 ---
-// Contact page with the Formspree form
-// Rendered on demand so the form endpoint comes from the runtime FORMSPREE_ENDPOINT (Worker
-// variable) at request time; the footer newsletter on prerendered pages uses the build variable,
-// so production sets both (src/lib/lead-endpoint.ts).
+// Contact / "Nhận báo giá" page. Rendered on demand so the form endpoint comes from the runtime
+// FORMSPREE_ENDPOINT (Worker variable) at request time; the quote dialog on prerendered pages
+// uses the build variable, so production sets both (src/lib/lead-endpoint.ts).
 export const prerender = false;
 
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import { Phone, Mail, MessageCircle } from 'lucide-astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import FaqList from '@components/common/FaqList.astro';
+import Phone from 'lucide-astro/Phone';
+import MessageSquare from 'lucide-astro/MessageSquare';
+import MapPin from 'lucide-astro/MapPin';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
+import { confirmedFact, confirmedHours, contact, locations, mapsHref, quoteAreas } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
 
-const contactInfo = {
-  hotline: '0799 169 486',
-  zalo: 'https://zalo.me/0799169486',
-  email: 'noithatminhphuc.nc@gmail.com',
-};
+// Addresses stay hidden until the shop confirms them (src/config/site.ts).
+const places = confirmedFact(locations) ?? [];
+const hours = confirmedHours();
+
+const steps = [
+  'Nhân viên gọi lại để hỏi thêm về kiểu quán và mẫu bạn thích.',
+  'Gửi báo giá theo số lượng và ảnh mẫu qua Zalo.',
+  'Chốt mẫu và thời gian có hàng cho quán.',
+];
 ---
 
 <BaseLayout
-  title="Liên hệ"
-  description="Liên hệ với Nội Thất Minh Phúc - Hotline: 0799 169 486"
+  title="Liên hệ & nhận báo giá"
+  description={`Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo ${contact.hotline}.`}
 >
-  <Header slot="header" />
+  <Header slot="header" active="/lien-he" />
 
-  <!-- Hero Section -->
-  <section class="bg-cream-50 py-16">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 text-center">
-      <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
-        Liên hệ
-      </span>
-      <h1 class="text-4xl md:text-5xl font-bold text-charcoal-800 mb-4">
-        Chúng tôi sẵn sàng<br />
-        <span class="text-walnut-700">hỗ trợ bạn</span>
-      </h1>
-      <p class="text-charcoal-800/70 max-w-2xl mx-auto">
-        Gọi hotline, nhắn Zalo hoặc gửi tin nhắn để Nội Thất Minh Phúc báo giá bàn ghế cafe cho bạn.
+  <section class="wrap flex flex-col gap-9 pb-16 pt-6 md:pt-10">
+    <Breadcrumb items={[{ label: 'Liên hệ', href: '/lien-he' }]} />
+    <div class="flex max-w-3xl flex-col gap-4">
+      <span class="eyebrow">Liên hệ</span>
+      <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Nhận báo giá bàn ghế cho quán</h1>
+      <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
+        Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
       </p>
     </div>
-  </section>
-
-  <!-- Quick Contact Bar -->
-  <section class="bg-walnut-700 text-white py-6">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left">
-        <a href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`} class="flex items-center justify-center md:justify-start gap-3 hover:opacity-80 transition-opacity">
-          <Phone class="w-5 h-5" />
-          <span class="font-medium">{contactInfo.hotline}</span>
+    <div class:list={['grid grid-cols-1 gap-6', places.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2']}>
+      <a href={contact.hotlineHref} class="flex flex-col gap-3 rounded-xl bg-ink p-7 text-cream no-underline">
+        <Phone class="h-7 w-7 text-clay-light" aria-hidden="true" />
+        <span class="text-sm text-cream/80">Hotline / Zalo</span>
+        <span class="heading-display text-[30px]">{contact.hotline}</span>
+        {hours.map((line) => <span class="text-sm text-cream/80">{line.label}: {line.value}</span>)}
+      </a>
+      <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
+        <MessageSquare class="h-7 w-7 text-brand" aria-hidden="true" />
+        <span class="text-sm text-ink-subtle">Zalo</span>
+        <span class="text-[19px] font-semibold">Gửi ảnh mẫu, ảnh mặt bằng quán</span>
+        <span class="text-sm text-ink-subtle">Nhận báo giá kèm gợi ý mẫu</span>
+      </a>
+      {places.length > 0 && (
+        <a href="#dia-diem" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
+          <MapPin class="h-7 w-7 text-brand" aria-hidden="true" />
+          <span class="text-sm text-ink-subtle">Địa điểm</span>
+          <span class="text-[19px] font-semibold">{places.length} điểm tại TP.HCM &amp; Hà Nội</span>
+          <span class="text-sm text-ink-subtle">Xem địa chỉ bên dưới</span>
         </a>
-        <a href={`mailto:${contactInfo.email}`} class="flex items-center justify-center md:justify-start gap-3 hover:opacity-80 transition-opacity">
-          <Mail class="w-5 h-5" />
-          <span>{contactInfo.email}</span>
-        </a>
-        <a href={contactInfo.zalo} target="_blank" rel="noopener noreferrer" class="flex items-center justify-center md:justify-start gap-3 hover:opacity-80 transition-opacity">
-          <MessageCircle class="w-5 h-5" />
-          <span>Zalo {contactInfo.hotline}</span>
-        </a>
-      </div>
+      )}
     </div>
   </section>
 
-  <!-- Main Content -->
-  <section class="py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
-        <!-- Contact Form -->
-        <div>
-          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Gửi tin nhắn</h2>
-          <form
-            action={leadEndpoint ?? undefined}
-            method="POST"
-            class="space-y-6"
-            id="contact-form"
-          >
-            {!leadEndpoint && (
-              <p class="text-sm text-terra-500" role="status">
-                Form tạm thời chưa nhận tin, vui lòng gọi hotline {contactInfo.hotline}.
-              </p>
-            )}
-            <fieldset disabled={!leadEndpoint} class="space-y-6">
-            <!-- Honeypot: bots fill it, Formspree drops those submissions -->
-            <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label for="name" class="block text-sm font-medium text-charcoal-800 mb-2">
-                  Họ tên <span class="text-terra-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  required
-                  class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
-                  placeholder="Nguyễn Văn A"
-                />
-              </div>
-              <div>
-                <label for="phone" class="block text-sm font-medium text-charcoal-800 mb-2">
-                  Số điện thoại <span class="text-terra-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  required
-                  class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
-                  placeholder="0912 345 678"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label for="email" class="block text-sm font-medium text-charcoal-800 mb-2">
-                Email
-              </label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
-                placeholder="email@example.com"
-              />
-            </div>
-
-            <div>
-              <label for="subject" class="block text-sm font-medium text-charcoal-800 mb-2">
-                Chủ đề
-              </label>
-              <select
-                id="subject"
-                name="subject"
-                class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors"
-              >
-                <option value="">Chọn chủ đề</option>
-                <option value="tu-van">Tư vấn sản phẩm</option>
-                <option value="bao-gia">Báo giá</option>
-                <option value="bao-hanh">Bảo hành</option>
-                <option value="khac">Khác</option>
+  <section id="form" class="bg-surface py-16 md:py-20">
+    <div class="wrap grid grid-cols-1 items-start gap-12 lg:grid-cols-[7fr_5fr]">
+      <form action={leadEndpoint ?? undefined} method="POST" id="contact-form" class="flex flex-col gap-5">
+        <h2 class="heading-display text-[28px] md:text-[40px] md:leading-[1.1]">Yêu cầu báo giá</h2>
+        {!leadEndpoint && (
+          <p class="text-sm text-error" role="status">Form tạm thời chưa nhận yêu cầu, vui lòng gọi hoặc nhắn Zalo {contact.hotline}.</p>
+        )}
+        <fieldset disabled={!leadEndpoint} class="flex flex-col gap-4">
+          <input type="hidden" name="subject" value="Nhận báo giá (trang Liên hệ)" />
+          <!-- Honeypot: bots fill it, Formspree drops those submissions -->
+          <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label class="field">Họ và tên
+              <input class="field-control" type="text" name="name" required autocomplete="name" placeholder="Nguyễn Văn A" />
+            </label>
+            <label class="field">Số điện thoại / Zalo
+              <input class="field-control" type="tel" name="phone" required autocomplete="tel" placeholder="09xx xxx xxx" />
+            </label>
+            <label class="field">Số lượng
+              <input class="field-control" type="text" name="quantity" placeholder="Ví dụ: 30 ghế nhựa, 8 bàn tròn" />
+            </label>
+            <div class="field">
+              <label for="contact-area">Khu vực</label>
+              <select class="field-control" id="contact-area" name="area" required>
+                <option value="" selected disabled>Chọn khu vực</option>
+                {quoteAreas.map((area) => <option value={area}>{area}</option>)}
               </select>
             </div>
-
-            <div>
-              <label for="message" class="block text-sm font-medium text-charcoal-800 mb-2">
-                Nội dung <span class="text-terra-500">*</span>
-              </label>
-              <textarea
-                id="message"
-                name="message"
-                required
-                rows="5"
-                class="w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors resize-none"
-                placeholder="Mô tả yêu cầu của bạn..."
-              ></textarea>
-            </div>
-
-            <button
-              type="submit"
-              class="w-full bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-4 rounded-lg transition-colors cursor-pointer"
-            >
-              Gửi tin nhắn
-            </button>
-            </fieldset>
-          </form>
-        </div>
-
-        <!-- Direct contact (addresses and opening hours stay hidden until confirmed, plan Q6) -->
-        <div>
-          <h2 class="text-2xl font-bold text-charcoal-800 mb-6">Liên hệ trực tiếp</h2>
-          <div class="bg-cream-50 rounded-2xl p-6 space-y-4">
-            <a href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`} class="flex items-center gap-3 text-charcoal-800 hover:text-walnut-700 transition-colors">
-              <Phone class="w-5 h-5 text-walnut-700" />
-              <span>Hotline {contactInfo.hotline}</span>
-            </a>
-            <a href={contactInfo.zalo} target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 text-charcoal-800 hover:text-walnut-700 transition-colors">
-              <MessageCircle class="w-5 h-5 text-walnut-700" />
-              <span>Nhắn Zalo {contactInfo.hotline}</span>
-            </a>
           </div>
-
-          <!-- CTA Card -->
-          <div class="mt-8 bg-charcoal-800 text-white rounded-2xl p-8 text-center">
-            <h3 class="text-xl font-bold mb-2">Cần tư vấn ngay?</h3>
-            <p class="text-white/70 mb-6">
-              Gọi hotline để được hỗ trợ nhanh nhất
-            </p>
-            <a
-              href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`}
-              class="inline-flex items-center gap-2 bg-walnut-700 hover:bg-walnut-800 text-white font-medium px-6 py-3 rounded-lg transition-colors"
-            >
-              <Phone class="w-5 h-5" />
-              {contactInfo.hotline}
-            </a>
+          <label class="field">Ghi chú
+            <textarea class="field-control min-h-[110px] py-3" name="message" rows="4" placeholder="Mẫu quan tâm, kiểu quán (vỉa hè, trà sữa, mini…), diện tích, ngày khai trương…"></textarea>
+          </label>
+          <div class="flex flex-wrap gap-3">
+            <button type="submit" class="btn btn-primary min-h-14 text-base">Gửi yêu cầu báo giá</button>
+            <a href={contact.hotlineHref} class="btn btn-outline min-h-14">Gọi ngay</a>
+            <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline min-h-14">Nhắn Zalo</a>
           </div>
-        </div>
-      </div>
+        </fieldset>
+      </form>
+
+      <aside class="flex flex-col gap-5 rounded-xl bg-sand p-7 md:p-9">
+        <h2 class="heading-display text-[26px]">Sau khi gửi yêu cầu</h2>
+        <ol class="flex flex-col gap-4">
+          {steps.map((step, index) => (
+            <li class="flex gap-4">
+              <span class="heading-display w-8 shrink-0 text-[22px] text-brand">{index + 1}</span>
+              <span class="leading-relaxed">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </aside>
+    </div>
+  </section>
+
+  {places.length > 0 && (
+  <section id="dia-diem" class="wrap flex flex-col gap-8 py-16 md:py-[88px]">
+    <div class="flex flex-col gap-3">
+      <span class="eyebrow">Địa điểm</span>
+      <h2 class="heading-display text-[28px] md:text-h1">Văn phòng và kho</h2>
+    </div>
+    <ul class="grid grid-cols-1 gap-6 md:grid-cols-3">
+      {places.map((location) => (
+        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5">
+          <span class="text-sm text-ink-subtle">{location.type}</span>
+          <span class="text-lg font-bold">{location.area}</span>
+          <span class="leading-relaxed text-ink-muted">{location.address}</span>
+          <a href={mapsHref(location.address)} target="_blank" rel="noopener noreferrer" class="font-semibold no-underline">Chỉ đường →</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+  )}
+
+  <section class="bg-surface py-16 md:py-[88px]">
+    <div class="wrap max-w-3xl">
+      <FaqList />
     </div>
   </section>
 
@@ -209,6 +156,6 @@ const contactInfo = {
   form?.addEventListener('input', (event) => {
     const el = event.target;
     if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.required) return;
-    el.setCustomValidity(el.value.trim() ? '' : 'Vui lòng nhập nội dung, không chỉ khoảng trắng');
+    el.setCustomValidity(el.value.trim() ? '' : 'Vui lòng nhập thông tin, không chỉ khoảng trắng');
   });
 </script>

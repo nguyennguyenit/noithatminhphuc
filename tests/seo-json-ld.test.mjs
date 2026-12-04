@@ -49,7 +49,7 @@ test('BreadcrumbList numbers its items 1..n with absolute URLs', () => {
   assert.ok(b.itemListElement.every((i) => i['@type'] === 'ListItem'));
 });
 
-test('Organization carries only name, url, logo and telephone (no address until confirmed)', () => {
+test('Organization carries name, url, logo, telephone and confirmed opening hours (no address until confirmed)', () => {
   const o = organizationJsonLd(SITE);
   assert.deepEqual(o, {
     '@context': 'https://schema.org',
@@ -58,6 +58,10 @@ test('Organization carries only name, url, logo and telephone (no address until 
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
+    openingHoursSpecification: [
+      { '@type': 'OpeningHoursSpecification', name: 'Tư vấn', opens: '08:00', closes: '21:00' },
+      { '@type': 'OpeningHoursSpecification', name: 'Kho', opens: '08:00', closes: '20:00' },
+    ],
   });
 });
 
