@@ -8,8 +8,8 @@
     "depositLargeOrCustom": { "text": "Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "onePrice": { "text": "Một giá cho mọi đơn, không có giá sỉ.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "noShowroom": { "text": "Không có showroom.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
-    "warehouseHours": { "text": "Kho mở cửa 8h–20h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
-    "consultationHours": { "text": "Tư vấn 8h–21h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" }
+    "warehouseHours": { "text": "Kho mở cửa 8:00–20:00.", "confirmedAt": "2026-12-04", "confirmedBy": "anh Nguyên" },
+    "consultationHours": { "text": "Tư vấn 8:00–21:00.", "confirmedAt": "2026-12-04", "confirmedBy": "anh Nguyên" }
   },
   "pages": {
     "giao-hang": {

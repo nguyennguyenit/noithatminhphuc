@@ -71,7 +71,9 @@ test('ItemList: the models in order, position 1..n, canonical product URLs, titl
   assert.deepEqual(JSON.parse(jsonLd(itemListJsonLd(SITE, []))), { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: 0, itemListElement: [] });
 });
 
-test('Organization carries only name, url, logo and telephone (no address, no opening hours)', () => {
+// Hours are not published in schema.org: the days of the week are not confirmed and the SEO rule
+// keeps hours out of JSON-LD (Trà 03/12 12:33; removed in #15, 9666894). They are shown as claim text.
+test('Organization carries exactly name, url, logo and telephone: no opening hours, no address', () => {
   const o = organizationJsonLd(SITE);
   assert.deepEqual(o, {
     '@context': 'https://schema.org',
@@ -82,6 +84,13 @@ test('Organization carries only name, url, logo and telephone (no address, no op
     telephone: '+84799169486',
   });
   assert.doesNotMatch(JSON.stringify(o), /openingHours/);
+  const keys = [];
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { keys.push(k); walk(x); }
+  };
+  walk(o);
+  assert.deepEqual(keys.filter((k) => /^openingHours/i.test(k)), []);
 });
 
 test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author/publisher; dates only when set', () => {

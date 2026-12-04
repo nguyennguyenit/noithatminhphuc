@@ -2,8 +2,10 @@
 // - Product with a single Offer at the model's "từ" price (Q11: no AggregateOffer for variants,
 //   no availability: stock is not published, no brand: the shop resells several makers).
 // - BreadcrumbList with absolute URLs.
-// - Organization (Q6): name, url, logo and telephone only. No address (not confirmed) and no
-//   opening hours in JSON-LD: the confirmed hours stay as visible page text only.
+// - Organization (Q6): name, url, logo and telephone only. No address until confirmed, and no
+//   opening hours: the days of the week are not confirmed and the SEO rule keeps hours out of
+//   JSON-LD (Trà 03/12 12:33; removed before in #15, 9666894). Hours are shown on the pages as
+//   claim text from src/data/shop-policy.json, never as schema.org data.
 // - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone)
 //   as author and publisher, dates only when the post has them, no price or store claim.
 // - ItemList for a catalog listing (/san-pham/ and a category with models): the models shown,

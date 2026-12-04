@@ -111,7 +111,7 @@ test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor und
   assert.deepEqual(ofType(outdoor, 'BreadcrumbList')[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Sản phẩm', 'Bàn ghế ngoài trời']);
 });
 
-test('one Organization block, on the home page only, with name, url, logo and telephone; elsewhere only as a blog post author and publisher', () => {
+test('one Organization block, on the home page only, with name, url, logo and telephone; no opening hours; elsewhere only as a blog post author and publisher', () => {
   for (const f of htmlPages()) {
     const blocks = jsonLdBlocks(page(f));
     const home = f === 'index.html' ? 1 : 0;

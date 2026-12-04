@@ -1,7 +1,9 @@
 ---
-// Footer: brand line, product categories, support links and contact details.
+// Footer: brand line, product categories, support links and contact details. The hours are the
+// claims from src/data/shop-policy.json (<Claim>).
 import Logo from '@components/layout/Logo.astro';
-import { confirmedFact, confirmedHours, contact, locations } from '@/config/site';
+import Claim from '@components/common/Claim.astro';
+import { confirmedFact, contact, contactHourClaims, locations } from '@/config/site';
 import { MENU_LINKS } from '@lib/navigation';
 import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
 import { buildYear, copyText, templateOf } from '@lib/copy-text';
@@ -18,7 +20,6 @@ const supportLinks = [
 const copyright = copyText`© ${buildYear(new Date().getFullYear())} Nội Thất Minh Phúc`;
 // Addresses stay hidden until the shop confirms them (src/config/site.ts).
 const places = confirmedFact(locations) ?? [];
-const hours = confirmedHours();
 ---
 
 <footer class="bg-ink-deep pb-8 pt-16 text-sm text-cream/80">
@@ -46,7 +47,7 @@ const hours = confirmedHours();
         <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:text-cream">Zalo</a>
         <a href={`mailto:${contact.email}`} class="break-all text-cream/80 no-underline hover:text-cream">{contact.email}</a>
-        {hours.map((line) => <span>{line.label}: {line.value}</span>)}
+        {contactHourClaims.map((id) => <Claim id={id} />)}
       </div>
     </div>
 

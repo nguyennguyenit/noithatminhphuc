@@ -1,0 +1,20 @@
+---
+// One shop claim from src/data/shop-policy.json (the single source of truth), shown verbatim, final
+// period included. Outside the policy pages this is the only way a page shows a claim: the element
+// carries data-claim="<id>" and its whole text is claimText(id), which the build checks (tests/dist/
+// claims-everywhere.test.mjs). It takes no children, so nothing can be written inside the claim.
+// The element prop is `tag`, not `as`: a prop named `as` makes astro check treat the component as
+// polymorphic and stop checking its props at the call site, so <Claim id="warrantyy" /> would pass
+// (tests/props/claims-mc-astro-check.test.mjs).
+import { claimText, type ClaimId } from '@lib/shop-policy/shop-policy';
+
+interface Props {
+  id: ClaimId;
+  tag?: 'span' | 'p' | 'li';
+  class?: string;
+}
+
+const { id, tag: Tag = 'span', class: className } = Astro.props;
+---
+
+<Tag data-claim={id} class={className}>{claimText(id)}</Tag>

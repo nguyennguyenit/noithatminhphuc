@@ -1,10 +1,11 @@
 ---
 // Dark closing block: "Nhận báo giá", call and Zalo actions, plus the store locations
-// once the shop confirms the addresses, and the confirmed consultation / warehouse hours.
-import { confirmedFact, confirmedHours, contact, locations, mapsHref } from '@/config/site';
+// once the shop confirms the addresses, and the consultation / warehouse hour claims from
+// src/data/shop-policy.json (<Claim>).
+import Claim from '@components/common/Claim.astro';
+import { confirmedFact, contact, contactHourClaims, locations, mapsHref } from '@/config/site';
 
 const places = confirmedFact(locations) ?? [];
-const hours = confirmedHours();
 ---
 
 <section id="bao-gia" class="bg-ink py-16 text-cream md:py-24">
@@ -27,11 +28,9 @@ const hours = confirmedHours();
       {places.length === 0 && (
         <p class="max-w-[30em] leading-relaxed text-cream/80">Chụp mặt bằng quán, gửi kèm số chỗ ngồi dự kiến. Chúng tôi gợi ý mẫu và số lượng bàn ghế phù hợp.</p>
       )}
-      {hours.length > 0 && (
-        <p class="flex flex-col gap-1 text-cream/80">
-          {hours.map((line) => <span>{line.label}: {line.value}</span>)}
-        </p>
-      )}
+      <p class="flex flex-col gap-1 text-cream/80">
+        {contactHourClaims.map((id) => <Claim id={id} />)}
+      </p>
     </div>
     <div class="flex flex-col gap-4 rounded-xl border border-cream/20 bg-white/5 p-7 md:p-9">
       <h3 class="heading-display text-[28px]">Nhận báo giá cho quán</h3>

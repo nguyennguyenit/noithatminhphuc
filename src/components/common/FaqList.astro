@@ -1,13 +1,15 @@
 ---
 // Frequently asked questions as native disclosure widgets (first one open). The questions come
 // from `items` (a blog post's frontmatter `faq`), else from the shared list in src/config/site.ts.
+// An answer about a shop fact starts with its claim from src/data/shop-policy.json (<Claim>).
+import Claim from '@components/common/Claim.astro';
 import { faqs } from '@/config/site';
 
 interface Props {
   title?: string;
   /** Heading level of the block title. */
   as?: 'h2' | 'h3';
-  items?: { q: string; a: string }[];
+  items?: typeof faqs;
 }
 
 const { title = 'Câu hỏi thường gặp', as = 'h2', items = faqs } = Astro.props as Props;
@@ -23,7 +25,7 @@ const Heading = as;
           {faq.q}
           <span aria-hidden="true" class="text-xl group-open:hidden">+</span><span aria-hidden="true" class="hidden text-xl group-open:inline">−</span>
         </summary>
-        <p class="pb-5 text-[15px] leading-relaxed text-ink-muted md:text-base">{faq.a}</p>
+        <p class="pb-5 text-[15px] leading-relaxed text-ink-muted md:text-base">{faq.claim && <><Claim id={faq.claim} /> </>}{faq.a}</p>
       </details>
     ))}
   </div>

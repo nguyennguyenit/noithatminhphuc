@@ -9,17 +9,17 @@ import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import FaqList from '@components/common/FaqList.astro';
+import Claim from '@components/common/Claim.astro';
 import Phone from 'lucide-astro/Phone';
 import MessageSquare from 'lucide-astro/MessageSquare';
 import MapPin from 'lucide-astro/MapPin';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
-import { confirmedFact, confirmedHours, contact, locations, mapsHref, quoteAreas } from '@/config/site';
+import { confirmedFact, contact, contactHourClaims, locations, mapsHref, quoteAreas } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
 
 // Addresses stay hidden until the shop confirms them (src/config/site.ts).
 const places = confirmedFact(locations) ?? [];
-const hours = confirmedHours();
 
 const steps = [
   'Nhân viên gọi lại để hỏi thêm về kiểu quán và mẫu bạn thích.',
@@ -48,7 +48,7 @@ const steps = [
         <Phone class="h-7 w-7 text-clay-light" aria-hidden="true" />
         <span class="text-sm text-cream/80">Hotline / Zalo</span>
         <span class="heading-display text-[30px]">{contact.hotline}</span>
-        {hours.map((line) => <span class="text-sm text-cream/80">{line.label}: {line.value}</span>)}
+        {contactHourClaims.map((id) => <Claim id={id} class="text-sm text-cream/80" />)}
       </a>
       <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
         <MessageSquare class="h-7 w-7 text-brand" aria-hidden="true" />
