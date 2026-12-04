@@ -157,21 +157,20 @@ test('a topic cut across blocks between whole words fails: paragraphs, list item
   await blocks('policy:gia-si', ['Có giá\n\nsỉ.', '- Giá\n- sỉ từ 10 ghế.', table('| Giá | sỉ |')]);
 });
 
-test('the words of a phrase separated by a comma, slash, dash, "&" or "và" still fail', async () => {
+test('the words of any policy phrase separated by a comma, slash, dash, "&" or "và" still fail', async () => {
   await blocks('policy:giao-lap', ['Shop giao, lắp bàn ghế.', 'giao/lắp', 'giao,lắp', 'giao - lắp', 'giao & lắp', 'giao và lắp']);
+  await blocks('policy:doi-tra', ['Shop hỗ trợ đổi/trả trong 30 ngày.', 'Shop hỗ trợ đổi và trả trong 30 ngày.', 'Shop hỗ trợ đổi & trả trong 30 ngày.', 'Đổi, trả ghế nào cũng phải đo lại.']);
+  await blocks('policy:dat-coc', ['Shop nhận đặt/cọc 50%.', 'Shop nhận đặt & cọc 50%.', 'Shop nhận đặt và cọc 50%.', 'Rào bằng tiền, cọc tre.']);
 });
 
-test('outside giao–lắp, a comma between words ends the phrase: "màu đồng, kiểm tra" passes', async () => {
-  for (const s of ['Khi chọn ghế chân màu đồng, kiểm tra kỹ lớp sơn và các mối hàn.', 'Rào bằng tiền, cọc tre.', 'Đổi, trả ghế nào cũng phải đo lại.']) {
+test('"màu đồng" + "kiểm tra"/"kiểm soát" is a colour and passes, comma or not; "đồng kiểm" without "màu" fails', async () => {
+  for (const s of [
+    'Khi chọn ghế chân màu đồng, kiểm tra kỹ lớp sơn và các mối hàn.', 'Khi chọn ghế chân màu đồng kiểm tra kỹ lớp sơn.',
+    'Màu đồng kiểm soát tốt độ bóng.', 'màu đồng kiểm tra', 'màu đồng, kiểm tra', 'màu đồng kiểm soát',
+  ]) {
     assert.deepEqual(await gate(s), [], s);
   }
-});
-
-test('"đổi mới" and "đồng kiểm" match whole words only: "đồng kiểm tra", "đồng kiểm soát" pass; alone they fail', async () => {
-  for (const s of ['Khi chọn ghế chân màu đồng kiểm tra kỹ lớp sơn.', 'Màu đồng kiểm soát tốt độ bóng.', 'màu đồng kiểm tra', 'đồng kiểm soát']) {
-    assert.deepEqual(await gate(s), [], s);
-  }
-  await blocks('policy:kiem-hang', ['đồng kiểm', 'Đồng kiểm.', 'Đồng kiểm với shipper.']);
+  await blocks('policy:kiem-hang', ['đồng kiểm', 'Đồng kiểm.', 'Đồng kiểm với shipper.', 'Shop hỗ trợ đồng kiểm tra sản phẩm cùng shipper.', 'đồng kiểm soát', 'Màu đồng kiểm với shipper.']);
   await blocks('policy:doi-tra', ['đổi mới', 'Lỗi thì đổi mới.']);
 });
 
