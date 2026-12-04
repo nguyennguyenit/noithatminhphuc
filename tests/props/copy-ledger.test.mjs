@@ -8,6 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
+import * as copyLedgerModule from '../helpers/copy-ledger.mjs';
 import { BUILD_YEAR_PLACEHOLDER, CATALOG_PLACEHOLDER, compareCodePoints, copyLedger, diffLedger, formatLedger, pageCopyLines, parseLedger, templateCaptures } from '../helpers/copy-ledger.mjs';
 import { propertyOptions } from '../helpers/fast-check-options.mjs';
 import * as copyTextModule from '../../src/lib/copy-text.ts';
@@ -177,7 +178,8 @@ test('templateCaptures gives the value at each marked position, or null when the
 test('alt, aria-label and title attributes are copy, each line prefixed with its attribute', (t) => {
   const html = '<body><img src="a.jpg" alt="Ghế mẫu A"><button aria-label="Đóng"><svg aria-hidden="true"><title>x</title></svg></button>'
     + '<abbr title="Thành phố Hồ Chí Minh">TP.HCM</abbr><img src="b.jpg" alt=""><script>var t = "<img alt=no>"</script></body>';
-  assert.deepEqual(copyLedger([html]), ['TP.HCM', 'alt: Ghế mẫu A', 'aria-label: Đóng', 'title-attr: Thành phố Hồ Chí Minh']);
+  // The svg's <title> is a tooltip, the script's string may be shown: both are read too (below).
+  assert.deepEqual(copyLedger([html]), ['TP.HCM', 'alt: Ghế mẫu A', 'aria-label: Đóng', 'script: <img alt=no>', 'title-attr: Thành phố Hồ Chí Minh', 'x']);
   // Marked by position: a gallery thumbnail "Ghế CNC - ảnh 2" reads "[catalog] - ảnh [catalog]";
   // an alt that is only a model title says nothing and is left out.
   assert.deepEqual(copyLedger(['<img alt="Ghế CNC - ảnh 2" data-copy-template-alt="[catalog] - ảnh [catalog]"><img alt="Ghế CNC" data-copy-template-alt="[catalog]">']), ['alt: [catalog] - ảnh [catalog]']);
@@ -193,7 +195,7 @@ test('alt, aria-label and title attributes are copy, each line prefixed with its
   }), propertyOptions(t));
 });
 
-test('the page title, meta title and description, og:* and twitter:* meta are copy; a value that is one URL is not', () => {
+test('the page title, meta title and description, og:* and twitter:* meta are copy; only a URL under a URL key is not', () => {
   const meta = (key, value, attr = 'property') => `<meta ${attr}="${key}" content="${value}">`;
   const title = 'Ghế cafe | Nội Thất Minh Phúc';
   const description = 'Ghế cafe Minh Phúc. Hotline 0799 169 486.';
@@ -211,9 +213,16 @@ test('the page title, meta title and description, og:* and twitter:* meta are co
   const product = (name, price) => `<head><title data-copy-template="[catalog] | Nội Thất Minh Phúc">${name} | Nội Thất Minh Phúc</title><meta property="og:description" content="${name} giá từ ${price}. Gọi 0799 169 486." data-copy-template="[catalog] giá từ [catalog]. Gọi 0799 169 486."></head>`;
   assert.deepEqual(copyLedger([product('Ghế CNC', '130.000 đ')]), ['og:description: [catalog] giá từ [catalog]. Gọi 0799 169 486.', 'title: [catalog] | Nội Thất Minh Phúc']);
   assert.deepEqual(copyLedger([product('Ghế 0799', '169.000 đ')]), copyLedger([product('Ghế CNC', '130.000 đ')]));
+  // A URL is left out by its key only (og:url, og:image, twitter:image): under another key it is
+  // read, and under a URL key anything but a URL is read.
+  const one = (key, value) => copyLedger([`<head>${meta(key, value)}</head>`]);
+  assert.deepEqual(one('og:description', 'https://khuyen-mai.example/mien-phi'), ['og:description: https://khuyen-mai.example/mien-phi']);
+  assert.deepEqual(one('og:image', SHOWROOM), [`og:image: ${SHOWROOM}`]);
+  assert.deepEqual(one('og:image:secure_url', 'https://content.pancake.vn/a.jpg'), []);
+  assert.deepEqual(one('twitter:image', 'https://content.pancake.vn/a.jpg'), []);
 });
 
-test('every value of a JSON-LD block is copy, prefixed with its key path; a value that is one URL is not', () => {
+test('every value of a JSON-LD block is copy, prefixed with its key path; only a URL under a URL key is not', () => {
   const block = (data, template) => `<script type="application/ld+json"${template ? ` data-copy-template='${JSON.stringify(template)}'` : ''}>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
   const product = (name, price) => ({
     '@context': 'https://schema.org', '@type': 'Product', name, image: ['https://content.pancake.vn/a.jpg'], description: `${name} giá từ ${price} đ. Gọi 0799 169 486.`,
@@ -236,6 +245,11 @@ test('every value of a JSON-LD block is copy, prefixed with its key path; a valu
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Trang chủ', item: 'https://www.noithatminhphuc.com/' }] };
   assert.deepEqual(copyLedger([block(crumbs)]), ['jsonld: BreadcrumbList.itemListElement[].@type: ListItem', 'jsonld: BreadcrumbList.itemListElement[].name: Trang chủ', 'jsonld: BreadcrumbList.itemListElement[].position: 1']);
   assert.deepEqual(copyLedger([block({ '@context': 'https://schema.org', '@graph': [{ '@type': 'Organization', telephone: '+84799169486' }] })]), ['jsonld: @graph[].@type: Organization', 'jsonld: @graph[].telephone: +84799169486']);
+  // A URL is left out by its key only (url, image, logo, item, @id, sameAs, ...).
+  const org = (extra) => copyLedger([block({ '@context': 'https://schema.org', '@type': 'Organization', ...extra })]);
+  assert.deepEqual(org({ url: 'https://www.noithatminhphuc.com/', logo: { '@type': 'ImageObject', url: 'https://x.example/l.png' }, sameAs: ['https://zalo.me/0799169486'] }), ['jsonld: Organization.logo.@type: ImageObject']);
+  assert.deepEqual(org({ slogan: 'https://khuyen-mai.example/mien-phi' }), ['jsonld: Organization.slogan: https://khuyen-mai.example/mien-phi']);
+  assert.deepEqual(org({ url: SHOWROOM }), [`jsonld: Organization.url: ${SHOWROOM}`]);
 });
 
 test('whitespace and inline nesting never make two ledger lines for the same text', (t) => {
@@ -253,10 +267,61 @@ test('whitespace and inline nesting never make two ledger lines for the same tex
   assert.deepEqual(copyLedger(['<p>Bàn  ghế&nbsp;cafe</p>', '<p>\n  Bàn ghế\tcafe </p>', '<p>Ba\u0300n gh\u00ea\u0301 cafe</p>']), ['Bàn ghế cafe']);
 });
 
-test('script, style, noscript, template and svg text is not visible copy', () => {
-  const html = '<body><script>var a = "Có show room."</script><style>p{}</style><noscript>x</noscript><template><p>y</p></template><svg><text>z</text></svg><div class="row"><span>noithatminhphuc.com</span></div></body>';
-  assert.deepEqual(copyLedger([html]), ['noithatminhphuc.com']);
+// Every attribute of every element in the body is copy unless it is one of the technical ones
+// (TECHNICAL_ATTRIBUTES: a URL, a keyword, a number, a style or script hook): its line is
+// `<name>: <value>` (`title-attr: ` for title). A form placeholder, the product the quote dialog
+// shows (data-quote-product, put in the dialog by its script), any data-* the scripts may show.
+test('every attribute is copy unless it is a technical one: placeholder, data-*, the label of an input button', (t) => {
+  const CLAIM = 'Giao hàng miễn phí toàn quốc.';
+  const { TECHNICAL_ATTRIBUTES } = copyLedgerModule;
+  assert.deepEqual(copyLedger([`<form><label>Họ và tên <input type="text" name="name" placeholder="${CLAIM}"></label><textarea placeholder="Màu, kiểu quán"></textarea></form>`]), ['Họ và tên', `placeholder: ${CLAIM}`, 'placeholder: Màu, kiểu quán']);
+  assert.deepEqual(copyLedger([`<button type="button" class="btn" data-quote-open data-quote-product="${CLAIM}">Nhận báo giá</button>`]), ['Nhận báo giá', `data-quote-product: ${CLAIM}`]);
+  // A catalog value in an attribute is marked like alt: data-copy-template-<name>.
+  assert.deepEqual(copyLedger(['<button data-quote-product="Ghế CNC" data-copy-template-data-quote-product="[catalog]">Nhận báo giá</button><div data-price="130000" data-copy-template-data-price="[catalog]"></div>']), ['Nhận báo giá']);
+  // value: the label of an input button and the text of a text field are shown; a hidden field is
+  // sent with the form, a checkbox or radio value is the key the form sends (its label is shown).
+  const inputs = ['submit', 'button', 'reset', 'text'].map((type) => `<input type="${type}" value="${type} ${CLAIM}">`).join('') + `<input value="untyped ${CLAIM}">`
+    + ['hidden', 'checkbox', 'radio'].map((type) => `<input type="${type}" value="${CLAIM}">`).join('') + `<select><option value="${CLAIM}">TP. Hồ Chí Minh</option></select><button value="${CLAIM}">Gửi</button>`;
+  assert.deepEqual(copyLedger([inputs]), ['Gửi', 'TP. Hồ Chí Minh', ...['button', 'reset', 'submit', 'text', 'untyped'].map((v) => `value: ${v} ${CLAIM}`)]);
+  // Technical attributes say nothing, whatever they hold; the text beside them is read.
+  const technical = `<a href="https://x.example/${CLAIM}" class="${CLAIM}" id="a" rel="noopener" target="_blank" aria-hidden="true" data-astro-cid-x="${CLAIM}">Liên hệ</a>`
+    + `<img src="https://x.example/a.jpg" srcset="a.jpg 1x" width="10" height="10" loading="lazy" alt="Logo"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16"></path></svg>`
+    + `<button data-gallery-thumb="https://content.pancake.vn/a.jpg" aria-pressed="false" aria-controls="m" tabindex="-1">Ảnh</button>`;
+  assert.deepEqual(copyLedger([technical]), ['alt: Logo', 'Liên hệ', 'Ảnh'].sort(compareCodePoints));
+  assert.ok(TECHNICAL_ATTRIBUTES.has('class') && !TECHNICAL_ATTRIBUTES.has('placeholder') && !TECHNICAL_ATTRIBUTES.has('data-quote-product'));
+  // Any attribute that is not technical, with any name, on any element, inside data-catalog too:
+  // a new line.
+  const arbName = fc.oneof(fc.constantFrom('placeholder', 'label', 'aria-description', 'aria-valuetext', 'data-quote-product', 'data-tooltip'),
+    fc.stringMatching(/^[a-z][a-z0-9]{0,8}(-[a-z0-9]{1,6}){0,2}$/u).map((s) => `data-${s}`)).filter((n) => !n.startsWith('data-astro-') && !n.startsWith('data-copy-template') && !TECHNICAL_ATTRIBUTES.has(n));
+  const arbNovel = fc.tuple(arbWords, fc.nat(1e9)).map(([ws, n]) => `${ws.join(' ')} §${n}`);
+  fc.assert(fc.property(arbPage, arbNovel, arbName, fc.constantFrom('div', 'button', 'span', 'input', 'li'), fc.boolean(), (page, value, name, tag, inCatalog) => {
+    const before = render(page);
+    const el = tag === 'input' ? `<input ${name}="${value}">` : `<${tag} ${name}="${value}"></${tag}>`;
+    const after = before.replace('<body>', `<body>${inCatalog ? `<span data-catalog>${el}</span>` : el}`);
+    assert.deepEqual(diffLedger(copyLedger([before]), copyLedger([after])).added, [`${name}: ${value.normalize('NFC')}`]);
+  }), propertyOptions(t, { examples: [[[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-quote-product', 'button', false]] }));
+});
+
+// What a script may show (textContent, a validation message) is in its strings; what a style may
+// show is in its strings (content: "…"). Their code is not copy. noscript, template and svg text
+// is shown (without JavaScript, when a script clones the template, as a drawing or a tooltip).
+test('noscript, template and svg text are copy; of a script or a style only the strings are', () => {
+  const html = '<body><script>var a = "Có show room."; el.textContent = `Gọi ${n} ngay`; if (/x"y/.test(s)) f(\'click\')</script><style>p{}</style><noscript>x</noscript><template><p>y</p></template><svg><text>z</text></svg><div class="row"><span>noithatminhphuc.com</span></div></body>';
+  assert.deepEqual(copyLedger([html]), ['noithatminhphuc.com', 'script: Có show room.', 'script: Gọi', 'script: click', 'script: ngay', 'x', 'y', 'z'].sort(compareCodePoints));
   assert.deepEqual(pageCopyLines(html), copyLedger([html]));
+  // A JSON-LD block is read as JSON-LD, not as a script.
+  assert.deepEqual(copyLedger(['<script type="application/ld+json">{"@type":"Thing","name":"A"}</script>']), ['jsonld: Thing.name: A']);
+  // CSS: the strings of a declaration are copy (content, quotes, a custom property a content may
+  // use), except those that name a font or a @property syntax; selectors, url() and comments are not.
+  const css = '/* "Có show room." */ @charset "UTF-8"; [data-x="y"]::before{content:"Giao hàng miễn phí";--tw-content:\'Hỗ trợ 24/7\'} .q{quotes:"«" "»"} body{font-family:"Be Vietnam Pro",sans-serif;background:url("a b.png")} @property --x{syntax:"*";inherits:false} :root{--font-sans:"Be Vietnam Pro"}';
+  assert.deepEqual(copyLedger([`<head><style>${css}</style></head>`]), ['css: Giao hàng miễn phí', 'css: Hỗ trợ 24/7', 'css: «', 'css: »']);
+  // A script or a stylesheet the page loads from its own origin is read through `asset`; one from
+  // another origin is not ours; a same-origin one that cannot be read fails the read.
+  const page = '<head><link rel="stylesheet" href="/_astro/a.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=X"><script type="module" src="/_astro/a.js"></script></head><body></body>';
+  const assets = { '/_astro/a.css': '.a::after{content:"Có show room."}', '/_astro/a.js': 'document.title="Gọi ngay"' };
+  assert.deepEqual(pageCopyLines(page, { asset: (href) => assets[href] }), ['css: Có show room.', 'script: Gọi ngay']);
+  assert.throws(() => pageCopyLines(page, { asset: () => undefined }), /\/_astro\/a\.(css|js) from its own origin/u);
+  assert.throws(() => pageCopyLines(page), /pass \{ asset \}/u);
 });
 
 // The page side (src/lib/copy-text.ts) writes the templates this module reads.
@@ -280,4 +345,7 @@ test('copyText, copyAttribute and jsonLdTemplate write templates the ledger read
   assert.equal(JSON.stringify({ price: catalog(130000) }), '{"price":130000}');
   assert.equal(templateOf('Không có giá trị'), undefined);
   assert.deepEqual(copyAttribute('alt', 'Logo'), { alt: 'Logo' });
+  // Any attribute: a catalog value a script shows (the quote dialog's product) is marked the same way.
+  assert.deepEqual(copyAttribute('data-quote-product', catalog('Ghế CNC')), { 'data-quote-product': 'Ghế CNC', 'data-copy-template-data-quote-product': '[catalog]' });
+  assert.deepEqual(copyLedger([`<button${attrs(copyAttribute('data-quote-product', catalog('Ghế CNC')))}>Nhận báo giá</button>`]), ['Nhận báo giá']);
 });

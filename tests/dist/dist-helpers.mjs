@@ -108,10 +108,21 @@ export function builtPages() {
 }
 
 /**
- * Copy lines of every page of the build by URL path (tests/helpers/copy-ledger.mjs): the one
- * reading of the build behind tests/dist/copy-ledger.test.mjs and `pnpm copy:accept`, so the test
- * and the script cannot disagree on what the ledger is.
+ * Text of a file of the static output a page loads by its same-origin path (/_astro/x.css), or
+ * undefined when the output has no such asset.
+ */
+export function builtAsset(href) {
+  const rel = decodeURIComponent(href.split(/[?#]/u)[0]).replace(/^\//u, '');
+  const abs = path.join(STATIC, rel);
+  return isAsset(rel) && existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : undefined;
+}
+
+/**
+ * Copy lines of every page of the build by URL path (tests/helpers/copy-ledger.mjs), with the
+ * scripts and stylesheets each page loads from the output: the one reading of the build behind
+ * tests/dist/copy-ledger.test.mjs and `pnpm copy:accept`, so the test and the script cannot
+ * disagree on what the ledger is.
  */
 export async function builtCopyByRoute() {
-  return new Map([...await builtPages()].map(([route, html]) => [route, pageCopyLines(html)]));
+  return new Map([...await builtPages()].map(([route, html]) => [route, pageCopyLines(html, { asset: builtAsset })]));
 }
