@@ -7,9 +7,11 @@ import cloudflare from '@astrojs/cloudflare';
 import { resolveSiteUrl } from './src/lib/seo/site-url.ts';
 
 // Paths of the built pages that carry `<meta name="robots" content="noindex...">`: the blog before
-// its first post, and any category with no model yet (the page decides that from its model count,
-// so a category leaves this set as soon as a model is mapped to it). Filled from the built HTML
-// in `astro:build:done`, which runs before the sitemap integration's (integrations run in order).
+// its first published post, and any category with no model yet (the page decides that from its
+// model count, so a category leaves this set as soon as a model is mapped to it). Filled from the
+// built HTML in `astro:build:done`, which runs before the sitemap integration's (integrations run
+// in order). Blog posts: every published post has a page and is listed; a draft has no page, so
+// it never is (src/lib/blog/select-posts.ts).
 const noindexPaths = new Set();
 /** @returns {import('astro').AstroIntegration} */
 const collectNoindexPages = () => ({
