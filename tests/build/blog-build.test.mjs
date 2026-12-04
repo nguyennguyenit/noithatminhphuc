@@ -122,6 +122,13 @@ test('a published post is built with its parts and listed; the draft is built no
   assert.doesNotMatch(JSON.stringify(blocks), /LocalBusiness|openingHours|PostalAddress|"price"|Offer/);
   assert.deepEqual(fab.findFabricated(doc.querySelector('main').text), []);
 
+  // Whole output: the fixture is the only post page, and the only page with a BlogPosting.
+  const pages = readdirSync(out(''), { recursive: true }).map(String).filter((f) => f.endsWith('.html')).map((f) => f.split(path.sep).join('/'));
+  assert.deepEqual(pages.filter((f) => /^blog\/[^/]+\/index\.html$/.test(f)), [`blog/${POST}/index.html`]);
+  assert.ok(pages.length > 30 && pages.includes('index.html') && pages.includes('blog/index.html'), `pages inspected: ${pages.length}`);
+  const postings = (f) => JSON.stringify(ld(html(f))).match(/"@type":"BlogPosting"/g)?.length ?? 0;
+  for (const f of pages) assert.equal(postings(f), f === `blog/${POST}/index.html` ? 1 : 0, f);
+
   // The gate on the built post body: clean, and a forbidden sentence added to it is flagged.
   const body = doc.querySelector('[data-post-body]').innerHTML;
   const builtGate = (html) => checkPostContent({ file: `dist/blog/${POST}/index.html`, html, frontmatter: [] }, fab);

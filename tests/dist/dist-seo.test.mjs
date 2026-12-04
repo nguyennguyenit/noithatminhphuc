@@ -3,7 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parsePost } from '../helpers/blog-fixtures.mjs';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
+import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, SITE, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
 
@@ -174,9 +178,15 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   assert.equal(urls.length, 2 + listedCategories + 29 + 3 + blogPages.length, `categories with models: ${listedCategories}, blog pages: ${blogPages.length}`);
 });
 
-test('each blog post page: one BlogPosting on its canonical URL, breadcrumb Trang chủ > Blog > title, og:type article; none elsewhere', () => {
-  const postFiles = htmlPages().filter((f) => /^blog\/[^/]+\/index\.html$/.test(f));
-  for (const f of htmlPages()) {
+test('built post pages are exactly the published posts; one BlogPosting on each (canonical URL, breadcrumb Trang chủ > Blog > title, og:type article), none on any other page', () => {
+  const sources = readdirSync(path.join(REPO, 'src/content/blog')).filter((f) => f.endsWith('.md'));
+  const published = sources.map((f) => blogPostSchema.parse(parsePost(readFileSync(path.join(REPO, 'src/content/blog', f), 'utf8')).frontmatter)).filter((d) => !d.draft).map((d) => d.slug);
+  const pages = htmlPages();
+  const postFiles = pages.filter((f) => /^blog\/[^/]+\/index\.html$/.test(f));
+  assert.deepEqual([...postFiles].sort(), published.map((s) => `blog/${s}/index.html`).sort(), 'one post page per published post, none otherwise');
+  for (const f of ['index.html', 'blog/index.html', ...productFiles]) assert.ok(pages.includes(f), `${f} not built`);
+  assert.ok(pages.length > productFiles.length + 1, `pages inspected: ${pages.length}`);
+  for (const f of pages) {
     const root = page(f);
     const posts = ofType(root, 'BlogPosting');
     assert.equal(posts.length, postFiles.includes(f) ? 1 : 0, f);
