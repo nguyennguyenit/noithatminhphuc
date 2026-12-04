@@ -1,8 +1,9 @@
 // Words that state a shop policy or a service commitment (warranty, maintenance, delivery, returns,
 // opening hours, payment, deposit, assembly, ...). src/data/shop-policy.json is the single source of
 // truth for every such sentence, so outside it these words may appear only:
-// - in src: nowhere except the JSON and the blog content-gate (a matcher, not page copy;
-//   POLICY_WORDING_SOURCE_PATHS; tests/props/policy-phrases-fail-closed.test.mjs scans the rest);
+// - in src: nowhere except the JSON, the blog content-gate (a matcher, not page copy;
+//   POLICY_WORDING_SOURCE_PATHS, exact paths) and blog drafts, which are never built
+//   (tests/helpers/src-scan.mjs; tests/props/policy-phrases-fail-closed.test.mjs scans the rest);
 // - on a page: inside a [data-claim] element whose whole text is claimText(id), or inside a
 //   [data-policy-title] element whose whole text is the policy page's title
 //   (tests/helpers/claim-surfaces.mjs, used on the static build, the dev server and in tests/props).

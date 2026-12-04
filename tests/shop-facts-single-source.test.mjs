@@ -5,18 +5,16 @@
 // confirmedFact() remains only for the unconfirmed store locations.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { POLICY_WORDING_SOURCE_PATHS } from './helpers/policy-phrases.mjs';
+import { scannedSrcFiles } from './helpers/src-scan.mjs';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const existsInSrc = (rel) => existsSync(path.join(SRC, rel));
 
-const files = readdirSync(SRC, { recursive: true, withFileTypes: true })
-  .filter((e) => e.isFile())
-  .map((e) => path.relative(SRC, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
-  .filter((rel) => !POLICY_WORDING_SOURCE_PATHS.has(rel) && /\.(astro|ts|mts|js|mjs|json|md|mdx)$/.test(rel));
+// Skips the exact POLICY_WORDING_SOURCE_PATHS and blog drafts only (tests/helpers/src-scan.mjs).
+const files = await scannedSrcFiles(SRC, /\.(astro|ts|mts|js|mjs|json|md|mdx)$/);
 
 /** Every match of `re` in src (the source of truth excluded), as "file:line: text". */
 function hits(re) {

@@ -1,7 +1,8 @@
 // Policy and service-commitment wording (bảo hành, bảo trì, giao hàng, đổi trả, giờ mở cửa, ...;
 // tests/helpers/policy-phrases.mjs) has one place: src/data/shop-policy.json, the single source of
 // truth, shown on a page only through <Claim> (or the policy page template). The guard is fail-closed:
-// - src: no file but the JSON contains such wording, in any sentence;
+// - src: no file but the JSON contains such wording, in any sentence (the blog matcher and blog
+//   drafts excepted: tests/helpers/src-scan.mjs);
 // - a page: such wording outside a [data-claim] element whose whole text is claimText(id) (or a
 //   [data-policy-title] element showing the policy page's title) is reported by claimSurfaceReport,
 //   the check tests/dist/claims-everywhere.test.mjs runs on every built page.
@@ -10,7 +11,7 @@
 // checks read only [data-claim] text and "bảo hành" + a digit, so it passed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
@@ -18,25 +19,26 @@ import raw from '../../src/data/shop-policy.json' with { type: 'json' };
 import { claimSurfaceReport, POLICY_TITLES } from '../helpers/claim-surfaces.mjs';
 import { POLICY_PHRASES, POLICY_WORDING_SOURCE_PATHS, policyPhrasesIn } from '../helpers/policy-phrases.mjs';
 import { propertyOptions } from '../helpers/fast-check-options.mjs';
+import { scannedSrcFiles, srcFiles as allSrcFiles } from '../helpers/src-scan.mjs';
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
 const CLAIMS = Object.fromEntries(Object.entries(raw.claims).map(([id, c]) => [id, c.text]));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const srcFiles = readdirSync(SRC, { recursive: true, withFileTypes: true })
-  .filter((e) => e.isFile())
-  .map((e) => path.relative(SRC, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
-  .filter((rel) => /\.(astro|ts|mts|js|mjs|json|md|mdx|html|css)$/.test(rel));
+const srcFiles = allSrcFiles(SRC);
+// Every scanned file but the exact POLICY_WORDING_SOURCE_PATHS and blog drafts (draft: true, or no
+// flag), as the blog collection reads them; a published post is scanned (tests/helpers/src-scan.mjs).
+const scanned = await scannedSrcFiles(SRC, /\.(astro|ts|mts|js|mjs|json|md|mdx|html|css)$/);
 
 test('src: no policy or service-commitment wording outside src/data/shop-policy.json', () => {
-  assert.ok(srcFiles.includes('data/shop-policy.json') && srcFiles.includes('config/site.ts') && srcFiles.includes('components/home/WhyChooseUsSection.astro'), 'positive control: the scan reads src');
+  assert.ok(srcFiles.includes('data/shop-policy.json') && scanned.includes('config/site.ts') && scanned.includes('components/home/WhyChooseUsSection.astro'), 'positive control: the scan reads src');
   // content-gate.ts arrived with #15; on older trees it is absent. When present it must be skipped
   // (it is a matcher and would otherwise fail this test on its own topic list).
   if (srcFiles.includes('lib/blog/content-gate.ts')) {
     assert.ok(POLICY_WORDING_SOURCE_PATHS.has('lib/blog/content-gate.ts'), 'content-gate.ts must be a skipped wording source');
   }
   const hits = [];
-  for (const rel of srcFiles.filter((f) => !POLICY_WORDING_SOURCE_PATHS.has(f))) {
+  for (const rel of scanned) {
     readFileSync(path.join(SRC, rel), 'utf8').split('\n').forEach((line, i) => {
       for (const { phrase } of policyPhrasesIn(line)) hits.push(`src/${rel}:${i + 1}: ${phrase}: ${line.trim()}`);
     });
