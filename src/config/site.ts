@@ -5,7 +5,7 @@
 // not confirmed yet (`locations`) stays here with `confirmed: false` and is not rendered; once
 // rendered, its text is a new line of the visible-copy ledger, tests/copy-ledger.txt, shown in the
 // PR's diff.
-import type { ClaimId } from '@lib/shop-policy/shop-policy';
+import type { ClaimId, PolicyTopic } from '@lib/shop-policy/shop-policy';
 
 export interface StoreFact<T> {
   value: T;
@@ -61,9 +61,12 @@ export const secondaryLinks = [
  *  and is required, so no area is ever sent that the customer did not pick. */
 export const quoteAreas = ['TP. Hồ Chí Minh', 'Hà Nội', 'Tỉnh khác'] as const;
 
-/** Questions shown on the contact page. An answer that states a shop fact starts with that claim,
- *  shown verbatim from src/data/shop-policy.json, followed by `a`. */
-export const faqs: { q: string; claim?: ClaimId; a: string }[] = [
+/** Questions shown on the contact page. A question about a shop policy is that policy page's title
+ *  (`policy`) and its answer is the claim, both verbatim from src/data/shop-policy.json and nothing
+ *  else: no policy or service wording is written here (tests/props/policy-phrases-fail-closed.test.mjs). */
+export type Faq = { q: string; a: string } | { policy: PolicyTopic; claim: ClaimId };
+
+export const faqs: Faq[] = [
   {
     q: 'Giá trên web là giá gì?',
     a: 'Giá hiển thị dạng “Từ X đ” là giá thấp nhất của mẫu. Giá chính xác theo màu và số lượng sẽ có trong báo giá gửi bạn.',
@@ -72,21 +75,22 @@ export const faqs: { q: string; claim?: ClaimId; a: string }[] = [
     q: 'Báo giá gồm những gì?',
     a: 'Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.',
   },
-  { q: 'Bảo hành bao lâu?', claim: 'warranty', a: 'Liên hệ hotline nếu cần hỗ trợ bảo trì.' },
+  { policy: 'bao-hanh', claim: 'warranty' },
 ];
 
 export type ServiceIcon = 'shield' | 'message' | 'phone';
 
-/** A service band item: its heading is either a claim (shown verbatim) or a plain title. */
-export type ServiceHighlight = { icon: ServiceIcon; text: string } & ({ claim: ClaimId } | { title: string });
+/** A service band item: either a claim (shown verbatim, alone: no line under it, which would be
+ *  service wording outside the data) or a plain title with a line of text. */
+export type ServiceHighlight = { icon: ServiceIcon } & ({ claim: ClaimId } | { title: string; text: string });
 
 /**
  * Service band items (home page and product pages): the warranty claim, "Báo giá qua Zalo" and the
- * hotline. No delivery, assembly or showroom items.
+ * hotline. Other shop policies stay on their policy pages.
  */
 export function serviceHighlights(): ServiceHighlight[] {
   return [
-    { icon: 'shield', claim: 'warranty', text: 'Hỗ trợ bảo trì' },
+    { icon: 'shield', claim: 'warranty' },
     { icon: 'message', title: 'Báo giá qua Zalo', text: 'Gửi mẫu và số lượng' },
     { icon: 'phone', title: 'Gọi tư vấn', text: contact.hotline },
   ];

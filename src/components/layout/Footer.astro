@@ -8,13 +8,14 @@ import { MENU_LINKS } from '@lib/navigation';
 import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
 import { buildYear, copyText, templateOf } from '@lib/copy-text';
 
-// Policy links come from src/data/shop-policy.json: one per policy page, labelled with its title.
-const supportLinks = [
+// Policy links come from src/data/shop-policy.json: one per policy page, labelled with its title
+// (data-policy-title: the only place outside a claim where policy wording may stand).
+const supportLinks: { href: string; label: string; policy?: string }[] = [
   { href: '/lien-he/', label: 'Nhận báo giá' },
   { href: '/theo-kieu-quan/', label: 'Theo kiểu quán' },
   { href: '/cong-trinh/', label: 'Công trình' },
   { href: '/blog/', label: 'Blog' },
-  ...policyTopics.map((topic) => ({ href: policyHref(topic), label: policyPage(topic).title })),
+  ...policyTopics.map((topic) => ({ href: policyHref(topic), label: policyPage(topic).title, policy: topic })),
 ];
 
 const copyright = copyText`© ${buildYear(new Date().getFullYear())} Nội Thất Minh Phúc`;
@@ -39,7 +40,7 @@ const places = confirmedFact(locations) ?? [];
       <div class="flex flex-col gap-2.5">
         <h2 class="font-semibold text-cream">Hỗ trợ</h2>
         {supportLinks.map((link) => (
-          <a href={link.href} class="text-cream/80 no-underline hover:text-cream">{link.label}</a>
+          <a href={link.href} data-policy-title={link.policy} class="text-cream/80 no-underline hover:text-cream">{link.label}</a>
         ))}
       </div>
       <div class="flex flex-col gap-2.5">

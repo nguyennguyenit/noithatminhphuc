@@ -16,7 +16,7 @@ const page = policyPage(Astro.params.topic as PolicyTopic);
 <BaseLayout title={page.title} description={page.description}>
   <Header slot="header" />
   <article class="max-w-3xl mx-auto px-4 md:px-6 lg:px-8 py-16" data-policy={page.topic}>
-    <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-8">{page.title}</h1>
+    <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-8" data-policy-title={page.topic}>{page.title}</h1>
     <ul class="list-disc pl-6 space-y-3 text-lg">
       {page.items.map((item) => <li data-claim={item.id}>{item.text}</li>)}
     </ul>

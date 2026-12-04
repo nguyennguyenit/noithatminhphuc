@@ -18,8 +18,12 @@ const items = serviceHighlights();
         <li class="flex items-start gap-4 py-8 pr-4">
           <Icon class="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
           <span class="flex flex-col gap-1">
-            {'claim' in item ? <Claim id={item.claim} class="font-semibold" /> : <span class="font-semibold">{item.title}</span>}
-            <span class="text-sm text-ink-muted">{item.text}</span>
+            {'claim' in item ? <Claim id={item.claim} class="font-semibold" /> : (
+              <>
+                <span class="font-semibold">{item.title}</span>
+                <span class="text-sm text-ink-muted">{item.text}</span>
+              </>
+            )}
           </span>
         </li>
       );
