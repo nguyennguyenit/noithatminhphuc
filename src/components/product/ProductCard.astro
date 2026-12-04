@@ -1,8 +1,9 @@
 ---
-// Product card: first POS image, model title and its "từ" price, linking to the model page.
+// Product card: first POS image, model title, "Từ X đ" price and a "Nhận báo giá" button
+// that opens the shared quote dialog for this model.
 import { productPath } from '@lib/catalog/public-urls';
 import type { PublicModel } from '@lib/catalog/types';
-import { formatPrice } from '@lib/utils';
+import { formatPriceFrom } from '@lib/utils';
 
 interface Props {
   model: PublicModel;
@@ -11,24 +12,24 @@ interface Props {
 const { model } = Astro.props;
 ---
 
-<a
-  href={productPath(model)}
-  class="group block bg-cream-50 rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300"
->
-  <div class="aspect-square relative overflow-hidden bg-sand-100">
-    <img
-      src={model.images[0]}
-      alt={model.title}
-      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-      width="400"
-      height="400"
-      loading="lazy"
-    />
-  </div>
-  <div class="p-4">
-    <h3 class="font-medium text-charcoal-800 group-hover:text-walnut-700 transition-colors line-clamp-2">
-      {model.title}
-    </h3>
-    <p class="mt-2 font-bold text-walnut-700" data-price-from={model.priceFrom}>Từ {formatPrice(model.priceFrom)}</p>
-  </div>
-</a>
+<article class="flex flex-col gap-2.5" data-product-card>
+  <a href={productPath(model)} class="group flex flex-col gap-3 text-ink no-underline">
+    <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-oak">
+      {model.images[0] ? (
+        <img
+          src={model.images[0]}
+          alt={model.title}
+          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          width="480"
+          height="600"
+          loading="lazy"
+        />
+      ) : (
+        <div class="img-placeholder h-full w-full" aria-hidden="true"></div>
+      )}
+    </div>
+    <h3 class="text-label font-semibold group-hover:text-brand">{model.title}</h3>
+    <span class="text-[15px] font-semibold text-brand" data-price-from={model.priceFrom}>{formatPriceFrom(model.priceFrom)}</span>
+  </a>
+  <button type="button" class="btn btn-outline min-h-11" data-quote-open data-quote-product={model.title}>Nhận báo giá</button>
+</article>

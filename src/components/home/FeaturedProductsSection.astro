@@ -8,30 +8,17 @@ const { models } = await getBuiltCatalog();
 const featured = models.slice(0, 8);
 ---
 
-<section class="py-20 bg-white">
-  <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-      <div>
-        <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
-          Mẫu bàn ghế
-        </span>
-        <h2 class="text-3xl md:text-4xl font-bold text-charcoal-800">
-          Sản phẩm yêu thích
-        </h2>
+{featured.length > 0 && (
+  <section class="wrap flex flex-col gap-10 py-16 md:py-24" id="featured-products">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div class="flex flex-col gap-3">
+        <span class="eyebrow">Giá từng mẫu</span>
+        <h2 class="heading-display text-[30px] md:text-h1">Mẫu bàn ghế cafe</h2>
       </div>
-      <a
-        href="/san-pham"
-        class="inline-flex items-center gap-2 text-walnut-700 hover:text-walnut-800 font-medium transition-colors"
-      >
-        Xem tất cả
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
-      </a>
+      <a href="/san-pham/" class="font-semibold no-underline">Xem tất cả →</a>
     </div>
-
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+    <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-6 lg:grid-cols-4">
       {featured.map((model) => <ProductCard model={model} />)}
     </div>
-  </div>
-</section>
+  </section>
+)}

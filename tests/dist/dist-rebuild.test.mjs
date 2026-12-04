@@ -1,6 +1,9 @@
-// Rebuild batch output: /catalog-public.json and /build-info.json from a snapshot build, the three
-// on-demand API routes, and the crons (wrangler.jsonc, none in vercel.json). Constants are written by hand.
-// Acceptance: reports/fable-acceptance-dot3.md D9, D10, D17 (D6 crons).
+// Rebuild batch output: /catalog-public.json and /build-info.json from a snapshot build and the three
+// on-demand API routes. Constants are written by hand. Every test reads the build inside itself, so
+// on an empty build each one fails on its own (scripts/test-nonempty.mjs --empty-build) instead of
+// the file failing while loading; the source-only checks (cache headers, crons) are in
+// tests/rebuild-json-headers-and-crons.test.mjs.
+// Acceptance: reports/fable-acceptance-dot3.md D9, D10, D17.
 // Run: env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,10 +12,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { REPO, STATIC, assertFreshBuild, page, staticFiles } from './dist-helpers.mjs';
-import { headersFor, parseHeaders, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { headersFor, redirectFor } from '../helpers/cloudflare-rules.mjs';
 import { CONFIG_FILE, STATIC_DIR, onDemandRoutes } from '../helpers/build-output.mjs';
 import { SECURITY_HEADERS } from '../../src/lib/http/security-headers.ts';
-import { wranglerConfig } from '../helpers/wrangler-config.mjs';
 
 assertFreshBuild();
 
@@ -30,16 +32,17 @@ const PRICE_FROM = {
 };
 const API_ROUTES = ['/api/pos-webhook', '/api/rebuild-cron', '/api/freshness-cron'];
 
-const publicBytes = readFileSync(path.join(STATIC, 'catalog-public.json'));
-const info = JSON.parse(readFileSync(path.join(STATIC, 'build-info.json'), 'utf8'));
-const vercel = JSON.parse(readFileSync(path.join(REPO, 'vercel.json'), 'utf8'));
+const readPublic = () => readFileSync(path.join(STATIC, 'catalog-public.json'));
+const readInfo = () => JSON.parse(readFileSync(path.join(STATIC, 'build-info.json'), 'utf8'));
 
 test('hand-written constants cover the 29 models', () => {
+  const info = readInfo();
   assert.equal(Object.keys(PRICE_FROM).length, 29);
   assert.deepEqual(info.models.map((m) => m.slug), Object.keys(PRICE_FROM).sort());
 });
 
 test('/catalog-public.json is byte-identical to the committed snapshot (snapshot build)', () => {
+  const publicBytes = readPublic();
   assert.equal(publicBytes.length, SNAPSHOT_BYTES);
   assert.equal(createHash('sha256').update(publicBytes).digest('hex'), SNAPSHOT_SHA256);
   assert.ok(publicBytes.equals(readFileSync(path.join(REPO, 'src/data/catalog-snapshot.json'))));
@@ -58,12 +61,13 @@ test('/catalog-public.json passes the catalog CLI check', () => {
 });
 
 test('/build-info.json: exactly 7 keys with the snapshot values', () => {
+  const info = readInfo();
   assert.deepEqual(Object.keys(info), ['schemaVersion', 'builtAt', 'catalogSource', 'catalogFetchedAt', 'catalogHash', 'variationCount', 'models']);
   assert.equal(info.schemaVersion, 1);
   assert.equal(info.catalogSource, 'snapshot');
   assert.equal(info.catalogFetchedAt, '2026-11-30T23:01:00.000Z');
   assert.equal(info.catalogHash, SNAPSHOT_SHA256);
-  assert.equal(info.catalogHash, createHash('sha256').update(publicBytes).digest('hex'));
+  assert.equal(info.catalogHash, createHash('sha256').update(readPublic()).digest('hex'));
   assert.equal(info.variationCount, 101);
   assert.match(info.builtAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   const built = Date.parse(info.builtAt);
@@ -72,6 +76,7 @@ test('/build-info.json: exactly 7 keys with the snapshot values', () => {
 });
 
 test('/build-info.json models: sorted by slug, prices equal the hand-written constants and each page', () => {
+  const info = readInfo();
   const slugs = info.models.map((m) => m.slug);
   assert.deepEqual(slugs, [...slugs].sort());
   for (const m of info.models) {
@@ -84,36 +89,6 @@ test('/build-info.json models: sorted by slug, prices equal the hand-written con
     const slug = f.split('/')[2];
     const own = page(f).querySelectorAll('[data-price-from]').filter((el) => !el.closest('a')).map((el) => Number(el.getAttribute('data-price-from')));
     assert.deepEqual([...new Set(own)], [info.models.find((m) => m.slug === slug)?.priceFrom], f);
-  }
-});
-
-test('public/_headers attaches no Cache-Control to the two JSON files (only /images/* is immutable)', () => {
-  const rules = parseHeaders();
-  // Positive control: the site-wide rule must be seen to match, or the check below is empty.
-  assert.ok(rules.some((r) => r.pattern === '/*'), 'the site-wide rule exists');
-  assert.equal(headersFor('/images/logo.png', rules)['cache-control'], 'public, max-age=31536000, immutable');
-  for (const p of ['/build-info.json', '/catalog-public.json']) {
-    const h = headersFor(p, rules);
-    assert.equal(h['x-content-type-options'], 'nosniff', `${p}: the site-wide rule applies`);
-    assert.equal(h['cache-control'], undefined, `${p}: no Cache-Control from _headers`);
-  }
-});
-
-// `source` in vercel.json headers is a regex-style pattern (`/(.*)`, `/images/(.*)`): use it as
-// is. Escaping `.` would turn `(.*)` into `(\.*)` and silently skip the site-wide rule.
-const ruleMatches = (source, p) => new RegExp(`^${source}$`).test(p);
-
-test('vercel.json headers (still served on Vercel) set no Cache-Control on the two JSON files', () => {
-  // Positive control: the site-wide rule must be seen to match, or the check below is empty.
-  assert.ok(ruleMatches('/(.*)', '/build-info.json'), '/(.*) matches /build-info.json');
-  assert.ok(ruleMatches('/(.*)', '/catalog-public.json'), '/(.*) matches /catalog-public.json');
-  assert.ok(!ruleMatches('/images/(.*)', '/build-info.json'), 'negative control');
-  for (const p of ['/build-info.json', '/catalog-public.json']) {
-    const matched = (vercel.headers ?? []).filter((rule) => ruleMatches(rule.source, p));
-    assert.ok(matched.some((rule) => rule.source === '/(.*)'), `${p}: the site-wide rule is checked`);
-    for (const rule of matched) {
-      assert.ok(!rule.headers.some((h) => h.key.toLowerCase() === 'cache-control'), `${rule.source} sets Cache-Control on ${p}`);
-    }
   }
 });
 
@@ -142,16 +117,4 @@ test('every on-demand route of the build gets the public/_headers security heade
     assert.deepEqual(headersFor(route), expected, route);
     assert.equal(redirectFor(route), null, route);
   }
-});
-
-test('crons: two daily Cron Triggers in wrangler.jsonc, none in vercel.json', () => {
-  assert.equal(vercel.crons, undefined, 'vercel.json declares no cron (one cron source)');
-  const crons = wranglerConfig().triggers.crons;
-  assert.deepEqual(crons, ['0 20 * * *', '0 0 * * *']);
-  const daily = /^(\d{1,2}) (\d{1,2}) \* \* \*$/;
-  for (const c of crons) {
-    const m = daily.exec(c);
-    assert.ok(m && Number(m[1]) <= 59 && Number(m[2]) <= 23, c);
-  }
-  assert.equal(daily.test('*/15 * * * *'), false, 'negative control');
 });

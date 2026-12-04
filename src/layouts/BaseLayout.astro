@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
 
 interface Props {
@@ -10,13 +11,21 @@ interface Props {
   /** Keep placeholder pages (the blog before its first post, a category with no model yet) out of
    *  search results; their links are still followed (`noindex,follow`). */
   noindex?: boolean;
+  /** Open Graph type: `article` on a blog post (with its dates), `website` elsewhere. */
+  ogType?: 'website' | 'article';
+  /** ISO dates of an article, shown as article:published_time / article:modified_time. */
+  publishedTime?: string;
+  modifiedTime?: string;
 }
 
 const {
   title,
-  description = 'Bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện cho quán, giá từng mẫu. Hotline, Zalo 0799 169 486.',
+  description = 'Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.',
   image = '/images/logo.png',
   noindex = false,
+  ogType = 'website',
+  publishedTime,
+  modifiedTime,
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
@@ -47,7 +56,9 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <link rel="apple-touch-icon" href="/images/logo.png" />
 
     <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    {ogType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {ogType === 'article' && modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -61,11 +72,11 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={imageUrl} />
 
-    <!-- Fonts - Be Vietnam Pro -->
+    <!-- Fonts: Be Vietnam Pro (text) + Playfair Display (headings), both with Vietnamese glyphs -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap"
       rel="stylesheet"
     />
 
@@ -85,7 +96,7 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
       </>
     )}
   </head>
-  <body class="min-h-screen flex flex-col">
+  <body class="flex min-h-screen flex-col">
     <slot name="header" />
 
     <main class="flex-1">
@@ -93,5 +104,6 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     </main>
 
     <slot name="footer" />
+    <QuoteDialog />
   </body>
 </html>

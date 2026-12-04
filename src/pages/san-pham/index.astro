@@ -1,10 +1,9 @@
 ---
-// "Bàn ghế cafe" hub: every model, grouped by category order, with category tabs.
+// "Bàn ghế cafe" hub: every model in category order, with quick filters and sort.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import Breadcrumb from '@components/common/Breadcrumb.astro';
-import ProductCard from '@components/product/ProductCard.astro';
+import CatalogView from '@components/product/CatalogView.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { HUB_NAME } from '@lib/catalog/taxonomy';
 import { NAV_CATEGORIES } from '@lib/navigation';
@@ -17,29 +16,15 @@ const models = NAV_CATEGORIES.flatMap((cat) => byCategory[cat.slug]);
   title={HUB_NAME}
   description={`${HUB_NAME} Minh Phúc: ${models.length} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.`}
 >
-  <Header slot="header" />
+  <Header slot="header" active="/san-pham/" />
 
-  <div class="bg-white py-8 lg:py-12">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-      <Breadcrumb items={[{ label: HUB_NAME, href: '/san-pham/' }]} />
-
-      <div class="mb-8">
-        <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-2">{HUB_NAME}</h1>
-        <p class="text-charcoal-800/60">{models.length} mẫu cho quán cafe, giá từ của từng mẫu.</p>
-      </div>
-
-      <div class="flex flex-wrap gap-3 mb-8">
-        <a href="/san-pham" class="px-4 py-2 bg-walnut-700 text-white rounded-full font-medium">Tất cả</a>
-        {NAV_CATEGORIES.map((cat) => (
-          <a href={cat.href} class="px-4 py-2 bg-cream-50 hover:bg-oak-200 text-charcoal-800 rounded-full transition-colors">{cat.name}</a>
-        ))}
-      </div>
-
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-        {models.map((model) => <ProductCard model={model} />)}
-      </div>
-    </div>
-  </div>
+  <CatalogView
+    title={HUB_NAME}
+    description={`${models.length} mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.`}
+    models={models}
+    activeHref="/san-pham/"
+    breadcrumb={[{ label: HUB_NAME, href: '/san-pham/' }]}
+  />
 
   <Footer slot="footer" />
 </BaseLayout>

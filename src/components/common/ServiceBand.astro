@@ -1,0 +1,27 @@
+---
+// Band of service items from src/config/site.ts (unconfirmed facts are left out there).
+import ShieldCheck from 'lucide-astro/ShieldCheck';
+import MessageSquare from 'lucide-astro/MessageSquare';
+import Phone from 'lucide-astro/Phone';
+import { serviceHighlights } from '@/config/site';
+
+const icons = { shield: ShieldCheck, message: MessageSquare, phone: Phone };
+const items = serviceHighlights();
+---
+
+<section class="border-y border-line bg-surface">
+  <ul class:list={['wrap grid grid-cols-2', items.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-2']}>
+    {items.map((item) => {
+      const Icon = icons[item.icon];
+      return (
+        <li class="flex items-start gap-4 py-8 pr-4">
+          <Icon class="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
+          <span class="flex flex-col gap-1">
+            <span class="font-semibold">{item.title}</span>
+            <span class="text-sm text-ink-muted">{item.text}</span>
+          </span>
+        </li>
+      );
+    })}
+  </ul>
+</section>

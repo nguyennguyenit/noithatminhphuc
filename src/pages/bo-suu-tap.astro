@@ -1,22 +1,23 @@
 ---
-// Collections page: the four product categories (kept because the menu links here).
+// Collections page: every catalog category as tiles (kept because old links point here).
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import CategoryGridSection from '@components/home/CategoryGridSection.astro';
+import { MENU_CATEGORIES } from '@lib/navigation';
 ---
 
-<BaseLayout title="Bộ sưu tập" description="Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện.">
+<BaseLayout
+  title="Bộ sưu tập"
+  description={`Các danh mục bàn ghế cafe Minh Phúc: ${MENU_CATEGORIES.map((c) => c.name.toLowerCase()).join(', ')}.`}
+>
   <Header slot="header" />
 
-  <div class="bg-white">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pt-8 lg:pt-12">
-      <Breadcrumb items={[{ label: 'Bộ sưu tập', href: '/bo-suu-tap/' }]} />
-      <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800">Bộ sưu tập</h1>
-    </div>
-    <CategoryGridSection />
+  <div class="wrap pt-6 md:pt-8">
+    <Breadcrumb items={[{ label: 'Bộ sưu tập', href: '/bo-suu-tap/' }]} />
   </div>
+  <CategoryGridSection as="h1" title="Bộ sưu tập" />
 
   <Footer slot="footer" />
 </BaseLayout>

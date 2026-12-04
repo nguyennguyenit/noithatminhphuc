@@ -1,52 +1,88 @@
 /* Tailwind CSS 4 - CSS-first configuration */
 @import "tailwindcss";
 
-/* Custom theme configuration */
+/*
+ * Design tokens for the café furniture redesign (see the "Design Tokens" artboard).
+ * Every token becomes a CSS variable and a Tailwind utility, e.g. `bg-brand`,
+ * `text-ink-muted`, `rounded-lg`, `font-display`, `text-h1`, `max-w-site`.
+ */
 @theme {
-  /* Colors - Scandinavian Warm palette */
-  --color-walnut-700: #5D4037;
-  --color-walnut-800: #4E342E;
-  --color-oak-200: #D7CCC8;
-  --color-cream-50: #FAF8F5;
-  --color-charcoal-800: #3E3E3E;
-  --color-sage-500: #8BA888;
-  --color-terra-500: #C67B5C;
-  --color-sand-100: #E8E0D5;
+  /* Colors — surfaces */
+  --color-cream: #F7F2EA;        /* page background */
+  --color-surface: #FFFFFF;      /* alternating blocks, cards, inputs */
+  --color-sand: #EFE6DA;         /* soft emphasis blocks, secondary chips */
+  --color-oak: #E9DFD2;          /* image placeholders */
 
-  /* Semantic colors */
-  --color-success: #8BA888;
-  --color-warning: #C67B5C;
-  --color-error: #C75050;
-  --color-info: #6B9AC4;
+  /* Colors — text and lines */
+  --color-ink: #2B2520;          /* headings, body text, dark blocks */
+  --color-ink-deep: #221D19;     /* footer */
+  --color-ink-muted: #5A4E45;    /* descriptions (7.2:1 on cream) */
+  --color-ink-subtle: #6B5F55;   /* captions, meta (5.6:1 on cream) */
+  --color-line: #E2D7C9;         /* dividers, card borders */
+  --color-line-strong: #D8CBBB;  /* input borders, idle chips */
 
-  /* Font family */
+  /* Colors — accents and states */
+  --color-brand: #7A4A2E;        /* primary buttons, prices, links (from the logo) */
+  --color-brand-hover: #5E3822;
+  --color-moss: #5F7A5C;         /* product-type badges (white text 4.75:1) */
+  --color-success: #3F5A3C;
+  --color-clay-light: #E0B89B;   /* small labels on dark blocks */
+  --color-error: #B3261E;
+
+  /* Legacy aliases kept for components not yet migrated to the tokens above. */
+  --color-walnut-700: #7A4A2E;
+  --color-walnut-800: #5E3822;
+  --color-oak-200: #E9DFD2;
+  --color-cream-50: #F7F2EA;
+  --color-charcoal-800: #2B2520;
+  --color-sand-100: #E2D7C9;
+  --color-sand-200: #E2D7C9;
+  --color-sand-300: #D8CBBB;
+
+  /* Typography */
+  --font-display: 'Playfair Display', Georgia, serif;
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --text-hero: 4rem;          --text-hero--line-height: 1.05;
+  --text-display: 3.5rem;     --text-display--line-height: 1.05;
+  --text-h1: 2.75rem;         --text-h1--line-height: 1.1;
+  --text-h2: 2rem;            --text-h2--line-height: 1.15;
+  --text-h3: 1.5rem;          --text-h3--line-height: 1.3;
+  --text-body-lg: 1.125rem;   --text-body-lg--line-height: 1.65;
+  --text-label: 1.0625rem;    --text-label--line-height: 1.35;
+  --text-eyebrow: 0.8125rem;  --text-eyebrow--letter-spacing: 0.14em;
 
-  /* Animation durations */
+  /* Radius and shadow */
+  --radius-sm: 12px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --shadow-float: 0 18px 40px rgb(43 37 32 / 0.12);
+
+  /* Layout */
+  --container-site: 80rem;
+
+  /* Motion */
   --duration-fast: 150ms;
   --duration-normal: 250ms;
   --duration-slow: 400ms;
-
-  /* Custom easing */
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Base styles */
 @layer base {
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-cream-50 text-charcoal-800 font-sans antialiased;
+    @apply bg-cream text-ink font-sans antialiased;
   }
 
   /* Focus styles for accessibility */
   :focus-visible {
-    @apply outline-none ring-2 ring-walnut-700/20 ring-offset-2;
+    @apply outline-none ring-2 ring-brand/40 ring-offset-2;
   }
 
-  /* Reduced motion preference */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -56,14 +92,100 @@
   }
 }
 
-/* Custom utilities */
+@layer components {
+  /* Page container: 1280px max, 32px gutter on desktop, 16px on mobile. */
+  .wrap {
+    @apply mx-auto w-full max-w-site px-4 md:px-8;
+  }
+
+  .eyebrow {
+    @apply text-eyebrow font-semibold uppercase text-brand;
+  }
+
+  .heading-display {
+    @apply font-display font-medium tracking-[-0.01em];
+  }
+
+  /* Buttons: 48px high, pill shaped. */
+  .btn {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-pill px-6 text-[15px] font-semibold no-underline transition-colors;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-hover;
+  }
+  .btn-outline {
+    @apply border border-ink bg-transparent text-ink hover:bg-ink hover:text-cream;
+  }
+  .btn-light {
+    @apply bg-cream text-ink hover:bg-sand;
+  }
+  .btn-outline-light {
+    @apply border border-cream/50 text-cream hover:bg-cream/10;
+  }
+
+  /* Image placeholder shown until real photos are uploaded. */
+  .img-placeholder {
+    @apply flex items-center justify-center bg-oak text-ink-subtle/50;
+  }
+
+  /* Form field label + control, used by the contact page and the quote dialog. */
+  .field {
+    @apply flex flex-col gap-1.5 text-sm font-semibold text-ink;
+  }
+  .field-control {
+    @apply min-h-12 w-full rounded-md border border-line-strong bg-surface px-3.5 text-[15px] font-normal text-ink placeholder:text-ink-subtle/70 focus:border-brand;
+  }
+
+  /* Markdown body of a blog post (src/pages/blog/[slug].astro). */
+  .post-body {
+    @apply flex flex-col gap-5 text-base leading-[1.75] md:text-[17px];
+  }
+  .post-body h2 {
+    @apply mt-6 scroll-mt-6 font-display text-[26px] font-medium leading-tight md:text-[32px];
+  }
+  .post-body h3 {
+    @apply mt-2 scroll-mt-6 font-display text-[21px] font-medium leading-snug md:text-[24px];
+  }
+  .post-body a {
+    @apply font-semibold text-brand underline underline-offset-2 hover:text-brand-hover;
+  }
+  .post-body ul {
+    @apply flex list-disc flex-col gap-2 pl-6;
+  }
+  .post-body ol {
+    @apply flex list-decimal flex-col gap-2 pl-6;
+  }
+  .post-body strong {
+    @apply font-semibold;
+  }
+  .post-body blockquote {
+    @apply border-l-4 border-line-strong pl-5 text-ink-muted;
+  }
+  .post-body table {
+    @apply block w-full border-collapse overflow-x-auto text-left text-[15px];
+  }
+  .post-body th,
+  .post-body td {
+    @apply border-b border-line px-3 py-2.5 align-top;
+  }
+  .post-body th {
+    @apply bg-sand font-semibold;
+  }
+  .post-body img {
+    @apply h-auto max-w-full rounded-lg;
+  }
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
 
-  .transition-smooth {
-    transition-timing-function: var(--ease-smooth);
-    transition-duration: var(--duration-normal);
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
 }

@@ -4,10 +4,12 @@
 // Run: env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { parsePost } from '../helpers/blog-fixtures.mjs';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
 import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
 
@@ -199,7 +201,11 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
 });
 
 test('no fabricated claim in what visitors or crawlers read (visible text, meta, alt, JSON-LD)', () => {
-  const hits = htmlPages().flatMap((f) => findFabricated(readableText(page(f))).map((m) => `${f}: ${m}`));
+  const texts = htmlPages().map((f) => [f, readableText(page(f))]);
+  // The scan below only proves something if there was text to scan: an output without pages, or
+  // with empty ones, would otherwise pass.
+  assert.ok(texts.some(([, t]) => t.trim() !== ''), 'no readable text in the static output: nothing was scanned');
+  const hits = texts.flatMap(([f, t]) => findFabricated(t).map((m) => `${f}: ${m}`));
   assert.deepEqual(hits, []);
 });
 
@@ -233,34 +239,24 @@ test('redirects land on a page in one hop and never cover a page that exists (no
   assert.deepEqual(shadowed, []);
 });
 
-test('old URLs: where each one lands (outdoor -> its category page, ghe -> ghe-cafe, studio -> home)', () => {
-  const cases = {
-    [`/san-pham/${OUTDOOR}`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/ban-ghe-cnc`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/ban-ghe-cnc/`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/`]: null,
-    '/san-pham/ghe': '/san-pham/ghe-cafe/',
-    '/san-pham/ghe/': '/san-pham/ghe-cafe/',
-    '/studio': '/',
-    '/studio/': '/',
-    '/studio/desk/structure': '/',
-    '/san-pham/': null,
-    '/san-pham/ghe-cafe/': null,
-  };
-  for (const [from, to] of Object.entries(cases)) assert.equal(redirectFor(from)?.destination ?? null, to, from);
-});
+// Where each old URL lands is decided by public/_redirects alone: tests/cloudflare-static-rules.test.mjs.
 
 test('every internal link in the static output reaches a page, the SSR contact page or a redirect', () => {
   const broken = [];
-  for (const f of htmlPages()) {
+  const pages = htmlPages();
+  let checked = 0;
+  for (const f of pages) {
     for (const a of page(f).querySelectorAll('a[href^="/"]')) {
       const href = a.getAttribute('href');
       if (href.startsWith('//')) continue;
+      checked++;
       const p = href.split(/[?#]/)[0];
       if (/^\/lien-he\/?$/.test(p) || existsInOutput(p) || redirectFor(p)) continue;
       broken.push(`${f}: ${href}`);
     }
   }
+  assert.ok(pages.length > 0, 'no HTML page in the static output: no link was checked');
+  assert.ok(checked > 0, 'no internal href in the static output: no link was checked');
   assert.deepEqual(broken, []);
 });
 
@@ -282,11 +278,17 @@ test('same-origin images and icons referenced in head and JSON-LD exist', () => 
   }
 });
 
-test('/blog/ is an honest empty page: noindex, no article links', () => {
+test('/blog/ lists exactly the published posts of src/content/blog (drafts never built); empty, it is noindex', () => {
+  const sources = readdirSync(path.join(REPO, 'src/content/blog')).filter((f) => f.endsWith('.md'));
+  const published = sources.map((f) => blogPostSchema.parse(parsePost(readFileSync(path.join(REPO, 'src/content/blog', f), 'utf8')).frontmatter)).filter((d) => !d.draft).map((d) => d.slug);
+  const built = staticFiles().map((f) => f.match(/^blog\/([^/]+)\/index\.html$/)?.[1]).filter(Boolean);
+  assert.deepEqual(built.sort(), [...published].sort(), 'one page per published post, none for a draft');
   const root = page('blog/index.html');
-  assert.match(root.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '', /noindex/);
-  assert.deepEqual(root.querySelectorAll('a[href^="/blog/"]').map((a) => a.getAttribute('href')).filter((h) => h !== '/blog/'), []);
-  assert.ok(!staticFiles().some((f) => /^blog\/[^/]+\/index\.html$/.test(f)));
+  const links = root.querySelectorAll('a[href^="/blog/"]').map((a) => a.getAttribute('href')).filter((h) => h !== '/blog/');
+  assert.deepEqual(links.sort(), published.map((s) => `/blog/${s}/`).sort());
+  const robots = root.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '';
+  if (published.length === 0) assert.match(robots, /noindex/);
+  else assert.doesNotMatch(robots, /noindex/);
 });
 
 test('removed demo URLs (ledger) answer 404 or a single 301 to a real page', () => {
