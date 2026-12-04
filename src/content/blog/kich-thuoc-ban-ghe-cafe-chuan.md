@@ -13,6 +13,15 @@ sources:
 relatedProducts:
   - ban-cnc-canh-vuong
   - ghe-bar-90cm
+faq:
+  - q: "Bàn cao 75 cm thì ghế cao bao nhiêu?"
+    a: 'Lấy mốc khoảng chênh 25 đến 30 cm ở bảng nhanh. Với bàn cao 75 cm, mặt ngồi cần thử khoảng 45 đến 50 cm, rồi đo thêm khoảng trống dưới mặt bàn. "Ghế cao 75 cm" nếu là chiều cao toàn bộ thì chưa trả lời được câu này.'
+  - q: "Ghế bar 90cm ngồi với quầy cao bao nhiêu?"
+    a: "Chưa trả lời được, vì 90cm trong tên Ghế bar 90cm chưa được chú thích. Nếu 90cm là mặt ngồi, quầy sẽ khác hẳn so với khi 90cm là đỉnh tựa. Hỏi chiều cao mặt ngồi, rồi áp dụng khoảng chênh 25 đến 30 cm so với mặt quầy."
+  - q: "Cỡ 40x60, 50x70, 50x90 ngồi được mấy người?"
+    a: "Chưa có dữ liệu để nói. Xin số đo thật và đơn vị, rồi đối chiếu với mục bàn 2 người và 4 người."
+  - q: "Cả quán có phải dùng một cỡ bàn không?"
+    a: "Không. Khu hai người và khu nhóm có thể khác cỡ, miễn là chiều cao bàn ghế vẫn đi cặp và lối đi còn đủ sau khi kéo ghế."
 draft: true
 ---
 
@@ -104,23 +113,7 @@ Hỏi thêm nếu quán cần: chiều rộng và chiều sâu toàn bộ của 
 
 Khi hàng về, đo lại bốn số trên một bộ.
 
-## Câu hỏi thường gặp
-
-**Bàn cao 75 cm thì ghế cao bao nhiêu?**
-
-Lấy mốc khoảng chênh 25 đến 30 cm ở bảng nhanh. Với bàn cao 75 cm, mặt ngồi cần thử khoảng 45 đến 50 cm, rồi đo thêm khoảng trống dưới mặt bàn. "Ghế cao 75 cm" nếu là chiều cao toàn bộ thì chưa trả lời được câu này.
-
-**Ghế bar 90cm ngồi với quầy cao bao nhiêu?**
-
-Chưa trả lời được, vì 90cm trong tên [Ghế bar 90cm](/san-pham/ghe-cafe/ghe-bar-90cm/) chưa được chú thích. Nếu 90cm là mặt ngồi, quầy sẽ khác hẳn so với khi 90cm là đỉnh tựa. Hỏi chiều cao mặt ngồi, rồi áp dụng khoảng chênh 25 đến 30 cm so với mặt quầy.
-
-**Cỡ 40x60, 50x70, 50x90 ngồi được mấy người?**
-
-Chưa có dữ liệu để nói. Xin số đo thật và đơn vị, rồi đối chiếu với mục bàn 2 người và 4 người.
-
-**Cả quán có phải dùng một cỡ bàn không?**
-
-Không. Khu hai người và khu nhóm có thể khác cỡ, miễn là chiều cao bàn ghế vẫn đi cặp và lối đi còn đủ sau khi kéo ghế.
+## Áp dụng vào từng kiểu quán
 
 Áp dụng số đo vào từng kiểu quán: [Bàn ghế cafe vỉa hè](/blog/ban-ghe-cafe-via-he/) cho quán kê ngoài trời, [Ghế nhựa cafe](/blog/ghe-nhua-cafe/) cho nhóm ghế nhựa đúc, và [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/) để so mức giá từng mẫu.
 
