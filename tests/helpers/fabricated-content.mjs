@@ -3,6 +3,11 @@
 // and the static-output scan (tests/dist/dist-catalog.test.mjs).
 // Acceptance: reports/fable-acceptance-dot2.md B10. Matching is case-insensitive on NFC text with
 // collapsed whitespace; run it on visible text, not raw HTML (CSS classes and SVG paths).
+// A claim the owner confirmed in src/data/shop-policy.json is not fabricated: its exact sentence is
+// taken out of the text before matching, so "Bảo hành 1 năm." passes while "Bảo hành 2 năm." or
+// "bảo hành 1 năm miễn phí" is still caught.
+import { confirmedClaimTexts } from '../../src/lib/shop-policy/shop-policy.ts';
+
 export const FABRICATED_PATTERNS = [
   /bảo hành\s*5\s*năm/iu,
   /trọn đời/iu,
@@ -26,9 +31,14 @@ export const FABRICATED_PATTERNS = [
 
 export const normalizeText = (text) => text.normalize('NFC').replace(/\s+/g, ' ');
 
-/** Every fabricated phrase found in `text` (empty when clean). */
+const CONFIRMED_CLAIMS = confirmedClaimTexts().map(normalizeText);
+
+/** `text` with every confirmed claim sentence taken out (each occurrence becomes a space). */
+export const withoutConfirmedClaims = (text) => CONFIRMED_CLAIMS.reduce((t, claim) => t.split(claim).join(' '), normalizeText(text));
+
+/** Every fabricated phrase found in `text` (empty when clean), confirmed claims excepted. */
 export function findFabricated(text) {
-  const t = normalizeText(text);
+  const t = withoutConfirmedClaims(text);
   return FABRICATED_PATTERNS.flatMap((re) => {
     const m = t.match(re);
     return m ? [m[0]] : [];

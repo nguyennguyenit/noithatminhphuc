@@ -69,7 +69,7 @@ It writes `<run>/doctor.json`. Run it first whenever anything looks off. Never d
 ## Drive
 
 ```bash
-node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | product-catalog | all
+node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | product-catalog | policy-pages | all
 node $V/bin/verify.mjs static-check               # pnpm run check (astro check), logged with exit code
 node $V/bin/verify.mjs static-build               # pnpm build from the snapshot, then pnpm test:dist (pass only if tests > 0, pass == tests, 0 fail, 0 skipped)
 ```
@@ -78,6 +78,7 @@ Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles an
 
 - [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and the quote dialog, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `public/_redirects` redirect targets.
 - [contact-lead-form](features/contact-lead-form.md): `/lien-he` quote form (empty, missing phone, missing area, whitespace-only, and valid fake lead), form action target, the `Nhận báo giá` dialog opened from a product card, and the no-real-egress invariant.
+- [policy-pages](features/policy-pages.md): the footer link to each policy page from `/`, then each page opened directly; its `h1` and `article li` must equal the title and claims in `src/data/shop-policy.json`, with no other text in the article.
 - [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, home featured products, the product URL set of the category pages, supplier codes on every catalog page, and no POS request during the run.
 
 The egress policy (`$V/lib/browser.mjs`) applies to every browser context:

@@ -2,6 +2,10 @@
 
 Astro 5 site for Bàn ghế cafe Minh Phúc. Every page is prerendered except `/lien-he` (rendered on demand for its form endpoint) and three machine endpoints under `/api/` (rebuild). The product catalog is read from Pancake POS at build time, grouped into the models pinned in `src/lib/catalog/model-map.ts` and checked by a guard: a POS error, an empty or unknown catalog, a price jump or an outside image host fails the build, so the previous deployment stays live.
 
+## Shop policy
+
+`src/data/shop-policy.json` is the only source of the shop's policy claims (each with `confirmedAt` and `confirmedBy: "anh Nguyên"`) and of the policy pages that list them. `src/lib/shop-policy/shop-policy.ts` checks it with a strict schema when the build loads it (an error names the field, e.g. `claims.warranty.confirmedAt: Required`) and exposes `claimText(id)` (`ClaimId` is the literal union of the JSON keys, so a mistyped id fails `astro check`), `policyPage(topic)` and `policyTopics`. `src/pages/chinh-sach-[topic].astro` renders `/chinh-sach-giao-hang/` and `/chinh-sach-bao-hanh/` from the data; the footer links them. `tests/dist/policy-pages.test.mjs` checks the built article text equals the data. To change a policy, change the JSON in a PR.
+
 ## Catalog source
 
 | Where | Source |
