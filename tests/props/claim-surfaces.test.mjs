@@ -110,11 +110,12 @@ test('whitespace and entities do not matter, the text does', () => {
 
 test('requiredClaims: header warranty and footer hours on every page that has them; content claims by route', () => {
   const ids = (p, within) => requiredClaims(p).filter((r) => r.within === within && !r.ifPresent).map((r) => r.id).sort();
-  assert.deepEqual(ids('/', 'main'), ['consultationHours', 'warehouseHours', 'warranty']);
+  assert.deepEqual(ids('/', 'main'), ['consultationHours', 'maintenanceAfterWarranty', 'warehouseHours', 'warranty']);
   assert.equal(requiredClaims('/').find((r) => r.within === 'main' && r.id === 'warranty').min, 2);
+  assert.equal(requiredClaims('/').find((r) => r.within === 'main' && r.id === 'maintenanceAfterWarranty').min, 2);
   assert.deepEqual(ids('/', 'footer'), ['consultationHours', 'warehouseHours']);
-  assert.deepEqual(ids('/lien-he/', 'main'), ['consultationHours', 'warehouseHours', 'warranty']);
-  assert.deepEqual(ids('/san-pham/ghe-cafe/ghe-camping/', 'main'), ['warranty']);
+  assert.deepEqual(ids('/lien-he/', 'main'), ['consultationHours', 'maintenanceAfterWarranty', 'warehouseHours', 'warranty']);
+  assert.deepEqual(ids('/san-pham/ghe-cafe/ghe-camping/', 'main'), ['maintenanceAfterWarranty', 'warranty']);
   assert.deepEqual(ids('/san-pham/', 'main'), []);
   // A page without a footer is not asked for footer claims; one with a footer is.
   const footerRules = requiredClaims('/blog/').filter((r) => r.within === 'footer');

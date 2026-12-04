@@ -1,16 +1,16 @@
 ---
 // "Vì sao chủ quán chọn Minh Phúc" followed by the service band. The last reason is the warranty
-// claim from src/data/shop-policy.json (<Claim>), alone: a line under it would be service wording
-// that is not in the data.
+// claim with the maintenance claim under it, both from src/data/shop-policy.json (<Claim>): the line
+// under a claim is a claim too, never service wording written here.
 import ServiceBand from '@components/common/ServiceBand.astro';
 import Claim from '@components/common/Claim.astro';
-import type { ClaimId } from '@lib/shop-policy/shop-policy';
+import type { ClaimItem } from '@/config/site';
 
-const reasons: ({ title: string; text: string } | { claim: ClaimId })[] = [
+const reasons: ({ title: string; text: string } | ClaimItem)[] = [
   { title: 'Mẫu dành cho quán', text: 'Ghế nhựa, ghế lò xo, ghế inox, bàn trà chanh: dễ lau, dễ xếp chồng.' },
   { title: 'Giá từng mẫu trên web', text: 'Mỗi mẫu ghi giá thấp nhất, giá theo màu và số lượng có trong báo giá.' },
   { title: 'Báo giá theo số lượng quán cần', text: 'Gửi mẫu và số lượng, nhận báo giá qua điện thoại hoặc Zalo.' },
-  { claim: 'warranty' },
+  { claim: 'warranty', detail: 'maintenanceAfterWarranty' },
 ];
 ---
 
@@ -28,7 +28,12 @@ const reasons: ({ title: string; text: string } | { claim: ClaimId })[] = [
           <li class="flex gap-6 border-b border-line-strong py-5">
             <span class="heading-display w-10 text-[22px] text-brand">{String(index + 1).padStart(2, '0')}</span>
             <span class="flex flex-col gap-1">
-              {'claim' in reason ? <Claim id={reason.claim} class="font-semibold" /> : (
+              {'claim' in reason ? (
+                <>
+                  <Claim id={reason.claim} class="font-semibold" />
+                  {reason.detail && <Claim id={reason.detail} class="text-[15px] text-ink-muted" />}
+                </>
+              ) : (
                 <>
                   <span class="font-semibold">{reason.title}</span>
                   <span class="text-[15px] text-ink-muted">{reason.text}</span>

@@ -62,9 +62,9 @@ export const secondaryLinks = [
 export const quoteAreas = ['TP. Hồ Chí Minh', 'Hà Nội', 'Tỉnh khác'] as const;
 
 /** Questions shown on the contact page. A question about a shop policy is that policy page's title
- *  (`policy`) and its answer is the claim, both verbatim from src/data/shop-policy.json and nothing
- *  else: no policy or service wording is written here (tests/props/policy-phrases-fail-closed.test.mjs). */
-export type Faq = { q: string; a: string } | { policy: PolicyTopic; claim: ClaimId };
+ *  (`policy`) and its answer is the claims, in order, all verbatim from src/data/shop-policy.json and
+ *  nothing else: no policy or service wording is written here (tests/props/policy-phrases-fail-closed.test.mjs). */
+export type Faq = { q: string; a: string } | { policy: PolicyTopic; claims: [ClaimId, ...ClaimId[]] };
 
 export const faqs: Faq[] = [
   {
@@ -75,22 +75,25 @@ export const faqs: Faq[] = [
     q: 'Báo giá gồm những gì?',
     a: 'Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.',
   },
-  { policy: 'bao-hanh', claim: 'warranty' },
+  { policy: 'bao-hanh', claims: ['warranty', 'maintenanceAfterWarranty'] },
 ];
 
 export type ServiceIcon = 'shield' | 'message' | 'phone';
 
-/** A service band item: either a claim (shown verbatim, alone: no line under it, which would be
- *  service wording outside the data) or a plain title with a line of text. */
-export type ServiceHighlight = { icon: ServiceIcon } & ({ claim: ClaimId } | { title: string; text: string });
+/** A claim heading with an optional claim line under it, both shown verbatim with <Claim>: the line
+ *  under a claim is a claim too, never service wording written outside the data. */
+export type ClaimItem = { claim: ClaimId; detail?: ClaimId };
+
+/** A service band item: a claim item or a plain title with a line of text. */
+export type ServiceHighlight = { icon: ServiceIcon } & (ClaimItem | { title: string; text: string });
 
 /**
- * Service band items (home page and product pages): the warranty claim, "Báo giá qua Zalo" and the
- * hotline. Other shop policies stay on their policy pages.
+ * Service band items (home page and product pages): the warranty claim with the maintenance claim
+ * under it, "Báo giá qua Zalo" and the hotline. Other shop policies stay on their policy pages.
  */
 export function serviceHighlights(): ServiceHighlight[] {
   return [
-    { icon: 'shield', claim: 'warranty' },
+    { icon: 'shield', claim: 'warranty', detail: 'maintenanceAfterWarranty' },
     { icon: 'message', title: 'Báo giá qua Zalo', text: 'Gửi mẫu và số lượng' },
     { icon: 'phone', title: 'Gọi tư vấn', text: contact.hotline },
   ];

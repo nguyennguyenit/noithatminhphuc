@@ -1,5 +1,6 @@
 ---
-// Band of service items from src/config/site.ts; an item headed by a claim shows it with <Claim>.
+// Band of service items from src/config/site.ts; an item headed by a claim shows it, and the claim
+// line under it, with <Claim>.
 import ShieldCheck from 'lucide-astro/ShieldCheck';
 import MessageSquare from 'lucide-astro/MessageSquare';
 import Phone from 'lucide-astro/Phone';
@@ -18,7 +19,12 @@ const items = serviceHighlights();
         <li class="flex items-start gap-4 py-8 pr-4">
           <Icon class="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
           <span class="flex flex-col gap-1">
-            {'claim' in item ? <Claim id={item.claim} class="font-semibold" /> : (
+            {'claim' in item ? (
+              <>
+                <Claim id={item.claim} class="font-semibold" />
+                {item.detail && <Claim id={item.detail} class="text-sm text-ink-muted" />}
+              </>
+            ) : (
               <>
                 <span class="font-semibold">{item.title}</span>
                 <span class="text-sm text-ink-muted">{item.text}</span>

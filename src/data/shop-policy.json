@@ -1,6 +1,7 @@
 {
   "claims": {
     "warranty": { "text": "Bảo hành 1 năm.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
+    "maintenanceAfterWarranty": { "text": "Hỗ trợ bảo trì sau bảo hành khi có hư hỏng, như thay lưới, hàn sắt.", "confirmedAt": "2026-12-04", "confirmedBy": "anh Nguyên" },
     "exchange7Days": { "text": "Đổi mới trong 7 ngày.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "preAssembled": { "text": "Hàng lắp sẵn.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "inspectOnDelivery": { "text": "Được kiểm hàng rồi mới nhận.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
@@ -18,7 +19,7 @@
     },
     "bao-hanh": {
       "title": "Chính sách bảo hành",
-      "claims": ["warranty", "exchange7Days"]
+      "claims": ["warranty", "maintenanceAfterWarranty", "exchange7Days"]
     }
   }
 }

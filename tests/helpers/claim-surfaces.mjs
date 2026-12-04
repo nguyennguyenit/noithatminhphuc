@@ -31,7 +31,7 @@ export const clean = (s) => s.normalize('NFC').replace(/\s+/g, ' ').trim();
 /**
  * The claims a page must show, by URL path. Every page with a header shows the warranty there and
  * every page with a footer shows both hour claims there; the home page, the contact page and the
- * product pages also show them in their content.
+ * product pages also show them in their content, the warranty with the maintenance claim.
  * @param {string} pathname  URL path, e.g. "/", "/lien-he/", "/san-pham/ghe-cafe/ghe-camping/"
  * @returns {ClaimRule[]}
  */
@@ -45,8 +45,9 @@ export function requiredClaims(pathname) {
   if (p === '/') {
     rules.push(
       { id: 'warranty', within: 'header' },
-      // WhyChooseUs and the service band.
+      // WhyChooseUs and the service band: the warranty, the maintenance claim under it.
       { id: 'warranty', within: 'main', min: 2 },
+      { id: 'maintenanceAfterWarranty', within: 'main', min: 2 },
       // The closing quote block.
       { id: 'consultationHours', within: 'main' },
       { id: 'warehouseHours', within: 'main' },
@@ -55,14 +56,15 @@ export function requiredClaims(pathname) {
     );
   } else if (p === '/lien-he/') {
     rules.push(
-      // FAQ answer, then the hotline card.
+      // FAQ answer (warranty, then maintenance), then the hotline card.
       { id: 'warranty', within: 'main' },
+      { id: 'maintenanceAfterWarranty', within: 'main' },
       { id: 'consultationHours', within: 'main' },
       { id: 'warehouseHours', within: 'main' },
     );
   } else if (/^\/san-pham\/[^/]+\/[^/]+\/$/.test(p)) {
     // The service band.
-    rules.push({ id: 'warranty', within: 'main' });
+    rules.push({ id: 'warranty', within: 'main' }, { id: 'maintenanceAfterWarranty', within: 'main' });
   }
   return rules;
 }

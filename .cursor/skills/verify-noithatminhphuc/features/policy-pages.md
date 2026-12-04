@@ -6,7 +6,7 @@ A shopper reads the shop's delivery and warranty policy at `/chinh-sach-giao-han
 
 - `policy-footer-link-<topic>`: on `/`, the footer link named after the page title opens `/chinh-sach-<topic>/` with status 200. A missing link is a failed `precondition`.
 - `policy-page-<topic>`: `/chinh-sach-<topic>/` answers 200; inside `article[data-policy="<topic>"]` the `h1` equals the title and the `li` elements (text and `data-claim` id) equal `policyPage(topic).items`; the article holds no other text.
-- `policy-claims-<page>` (`home`, `chinh-sach-<topic>`, `lien-he`): every `[data-claim]` element on the page (header warranty, footer hours, WhyChooseUs, service band, FAQ, hour lines, policy list) has a known id and its whole text equals `claimText(id)`, and the claims the page must show (`requiredClaims(path)` in `tests/helpers/claim-surfaces.mjs`) are in the right landmark. Status 200 and at least one claim found, or it fails.
+- `policy-claims-<page>` (`home`, `chinh-sach-<topic>`, `lien-he`): every `[data-claim]` element on the page (header warranty, footer hours, WhyChooseUs and service band warranty with the maintenance claim under it, FAQ, hour lines, policy list) has a known id and its whole text equals `claimText(id)`, and the claims the page must show (`requiredClaims(path)` in `tests/helpers/claim-surfaces.mjs`) are in the right landmark. Status 200 and at least one claim found, or it fails.
 - `policy-console`: no JS console errors and no page errors during the journey.
 
 ## How to get to it (user POV)

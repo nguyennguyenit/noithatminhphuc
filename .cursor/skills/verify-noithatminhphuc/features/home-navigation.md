@@ -49,6 +49,6 @@ Preconditions:
 - `astro dev` injects the Astro dev toolbar, which has its own button named `Menu`. Always scope the hamburger to `header`, or the click hits a strict-mode violation.
 - The dev server ignores `public/_redirects`. The 301s for the removed demo URLs (`/san-pham/ghe` → `/san-pham/ghe-cafe/`, old product URLs `/san-pham/ban-ghe-ngoai-troi/<slug>` → the outdoor category page, `/studio/*` → `/`) are checked as configuration by `tests/dist/dist-catalog.test.mjs` (run by the static-build step), and `prod-redirect:*` checks their destinations render.
 - Product pages link `/lien-he/?san-pham=<slug>`. Each such link gets its own `link:` check, but the crawl visits `/lien-he` once.
-- Confirmed store facts (warranty, consultation and warehouse hours in `src/config/site.ts`) are shown; unconfirmed addresses stay hidden. The shop has no delivery, assembly or showroom claims. There are no demo fallbacks.
+- Confirmed store facts (warranty, maintenance after warranty, consultation and warehouse hours, claims in `src/data/shop-policy.json` shown with `<Claim>`) are shown; unconfirmed addresses stay hidden. The shop has no delivery, assembly or showroom claims. There are no demo fallbacks.
 - Do not shorten the 60s request timeouts: the first render after launch compiles every route.
 - Image 404s show up both as `httpErrors` (`home-assets`) and as console `Failed to load resource` lines. JS console checks exclude the latter to avoid double-counting.

@@ -2,7 +2,7 @@
 // Frequently asked questions as native disclosure widgets (first one open). The questions come
 // from `items` (a blog post's frontmatter `faq`), else from the shared list in src/config/site.ts.
 // A question about a shop policy is the policy page's title (data-policy-title) and its answer is
-// the claim (<Claim>), both from src/data/shop-policy.json.
+// its claims (<Claim>), all from src/data/shop-policy.json.
 import Claim from '@components/common/Claim.astro';
 import { faqs, type Faq } from '@/config/site';
 import { policyPage } from '@lib/shop-policy/shop-policy';
@@ -27,7 +27,7 @@ const Heading = as;
           {'policy' in faq ? <span data-policy-title={faq.policy}>{policyPage(faq.policy).title}</span> : faq.q}
           <span aria-hidden="true" class="text-xl group-open:hidden">+</span><span aria-hidden="true" class="hidden text-xl group-open:inline">−</span>
         </summary>
-        <p class="pb-5 text-[15px] leading-relaxed text-ink-muted md:text-base">{'claim' in faq ? <Claim id={faq.claim} /> : faq.a}</p>
+        <p class="pb-5 text-[15px] leading-relaxed text-ink-muted md:text-base">{'claims' in faq ? faq.claims.map((id, i) => <>{i > 0 && ' '}<Claim id={id} /></>) : faq.a}</p>
       </details>
     ))}
   </div>

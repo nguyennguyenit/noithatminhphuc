@@ -118,3 +118,21 @@ test('a [data-policy-title] must show exactly a policy page title; a claim copie
   assert.ok(page('<p>Bảo hành 1 năm.</p>').some((p) => p.startsWith('policy text outside a claim: bảo hành')));
   assert.deepEqual(page('<p><span data-claim="warranty">Bảo hành 1 năm.</span></p>'), []);
 });
+
+test('the maintenance wording stands only as the maintenanceAfterWarranty claim, exactly claimText(id)', () => {
+  const page = (inner) => claimSurfaceReport(`<body><main>${inner}</main></body>`, CLAIMS).problems;
+  const warranty = '<span data-claim="warranty">Bảo hành 1 năm.</span>';
+  const maintenance = CLAIMS.maintenanceAfterWarranty;
+  assert.match(maintenance, /bảo trì/, 'positive control: the claim is maintenance wording');
+  // The surfaces as rendered: the warranty claim, the maintenance claim under it (service band,
+  // WhyChooseUs) or after it (FAQ answer).
+  assert.deepEqual(page(`<li><span>${warranty}<span data-claim="maintenanceAfterWarranty">${maintenance}</span></span></li>`), []);
+  assert.deepEqual(page(`<p>${warranty} <span data-claim="maintenanceAfterWarranty">${maintenance}</span></p>`), []);
+  // The same sentence hard-coded, the line ea1171a removed, a shortened or extended claim, or the
+  // owner's whole sentence inside the warranty claim: each is reported.
+  assert.ok(page(`<p>${warranty}<span>${maintenance}</span></p>`).some((p) => p.startsWith('policy text outside a claim: bảo trì')));
+  assert.ok(page(`<p>${warranty}<span>Hỗ trợ bảo trì</span></p>`).some((p) => p.startsWith('policy text outside a claim: bảo trì')));
+  assert.ok(page('<span data-claim="maintenanceAfterWarranty">Hỗ trợ bảo trì.</span>').some((p) => p.includes('!= claim')));
+  assert.ok(page(`<span data-claim="maintenanceAfterWarranty">${maintenance.replace(/\.$/, ' miễn phí.')}</span>`).some((p) => p.includes('!= claim')));
+  assert.ok(page(`<span data-claim="warranty">Bảo hành 1 năm và ${maintenance}</span>`).some((p) => p.includes('!= claim')));
+});
