@@ -56,14 +56,20 @@ test(`the copy of every built page equals ${LEDGER_FILE}, line for line`, async 
 });
 
 // /lien-he renders on demand (prerender = false): no HTML of it in the build output, so the
-// Worker renders it for the ledger (tests/helpers/render-on-demand.mjs).
+// Worker renders it for the ledger (tests/helpers/render-on-demand.mjs). Checked by structure,
+// not by wording, so a copy change on the page needs only `pnpm copy:accept`.
 test('the on-demand /lien-he is read through the built Worker, like a static page', async () => {
   const { byRoute } = await ledger();
+  const html = (await builtPages()).get('/lien-he') ?? '';
   const lines = byRoute.get('/lien-he') ?? [];
   assert.ok(!existsSync(path.join(STATIC, 'lien-he', 'index.html')) && !existsSync(path.join(STATIC, 'lien-he.html')), 'positive control: /lien-he has no static HTML');
-  for (const line of ['title: Liên hệ & nhận báo giá | Nội Thất Minh Phúc', 'Nhận báo giá bàn ghế cho quán', 'Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.', 'Sau khi gửi yêu cầu']) {
-    assert.ok(lines.includes(line), `/lien-he: "${line}" not read (${lines.length} lines)`);
-  }
+  const root = parse(html);
+  const h1 = root.querySelector('main h1')?.text.replace(/\s+/gu, ' ').trim();
+  assert.ok(h1 && lines.includes(h1), `/lien-he: its <h1> (${h1}) is not a line of its copy`);
+  assert.ok(lines.some((l) => l.startsWith('title: ')) && lines.some((l) => l.startsWith('meta description: ')), '/lien-he: its title and meta description are not read');
+  const elsewhere = new Set([...byRoute].filter(([route]) => route !== '/lien-he').flatMap(([, ls]) => ls));
+  const own = lines.filter((l) => !elsewhere.has(l));
+  assert.ok(own.length >= 5, `/lien-he adds only ${own.length} line(s) no static page has: ${JSON.stringify(own)}`);
 });
 
 // Every model title (src/lib/catalog/model-map.ts) and every price must be marked, so neither
