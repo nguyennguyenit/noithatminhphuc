@@ -88,7 +88,7 @@ jobs:
 
   prove:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       CI: 'true'
       ASTRO_TELEMETRY_DISABLED: '1'
@@ -119,11 +119,14 @@ jobs:
       - name: Ensure lsof
         run: command -v lsof || { sudo apt-get update && sudo apt-get install -y lsof; }
 
-      - name: Install verify harness and Playwright chromium
+      - name: Install verify harness package
         working-directory: ${{ env.VERIFY_SKILL_DIR }}
-        run: |
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright chromium and OS deps
+        timeout-minutes: 20
+        working-directory: ${{ env.VERIFY_SKILL_DIR }}
+        run: npx playwright install --with-deps chromium
 
       # Exit codes: 0 pass, 1 drive/static-check failed, 2 harness/launch error,
       # 3 refused (port busy). Any non-zero fails the job. State and evidence live in
