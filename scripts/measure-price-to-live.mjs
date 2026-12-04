@@ -18,6 +18,7 @@
 // gone live before t0.
 // Exit codes: 0 new price seen · 1 timed out · 2 usage error (no request is made).
 import { setTimeout as sleep } from 'node:timers/promises';
+import { elapsedFields } from './lib/elapsed-time.mjs';
 
 const PROD_HOST = 'www.noithatminhphuc.com';
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -157,8 +158,7 @@ async function main() {
     const seconds = (detectedAt - t0) / 1000;
     Object.assign(result, {
       detectedAt: new Date(detectedAt).toISOString(),
-      elapsedSeconds: Math.round(seconds * 10) / 10,
-      elapsedMinutes: Number((seconds / 60).toFixed(1)),
+      ...elapsedFields(seconds),
     });
   } else {
     Object.assign(result, { detectedAt: null, elapsedSeconds: null, elapsedMinutes: null });

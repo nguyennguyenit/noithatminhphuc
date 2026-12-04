@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   LIVE_BUILD_INFO_URL,
   createBuildInfo,
@@ -111,6 +112,13 @@ test('build-info URL: the www constant, or an http loopback stand-in; anything e
   }
 });
 
+// Read budgets: a server that never answers is cut at HANG_MS so the timeout case stays fast; every
+// server that does answer gets ANSWER_MS (fetchBuildInfo's production default), so CPU load from the
+// test files running alongside cannot turn a 404 into 'timeout'.
+const HANG_MS = 150;
+const ANSWER_MS = 5000;
+const budgetFor = (reason) => (reason === 'timeout' ? HANG_MS : ANSWER_MS);
+
 test('fetchBuildInfo: reason codes for every way the live file can be unusable', async () => {
   const big = JSON.stringify({ pad: 'x'.repeat(300 * 1024) });
   const cases = [
@@ -121,11 +129,14 @@ test('fetchBuildInfo: reason codes for every way the live file can be unusable',
     [() => ({ status: 200, body: { schemaVersion: 1 } }), 'invalid-shape'],
     [() => ({ status: 200, body: big }), 'too-large'],
     [() => 'hang', 'timeout'],
+    // A slow answer is still an answer: on a busy machine a loopback reply can take longer than the
+    // short budget the hang case uses; it must keep its own reason, not turn into 'timeout'.
+    [async () => (await sleep(300), { status: 404, body: 'slow' }), 'http-404'],
   ];
   for (const [respond, reason] of cases) {
     const srv = await startLoopback(respond);
     try {
-      const r = await fetchBuildInfo({ url: `${srv.origin}/build-info.json`, timeoutMs: 150 });
+      const r = await fetchBuildInfo({ url: `${srv.origin}/build-info.json`, timeoutMs: budgetFor(reason) });
       assert.deepEqual(r, { ok: false, reason }, reason);
       assert.equal(srv.requests.length, 1);
     } finally {
@@ -137,7 +148,7 @@ test('fetchBuildInfo: reason codes for every way the live file can be unusable',
 });
 
 /** Runs resolveSoftBaseline against a loopback live server; returns { baseline, logs, requests }. */
-async function baselineWith(respond, { env = {}, source = 'live' } = {}) {
+async function baselineWith(respond, { env = {}, source = 'live', timeoutMs = ANSWER_MS } = {}) {
   const srv = await startLoopback(respond);
   const logs = [];
   try {
@@ -145,7 +156,7 @@ async function baselineWith(respond, { env = {}, source = 'live' } = {}) {
       env: { VERCEL_ENV: 'production', BUILD_INFO_URL: `${srv.origin}/build-info.json`, PANCAKE_POS_SHOP_API_KEY: KEY, ...env },
       source,
       snapshotVariations: SNAPSHOT.variations,
-      timeoutMs: 150,
+      timeoutMs,
       log: (l) => logs.push(l),
     });
     return { baseline, logs, requests: srv.requests };
@@ -204,7 +215,7 @@ test('D11: unreadable live file falls back to the snapshot with the reason code,
     [() => 'hang', 'timeout'],
     [() => ({ status: 200, body: 'x'.repeat(300 * 1024) }), 'too-large'],
   ]) {
-    const { baseline, logs } = await baselineWith(respond);
+    const { baseline, logs } = await baselineWith(respond, { timeoutMs: budgetFor(reason) });
     assert.deepEqual(baseline, SNAPSHOT_BASELINE, reason);
     assert.ok(logs.some((l) => l.includes(`baseline=snapshot (live build-info: ${reason})`)), `${reason}: ${logs.join('\n')}`);
   }
