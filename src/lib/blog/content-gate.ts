@@ -35,10 +35,11 @@
 //    a paragraph ("Đặt" / "cọc") is found. An exempt unit is left out WHOLE before the join, never
 //    cut out of the joined text as a substring: "Không bảo hành 1 năm." stays a violation. Topic
 //    patterns are word-aware: COD only as a standalone word (not in "code", "barcode", "co dãn"
-//    across a space it is never glued); the words of a phrase (đặt cọc, kiểm hàng, đổi trả, giao
-//    lắp, …) may be separated by whitespace, hyphens, dashes, underscores, commas, slashes, "&" or
-//    the word "và" ("Đặt-cọc", "giao, lắp", "giao/lắp", "giao và lắp"), never by . ; : ! ? …
-//    brackets or quotes ("vị trí đặt. Cọc tre" passes). Issues found in both forms are reported once.
+//    across a space it is never glued); the words of a phrase (đặt cọc, kiểm hàng, đổi trả, …)
+//    may be separated by whitespace, hyphens, dashes or underscores ("Đặt-cọc", "Đặt_cọc"); only
+//    the giao–lắp phrases also allow commas, slashes, "&" or the word "và" ("giao, lắp",
+//    "giao/lắp", "giao và lắp"), so "màu đồng, kiểm tra" passes. Never . ; : ! ? … brackets or
+//    quotes ("vị trí đặt. Cọc tre" passes). Issues found in both forms are reported once.
 // 4. Placeholders across blocks, whole post: the text of every frontmatter string and block joined
 //    with NO separator, then `flattenKeepBrackets` (invisible characters removed, NFC, lowercase,
 //    every whitespace, punctuation and symbol character removed EXCEPT "[" and "]") and searched
@@ -95,10 +96,14 @@ export interface GateIssue {
   text: string;
 }
 
-/** Between the words of a phrase: whitespace, hyphens, dashes, underscores, commas, slashes, "&", the word "và"; never . ; : ! ? … brackets or quotes. */
-const SEP = String.raw`(?:[\s_\p{Pd},/&]|và)*`;
-/** A topic pattern from phrases written with single spaces: each space becomes SEP. */
-const phrases = (...alternatives: string[]) => new RegExp(alternatives.map((a) => a.replaceAll(' ', SEP)).join('|'), 'iu');
+/** Between the words of a phrase: whitespace, hyphens, dashes, underscores; never , / & . ; : ! ? … brackets or quotes. */
+const SEP = String.raw`[\s_\p{Pd}]*`;
+/** Between the words of a giao–lắp phrase only: SEP plus commas, slashes, "&" and the word "và" ("giao, lắp", "giao và lắp"). */
+const LIST_SEP = String.raw`(?:[\s_\p{Pd},/&]|và)*`;
+/** A topic pattern from phrases written with single spaces: each space becomes `sep`. */
+const phrasesWith = (sep: string) => (...alternatives: string[]) =>
+  new RegExp(alternatives.map((a) => a.replaceAll(' ', sep)).join('|'), 'iu');
+const phrases = phrasesWith(SEP);
 
 /** Policy topics a blog post may only state through an allowlisted sentence, matched per unit and on the post's non-exempt units joined with a space. */
 export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
@@ -108,7 +113,7 @@ export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
   { topic: 'doi-tra', pattern: phrases('đổi trả', 'đổi mới', 'trả hàng', 'hoàn tiền') },
   { topic: 'bao-hanh', pattern: phrases('bảo hành') },
   { topic: 'showroom', pattern: phrases('showroom', 'phòng trưng bày') },
-  { topic: 'giao-lap', pattern: phrases('giao lắp', 'lắp (?:đặt )?(?:tại|tận) (?:chỗ|nơi|nhà|quán)') },
+  { topic: 'giao-lap', pattern: phrasesWith(LIST_SEP)('giao lắp', 'lắp (?:đặt )?(?:tại|tận) (?:chỗ|nơi|nhà|quán)') },
   { topic: 'gia-si', pattern: phrases('giá sỉ') },
 ];
 

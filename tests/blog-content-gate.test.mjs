@@ -161,6 +161,12 @@ test('the words of a phrase separated by a comma, slash, dash, "&" or "và" stil
   await blocks('policy:giao-lap', ['Shop giao, lắp bàn ghế.', 'giao/lắp', 'giao,lắp', 'giao - lắp', 'giao & lắp', 'giao và lắp']);
 });
 
+test('outside giao–lắp, a comma between words ends the phrase: "màu đồng, kiểm tra" passes', async () => {
+  for (const s of ['Khi chọn ghế chân màu đồng, kiểm tra kỹ lớp sơn và các mối hàn.', 'Rào bằng tiền, cọc tre.', 'Đổi, trả ghế nào cũng phải đo lại.']) {
+    assert.deepEqual(await gate(s), [], s);
+  }
+});
+
 test('accepted trade-off: a policy word cut mid-word between blocks, or words split by punctuation, pass', async () => {
   // Topics are matched on the post's words joined with one space, never glued: a reader of two
   // separate blocks sees two separate words ("Đặt c" / "ọc", "show" / "room"). These cases failed
