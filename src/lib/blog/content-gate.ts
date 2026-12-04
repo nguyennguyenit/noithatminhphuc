@@ -109,8 +109,9 @@ const phrases = phrasesWith(SEP);
 export const BLOG_POLICY_TOPICS: { topic: string; pattern: RegExp }[] = [
   { topic: 'cod', pattern: phrases('(?<![\\p{L}\\p{N}])COD(?![\\p{L}\\p{N}])', 'thanh toán khi nhận') },
   { topic: 'dat-coc', pattern: phrases('đặt cọc', 'tiền cọc') },
-  { topic: 'kiem-hang', pattern: phrases('kiểm hàng', 'kiểm tra hàng', 'đồng kiểm') },
-  { topic: 'doi-tra', pattern: phrases('đổi trả', 'đổi mới', 'trả hàng', 'hoàn tiền') },
+  // Whole words: "đồng kiểm" is not the start of "đồng kiểm tra" / "đồng kiểm soát" ("màu đồng kiểm tra lớp sơn").
+  { topic: 'kiem-hang', pattern: phrases('kiểm hàng', 'kiểm tra hàng', '(?<![\\p{L}\\p{N}])đồng kiểm(?![\\p{L}\\p{N}])(?! (?:tra|soát)(?![\\p{L}\\p{N}]))') },
+  { topic: 'doi-tra', pattern: phrases('đổi trả', '(?<![\\p{L}\\p{N}])đổi mới(?![\\p{L}\\p{N}])', 'trả hàng', 'hoàn tiền') },
   { topic: 'bao-hanh', pattern: phrases('bảo hành') },
   { topic: 'showroom', pattern: phrases('showroom', 'phòng trưng bày') },
   { topic: 'giao-lap', pattern: phrasesWith(LIST_SEP)('giao lắp', 'lắp (?:đặt )?(?:tại|tận) (?:chỗ|nơi|nhà|quán)') },

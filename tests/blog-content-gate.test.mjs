@@ -167,6 +167,14 @@ test('outside giao–lắp, a comma between words ends the phrase: "màu đồng
   }
 });
 
+test('"đổi mới" and "đồng kiểm" match whole words only: "đồng kiểm tra", "đồng kiểm soát" pass; alone they fail', async () => {
+  for (const s of ['Khi chọn ghế chân màu đồng kiểm tra kỹ lớp sơn.', 'Màu đồng kiểm soát tốt độ bóng.', 'màu đồng kiểm tra', 'đồng kiểm soát']) {
+    assert.deepEqual(await gate(s), [], s);
+  }
+  await blocks('policy:kiem-hang', ['đồng kiểm', 'Đồng kiểm.', 'Đồng kiểm với shipper.']);
+  await blocks('policy:doi-tra', ['đổi mới', 'Lỗi thì đổi mới.']);
+});
+
 test('accepted trade-off: a policy word cut mid-word between blocks, or words split by punctuation, pass', async () => {
   // Topics are matched on the post's words joined with one space, never glued: a reader of two
   // separate blocks sees two separate words ("Đặt c" / "ọc", "show" / "room"). These cases failed
