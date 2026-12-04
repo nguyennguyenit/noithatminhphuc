@@ -15,6 +15,15 @@ relatedProducts:
   - ghe-bar-90cm
   - ban-tra-chanh
   - ban-cnc-canh-vuong
+faq:
+  - q: "Nên chọn ghế trước hay bàn trước?"
+    a: "Chọn thành bộ. Chốt số khách mỗi bàn, chốt chiều cao đi cặp, rồi mới chọn mẫu ghế và mẫu bàn."
+  - q: "Cả quán có phải dùng một kiểu ghế không?"
+    a: "Không. Chia theo khu: ngồi nhanh, ngồi lâu, quầy. Mỗi khu một kiểu cho đúng việc, miễn là lối đi và chiều cao bàn ghế vẫn khớp."
+  - q: "Mua khi chưa xem mẫu thật thì hỏi gì?"
+    a: "Hỏi bốn số đo ở bài kích thước, chỗ dùng được trong nhà hay ngoài hiên, ghế có gấp hoặc xếp chồng không, trọng lượng nếu phải kê mỗi ngày, và xin ảnh hoặc video phần khung, mặt ngồi, chân ghế."
+  - q: "Bài này có so sánh ghế nhựa, inox, lò xo không?"
+    a: "Không. Nhóm ghế nhựa đúc có bài Ghế nhựa cafe, để mỗi bài giải một câu hỏi. Ghế inox và ghế lò xo xem ở danh mục ghế cafe."
 draft: true
 ---
 
@@ -99,22 +108,6 @@ Khu quầy bar cần ghế đúng tầm mặt quầy, như đã nói ở tiêu c
 
 Bài này không viết cách tính số bộ cho từng mét vuông, cũng không viết cách mở quán. Đó là việc khác.
 
-## Câu hỏi thường gặp
-
-**Nên chọn ghế trước hay bàn trước?**
-
-Chọn thành bộ. Chốt số khách mỗi bàn, chốt chiều cao đi cặp, rồi mới chọn mẫu ghế và mẫu bàn.
-
-**Cả quán có phải dùng một kiểu ghế không?**
-
-Không. Chia theo khu: ngồi nhanh, ngồi lâu, quầy. Mỗi khu một kiểu cho đúng việc, miễn là lối đi và chiều cao bàn ghế vẫn khớp.
-
-**Mua khi chưa xem mẫu thật thì hỏi gì?**
-
-Hỏi bốn số đo ở bài kích thước, chỗ dùng được trong nhà hay ngoài hiên, ghế có gấp hoặc xếp chồng không, trọng lượng nếu phải kê mỗi ngày, và xin ảnh hoặc video phần khung, mặt ngồi, chân ghế.
-
-**Bài này có so sánh ghế nhựa, inox, lò xo không?**
-
-Không. Nhóm ghế nhựa đúc có bài [Ghế nhựa cafe](/blog/ghe-nhua-cafe/), để mỗi bài giải một câu hỏi. Ghế inox và ghế lò xo xem ở danh mục [ghế cafe](/san-pham/ghe-cafe/).
+## Hỏi thêm về mẫu
 
 Nếu cần hỏi về mẫu đang có trên catalog, nhắn Zalo 0799169486 hoặc gửi form trên [trang liên hệ](/lien-he/). Nên mang theo số đo quán và danh sách khu cần kê. Bài viết không thay cho việc đo và xem mẫu.
