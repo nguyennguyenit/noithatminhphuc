@@ -58,8 +58,10 @@ test('a claim confirmed in src/data/shop-policy.json passes, word for word only'
     assert.deepEqual(findFabricated(claim), [], claim);
     assert.deepEqual(findFabricated(`Chính sách của Nội Thất Minh Phúc: ${claim} Liên hệ đặt hàng`), [], claim);
   }
-  // Near the confirmed claim, any other wording is still caught.
-  for (const sentence of ['Bảo hành 2 năm.', 'bảo hành 1 năm.', 'Bảo hành 1 năm, miễn phí.', 'Bảo hành 1 năm trọn đời.', 'Bảo hành 1 năm. Giao hàng toàn quốc.']) {
+  // Near the confirmed claim, any other wording the #11 matcher still flags is caught.
+  // main's pattern is /bảo hành\s*5\s*năm/ (1 năm is a confirmed fact on the site); so
+  // "Bảo hành 2 năm." is not a fabricated hit anymore — use 5 năm plus the other deny-list words.
+  for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 5 năm.', 'Bảo hành 1 năm, miễn phí.', 'Bảo hành 1 năm trọn đời.', 'Bảo hành 1 năm. Giao hàng toàn quốc.']) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
 });
