@@ -6,6 +6,9 @@ status: in_progress
 
 # Project Roadmap: Noi That Minh Phuc E-commerce Website
 
+> **Current state on `main`:** the product catalog is read from Pancake POS at build time. Sanity.io was removed in PR #5 (merged 2026-12-03 08:25 Asia/Saigon). The site deploys as a Cloudflare Worker (PR #12, merged 2026-12-03 08:40 Asia/Saigon). The entries below are historical and describe an earlier design.
+
+
 ## Overview
 
 This document outlines the key phases, milestones, and progress for the Noi That Minh Phuc e-commerce website development.
