@@ -58,8 +58,11 @@ async function startWorker(root, dir) {
     compatibility_flags: repo.compatibility_flags,
     assets: { binding: repo.assets.binding, directory: path.join(root, STATIC_DIR) },
   }));
+  // Both ports free and per run: two test files render at once (pnpm test:dist runs files in
+  // parallel), and wrangler's default inspector port 9229 would collide.
   const port = await freePort();
-  const child = spawn(process.execPath, [bin, 'dev', '--config', config, '--local', '--ip', '127.0.0.1', '--port', String(port), '--persist-to', path.join(dir, 'state'), '--show-interactive-dev-session=false'], {
+  const inspectorPort = await freePort();
+  const child = spawn(process.execPath, [bin, 'dev', '--config', config, '--local', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort), '--persist-to', path.join(dir, 'state'), '--show-interactive-dev-session=false'], {
     cwd: dir,
     env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false', WRANGLER_LOG_PATH: path.join(dir, 'logs'), FORCE_COLOR: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],

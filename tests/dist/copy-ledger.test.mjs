@@ -13,12 +13,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'node-html-parser';
-import { BUILD_YEAR_PLACEHOLDER, CATALOG_PLACEHOLDER, LEDGER_FILE, diffLedger, formatLedger, mergeCopyLines, parseLedger, templateCaptures, templateSlots } from '../helpers/copy-ledger.mjs';
-import { groupCatalog } from '../../src/lib/catalog/group.ts';
+import { LEDGER_FILE, diffLedger, formatLedger, mergeCopyLines, parseLedger } from '../helpers/copy-ledger.mjs';
 import { MODEL_MAP } from '../../src/lib/catalog/model-map.ts';
-import { parseSnapshot } from '../../src/lib/catalog/snapshot.ts';
 import { CATEGORIES, HUB_NAME } from '../../src/lib/catalog/taxonomy.ts';
-import { PRICE_PLACEHOLDER } from '../../src/lib/utils.ts';
+import { builtCatalog, markProblems } from './copy-ledger-marks.mjs';
 import { REPO, STATIC, assertFreshBuild, builtCopyByRoute, builtPages } from './dist-helpers.mjs';
 
 assertFreshBuild();
@@ -27,8 +25,9 @@ const ledgerPath = path.join(REPO, LEDGER_FILE);
 const committedText = existsSync(ledgerPath) ? readFileSync(ledgerPath, 'utf8') : '';
 
 const MONEY = /\d{1,3}(?:\.\d{3})+ đ/u;
-// The prefix of a line that is not body text (tests/helpers/copy-ledger.mjs), and its value.
-const PREFIXED = /^(?:title|meta title|meta description|alt|aria-label|title-attr|(?:og|twitter):[\w:]+|jsonld: \S+): (.*)$/u;
+// The value of a line that is not body text: after its prefix (`placeholder: `, `og:title: `,
+// `meta description: `, `jsonld: Product.name: `; tests/helpers/copy-ledger.mjs).
+const PREFIXED = /^(?:meta [\w:.-]+|jsonld: \S+|[a-z][\w:.-]*): (.*)$/u;
 
 async function ledger() {
   const byRoute = await builtCopyByRoute();
@@ -97,35 +96,14 @@ test('catalog names and prices never reach the ledger: every one is marked', asy
 // -title) may hold only a value of the catalog this build was made from (dist/catalog-public.json),
 // [năm build] only the year; never a sentence. A template must also fit the text it stands for.
 test('marked copy holds only catalog values: a model title, an option label, a price, a count, the year', async () => {
-  const { models } = groupCatalog(parseSnapshot(readFileSync(path.join(STATIC, 'catalog-public.json'), 'utf8')).variations);
-  const titles = new Set(models.map((m) => m.title));
-  const optionLabels = new Set(models.flatMap((m) => m.options.map((o) => o.label)));
-  assert.ok(titles.size >= MODEL_MAP.length && optionLabels.size > 0, 'positive control: the built catalog has models and options');
-  const isValue = (text) => titles.has(text) || text === PRICE_PLACEHOLDER || /^(Từ )?\d{1,3}(\.\d{3})* đ$/u.test(text) || /^\d+$/u.test(text);
-  const squash = (text) => text.replace(/\s+/gu, ' ').trim();
+  const catalog = builtCatalog();
+  assert.ok(catalog.titles.size >= MODEL_MAP.length && catalog.optionLabels.size > 0, 'positive control: the built catalog has models and options');
   const bad = [];
   let marked = 0;
   for (const [route, html] of await builtPages()) {
-    const root = parse(html);
-    for (const el of root.querySelectorAll('[data-catalog]')) {
-      marked++;
-      const text = squash(el.text);
-      // An option label must be one of the catalog's option labels, not any text in that cell.
-      const ok = el.hasAttribute('data-option-label') ? optionLabels.has(text) : isValue(text);
-      if (!ok) bad.push(`${route} <${el.rawTagName.toLowerCase()} data-catalog>: ${text}`);
-    }
-    for (const { where, template, text } of templateSlots(html)) {
-      const captures = templateCaptures(template, text);
-      if (captures === null) {
-        bad.push(`${route} ${where}: "${squash(text)}" does not fit its template "${template}"`);
-        continue;
-      }
-      for (const { placeholder, value } of captures) {
-        marked++;
-        const ok = placeholder === CATALOG_PLACEHOLDER ? isValue(value) : placeholder === BUILD_YEAR_PLACEHOLDER && /^\d{4}$/u.test(value);
-        if (!ok) bad.push(`${route} ${where} ${placeholder}: ${value}`);
-      }
-    }
+    const page = markProblems(html, catalog);
+    marked += page.marked;
+    bad.push(...page.bad.map((b) => `${route} ${b}`));
   }
   assert.ok(marked >= MODEL_MAP.length * 4, `positive control: ${marked} marked values`);
   assert.deepEqual(bad, []);
