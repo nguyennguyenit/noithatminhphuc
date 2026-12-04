@@ -1,6 +1,6 @@
 // The values the owner confirmed (anh Nguyên, relayed 04/12/2026 13:04; maintenance 04/12/2026 17:47:
 // "Bảo hành 1 năm và hỗ trợ bảo trì sau đó khi có hư hỏng, thay lưới, hàn sắt,...", split into the
-// warranty claim and the maintenance claim, "..." kept as "như"): src/data/shop-policy.json is
+// warranty claim and the maintenance claim; punctuation: colon before the examples, sentence ends with "."): src/data/shop-policy.json is
 // the single source of truth for them, and the site shows these sentences verbatim. A different
 // hour format ("8h–20h", "8:00 – 20:00") is a second spelling of the same fact and fails here.
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { CONFIRMED_BY, claimText } from '../src/lib/shop-policy/shop-policy.ts';
 
 const CONFIRMED = {
   warranty: 'Bảo hành 1 năm.',
-  maintenanceAfterWarranty: 'Hỗ trợ bảo trì sau bảo hành khi có hư hỏng, như thay lưới, hàn sắt.',
+  maintenanceAfterWarranty: 'Hỗ trợ bảo trì sau bảo hành khi có hư hỏng: thay lưới, hàn sắt.',
   warehouseHours: 'Kho mở cửa 8:00–20:00.',
   consultationHours: 'Tư vấn 8:00–21:00.',
 };
