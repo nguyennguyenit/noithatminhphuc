@@ -11,12 +11,14 @@
 # without them fails CI on purpose: green means test and prove actually ran and passed.
 #
 # Pins
-#   Node 22.23.5: Astro 5.16.6 requires node "18.20.8 || ^20.3.0 || >=22.0.0"
-#     (pnpm-lock.yaml); @astrojs/vercel 9.0.2 deploys functions on Node 22 (it warns
-#     and falls back to 22 when built on 24); PR #1 tests import .ts natively, which
-#     needs Node >= 22.18. 22.23.5 is the latest 22.x security release (2026-11-11).
+#   Node 24.22.1: the Node version preinstalled in the Cloudflare Workers Builds image (its
+#     default; developers.cloudflare.com/workers/ci-cd/builds/build-image/). Astro 5.16.6
+#     requires node "18.20.8 || ^20.3.0 || >=22.0.0" (pnpm-lock.yaml).
 #   pnpm 9.15.9: last 9.x release; pnpm-lock.yaml is lockfileVersion '9.0' and
-#     package.json declares no packageManager/engines.
+#     package.json declares no packageManager.
+#   Node is pinned exactly only here, in CI. package.json engines.node is the same major ("24.x");
+#     tests/dev-env.test.mjs fails when the majors differ. No .nvmrc: Cloudflare Workers Builds
+#     reads it; this repo does not set the production build's Node version.
 #
 # Network: no secrets are used. `pnpm build` and `astro dev` on the current tree fetch
 # the public Sanity API/CDN (project pwmuz9sx, no token); that is not blocked. The
@@ -37,7 +39,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: 22.23.5
+  NODE_VERSION: 24.22.1
   PNPM_VERSION: 9.15.9
   VERIFY_SKILL_DIR: .cursor/skills/verify-noithatminhphuc
 

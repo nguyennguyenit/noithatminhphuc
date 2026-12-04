@@ -199,7 +199,11 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
 });
 
 test('no fabricated claim in what visitors or crawlers read (visible text, meta, alt, JSON-LD)', () => {
-  const hits = htmlPages().flatMap((f) => findFabricated(readableText(page(f))).map((m) => `${f}: ${m}`));
+  const texts = htmlPages().map((f) => [f, readableText(page(f))]);
+  // The scan below only proves something if there was text to scan: an output without pages, or
+  // with empty ones, would otherwise pass.
+  assert.ok(texts.some(([, t]) => t.trim() !== ''), 'no readable text in the static output: nothing was scanned');
+  const hits = texts.flatMap(([f, t]) => findFabricated(t).map((m) => `${f}: ${m}`));
   assert.deepEqual(hits, []);
 });
 
@@ -233,34 +237,24 @@ test('redirects land on a page in one hop and never cover a page that exists (no
   assert.deepEqual(shadowed, []);
 });
 
-test('old URLs: where each one lands (outdoor -> its category page, ghe -> ghe-cafe, studio -> home)', () => {
-  const cases = {
-    [`/san-pham/${OUTDOOR}`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/ban-ghe-cnc`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/ban-ghe-cnc/`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/`]: null,
-    '/san-pham/ghe': '/san-pham/ghe-cafe/',
-    '/san-pham/ghe/': '/san-pham/ghe-cafe/',
-    '/studio': '/',
-    '/studio/': '/',
-    '/studio/desk/structure': '/',
-    '/san-pham/': null,
-    '/san-pham/ghe-cafe/': null,
-  };
-  for (const [from, to] of Object.entries(cases)) assert.equal(redirectFor(from)?.destination ?? null, to, from);
-});
+// Where each old URL lands is decided by public/_redirects alone: tests/cloudflare-static-rules.test.mjs.
 
 test('every internal link in the static output reaches a page, the SSR contact page or a redirect', () => {
   const broken = [];
-  for (const f of htmlPages()) {
+  const pages = htmlPages();
+  let checked = 0;
+  for (const f of pages) {
     for (const a of page(f).querySelectorAll('a[href^="/"]')) {
       const href = a.getAttribute('href');
       if (href.startsWith('//')) continue;
+      checked++;
       const p = href.split(/[?#]/)[0];
       if (/^\/lien-he\/?$/.test(p) || existsInOutput(p) || redirectFor(p)) continue;
       broken.push(`${f}: ${href}`);
     }
   }
+  assert.ok(pages.length > 0, 'no HTML page in the static output: no link was checked');
+  assert.ok(checked > 0, 'no internal href in the static output: no link was checked');
   assert.deepEqual(broken, []);
 });
 
