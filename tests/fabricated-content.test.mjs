@@ -1,14 +1,12 @@
-// Fabricated claims are gone from the page sources (the SSR /lien-he included, which the static
-// output scan cannot see). Acceptance: reports/fable-acceptance-dot2.md B10.
+// Gỡ cùng content-gate ở PR-4. The deny-list matcher (tests/helpers/fabricated-content.mjs) no
+// longer guards the site: the visible-copy ledger (tests/dist/copy-ledger.test.mjs) does, for every
+// sentence. The blog content gate (src/lib/blog/content-gate.ts) still calls this matcher at build
+// time, so its behaviour stays pinned here until that gate is removed.
+// Acceptance: reports/fable-acceptance-dot2.md B10.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { findFabricated } from './helpers/fabricated-content.mjs';
 import { confirmedClaimTexts } from '../src/lib/shop-policy/shop-policy.ts';
-
-const REPO = fileURLToPath(new URL('..', import.meta.url));
 
 // Sentences that were on the site at a260dd09: every one must be caught.
 const CAUGHT = [
@@ -64,21 +62,4 @@ test('a claim confirmed in src/data/shop-policy.json passes, word for word only'
   for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 5 năm.', 'Bảo hành 1 năm, miễn phí.', 'Bảo hành 1 năm trọn đời.', 'Bảo hành 1 năm. Giao hàng toàn quốc.']) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
-});
-
-// Page sources. src/lib/catalog is excluded on purpose: its normalizer must name the supplier
-// tokens ("Sao chép", "caming") it strips.
-const SCANNED = ['src/pages', 'src/components', 'src/layouts', 'src/lib/seo', 'src/lib/navigation.ts', 'src/lib/utils.ts'];
-
-function files(rel) {
-  const abs = path.join(REPO, rel);
-  if (statSync(abs).isFile()) return [rel];
-  return readdirSync(abs, { withFileTypes: true }).flatMap((e) => files(path.join(rel, e.name)));
-}
-
-test('page sources carry no fabricated claim', () => {
-  const scanned = SCANNED.flatMap(files);
-  assert.ok(scanned.some((f) => f.endsWith('lien-he.astro')), 'positive control: the SSR contact page is scanned');
-  const hits = scanned.flatMap((f) => findFabricated(readFileSync(path.join(REPO, f), 'utf8')).map((m) => `${f}: ${m}`));
-  assert.deepEqual(hits, []);
 });

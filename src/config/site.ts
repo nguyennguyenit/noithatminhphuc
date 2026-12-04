@@ -1,8 +1,8 @@
 // Store facts and secondary links shown across the site, kept in one place so they are easy
 // to correct. A fact the shop has not confirmed yet stays here with `confirmed: false` and is
-// not rendered (no "[cần xác nhận]" label, no unbacked claim on the live site; the page tests
-// in tests/helpers/fabricated-content.mjs reject unconfirmed warranty years, addresses and
-// opening hours). Once the shop confirms a value, set `confirmed: true` and it shows everywhere.
+// not rendered (no "[cần xác nhận]" label, no unbacked claim on the live site; once rendered,
+// the text is a new line of the visible-copy ledger, tests/copy-ledger.txt, shown in the PR's
+// diff). Once the shop confirms a value, set `confirmed: true` and it shows everywhere.
 
 export interface StoreFact<T> {
   value: T;

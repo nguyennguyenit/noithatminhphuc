@@ -1,6 +1,8 @@
+// Gỡ cùng content-gate ở PR-4: the only caller left is the blog content gate
+// (src/lib/blog/content-gate.ts, loaded by src/lib/blog/load-posts.ts at build time). The site's
+// copy is guarded by the visible-copy ledger (tests/dist/copy-ledger.test.mjs), not by this list.
 // Claims the site cannot back up (template copy, demo items, unverified addresses and hours,
-// stock wording) and supplier tokens. Shared by the source scan (tests/fabricated-content.test.mjs)
-// and the static-output scan (tests/dist/dist-catalog.test.mjs).
+// stock wording) and supplier tokens.
 // Acceptance: reports/fable-acceptance-dot2.md B10. Matching is case-insensitive on NFC text with
 // collapsed whitespace; run it on visible text, not raw HTML (CSS classes and SVG paths).
 // A claim the owner confirmed in src/data/shop-policy.json is not fabricated: its exact sentence is
