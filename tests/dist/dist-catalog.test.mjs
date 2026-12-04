@@ -4,10 +4,12 @@
 // Run: env -u PANCAKE_POS_SHOP_API_KEY pnpm build && pnpm test:dist
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { parsePost } from '../helpers/blog-fixtures.mjs';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
 import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
 
@@ -276,11 +278,17 @@ test('same-origin images and icons referenced in head and JSON-LD exist', () => 
   }
 });
 
-test('/blog/ is an honest empty page: noindex, no article links', () => {
+test('/blog/ lists exactly the published posts of src/content/blog (drafts never built); empty, it is noindex', () => {
+  const sources = readdirSync(path.join(REPO, 'src/content/blog')).filter((f) => f.endsWith('.md'));
+  const published = sources.map((f) => blogPostSchema.parse(parsePost(readFileSync(path.join(REPO, 'src/content/blog', f), 'utf8')).frontmatter)).filter((d) => !d.draft).map((d) => d.slug);
+  const built = staticFiles().map((f) => f.match(/^blog\/([^/]+)\/index\.html$/)?.[1]).filter(Boolean);
+  assert.deepEqual(built.sort(), [...published].sort(), 'one page per published post, none for a draft');
   const root = page('blog/index.html');
-  assert.match(root.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '', /noindex/);
-  assert.deepEqual(root.querySelectorAll('a[href^="/blog/"]').map((a) => a.getAttribute('href')).filter((h) => h !== '/blog/'), []);
-  assert.ok(!staticFiles().some((f) => /^blog\/[^/]+\/index\.html$/.test(f)));
+  const links = root.querySelectorAll('a[href^="/blog/"]').map((a) => a.getAttribute('href')).filter((h) => h !== '/blog/');
+  assert.deepEqual(links.sort(), published.map((s) => `/blog/${s}/`).sort());
+  const robots = root.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '';
+  if (published.length === 0) assert.match(robots, /noindex/);
+  else assert.doesNotMatch(robots, /noindex/);
 });
 
 test('removed demo URLs (ledger) answer 404 or a single 301 to a real page', () => {

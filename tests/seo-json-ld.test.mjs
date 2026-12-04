@@ -1,9 +1,9 @@
-// Structured data builders: Product + single Offer, BreadcrumbList, Organization, and the
+// Structured data builders: Product + single Offer, BreadcrumbList, Organization, BlogPosting, and the
 // <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md B13–B15 (plan Q6, Q11).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
-import { breadcrumbJsonLd, organizationJsonLd, productJsonLd } from '../src/lib/seo/json-ld.ts';
+import { blogPostingJsonLd, breadcrumbJsonLd, organizationJsonLd, productJsonLd } from '../src/lib/seo/json-ld.ts';
 
 const SITE = 'https://www.noithatminhphuc.com';
 const model = {
@@ -49,7 +49,7 @@ test('BreadcrumbList numbers its items 1..n with absolute URLs', () => {
   assert.ok(b.itemListElement.every((i) => i['@type'] === 'ListItem'));
 });
 
-test('Organization carries name, url, logo, telephone and confirmed opening hours (no address until confirmed)', () => {
+test('Organization carries only name, url, logo and telephone (no address, no opening hours)', () => {
   const o = organizationJsonLd(SITE);
   assert.deepEqual(o, {
     '@context': 'https://schema.org',
@@ -58,11 +58,30 @@ test('Organization carries name, url, logo, telephone and confirmed opening hour
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
-    openingHoursSpecification: [
-      { '@type': 'OpeningHoursSpecification', name: 'Tư vấn', opens: '08:00', closes: '21:00' },
-      { '@type': 'OpeningHoursSpecification', name: 'Kho', opens: '08:00', closes: '20:00' },
-    ],
   });
+  assert.doesNotMatch(JSON.stringify(o), /openingHours/);
+});
+
+test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author/publisher; dates only when set', () => {
+  const post = { title: 'Giá bàn ghế cafe', description: 'Bảng giá theo mẫu.', slug: 'gia-ban-ghe-cafe', publishedAt: null, updatedAt: null };
+  const undated = blogPostingJsonLd(post, SITE);
+  const url = `${SITE}/blog/gia-ban-ghe-cafe/`;
+  assert.deepEqual(Object.keys(undated).sort(), ['@context', '@type', 'author', 'description', 'headline', 'inLanguage', 'mainEntityOfPage', 'publisher', 'url']);
+  assert.equal(undated['@type'], 'BlogPosting');
+  assert.equal(undated.headline, 'Giá bàn ghế cafe');
+  assert.equal(undated.url, url);
+  assert.deepEqual(undated.mainEntityOfPage, { '@type': 'WebPage', '@id': url });
+  assert.equal(undated.inLanguage, 'vi');
+  // Author and publisher carry the shop's Organization identity, without the JSON-LD context.
+  const { '@context': _, ...org } = organizationJsonLd(SITE);
+  assert.deepEqual(undated.author, org);
+  assert.deepEqual(undated.publisher, org);
+
+  const dated = blogPostingJsonLd({ ...post, publishedAt: new Date('2026-12-01'), updatedAt: new Date('2026-12-02'), image: '/images/logo.png' }, SITE);
+  assert.equal(dated.datePublished, '2026-12-01T00:00:00.000Z');
+  assert.equal(dated.dateModified, '2026-12-02T00:00:00.000Z');
+  assert.equal(dated.image, `${SITE}/images/logo.png`);
+  assert.doesNotMatch(JSON.stringify(dated), /LocalBusiness|openingHours|PostalAddress|"price|Offer/);
 });
 
 test('jsonLd() output cannot close the <script> element and parses back to the input', () => {

@@ -61,6 +61,30 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | runtime secret | Production | freshness alert |
 | `LEAD_*` | | | belong to the form lead PR |
 
+## Blog
+
+One Markdown file per post: `src/content/blog/<slug>.md` (directly in that folder: the collection loads `*.md` one level deep, a file in a subfolder is not a post), the file name equal to `slug`. Frontmatter (checked by `src/lib/blog/schema.ts`, a wrong field fails the build):
+
+| Field | Value |
+| :-- | :-- |
+| `title`, `description` | text; `seoTitle` (optional) replaces `title` in `<title>` |
+| `slug` | kebab-case, equal to the file name |
+| `publishedAt`, `updatedAt` | date (`2026-12-01`) or empty; shown and put in `BlogPosting` only when set; the list is newest first, undated last |
+| `intent` | `commercial` or `informational` |
+| `sources` | at least one URL |
+| `relatedProducts` | catalog model slugs (`node scripts/catalog.mjs urls`, last part); shown as product cards. An unknown slug fails the build |
+| `faq` | optional `[{ q, a }]`, shown under the post with the shared FAQ block. A "Câu hỏi thường gặp" section written in the body stays plain Markdown (use one or the other) |
+| `image` | optional link-preview image, a site path or an https URL |
+| `draft` | `true` by default |
+
+**Drafts** (`draft: true`) are loaded but never built: no page, not in `/blog/`, not in the sitemap, and the content gate skips them, so a post can be merged with `[CẦN XÁC NHẬN: …]` placeholders. `/blog/` stays `noindex` (and out of the sitemap) until the first post is published. Body images need `width` and `height` (`tests/dist` checks every `<img>`), so write them as HTML.
+
+**Content gate** (`src/lib/blog/content-gate.ts`): to publish, set `draft: false`. The build then fails, listing file, rule and sentence, when the text a reader is shown has a `[CẦN XÁC NHẬN` placeholder, a claim the shared matcher `findFabricated` (`tests/helpers/fabricated-content.mjs`) rejects, or a sentence about COD / thanh toán khi nhận hàng, đặt cọc, kiểm hàng, đổi trả / đổi mới, bảo hành, showroom, giao lắp / lắp đặt tại chỗ, giá sỉ. The only exemption is a sentence equal, as a whole, to one of the shared allowlist (`POLICY_ALLOWED_SENTENCES`, `tests/fixtures/policy-allowed-sentences.txt`, from PR #4); until that list exists every such sentence fails, "Bảo hành 1 năm." included. A new allowed sentence needs the owner's approval in that file, not in the post. Check a post before pushing with `pnpm build` (or `pnpm test:build` for the gate's own tests).
+
+How it reads a post (one mechanism, no hand-written Markdown or entity handling): the body as rendered HTML (`entry.rendered.html`, made by Astro's own Markdown pipeline with the site config) parsed by `node-html-parser`, which decodes every HTML character reference; each block element (paragraph, list item, heading, table cell, quote, …) is a block, inline markup (`<em>`, `<span>`, links, code) is transparent, so `Đặt <em>cọc</em>` reads "Đặt cọc". Frontmatter strings (title, seoTitle, description, FAQ) are one plain-text block each, as the page prints them. Invisible characters (zero-width, LRM/RLM, soft hyphen, word joiner, grapheme joiner, …) are matched both removed and as a space; then NFC and every whitespace run (line breaks, NBSP, U+2028/U+2029) is one space; blocks are split into sentences after `. ! ? …`. A line break or `&NewLine;` inside a paragraph never splits a sentence.
+
+Across blocks: a placeholder is searched in the whole post (frontmatter strings and blocks joined with nothing between them) and in the Markdown file itself (frontmatter left out, so comments and `alt` text count), with invisible characters, whitespace, punctuation and symbols removed except `[` and `]`: it is `[` directly followed by `cầnxácnhận` / `canxacnhan`. So `[CẦN XÁC` / `NHẬN: …]` cut between paragraphs, list items or table cells, even mid-word, fails, while prose "cần xác nhận kích thước" without `[`, "[1] cần xác nhận" and link or image URLs such as `(/blog/can-xac-nhan-…)` pass. Policy topics are matched on the sentences that are not allowlisted, joined with one space (an allowlisted sentence is dropped whole, never cut out of a longer one): "Đặt" / "cọc" in two paragraphs, list items or cells fails. COD counts only as a whole word ("code", "barcode", "co dãn" pass); the words of a phrase may be separated by spaces, hyphens, dashes, underscores, commas, slashes, `&` or the word "và" ("Đặt-cọc", "giao, lắp", "giao/lắp", "giao và lắp" fail) but never by `. ; : ! ? …`, brackets or quotes ("vị trí đặt. Cọc tre" passes). Known leftovers: a Markdown link whose text starts with the words, `[cần xác nhận kích thước](/x)`, is bracketed in the source and fails (reword the link text); a policy word cut mid-word between two blocks ("Đặt c" / "ọc", "show" / "room" as two paragraphs) reads as two words and passes; a phrase split by `;`, `:`, brackets or quotes ("giao; lắp") passes. Not covered (the gate is a safety layer for our own posts, not adversarial-proof): policy words in attributes (`<img alt>`, `title`), `<script>`/`<style>` content, lookalike letters from other alphabets, wording the shared matcher and the topic list do not know.
+
 ## Commands
 
 | Command | Action |

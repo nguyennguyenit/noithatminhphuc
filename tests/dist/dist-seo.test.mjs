@@ -3,7 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parsePost } from '../helpers/blog-fixtures.mjs';
 import { findFabricated } from '../helpers/fabricated-content.mjs';
+import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, SITE, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
 
@@ -22,7 +26,7 @@ const PRICES = {
 const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện', 'ban-ghe-ngoai-troi': 'Bàn ghế ngoài trời' };
 // Breadcrumb parent of each category: the cafe hub, or "Sản phẩm" for the outdoor peer group.
 const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe', 'ban-ghe-ngoai-troi': 'Sản phẩm' };
-const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress/;
+const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
 const productFiles = Object.keys(PRICES).map((k) => `san-pham/${k}/index.html`);
 const nodesOf = (root) => jsonLdBlocks(root).flatMap(jsonLdNodes);
 const ofType = (root, type) => nodesOf(root).filter((n) => n['@type'] === type);
@@ -109,8 +113,14 @@ test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor und
   assert.deepEqual(ofType(outdoor, 'BreadcrumbList')[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Sản phẩm', 'Bàn ghế ngoài trời']);
 });
 
-test('one Organization, on the home page only, with name, url, logo, telephone and confirmed opening hours', () => {
-  for (const f of htmlPages()) assert.equal(ofType(page(f), 'Organization').length, f === 'index.html' ? 1 : 0, f);
+test('one Organization block, on the home page only, with name, url, logo and telephone; elsewhere only as a blog post author and publisher', () => {
+  for (const f of htmlPages()) {
+    const blocks = jsonLdBlocks(page(f));
+    const home = f === 'index.html' ? 1 : 0;
+    assert.equal(blocks.filter((b) => b['@type'] === 'Organization').length, home, f);
+    const posts = blocks.filter((b) => b['@type'] === 'BlogPosting').length;
+    assert.equal(ofType(page(f), 'Organization').length, home + 2 * posts, f);
+  }
   const [org] = ofType(page('index.html'), 'Organization');
   assert.deepEqual(org, {
     '@context': 'https://schema.org',
@@ -119,11 +129,9 @@ test('one Organization, on the home page only, with name, url, logo, telephone a
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
-    openingHoursSpecification: [
-      { '@type': 'OpeningHoursSpecification', name: 'Tư vấn', opens: '08:00', closes: '21:00' },
-      { '@type': 'OpeningHoursSpecification', name: 'Kho', opens: '08:00', closes: '20:00' },
-    ],
   });
+  // Opening hours stay as visible page text only, never in the home page JSON-LD.
+  assert.doesNotMatch(JSON.stringify(jsonLdBlocks(page('index.html'))), /openingHours/);
 });
 
 test('every page has exactly one canonical pointing at itself on the www host; og:url matches', () => {
@@ -144,7 +152,7 @@ const robotsOf = (f) => page(f).querySelector('meta[name="robots"]')?.getAttribu
 // Model count of each category, read from the product pages built under it.
 const modelCount = (cat) => htmlPages().filter((f) => f.startsWith(`san-pham/${cat}/`) && f !== `san-pham/${cat}/index.html`).length;
 
-test('sitemap lists every indexable page on the www host: the 29 products exactly, no blog yet', () => {
+test('sitemap lists every indexable page on the www host: the 29 products exactly, blog only once published', () => {
   const parts = sitemapParts();
   assert.ok(parts.length >= 1);
   for (const u of parts) assert.ok(staticFiles().includes(toOutputPath(u).slice(1)), `${u} missing`);
@@ -157,14 +165,44 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   const cli = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO, encoding: 'utf8' }).trim().split('\n').map((p) => `${SITE}${p}`).sort();
   assert.deepEqual(productLocs, cli);
 
-  assert.ok(!urls.some((u) => /\/(blog|studio)(\/|$)|\/404/.test(new URL(u).pathname)), 'no blog, studio or 404');
+  assert.ok(!urls.some((u) => /\/studio(\/|$)|\/404/.test(new URL(u).pathname)), 'no studio or 404');
+  const blogPages = htmlPages().filter((f) => f.startsWith('blog/') && !/noindex/.test(robotsOf(f) ?? ''));
+  const blogLocs = urls.filter((u) => /^\/blog\//.test(new URL(u).pathname));
+  assert.deepEqual(blogLocs.sort(), blogPages.map((f) => `${SITE}${pathOfFile(f)}`).sort(), 'blog: /blog/ and the published posts, never a draft');
+  if (blogPages.length > 0) assert.ok(blogLocs.includes(`${SITE}/blog/`), 'a published post makes /blog/ indexable');
   const indexable = htmlPages().filter((f) => f.endsWith('index.html') && !/noindex/.test(robotsOf(f) ?? '')).map((f) => `${SITE}${pathOfFile(f)}`);
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
   // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/,
-  // /theo-kieu-quan/, and the two policy pages (/chinh-sach-giao-hang/, /chinh-sach-bao-hanh/).
+  // /theo-kieu-quan/, the two policy pages (/chinh-sach-giao-hang/, /chinh-sach-bao-hanh/),
+  // and /blog/ with its posts once one is published.
   const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).length;
-  assert.equal(urls.length, 2 + listedCategories + 29 + 3 + 2, `categories with models: ${listedCategories}`);
+  assert.equal(urls.length, 2 + listedCategories + 29 + 3 + 2 + blogPages.length, `categories with models: ${listedCategories}, blog pages: ${blogPages.length}`);
   for (const p of ['/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/']) assert.ok(urls.includes(`${SITE}${p}`), `${p} in the sitemap`);
+});
+
+test('built post pages are exactly the published posts; one BlogPosting on each (canonical URL, breadcrumb Trang chủ > Blog > title, og:type article), none on any other page', () => {
+  const sources = readdirSync(path.join(REPO, 'src/content/blog')).filter((f) => f.endsWith('.md'));
+  const published = sources.map((f) => blogPostSchema.parse(parsePost(readFileSync(path.join(REPO, 'src/content/blog', f), 'utf8')).frontmatter)).filter((d) => !d.draft).map((d) => d.slug);
+  const pages = htmlPages();
+  const postFiles = pages.filter((f) => /^blog\/[^/]+\/index\.html$/.test(f));
+  assert.deepEqual([...postFiles].sort(), published.map((s) => `blog/${s}/index.html`).sort(), 'one post page per published post, none otherwise');
+  for (const f of ['index.html', 'blog/index.html', ...productFiles]) assert.ok(pages.includes(f), `${f} not built`);
+  assert.ok(pages.length > productFiles.length + 1, `pages inspected: ${pages.length}`);
+  for (const f of pages) {
+    const root = page(f);
+    const posts = ofType(root, 'BlogPosting');
+    assert.equal(posts.length, postFiles.includes(f) ? 1 : 0, f);
+    if (!postFiles.includes(f)) continue;
+    const url = `${SITE}${pathOfFile(f)}`;
+    const h1 = root.querySelector('h1').text.trim();
+    assert.equal(posts[0].headline, h1, f);
+    assert.equal(posts[0].mainEntityOfPage['@id'], url, f);
+    assert.equal(posts[0].inLanguage, 'vi', f);
+    assert.equal(root.querySelector('meta[property="og:type"]')?.getAttribute('content'), 'article', f);
+    const [crumbs] = ofType(root, 'BreadcrumbList');
+    assert.deepEqual(crumbs.itemListElement.map((i) => i.name), ['Trang chủ', 'Blog', h1], f);
+    assert.deepEqual(crumbs.itemListElement.map((i) => i.item), [`${SITE}/`, `${SITE}/blog/`, url], f);
+  }
 });
 
 test('a category with no model is built but noindex,follow and out of the sitemap; with models it is indexed and listed', () => {
