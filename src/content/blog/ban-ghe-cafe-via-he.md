@@ -13,6 +13,9 @@ relatedProducts:
   - ghe-lo-xo-thap
   - ghe-inox-lung-thap-vai
   - ghe-la
+faq:
+  - q: "Bộ bàn ghế vỉa hè rẻ nhất trong danh mục là bộ nào?"
+    a: "Trong ba bộ gợi ý ở trên, bộ Ghế inox lưng thấp - vải với Bàn trà chanh có giá tổng thấp nhất, từ 278.000 đồng cho một bàn và hai ghế. Đây là giá từ."
 draft: true
 ---
 
@@ -46,7 +49,7 @@ Ba bộ dưới đây cùng dùng [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-c
 | Bộ ghế lò xo | [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 88.000 đồng | [Ghế lò xo thấp](/san-pham/ghe-cafe/ghe-lo-xo-thap/), từ 105.000 đồng | từ 298.000 đồng | từ 508.000 đồng |
 | Bộ ghế nhựa | [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 88.000 đồng | [Ghế lá](/san-pham/ghe-cafe/ghe-la/), từ 115.000 đồng | từ 318.000 đồng | từ 548.000 đồng |
 
-Cách tính: cộng giá từng món theo giá từ trong danh mục, chưa gồm phí giao. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh]
+Cách tính: cộng giá từng món theo giá từ trong danh mục. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh]
 
 Bốn mẫu trong ba bộ này hiện đều có một mức giá trên trang sản phẩm. Bảng giá đầy đủ nằm ở bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
@@ -77,22 +80,13 @@ Nếu quán có khách ngồi lâu hơn, như quán cafe làm việc, xem thêm 
 
 ## Đặt hàng
 
-Sản phẩm được lắp sẵn. Bảo hành 1 năm. Thông tin mua hàng khác nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
+- Hàng lắp sẵn.
+- Bảo hành 1 năm.
+- Không có showroom.
+- Tư vấn 8h–21h.
+
+Thông tin mua hàng khác nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
 Phí giao hàng và thời gian giao: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]
 
-Nhắn Zalo 0799169486 từ 8h đến 21h để được tư vấn bộ phù hợp với chỗ kê của bạn, hoặc gửi form ở [trang liên hệ](/lien-he/).
-
-## Câu hỏi thường gặp
-
-**Bộ bàn ghế vỉa hè rẻ nhất trong danh mục là bộ nào?**
-
-Trong ba bộ gợi ý ở trên, bộ có [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/) và [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/) có giá tổng thấp nhất, từ 278.000 đồng cho một bàn và hai ghế. Đây là giá từ, chưa gồm phí giao.
-
-**Bàn ghế có cần tự lắp không?**
-
-Sản phẩm được lắp sẵn khi giao.
-
-**Có showroom để xem trước không?**
-
-Shop không có showroom. Bạn có thể nhắn Zalo 0799169486 để hỏi chi tiết từng mẫu trước khi đặt.
+Nhắn Zalo 0799169486 để hỏi chi tiết từng mẫu và bộ phù hợp với chỗ kê của bạn, hoặc gửi form ở [trang liên hệ](/lien-he/).
