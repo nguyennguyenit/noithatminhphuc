@@ -284,26 +284,82 @@ test('every attribute is copy unless it is a technical one: placeholder, data-*,
   const inputs = ['submit', 'button', 'reset', 'text'].map((type) => `<input type="${type}" value="${type} ${CLAIM}">`).join('') + `<input value="untyped ${CLAIM}">`
     + ['hidden', 'checkbox', 'radio'].map((type) => `<input type="${type}" value="${CLAIM}">`).join('') + `<select><option value="${CLAIM}">TP. Hồ Chí Minh</option></select><button value="${CLAIM}">Gửi</button>`;
   assert.deepEqual(copyLedger([inputs]), ['Gửi', 'TP. Hồ Chí Minh', ...['button', 'reset', 'submit', 'text', 'untyped'].map((v) => `value: ${v} ${CLAIM}`)]);
-  // Technical attributes say nothing, whatever they hold; the text beside them is read.
-  const technical = `<a href="https://x.example/${CLAIM}" class="${CLAIM}" id="a" rel="noopener" target="_blank" aria-hidden="true" data-astro-cid-x="${CLAIM}">Liên hệ</a>`
+  // Technical attributes say nothing, whatever they hold; the text beside them is read. A flag
+  // (data-astro-cid-*, data-catalog, data-option-label) holds nothing.
+  const technical = `<a href="https://x.example/${CLAIM}" class="${CLAIM}" id="a" rel="noopener" target="_blank" aria-hidden="true" data-astro-cid-x>Liên hệ</a>`
     + `<img src="https://x.example/a.jpg" srcset="a.jpg 1x" width="10" height="10" loading="lazy" alt="Logo"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16"></path></svg>`
-    + `<button data-gallery-thumb="https://content.pancake.vn/a.jpg" aria-pressed="false" aria-controls="m" tabindex="-1">Ảnh</button>`;
+    + `<button data-gallery-thumb="https://content.pancake.vn/a.jpg" aria-pressed="false" aria-controls="m" tabindex="-1">Ảnh</button><p data-catalog="true">x</p><td data-catalog data-option-label>y</td>`;
   assert.deepEqual(copyLedger([technical]), ['alt: Logo', 'Liên hệ', 'Ảnh'].sort(compareCodePoints));
+  // A key left out by its value only says what it holds when it holds something else.
+  assert.deepEqual(copyLedger([`<a data-astro-cid-x="${CLAIM}" data-catalog="${CLAIM} 1" data-gallery-thumb="${CLAIM} 2">x</a>`]), [`data-astro-cid-x: ${CLAIM}`, `data-catalog: ${CLAIM} 1`, `data-gallery-thumb: ${CLAIM} 2`]);
   assert.ok(TECHNICAL_ATTRIBUTES.has('class') && !TECHNICAL_ATTRIBUTES.has('placeholder') && !TECHNICAL_ATTRIBUTES.has('data-quote-product'));
-  // Any attribute that is not technical, with any name, on any element, inside data-catalog too:
-  // a new line.
-  const arbName = fc.oneof(fc.constantFrom('placeholder', 'label', 'aria-description', 'aria-valuetext', 'data-quote-product', 'data-tooltip'),
-    fc.stringMatching(/^[a-z][a-z0-9]{0,8}(-[a-z0-9]{1,6}){0,2}$/u).map((s) => `data-${s}`)).filter((n) => !n.startsWith('data-astro-') && !n.startsWith('data-copy-template') && !TECHNICAL_ATTRIBUTES.has(n));
+  // Any attribute that is not technical, with any name, on any element (a script, a stylesheet, a
+  // meta and a link too), inside data-catalog too: a new line.
+  const arbName = fc.oneof(fc.constantFrom('placeholder', 'label', 'aria-description', 'aria-valuetext', 'data-quote-product', 'data-tooltip', 'data-message'),
+    fc.stringMatching(/^[a-z][a-z0-9]{0,8}(-[a-z0-9]{1,6}){0,2}$/u).map((s) => `data-${s}`)).filter((n) => !n.startsWith('data-copy-template') && !TECHNICAL_ATTRIBUTES.has(n));
   const arbNovel = fc.tuple(arbWords, fc.nat(1e9)).map(([ws, n]) => `${ws.join(' ')} §${n}`);
-  fc.assert(fc.property(arbPage, arbNovel, arbName, fc.constantFrom('div', 'button', 'span', 'input', 'li'), fc.boolean(), (page, value, name, tag, inCatalog) => {
+  const VOID = new Set(['input', 'meta', 'link']);
+  fc.assert(fc.property(arbPage, arbNovel, arbName, fc.constantFrom('div', 'button', 'span', 'input', 'li', 'script', 'style', 'meta', 'link'), fc.boolean(), (page, value, name, tag, inCatalog) => {
     const before = render(page);
-    const el = tag === 'input' ? `<input ${name}="${value}">` : `<${tag} ${name}="${value}"></${tag}>`;
+    const el = VOID.has(tag) ? `<${tag} ${name}="${value}">` : `<${tag} ${name}="${value}"></${tag}>`;
     const after = before.replace('<body>', () => `<body>${inCatalog ? `<span data-catalog>${el}</span>` : el}`);
     assert.deepEqual(diffLedger(copyLedger([before]), copyLedger([after])).added, [`${name}: ${value.normalize('NFC')}`]);
   }), propertyOptions(t, { examples: [
     [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-quote-product', 'button', false],
     [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], '$$ $& §0', 'placeholder', 'div', false],
+    [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-message', 'script', false],
+    [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-x', 'style', false],
+    [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-x', 'meta', false],
   ] }));
+});
+
+// No element and no attribute is left out whole: a style attribute is CSS, read like a stylesheet;
+// a script, a stylesheet and a meta have their attributes read like any other element (only their
+// technical keys aside, and a meta's content, read as `meta <name>: `).
+test('the strings of a style attribute are copy, as in a stylesheet', () => {
+  const CLAIM = 'Giao hàng miễn phí toàn quốc.';
+  // A custom property in a style attribute, shown by content: var(--m).
+  assert.deepEqual(copyLedger([`<p style="--m:'${CLAIM}';color:red">Liên hệ</p><style>p:after{content:var(--m)}</style>`]), ['Liên hệ', `style: ${CLAIM}`]);
+  assert.deepEqual(copyLedger([`<p style='content:"${CLAIM}"'>x</p>`]), [`style: ${CLAIM}`, 'x']);
+  // Its code, a font name and a url() say nothing.
+  assert.deepEqual(copyLedger([`<p style="font-family:'Be Vietnam Pro',sans-serif;background:url('a b.png');aspect-ratio:4/3">x</p>`]), ['x']);
+});
+
+test('the attributes of a script, a stylesheet and a meta are copy but their technical keys', () => {
+  const CLAIM = 'Giao hàng miễn phí toàn quốc.';
+  // A script passes copy to its code through data-*: <script data-message> ... dataset.message.
+  assert.deepEqual(copyLedger([`<script data-message="${CLAIM}">document.currentScript && alert(document.currentScript.dataset.message)</script>`]), [`data-message: ${CLAIM}`]);
+  assert.deepEqual(copyLedger([`<style data-x="${CLAIM}">p{}</style><meta data-x="${CLAIM} 2">`]), [`data-x: ${CLAIM}`, `data-x: ${CLAIM} 2`]);
+  // Their technical keys say nothing; a meta's content is read once, under its name (an http-equiv
+  // meta is a pragma to the browser, never shown).
+  const head = '<head><meta charset="utf-8"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="description" content="Mô tả"><meta property="og:title" content="Tiêu đề">'
+    + '<script type="module" src="/_astro/a.js" async crossorigin nonce="n" integrity="sha384-x"></script><style media="print" nonce="n">p{}</style></head>';
+  assert.deepEqual(pageCopyLines(head, { asset: () => '' }), ['meta description: Mô tả', 'og:title: Tiêu đề']);
+});
+
+test('the value of a datalist option is shown, that of a select option is not', () => {
+  const CLAIM = 'Giao hàng miễn phí toàn quốc.';
+  // The browser lists a datalist's option values under the input; a select sends its value.
+  assert.deepEqual(copyLedger([`<input list="x"><datalist id="x"><option value="${CLAIM}"></option></datalist><select><option value="k">TP. Hồ Chí Minh</option></select>`]), ['TP. Hồ Chí Minh', `value: ${CLAIM}`]);
+});
+
+test('a CSS string that looks like a comment is a string; a comment that holds quotes is a comment', () => {
+  const CLAIM = 'Giao hàng miễn phí toàn quốc.';
+  assert.deepEqual(copyLedger([`<style>p:after{content:'/* ${CLAIM} */'}</style>`]), [`css: /* ${CLAIM} */`]);
+  assert.deepEqual(copyLedger([`<style>/* it's a "comment" */ p:after{content:"A"} /* "B" */</style>`]), ['css: A']);
+  assert.deepEqual(copyLedger([`<p style="/* 'x' */ --m:'A'">y</p>`]), ['style: A', 'y']);
+});
+
+test('a script or a stylesheet of the page\'s own origin is read whatever its URL form', () => {
+  const assets = { '/san-pham/a.js': 'f("Gọi ngay")', '/_astro/b.css': 'p:after{content:"Có show room."}', '/c.js': 'f("C")' };
+  const page = '<head><script src="./a.js"></script><link rel="stylesheet" href="https://www.noithatminhphuc.com/_astro/b.css"><script src="../c.js?v=1"></script>'
+    + '<script src="https://cdn.example/x.js"></script><script src="//cdn.example/y.js"></script></head>';
+  const asked = [];
+  const asset = (href) => (asked.push(href), assets[href.split('?')[0]]);
+  assert.deepEqual(pageCopyLines(page, { asset, url: 'https://www.noithatminhphuc.com/san-pham/' }), ['css: Có show room.', 'script: C', 'script: Gọi ngay']);
+  assert.deepEqual(asked.sort(), ['/_astro/b.css', '/c.js?v=1', '/san-pham/a.js']);
+  // A relative URL without the page's URL cannot be resolved: the read fails.
+  assert.throws(() => pageCopyLines('<script src="a.js"></script>', { asset }), /pass \{ url \}/u);
 });
 
 // What a script may show (textContent, a validation message) is in its strings; what a style may

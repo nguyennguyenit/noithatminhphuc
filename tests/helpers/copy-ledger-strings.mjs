@@ -44,29 +44,37 @@ const unescapeCss = (s) => s
   .replace(/\\(.)/gu, '$1');
 
 /**
- * Every string of a stylesheet, with `copy` true when it is the value (or part of the value) of a
- * declaration other than the CSS_NOT_COPY ones and outside url(): selectors ([data-x="y"]),
- * at-rule preludes (@charset "UTF-8") and comments are not copy.
+ * Every string of a stylesheet (or of the declarations of a style attribute), with `copy` true when
+ * it is the value (or part of the value) of a declaration other than the CSS_NOT_COPY ones and
+ * outside url(); otherwise `why` says what it is: a selector ([data-x="y"]) or an at-rule prelude
+ * (@charset "UTF-8"), a url(), a font name or @property syntax. A comment is not a string, and a
+ * string is not a comment: `content: "/* … *\/"` is a string, scanned in one pass.
  */
 export function cssStringSpans(css) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//gu, (c) => ' '.repeat(c.length));
   const out = [];
   let segment = '';
   let strings = [];
   const end = (closer) => {
     // A declaration ends with ; or } (a selector or an at-rule block with {).
     const prop = /^\s*(--[\w-]+|-?[a-z][\w-]*)\s*:/iu.exec(segment)?.[1]?.toLowerCase();
-    const declaration = closer !== '{' && prop !== undefined && !notCopyProperty(prop);
-    out.push(...strings.map((s) => ({ value: s.value, insertAt: s.insertAt, copy: declaration && !s.inUrl })));
+    const declaration = closer !== '{' && prop !== undefined;
+    for (const s of strings) {
+      const why = !declaration ? 'selector or at-rule prelude' : s.inUrl ? 'url()' : notCopyProperty(prop) ? `font name or @property syntax (${prop})` : null;
+      out.push({ value: s.value, insertAt: s.insertAt, copy: why === null, why });
+    }
     segment = '';
     strings = [];
   };
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === '"' || c === "'") {
+  for (let i = 0; i < css.length; i++) {
+    const c = css[i];
+    if (c === '/' && css[i + 1] === '*') {
+      const close = css.indexOf('*/', i + 2);
+      i = close === -1 ? css.length : close + 1;
+      segment += ' ';
+    } else if (c === '"' || c === "'") {
       let j = i + 1;
-      while (j < text.length && text[j] !== c) j += text[j] === '\\' ? 2 : 1;
-      strings.push({ value: unescapeCss(text.slice(i + 1, j)), insertAt: j, inUrl: /url\(\s*$/iu.test(segment) });
+      while (j < css.length && css[j] !== c) j += css[j] === '\\' ? 2 : 1;
+      strings.push({ value: unescapeCss(css.slice(i + 1, j)), insertAt: j, inUrl: /url\(\s*$/iu.test(segment) });
       segment += '""';
       i = j;
     } else if (c === '{' || c === ';' || c === '}') end(c);

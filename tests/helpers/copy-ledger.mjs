@@ -10,24 +10,30 @@
 //   beside a link in one <p> is read whole: "Có show room. Liên hệ". Any other child element (p,
 //   li, div, h2, button, td, ...), and every child of an element without text of its own (a flex
 //   column of links and spans), starts lines of its own. No prefix.
-// - Every attribute of every element (TECHNICAL_ATTRIBUTES aside, tests/helpers/copy-ledger-
-//   technical.mjs: a hook, a URL, a keyword, a number, a state, svg geometry, the catalog marking),
-//   inside a data-catalog element too, as `<name>: ` (`title-attr: ` for title): alt, aria-label,
-//   placeholder, data-quote-product (the quote dialog's script shows it), any data-*. `value` only
-//   where it is shown: an input other than hidden, checkbox, radio (valueIsShown).
+// - Every attribute of every element, a script, a stylesheet, a meta and a link included (the
+//   technical keys and values of tests/helpers/copy-ledger-technical.mjs aside: a hook, a URL, a
+//   keyword, a number, a state, svg geometry, the catalog marking, each with its reason), inside a
+//   data-catalog element too, as `<name>: ` (`title-attr: ` for title): alt, aria-label,
+//   placeholder, data-quote-product (the quote dialog's script shows it), any data-* (a script's
+//   data-message too). `value` only where it is shown (valueIsShown): an input other than hidden,
+//   checkbox, radio, an option of a datalist. A style attribute is CSS: the strings of its
+//   declarations, as in a stylesheet, as `style: ` (a custom property shown by content: var()).
 // - The head: `title: ` (the <title>), and every meta but the technical ones (META_NOT_COPY:
 //   viewport, generator, robots, ...) as `meta description: `, `og:title: `, `twitter:card: `, ...
+//   Any other text in the head is body text.
 // - Every value of every JSON-LD block, `jsonld: <key path>: ` with the path from the block's
-//   @type (`Product.offers.price`, `BreadcrumbList.itemListElement[].name`); @context is not copy.
+//   @type (`Product.offers.price`, `BreadcrumbList.itemListElement[].name`).
 // - The strings of every script (`script: `) and every stylesheet's declarations (`css: `, font
 //   names aside), inline or loaded from the site's own origin (tests/helpers/copy-ledger-strings.mjs):
 //   what a script or a style may show is in its strings. Their code is not copy, nor are comments.
+//   An asset URL is resolved against the page's URL (`url`): ./a.js, ../a.js, /a.js and the
+//   page's own origin written out are the site's own.
 // - noscript, template and svg text is body text: shown without JavaScript, when a script clones
 //   the template, as a drawing or a tooltip.
 // - A URL is left out by its key only: a URL attribute (href, src, ...), a URL meta (og:url,
-//   og:image, twitter:image, ...) or JSON-LD key (url, image, logo, item, @id, sameAs, ...) holding
-//   one absolute URL (its origin depends on the build's site URL, a product URL on the catalog).
-//   Anything else under a URL key is read, and a URL under any other key is read.
+//   og:image, twitter:image, ...) or JSON-LD key (url, image, logo, item, @id, sameAs, @context,
+//   ...) holding one absolute URL (its origin depends on the build's site URL, a product URL on
+//   the catalog). Anything else under a URL key is read, and a URL under any other key is read.
 // Normalized: NFC, every run of whitespace (incl. no-break space) collapsed to one space, trimmed.
 // A line whose value is nothing but placeholders says nothing and is dropped.
 //
@@ -56,11 +62,9 @@ export const CATALOG_PLACEHOLDER = '[catalog]';
 export const BUILD_YEAR_PLACEHOLDER = '[năm build]';
 export const TEMPLATE_ATTR = 'data-copy-template';
 
-// Elements whose text is not body text: code (script, style: their strings are read apart), and
-// the head (its <title> is read apart).
-const SKIPPED = new Set(['script', 'style', 'head']);
-// Elements whose attributes are read by their own rule: a script, a stylesheet <style>, a meta.
-const OWN_RULE = new Set(['script', 'style', 'meta']);
+// Elements whose text is not body text: code (script, style: their strings are read apart). The
+// document's <title> is read apart too (`title: `); everything else in the head is read as the body.
+const CODE = new Set(['script', 'style']);
 // Phrasing elements: their text continues the line of the block around them.
 const INLINE = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'label', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr']);
 // Script types that are JavaScript; JSON-LD is read as JSON-LD.
@@ -113,8 +117,8 @@ const tagOf = (el) => el.rawTagName?.toLowerCase() ?? '';
 const hasOwnText = (el) => el.childNodes.some((n) => n.nodeType === 3 && n.text.trim() !== '');
 const ownTemplate = (el) => el.getAttribute(TEMPLATE_ATTR) ?? undefined;
 
-/** Adds the body lines of element `el` (and of every element inside it) to `lines`. */
-function readBlock(el, lines) {
+/** Adds the body lines of element `el` (and of every element inside it, `title` aside) to `lines`. */
+function readBlock(el, lines, title) {
   const template = ownTemplate(el);
   let buf = '';
   const flush = () => {
@@ -129,7 +133,7 @@ function readBlock(el, lines) {
       }
       if (child.nodeType !== 1) continue; // comment
       const tag = tagOf(child);
-      if (SKIPPED.has(tag)) continue;
+      if (CODE.has(tag) || child === title) continue;
       const inLine = join && INLINE.has(tag);
       if (child.hasAttribute('data-catalog')) {
         // On a line of its own a placeholder says nothing: the line is dropped.
@@ -149,7 +153,7 @@ function readBlock(el, lines) {
         }
       } else {
         flush();
-        readBlock(child, lines);
+        readBlock(child, lines, title);
       }
     }
   };
@@ -167,8 +171,28 @@ function* elementsOf(el) {
 const documentTitle = (root) => root.querySelectorAll('title').find((t) => !t.closest('svg'));
 const scriptType = (script) => (script.getAttribute('type') ?? '').trim().toLowerCase();
 const jsonLdScripts = (root) => root.querySelectorAll('script').filter((s) => scriptType(s) === 'application/ld+json');
-/** A path the site serves itself (/_astro/x.js), not another origin's URL. */
-const sameOrigin = (href) => href.startsWith('/') && !href.startsWith('//');
+const NO_PAGE_URL = 'https://page-url-unknown.invalid/';
+
+/**
+ * The path (with its query) of a script or a stylesheet that `href` loads from the page's own
+ * origin, resolved against the page's `url` (./a.js, ../a.js, /a.js, the origin written out), or
+ * null when it is another origin's (or no URL). Without the page's URL only a root-relative path
+ * can be resolved: a relative one fails the read.
+ */
+export function ownAssetPath(href, url) {
+  const ref = (href ?? '').trim();
+  if (ref === '') return null;
+  const base = new URL(url ?? NO_PAGE_URL);
+  let target;
+  try {
+    target = new URL(ref, base);
+  } catch {
+    return null;
+  }
+  if (target.origin !== base.origin) return null;
+  if (url === undefined && !ref.startsWith('/')) throw new Error(`the page loads ${ref} relative to its own URL, which is unknown (pass { url })`);
+  return `${target.pathname}${target.search}`;
+}
 
 /**
  * Calls visit(path, text, template) for every value of a JSON-LD block, `template` being the value
@@ -183,7 +207,8 @@ function walkJsonLd(value, template, path, visit) {
     const base = type ?? path;
     const sub = template !== null && typeof template === 'object' && !Array.isArray(template) ? template : {};
     for (const [key, v] of Object.entries(value)) {
-      if (key === '@context' || (type !== null && key === '@type')) continue;
+      // The block's @type is in the path of every line; @context is a URL key (isUrlJsonLdPath).
+      if (type !== null && key === '@type') continue;
       walkJsonLd(v, sub[key], base === '' ? key : `${base}.${key}`, visit);
     }
   } else if (value !== null) {
@@ -218,10 +243,11 @@ function assetText(href, asset) {
 }
 
 /**
- * The distinct copy lines of one HTML document (or fragment), sorted by code point. `asset(href)`
- * returns the text of a script or a stylesheet the page loads from its own origin.
+ * The distinct copy lines of one HTML document (or fragment), sorted by code point. `asset(path)`
+ * returns the text of a script or a stylesheet the page loads from its own origin (`/_astro/x.js`);
+ * `url` is the page's URL, to resolve a relative asset URL and recognize its own origin.
  */
-export function pageCopyLines(html, { asset } = {}) {
+export function pageCopyLines(html, { asset, url } = {}) {
   const root = parseDocument(html);
   const lines = new Set();
   const title = documentTitle(root);
@@ -243,22 +269,25 @@ export function pageCopyLines(html, { asset } = {}) {
     const type = scriptType(script);
     if (type === 'application/ld+json') continue;
     const src = script.getAttribute('src');
+    const own = src === undefined ? null : ownAssetPath(src, url);
     if (!JS_TYPES.has(type)) addLine(lines, `script ${type}: `, script.textContent);
     else if (src === undefined) for (const s of scriptStrings(script.textContent)) addLine(lines, 'script: ', s);
-    else if (sameOrigin(src)) for (const s of scriptStrings(assetText(src, asset))) addLine(lines, 'script: ', s);
+    else if (own !== null) for (const s of scriptStrings(assetText(own, asset))) addLine(lines, 'script: ', s);
   }
   for (const style of root.querySelectorAll('style')) for (const s of cssStrings(style.textContent)) addLine(lines, 'css: ', s);
   for (const link of root.querySelectorAll('link')) {
-    const href = link.getAttribute('href') ?? '';
-    if (/(^|\s)stylesheet(\s|$)/iu.test(link.getAttribute('rel') ?? '') && sameOrigin(href)) for (const s of cssStrings(assetText(href, asset))) addLine(lines, 'css: ', s);
+    const own = /(^|\s)stylesheet(\s|$)/iu.test(link.getAttribute('rel') ?? '') ? ownAssetPath(link.getAttribute('href'), url) : null;
+    if (own !== null) for (const s of cssStrings(assetText(own, asset))) addLine(lines, 'css: ', s);
   }
-  readBlock(root.querySelector('body') ?? root, lines);
+  readBlock(root.querySelector('html') ?? root, lines, title);
   for (const el of elementsOf(root)) {
     const tag = tagOf(el);
-    if (OWN_RULE.has(tag)) continue;
     for (const [name, value] of Object.entries(el.attributes)) {
       const prefix = attributePrefix(tag, name, el);
-      if (prefix !== null) addLine(lines, prefix, templated(value, el.getAttribute(`${TEMPLATE_ATTR}-${name.toLowerCase()}`) ?? undefined));
+      if (prefix === null) continue;
+      // A style attribute is CSS: the strings of its declarations, as in a stylesheet.
+      if (name.toLowerCase() === 'style') for (const s of cssStrings(value)) addLine(lines, prefix, s);
+      else addLine(lines, prefix, templated(value, el.getAttribute(`${TEMPLATE_ATTR}-${name.toLowerCase()}`) ?? undefined));
     }
   }
   return sorted(lines);

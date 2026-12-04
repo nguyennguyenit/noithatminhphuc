@@ -124,5 +124,5 @@ export function builtAsset(href) {
  * disagree on what the ledger is.
  */
 export async function builtCopyByRoute() {
-  return new Map([...await builtPages()].map(([route, html]) => [route, pageCopyLines(html, { asset: builtAsset })]));
+  return new Map([...await builtPages()].map(([route, html]) => [route, pageCopyLines(html, { asset: builtAsset, url: new URL(route, SITE).href })]));
 }
