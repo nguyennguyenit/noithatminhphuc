@@ -16,6 +16,11 @@ relatedProducts:
   - ghe-3-manh
   - ghe-3-manh-ong-vuong
   - ghe-sport
+faq:
+  - q: "Ghế nhựa nào rẻ nhất trong danh mục?"
+    a: "Ghế lá, từ 115.000 đồng một ghế. Các mẫu inox và lò xo còn có mức từ 95.000 đồng. Bảng giá đầy đủ nằm ở bài Giá bàn ghế cafe."
+  - q: "Ghế nhựa có dùng ngoài trời được không?"
+    a: "[CẦN XÁC NHẬN: mẫu ghế nhựa nào dùng được ngoài trời, chịu nắng mưa]. Trong lúc chờ, hỏi qua Zalo 0799169486 để được tư vấn mẫu cụ thể."
 draft: true
 ---
 
@@ -85,18 +90,13 @@ Mỗi nhóm hợp một cách dùng khác nhau. Cách ghép bàn và ghế theo 
 
 ## Đặt hàng
 
-Sản phẩm được lắp sẵn. Bảo hành 1 năm. Thông tin mua hàng khác nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
+- Hàng lắp sẵn.
+- Bảo hành 1 năm.
+
+Thông tin mua hàng khác nằm trong bài [Giá bàn ghế cafe](/blog/gia-ban-ghe-cafe/).
 
 Phí giao hàng và thời gian giao: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]
 
-Tư vấn từ 8h đến 21h qua Zalo 0799169486, hoặc gửi form ở [trang liên hệ](/lien-he/).
+- Tư vấn 8h–21h.
 
-## Câu hỏi thường gặp
-
-**Ghế nhựa nào rẻ nhất trong danh mục?**
-
-[Ghế lá](/san-pham/ghe-cafe/ghe-la/), từ 115.000 đồng một ghế. Các mẫu inox và lò xo còn có mức từ 95.000 đồng. Xem [bảng giá đầy đủ](/blog/gia-ban-ghe-cafe/).
-
-**Ghế nhựa có dùng ngoài trời được không?**
-
-[CẦN XÁC NHẬN: mẫu ghế nhựa nào dùng được ngoài trời, chịu nắng mưa]. Trong lúc chờ, hỏi qua Zalo 0799169486 để được tư vấn mẫu cụ thể.
+Nhắn Zalo 0799169486 hoặc gửi form ở [trang liên hệ](/lien-he/).
