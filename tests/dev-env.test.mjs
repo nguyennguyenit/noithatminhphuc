@@ -36,7 +36,7 @@ test('a major mismatch or a malformed pin is caught (the check above is not vacu
   const major = Number(nodePins(base).ci.split('.')[0]);
   const other = major - 2; // a different even (LTS) major
   const withEngines = (node) => nodePins({ ...base, pkg: JSON.stringify({ engines: { node } }) });
-  const withCi = (v) => nodePins({ ...base, ci: base.ci.replace(/NODE_VERSION: \S+/, `NODE_VERSION: ${v}`) });
+  const withCi = (v) => nodePins({ ...base, ci: base.ci.replace(/NODE_VERSION: \S+/, () => `NODE_VERSION: ${v}`) });
   assert.match(pinProblems(withEngines(`${other}.x`)).join(), /major differs/);
   assert.match(pinProblems(withEngines(`>=${major}`)).join(), /not "<major>.x"/);
   assert.match(pinProblems(withCi(`${other}.0.0`)).join(), /major differs/);

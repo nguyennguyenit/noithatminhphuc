@@ -115,7 +115,7 @@ test('any new text outside data-catalog changes the ledger and shows up in its d
   }));
   // The two shapes the C1 bug took: a new sentence in the Footer, alone or beside a link.
   for (const add of [`<p>${SHOWROOM}</p>`, `<p>${SHOWROOM} <a href="/lien-he">Liên hệ</a></p>`]) {
-    const { added } = diffLedger(copyLedger([FOOTER]), copyLedger([FOOTER.replace('</footer>', `${add}</footer>`)]));
+    const { added } = diffLedger(copyLedger([FOOTER]), copyLedger([FOOTER.replace('</footer>', () => `${add}</footer>`)]));
     assert.ok(added.some((l) => l.includes(SHOWROOM)), add);
   }
 });
@@ -159,7 +159,7 @@ test('a value marked in data-copy-template never changes the ledger; the fixed t
   assert.deepEqual(copyLedger(['<p data-copy-template="[catalog] mẫu, giao trong 21 ngày, năm 2026">21 mẫu, giao trong 21 ngày, năm 2026</p>']), ['[catalog] mẫu, giao trong 21 ngày, năm 2026']);
   assert.deepEqual(copyLedger(['<span data-copy-template="© [năm build] Nội Thất Minh Phúc">© 2026 Nội Thất Minh Phúc</span>']), [`© ${BUILD_YEAR_PLACEHOLDER} Nội Thất Minh Phúc`]);
   // Text that does not fit its template is read as it is: a sentence added beside the value shows.
-  const { added } = diffLedger(copyLedger([html('Ghế cafe', '21', 'Bấm')]), copyLedger([html('Ghế cafe', '21', 'Bấm').replace('Bấm</p>', `Bấm. ${SHOWROOM}</p>`)]));
+  const { added } = diffLedger(copyLedger([html('Ghế cafe', '21', 'Bấm')]), copyLedger([html('Ghế cafe', '21', 'Bấm').replace('Bấm</p>', () => `Bấm. ${SHOWROOM}</p>`)]));
   assert.ok(added.some((l) => l.includes(SHOWROOM)), 'a sentence beside the value is still read');
 });
 
@@ -189,10 +189,11 @@ test('alt, aria-label and title attributes are copy, each line prefixed with its
   fc.assert(fc.property(arbPage, arbNovel, fc.constantFrom(['alt', 'img'], ['aria-label', 'nav'], ['title', 'span']), fc.boolean(), (page, value, [attr, tag], inCatalog) => {
     const before = render(page);
     const el = tag === 'img' ? `<img ${attr}="${value}">` : `<${tag} ${attr}="${value}"></${tag}>`;
-    const after = before.replace('<body>', `<body>${inCatalog ? `<span data-catalog>${el}</span>` : el}`);
+    const after = before.replace('<body>', () => `<body>${inCatalog ? `<span data-catalog>${el}</span>` : el}`);
     const { added } = diffLedger(copyLedger([before]), copyLedger([after]));
     assert.deepEqual(added, [`${attr === 'title' ? 'title-attr' : attr}: ${value.normalize('NFC')}`]);
-  }), propertyOptions(t));
+  // `$$ §0`: a value with `$` patterns ($$, $&) written through String#replace (CI seed -319371846).
+  }), propertyOptions(t, { examples: [[[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], '$$ $& §0', ['alt', 'img'], false]] }));
 });
 
 test('the page title, meta title and description, og:* and twitter:* meta are copy; only a URL under a URL key is not', () => {
@@ -297,9 +298,12 @@ test('every attribute is copy unless it is a technical one: placeholder, data-*,
   fc.assert(fc.property(arbPage, arbNovel, arbName, fc.constantFrom('div', 'button', 'span', 'input', 'li'), fc.boolean(), (page, value, name, tag, inCatalog) => {
     const before = render(page);
     const el = tag === 'input' ? `<input ${name}="${value}">` : `<${tag} ${name}="${value}"></${tag}>`;
-    const after = before.replace('<body>', `<body>${inCatalog ? `<span data-catalog>${el}</span>` : el}`);
+    const after = before.replace('<body>', () => `<body>${inCatalog ? `<span data-catalog>${el}</span>` : el}`);
     assert.deepEqual(diffLedger(copyLedger([before]), copyLedger([after])).added, [`${name}: ${value.normalize('NFC')}`]);
-  }), propertyOptions(t, { examples: [[[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-quote-product', 'button', false]] }));
+  }), propertyOptions(t, { examples: [
+    [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], CLAIM, 'data-quote-product', 'button', false],
+    [[{ tag: 'p', catalog: false, runs: [{ kind: 'text', words: ['Bàn'] }], children: [] }], '$$ $& §0', 'placeholder', 'div', false],
+  ] }));
 });
 
 // What a script may show (textContent, a validation message) is in its strings; what a style may

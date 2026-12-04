@@ -185,7 +185,7 @@ test('a published post naming a model outside the catalog fails the build', asyn
 
 test('the post date: only updatedAt shows "Cập nhật <date>"; neither date shows none', async () => {
   const updatedOnly = fixture(`${POST}.md`).replace('publishedAt: 2026-12-01', 'publishedAt:');
-  const undated = updatedOnly.replace('updatedAt: 2026-12-02', 'updatedAt:').replace(`slug: ${POST}`, `slug: ${POST}-khong-ngay`);
+  const undated = updatedOnly.replace('updatedAt: 2026-12-02', 'updatedAt:').replace(`slug: ${POST}`, () => `slug: ${POST}-khong-ngay`);
   const run = await build({ [`${POST}.md`]: updatedOnly, [`${POST}-khong-ngay.md`]: undated });
   assert.equal(run.code, 0, run.log.slice(-3000));
 
