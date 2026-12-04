@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// `pnpm copy:accept`: writes tests/copy-ledger.txt from the current build, the ledger that
+// `pnpm copy:accept`: writes tests/copy-ledger.txt from the current build (the static pages and
+// the on-demand /lien-he, rendered by the built Worker), the ledger that
 // tests/dist/copy-ledger.test.mjs compares every build with. Run it after `pnpm build` when a copy
 // change is intended; commit the file, and the reviewer reads its diff.
 //
 // Refuses (exit 1, file untouched) when there is no build, the build is older than the sources
-// (assertFreshBuild, the check every tests/dist file runs) or the build shows no copy at all.
+// (assertFreshBuild, the check every tests/dist file runs), the Worker cannot render the
+// on-demand pages, or the build shows no copy at all.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { LEDGER_FILE, diffLedger, formatLedger, mergeCopyLines, parseLedger } from '../tests/helpers/copy-ledger.mjs';
@@ -13,7 +15,7 @@ import { REPO, builtCopyByRoute } from '../tests/dist/dist-helpers.mjs';
 const file = path.join(REPO, LEDGER_FILE);
 let byRoute;
 try {
-  byRoute = builtCopyByRoute();
+  byRoute = await builtCopyByRoute();
 } catch (err) {
   console.error(`copy:accept: ${err.message}`);
   process.exit(1);

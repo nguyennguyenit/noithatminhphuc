@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { CONFIG_FILE, OUTPUT_DIR, STATIC_DIR, assetsIgnore, isAsset } from '../helpers/build-output.mjs';
 import { pageCopyLines } from '../helpers/copy-ledger.mjs';
+import { renderOnDemandPages } from '../helpers/render-on-demand.mjs';
 
 export const REPO = fileURLToPath(new URL('../..', import.meta.url));
 export const STATIC = path.join(REPO, STATIC_DIR);
@@ -86,12 +87,31 @@ export function readableText(root) {
   return [clone.text, ...attrs, ...ld].join('\n');
 }
 
+let pending = null;
+
 /**
- * Copy lines of every built HTML page by URL path (tests/helpers/copy-ledger.mjs), after
- * assertFreshBuild(): the one reading of the build behind tests/dist/copy-ledger.test.mjs and
- * `pnpm copy:accept`, so the test and the script cannot disagree on what the ledger is.
+ * HTML of every page of the build by URL path, after assertFreshBuild(): the static pages, and
+ * the on-demand ones (/lien-he) rendered by the built Worker (tests/helpers/render-on-demand.mjs).
+ * Read once per process.
  */
-export function builtCopyByRoute() {
-  assertFreshBuild();
-  return new Map(htmlPages().map((f) => [pathOfFile(f), pageCopyLines(readStatic(f))]));
+export function builtPages() {
+  pending ??= (async () => {
+    assertFreshBuild();
+    const pages = new Map(htmlPages().map((f) => [pathOfFile(f), readStatic(f)]));
+    for (const [route, html] of await renderOnDemandPages(REPO)) {
+      if (pages.has(route)) throw new Error(`${route} is both a static page and an on-demand one`);
+      pages.set(route, html);
+    }
+    return pages;
+  })();
+  return pending;
+}
+
+/**
+ * Copy lines of every page of the build by URL path (tests/helpers/copy-ledger.mjs): the one
+ * reading of the build behind tests/dist/copy-ledger.test.mjs and `pnpm copy:accept`, so the test
+ * and the script cannot disagree on what the ledger is.
+ */
+export async function builtCopyByRoute() {
+  return new Map([...await builtPages()].map(([route, html]) => [route, pageCopyLines(html)]));
 }
