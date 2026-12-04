@@ -1,4 +1,5 @@
 // Link inventory and HTTP resolution against the local dev server.
+import { RedirectError, followSameOrigin } from '../../../../scripts/lib/follow-same-origin.mjs';
 import { BASE_URL } from './config.mjs';
 
 // All anchors on the page with the region a user sees them in.
@@ -29,33 +30,27 @@ export function pathOf(abs) {
   return u.pathname + u.search;
 }
 
-// Follow same-origin redirects manually so the chain is evidence (e.g. 302 -> /404 -> 404).
-// Stop before requesting a different origin: that hop is not an in-site 200.
+// Follow redirects by hand (scripts/lib/follow-same-origin.mjs) so the chain is evidence
+// (e.g. 302 -> /404 -> 404). A hop to another origin is never requested: it is not an in-site 200,
+// and the result carries error `cross-origin` (or `too-many-redirects`) with that hop's status null.
 export async function resolvePath(request, p) {
-  const origin = new URL(BASE_URL).origin;
-  const chain = [];
-  let url = new URL(p, BASE_URL).toString();
-  for (let i = 0; i < 6; i++) {
-    const current = new URL(url);
-    if (current.origin !== origin) {
-      chain.push({ url: current.toString(), status: null, offOrigin: true });
-      return { chain, finalStatus: chain.at(-2)?.status ?? 0, finalPath: new URL(chain.at(-2)?.url || p, BASE_URL).pathname, ok: false, offOrigin: true };
-    }
-    const r = await request.get(url, { maxRedirects: 0, failOnStatusCode: false, timeout: 60000 });
-    chain.push({ url: pathOf(url), status: r.status() });
-    const loc = r.headers().location;
-    if (r.status() >= 300 && r.status() < 400 && loc) {
-      const next = new URL(loc, url);
-      if (next.origin !== origin) {
-        chain.push({ url: next.toString(), status: null, offOrigin: true });
-        return { chain, finalStatus: r.status(), finalPath: current.pathname, ok: false, offOrigin: true };
-      }
-      url = next.toString();
-      continue;
-    }
-    break;
+  const get = async (url) => {
+    const r = await request.get(url.href, { maxRedirects: 0, failOnStatusCode: false, timeout: 60000 });
+    return { status: r.status(), location: r.headers().location };
+  };
+  const hops = (requested) => requested.map((h) => ({ url: pathOf(h.url.href), status: h.status }));
+  try {
+    const { url, status, chain } = await followSameOrigin(new URL(p, BASE_URL), get, { origin: new URL(BASE_URL).origin });
+    return { chain: hops(chain), finalStatus: status, finalPath: url.pathname, ok: status === 200 && url.pathname !== '/404' };
+  } catch (err) {
+    if (!(err instanceof RedirectError)) throw err;
+    const last = err.chain.at(-1);
+    return {
+      chain: [...hops(err.chain), { url: err.target.href, status: null }],
+      finalStatus: last?.status ?? 0,
+      finalPath: (last?.url ?? new URL(p, BASE_URL)).pathname,
+      ok: false,
+      error: err.code,
+    };
   }
-  const last = chain[chain.length - 1];
-  const finalPath = new URL(last.url, BASE_URL).pathname;
-  return { chain, finalStatus: last.status, finalPath, ok: last.status === 200 && finalPath !== '/404' };
 }
