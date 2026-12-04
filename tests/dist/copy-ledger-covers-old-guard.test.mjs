@@ -158,7 +158,7 @@ function assetPlaces(html, href, kind) {
   }));
 }
 
-test('the ledger reads every source text the old guard scanned that reaches a page; a claim written there shows', async () => {
+test('the ledger reads every source text the old guard scanned that reaches a page; a claim written there shows', async (t) => {
   const fragments = [...sourceFragments()];
   assert.ok(fragments.length > 500, `positive control: ${fragments.length} source fragments`);
   const catalog = builtCatalog();
@@ -182,7 +182,8 @@ test('the ledger reads every source text the old guard scanned that reaches a pa
         exempt.set(place.why, (exempt.get(place.why) ?? 0) + 1);
         continue;
       }
-      reached.set(`${place.kind} ${place.kind === 'attribute' ? place.where : ''}`.trim(), (reached.get(`${place.kind} ${place.kind === 'attribute' ? place.where : ''}`.trim()) ?? 0) + 1);
+      const kind = place.kind === 'attribute' ? `attribute ${place.where}` : place.kind;
+      reached.set(kind, (reached.get(kind) ?? 0) + 1);
       for (const [f, file] of hits) {
         if (!ledgerText.includes(f) && !isCatalogValue(catalog, f) && !catalog.optionLabels.has(f)) unread.push(`${route} ${place.kind} ${place.where}: "${f}" (${file})`);
       }
@@ -195,8 +196,8 @@ test('the ledger reads every source text the old guard scanned that reaches a pa
   for (const where of ['text', 'attribute placeholder', 'attribute data-quote-product', 'attribute alt', 'attribute aria-label', 'attribute meta description', 'jsonld', 'script']) {
     assert.ok(reached.has(where), `positive control: no source text reached ${where} (${summary})`);
   }
-  console.log(`# places read, by kind: ${summary}`);
-  console.log(`# places left out on purpose: ${[...exempt].sort().map(([k, n]) => `${k}: ${n}`).join(', ')}`);
+  t.diagnostic(`places read, by kind: ${summary}`);
+  t.diagnostic(`places left out on purpose: ${[...exempt].sort().map(([k, n]) => `${k}: ${n}`).join(', ')}`);
   assert.deepEqual(unread, [], 'source text a page shows that is not in the ledger');
   assert.deepEqual(silent, [], `a claim written into these places changes neither the ledger nor a mark check`);
 });
