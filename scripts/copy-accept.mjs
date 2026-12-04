@@ -20,7 +20,7 @@ try {
 }
 const lines = mergeCopyLines(byRoute.values());
 if (lines.length === 0) {
-  console.error(`copy:accept: the build at ${byRoute.size} page(s) shows no copy; refusing to write an empty ${LEDGER_FILE}`);
+  console.error(`copy:accept: the build (${byRoute.size} page(s)) shows no copy; refusing to write an empty ${LEDGER_FILE}`);
   process.exit(1);
 }
 let before = [];
