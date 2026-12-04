@@ -1,14 +1,17 @@
 // Properties of scripts/lib/test-run-classifier.mjs, the judge behind scripts/test-nonempty.mjs.
 // Each generated run is a list of test files; each file either produced no events, registered no
 // test (node:test then reports one passing test named after the file), failed outside a test, or
-// ran tests with outcomes pass/fail/skip/todo/cancelled, some inside a suite. Events of different
-// files interleave in any order, as they do when files run in parallel.
+// ran tests with outcomes pass/fail/skip/todo/cancelled, some inside a suite, and possibly beside a
+// skipped or todo suite (node:test reports such a suite as one suite event with skip or todo set, and
+// none of its tests). Events of different files interleave in any order, as they do when files run
+// in parallel.
 //
 // Counterexamples from history run first (`examples`):
 // - a file with zero tests, counted by the TAP summary as one passing test;
 // - a4a809e^: tests/dist/dist-policy.test.mjs, 9 of 10 tests skipped (pages not built);
 // - c7251c5: 7 tests cancelledByParent when an unref'd timer was the only pending work;
-// - f54a75a: counts read from a previous run, i.e. a configured file with no events in this one.
+// - f54a75a: counts read from a previous run, i.e. a configured file with no events in this one;
+// - a regular test beside describe.skip(): suite events were dropped before counting skips.
 import { test } from 'node:test';
 import fc from 'fast-check';
 import { classifyRun, isFileLevelEvent } from '../../scripts/lib/test-run-classifier.mjs';
@@ -24,6 +27,7 @@ const arbFile = fc.oneof(
   fc.record({
     kind: fc.constant('tests'),
     tests: fc.array(fc.record({ outcome: fc.constantFrom(...OUTCOMES), inSuite: fc.boolean() }), { minLength: 1, maxLength: 12 }),
+    markedSuite: fc.constantFrom(null, 'skip', 'todo'),
   }),
 );
 const arbRun = fc.array(arbFile, { minLength: 1, maxLength: 6 });
@@ -47,6 +51,7 @@ function eventsOf(model, i) {
     failureType: { fail: 'testCodeFailure', cancelled: 'cancelledByParent' }[t.outcome],
   }));
   if (model.tests.some((t) => t.inSuite)) events.push({ type: 'test:pass', file, name: 'suite', nesting: 0, kind: 'suite', skip: false, todo: false });
+  if (model.markedSuite) events.push({ type: 'test:pass', file, name: 'marked suite', nesting: 0, kind: 'suite', skip: model.markedSuite === 'skip', todo: model.markedSuite === 'todo' });
   return events;
 }
 
@@ -57,13 +62,15 @@ function interleave(perFile, order) {
 }
 
 /** What the file should be judged, from the model alone. */
-const expectedOk = (m) => m.kind === 'tests' && m.tests.every((t) => !['skip', 'todo', 'cancelled'].includes(t.outcome));
+const expectedOk = (m) => m.kind === 'tests' && !m.markedSuite && m.tests.every((t) => !['skip', 'todo', 'cancelled'].includes(t.outcome));
 
 const HISTORY = [
   [[{ kind: 'no-tests', absoluteName: false }], []],
-  [[{ kind: 'tests', tests: [...Array(9).fill({ outcome: 'skip', inSuite: false }), { outcome: 'pass', inSuite: false }] }], []],
-  [[{ kind: 'tests', tests: [{ outcome: 'pass', inSuite: false }, ...Array(7).fill({ outcome: 'cancelled', inSuite: false })] }], []],
-  [[{ kind: 'tests', tests: [{ outcome: 'pass', inSuite: false }] }, { kind: 'no-events' }], []],
+  [[{ kind: 'tests', tests: [...Array(9).fill({ outcome: 'skip', inSuite: false }), { outcome: 'pass', inSuite: false }], markedSuite: null }], []],
+  [[{ kind: 'tests', tests: [{ outcome: 'pass', inSuite: false }, ...Array(7).fill({ outcome: 'cancelled', inSuite: false })], markedSuite: null }], []],
+  [[{ kind: 'tests', tests: [{ outcome: 'pass', inSuite: false }], markedSuite: null }, { kind: 'no-events' }], []],
+  // test('regular') + describe.skip(...): the skipped suite reports only itself.
+  [[{ kind: 'tests', tests: [{ outcome: 'pass', inSuite: false }], markedSuite: 'skip' }], []],
 ];
 
 test('P1: a file is ok iff it ran >= 1 real test and none was skipped, todo or cancelled', (t) => {

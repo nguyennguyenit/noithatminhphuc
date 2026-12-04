@@ -18,7 +18,7 @@ test('package scripts run the test globs this check covers, each through the non
   assert.match(scripts['test:build'], /"tests\/build\/\*\.test\.mjs"/);
   assert.match(scripts['test:dist'], /"tests\/dist\/\*\.test\.mjs"/);
   // scripts/test-nonempty.mjs fails a file with 0 tests or any skip/todo/cancelled; test:dist also
-  // fails a test that passes on an empty build.
+  // fails a test that passes on an empty build or has no failing result of its own there.
   for (const name of ['test', 'test:build', 'test:dist']) assert.match(scripts[name], /^node scripts\/test-nonempty\.mjs /, name);
   assert.match(scripts['test:dist'], / --empty-build /);
 });

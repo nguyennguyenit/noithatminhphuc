@@ -48,6 +48,9 @@ const failures = {
   // for on Node 24, so it cannot serve as a fixture.
   'cancelled tests': ["import { describe, it } from 'node:test';\ndescribe('suite', { timeout: 200 }, () => {\n  it('slow', () => new Promise((r) => setTimeout(r, 2000)));\n  it('next', () => {});\n});\n", /t\/a\.test\.mjs: 2 cancelled/],
   'a crash while loading': ["import './missing.mjs';\n", /t\/a\.test\.mjs: failed outside any test/],
+  // A skipped suite is reported as one suite event with skip set; its tests never run. The run
+  // still has a passing real test, so only the suite event shows that a part of the file was skipped.
+  'a skipped suite': ["import { describe } from 'node:test';\ntest('regular', () => {});\ndescribe.skip('skipped suite', () => {\n  test('inner', () => {});\n});\n", /t\/a\.test\.mjs: 1 skipped/],
 };
 for (const [name, [body, expected]] of Object.entries(failures)) {
   test(`fails on ${name}`, () => {
@@ -73,13 +76,24 @@ test('--empty-build fails a test that passes when its subject is absent', () => 
   const r = run({ ...built, 't/a.test.mjs': HEAD + body }, ['--empty-build', 't/*.test.mjs']);
   assert.equal(r.code, 1, r.stderr);
   assert.match(r.stderr, /t\/a\.test\.mjs: "policy page" passes on an empty build/);
-  assert.match(r.stderr, /empty build: 1 of 1 tests passed: FAILED/);
+  assert.match(r.stderr, /empty build: 1 passed, 0 without a failing result: FAILED/);
 });
 
 test('--empty-build passes a test that needs its subject, and leaves the real output alone', () => {
   const body = `test('policy page', () => assert.match(readFileSync('${page}', 'utf8'), /Bảo hành/));\n`;
   const r = run({ ...built, 't/a.test.mjs': HEAD + body }, ['--empty-build', 't/*.test.mjs']);
   assert.equal(r.code, 0, r.stderr);
-  assert.match(r.stderr, /empty build: 0 of 1 tests passed\n/);
+  assert.match(r.stderr, /empty build: 0 passed, 0 without a failing result\n/);
   assert.equal(r.stdout.match(/ℹ tests /g)?.length, 1, 'the empty-build run prints no spec summary');
+});
+
+// The shape of tests/dist/dist-rebuild.test.mjs: the build is read at the top level, beside a test
+// that reads only sources. On the empty build the file crashes while loading, so no test of it
+// reports a result there: the source-only test, green in the real run, is never put to the test.
+test('--empty-build fails a file that crashes while loading on the empty build, hiding a source-only test', () => {
+  const json = `${STATIC_DIR}/info.json`;
+  const body = `const info = JSON.parse(readFileSync('${json}', 'utf8'));\ntest('reads the build', () => assert.equal(info.ok, true));\ntest('source only', () => assert.equal(1 + 1, 2));\n`;
+  const r = run({ [json]: '{"ok":true}\n', '.gitignore': `/${STATIC_DIR}/\n`, 't/a.test.mjs': HEAD + body }, ['--empty-build', 't/*.test.mjs']);
+  assert.notEqual(r.code, 0, r.stderr);
+  assert.match(r.stderr, /t\/a\.test\.mjs: "source only" has no failing result on the empty build/);
 });
