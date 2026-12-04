@@ -1,7 +1,7 @@
 ---
 title: "Giá bàn ghế cafe: bảng giá từ X đồng theo từng mẫu"
 seoTitle: "Giá bàn ghế cafe: từ 88.000 đồng theo từng mẫu"
-description: "Bảng giá bàn ghế cafe của Nội Thất Minh Phúc theo từng mẫu, ghi từ X đồng. Hàng lắp sẵn, bảo hành 1 năm."
+description: "Bảng giá bàn ghế cafe của Nội Thất Minh Phúc theo từng mẫu, ghi từ X đồng, kèm ví dụ tính chi phí cho quán nhỏ."
 slug: gia-ban-ghe-cafe
 publishedAt:
 intent: informational
@@ -14,6 +14,11 @@ relatedProducts:
   - ghe-la
   - ghe-lo-xo-thap
   - ghe-bar-90cm
+faq:
+  - q: "Giá bàn ghế cafe rẻ nhất trong danh mục là bao nhiêu?"
+    a: "Bàn rẻ nhất là Bàn trà chanh, từ 88.000 đồng. Ghế rẻ nhất là Ghế inox lưng thấp - vải, từ 95.000 đồng."
+  - q: "Giá trong bài có thay đổi không?"
+    a: "Giá lấy từ danh mục sản phẩm của shop và có thể thay đổi. Giá chính thức là giá ghi trên trang sản phẩm vào lúc bạn đặt."
 draft: true
 ---
 
@@ -99,7 +104,7 @@ Giả sử quán cần 10 bàn và 40 ghế, tức mỗi bàn 4 ghế. Đây là
 | Ghép giá thấp | 10 [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/): từ 880.000 đồng | 40 [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/): từ 3.800.000 đồng | từ 4.680.000 đồng |
 | Ghép ghế nhựa | 10 [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/): từ 880.000 đồng | 40 [Ghế lá](/san-pham/ghe-cafe/ghe-la/): từ 4.600.000 đồng | từ 5.480.000 đồng |
 
-Hai tổng này chưa gồm phí giao hàng: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]. Cả hai mẫu trong ví dụ này hiện có một mức giá trên trang sản phẩm. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh].
+Phí giao hàng: [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]. Cả hai mẫu trong ví dụ này hiện có một mức giá trên trang sản phẩm. Số người ngồi vừa một bàn còn phụ thuộc kích thước mặt bàn: [CẦN XÁC NHẬN: kích thước và số người ngồi của Bàn trà chanh].
 
 ## Điều gì làm giá hai mẫu khác nhau
 
@@ -113,22 +118,15 @@ Lý do chi tiết của mức chênh về chất liệu, độ dày khung, loạ
 
 ## Thông tin mua hàng
 
-- **Bảo hành 1 năm.**
-- **Sản phẩm được lắp sẵn**, bạn không cần tự lắp.
-- **Shop không có showroom.**
-- **Kho mở từ 8h đến 20h, tư vấn từ 8h đến 21h.**
+- Bảo hành 1 năm.
+- Hàng lắp sẵn.
+- Không có showroom.
+- Kho mở cửa 8h–20h.
+- Tư vấn 8h–21h.
+- Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.
+- Một giá cho mọi đơn, không có giá sỉ.
 - **Phí giao hàng, thời gian giao:** [CẦN XÁC NHẬN: phí giao hàng và thời gian giao]
 
 ## Đặt hàng
 
-Nhắn Zalo 0799169486 từ 8h đến 21h với mẫu bạn chọn và số lượng, hoặc gửi form ở [trang liên hệ](/lien-he/). Muốn xem cách chọn mẫu theo kiểu quán, đọc [Bàn ghế cafe vỉa hè](/blog/ban-ghe-cafe-via-he/) hoặc [Ghế nhựa cafe](/blog/ghe-nhua-cafe/). Cần số đo để ghép bàn với ghế, xem [Kích thước bàn ghế cafe chuẩn](/blog/kich-thuoc-ban-ghe-cafe-chuan/).
-
-## Câu hỏi thường gặp
-
-**Giá bàn ghế cafe rẻ nhất trong danh mục là bao nhiêu?**
-
-Bàn rẻ nhất là [Bàn trà chanh](/san-pham/ban-cafe/ban-tra-chanh/), từ 88.000 đồng. Ghế rẻ nhất là [Ghế inox lưng thấp - vải](/san-pham/ghe-cafe/ghe-inox-lung-thap-vai/), từ 95.000 đồng.
-
-**Giá trong bài có thay đổi không?**
-
-Giá lấy từ danh mục sản phẩm của shop và có thể thay đổi. Giá chính thức là giá ghi trên trang sản phẩm vào lúc bạn đặt.
+Nhắn Zalo 0799169486 với mẫu bạn chọn và số lượng, hoặc gửi form ở [trang liên hệ](/lien-he/). Muốn xem cách chọn mẫu theo kiểu quán, đọc [Bàn ghế cafe vỉa hè](/blog/ban-ghe-cafe-via-he/) hoặc [Ghế nhựa cafe](/blog/ghe-nhua-cafe/). Cần số đo để ghép bàn với ghế, xem [Kích thước bàn ghế cafe chuẩn](/blog/kich-thuoc-ban-ghe-cafe-chuan/).
