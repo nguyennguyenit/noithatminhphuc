@@ -27,16 +27,18 @@ const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} m
   title={category.name}
   description={`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
   noindex={models.length === 0}
+  catalogDescription={from !== null}
 >
   <Header slot="header" active={href} />
 
   <CatalogView
     title={category.name}
-    description={`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
     models={models}
     activeHref={href}
     breadcrumb={categoryTrail(slug)}
-  />
+  >
+    <Fragment slot="description">{category.name} cho quán cafe, trà sữa, quán vỉa hè: <span data-catalog={from !== null || undefined}>{summary}</span>. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.</Fragment>
+  </CatalogView>
 
   <Footer slot="footer" />
 </BaseLayout>

@@ -40,7 +40,7 @@ const stats = [
           Bàn ghế quán cafe <em class="text-brand">đúng chất</em> quán bạn
         </h1>
         <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg">
-          {models.length} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.
+          <span data-catalog>{models.length}</span> mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.
         </p>
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <a href="/san-pham/" class="btn btn-primary">Xem mẫu bàn ghế <span aria-hidden="true">→</span></a>
@@ -50,7 +50,7 @@ const stats = [
           {stats.map((stat) => (
             <div class="flex flex-col gap-0.5">
               <dt class="order-2 text-[13px] text-ink-subtle">{stat.label}</dt>
-              <dd class="heading-display order-1 text-[22px] md:text-[28px]">{stat.value}</dd>
+              <dd class="heading-display order-1 text-[22px] md:text-[28px]" data-catalog>{stat.value}</dd>
             </div>
           ))}
         </dl>

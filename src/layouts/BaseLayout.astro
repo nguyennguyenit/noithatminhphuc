@@ -16,6 +16,10 @@ interface Props {
   /** ISO dates of an article, shown as article:published_time / article:modified_time. */
   publishedTime?: string;
   modifiedTime?: string;
+  /** The title / description holds catalog text (a model name, a price, a model count): marked
+   *  data-catalog so the copy ledger (tests/copy-ledger.txt) leaves it out. */
+  catalogTitle?: boolean;
+  catalogDescription?: boolean;
 }
 
 const {
@@ -26,6 +30,8 @@ const {
   ogType = 'website',
   publishedTime,
   modifiedTime,
+  catalogTitle = false,
+  catalogDescription = false,
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
@@ -45,9 +51,9 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta name="generator" content={Astro.generator} />
 
     <!-- Primary Meta Tags -->
-    <title>{fullTitle}</title>
+    <title data-catalog={catalogTitle || undefined}>{fullTitle}</title>
     <meta name="title" content={fullTitle} />
-    <meta name="description" content={description} />
+    <meta name="description" content={description} data-catalog={catalogDescription || undefined} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex,follow" />}
 

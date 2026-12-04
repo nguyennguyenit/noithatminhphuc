@@ -9,6 +9,8 @@ import { breadcrumbJsonLd } from '@lib/seo/json-ld';
 interface BreadcrumbItem {
   label: string;
   href: string;
+  /** The label is catalog text (a model title): marked data-catalog, out of the copy ledger. */
+  catalog?: boolean;
 }
 
 interface Props {
@@ -30,9 +32,9 @@ const schema = breadcrumbJsonLd(String(Astro.site), [
     {items.map((item, index) => (
       <li class="crumb flex items-center gap-2.5">
         {index < items.length - 1 ? (
-          <a href={item.href} class="text-ink-subtle no-underline hover:text-brand">{item.label}</a>
+          <a href={item.href} class="text-ink-subtle no-underline hover:text-brand" data-catalog={item.catalog || undefined}>{item.label}</a>
         ) : (
-          <span class="font-semibold text-ink" aria-current="page">{item.label}</span>
+          <span class="font-semibold text-ink" aria-current="page" data-catalog={item.catalog || undefined}>{item.label}</span>
         )}
       </li>
     ))}

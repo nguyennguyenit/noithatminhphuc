@@ -15,13 +15,14 @@ interface Props {
 const { as = 'h2', title = 'Chọn theo loại' } = Astro.props as Props;
 const Heading = as;
 
+const EMPTY_HINT = 'Đang cập nhật mẫu';
 const { byCategory } = await getBuiltCatalog();
 const categories = MENU_CATEGORIES.map((cat) => {
   const models = byCategory[cat.slug];
   return {
     ...cat,
     image: models[0]?.images[0],
-    hint: models.length ? `${models.length} mẫu, từ ${formatPrice(Math.min(...models.map((m) => m.priceFrom)))}` : 'Đang cập nhật mẫu',
+    hint: models.length ? `${models.length} mẫu, từ ${formatPrice(Math.min(...models.map((m) => m.priceFrom)))}` : EMPTY_HINT,
   };
 });
 ---
@@ -45,7 +46,7 @@ const categories = MENU_CATEGORIES.map((cat) => {
               <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true"></div>
             )}
             <span class="text-base font-semibold leading-snug">{cat.name}</span>
-            <span class="text-[13px] text-ink-subtle">{cat.hint}</span>
+            <span class="text-[13px] text-ink-subtle" data-catalog={cat.hint !== EMPTY_HINT || undefined}>{cat.hint}</span>
           </a>
         </li>
       ))}

@@ -33,13 +33,13 @@ const related = (await getBuiltCatalog()).byCategory[model.category].filter((m) 
 const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 ---
 
-<BaseLayout title={model.title} description={schema.description as string} image={model.images[0]}>
+<BaseLayout title={model.title} description={schema.description as string} image={model.images[0]} catalogTitle catalogDescription>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
 
   <Header slot="header" active={`/san-pham/${model.category}/`} />
 
   <div class="wrap flex flex-col gap-7 pb-20 pt-6 md:pb-24 md:pt-7">
-    <Breadcrumb items={[...categoryTrail(model.category), { label: model.title, href: productPath(model) }]} />
+    <Breadcrumb items={[...categoryTrail(model.category), { label: model.title, href: productPath(model), catalog: true }]} />
 
     <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-16">
       <ProductImageGallery images={model.images} productName={model.title} />
@@ -47,9 +47,9 @@ const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
       <div class="flex flex-col gap-6">
         <div class="flex flex-col gap-3.5">
           <span class="self-start rounded-pill bg-moss px-3 py-1.5 text-xs font-semibold text-white">{categoryName}</span>
-          <h1 class="heading-display text-[32px] leading-[1.12] md:text-[46px] md:leading-[1.1]">{model.title}</h1>
+          <h1 class="heading-display text-[32px] leading-[1.12] md:text-[46px] md:leading-[1.1]" data-catalog>{model.title}</h1>
           <div class="flex flex-col gap-1">
-            <span class="text-2xl font-semibold text-brand md:text-[28px]" data-price-from={model.priceFrom}>{formatPriceFrom(model.priceFrom)}</span>
+            <span class="text-2xl font-semibold text-brand md:text-[28px]" data-price-from={model.priceFrom} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
             <span class="text-[13px] text-ink-subtle">Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.</span>
           </div>
         </div>
@@ -71,8 +71,8 @@ const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
             <tbody>
               {model.options.map((option) => (
                 <tr class="border-t border-line" data-option>
-                  <th scope="row" class="py-3 pr-4 font-normal text-ink-muted" data-option-label>{option.label}</th>
-                  <td class="py-3 text-right font-semibold text-brand" data-option-price={option.priceFrom}>{formatPrice(option.priceFrom)}</td>
+                  <th scope="row" class="py-3 pr-4 font-normal text-ink-muted" data-option-label data-catalog>{option.label}</th>
+                  <td class="py-3 text-right font-semibold text-brand" data-option-price={option.priceFrom} data-catalog>{formatPrice(option.priceFrom)}</td>
                 </tr>
               ))}
             </tbody>

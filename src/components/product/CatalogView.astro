@@ -1,6 +1,7 @@
 ---
 // Product listing shared by /san-pham and /san-pham/<category>: title, quick filters by
-// catalog subgroup, sort, product grid and empty states.
+// catalog subgroup, sort, product grid and empty states. The intro paragraph is the
+// `description` slot, so a page can mark its catalog part (model count, lowest price) data-catalog.
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
@@ -9,14 +10,13 @@ import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
 
 interface Props {
   title: string;
-  description: string;
   models: PublicModel[];
   /** href of the active menu entry (src/lib/navigation.ts). */
   activeHref: string;
   breadcrumb: { label: string; href: string }[];
 }
 
-const { title, description, models, activeHref, breadcrumb } = Astro.props;
+const { title, models, activeHref, breadcrumb } = Astro.props;
 const listed = models;
 
 // Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
@@ -28,7 +28,7 @@ const filters = quickFilters(listed);
   <Breadcrumb items={breadcrumb} />
   <div class="flex max-w-3xl flex-col gap-3.5">
     <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
-    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{description}</p>
+    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]"><slot name="description" /></p>
   </div>
   {filters.length > 1 && (
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">
@@ -65,7 +65,7 @@ const filters = quickFilters(listed);
   <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
     {listed.length === 0 ? (
       <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center" data-empty-category>
-        <span class="text-sm text-ink-subtle"><span data-product-count>{listed.length}</span> mẫu</span>
+        <span class="text-sm text-ink-subtle"><span data-product-count data-catalog>{listed.length}</span> mẫu</span>
         <h2 class="heading-display text-h3">Danh mục đang cập nhật mẫu</h2>
         <p class="max-w-md text-ink-muted">Gọi hoặc nhắn Zalo để được tư vấn mẫu phù hợp và nhận báo giá cho quán.</p>
         <button type="button" class="btn btn-primary" data-quote-open data-quote-product={`Tư vấn ${title.toLowerCase()}`}>Nhận báo giá</button>
@@ -73,7 +73,7 @@ const filters = quickFilters(listed);
     ) : (
       <>
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <p class="text-[15px] text-ink-muted">Hiển thị <strong class="text-ink" data-product-count>{listed.length}</strong> mẫu</p>
+          <p class="text-[15px] text-ink-muted">Hiển thị <strong class="text-ink" data-product-count data-catalog>{listed.length}</strong> mẫu</p>
           <label class="inline-flex items-center gap-2 text-sm text-ink-muted">Sắp xếp
             <select class="h-11 rounded-pill border border-line-strong bg-surface px-3.5 text-sm text-ink" data-sort>
               <option value="newest">Mới nhất</option>

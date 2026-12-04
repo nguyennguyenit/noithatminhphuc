@@ -28,8 +28,8 @@ const { model } = Astro.props;
         <div class="img-placeholder h-full w-full" aria-hidden="true"></div>
       )}
     </div>
-    <h3 class="text-label font-semibold group-hover:text-brand">{model.title}</h3>
-    <span class="text-[15px] font-semibold text-brand" data-price-from={model.priceFrom}>{formatPriceFrom(model.priceFrom)}</span>
+    <h3 class="text-label font-semibold group-hover:text-brand" data-catalog>{model.title}</h3>
+    <span class="text-[15px] font-semibold text-brand" data-price-from={model.priceFrom} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
   </a>
   <button type="button" class="btn btn-outline min-h-11" data-quote-open data-quote-product={model.title}>Nhận báo giá</button>
 </article>
