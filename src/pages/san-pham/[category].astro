@@ -10,6 +10,7 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { CATEGORIES, CATEGORY_ORDER, categoryTrail } from '@lib/catalog/taxonomy';
 import type { CategorySlug } from '@lib/catalog/types';
 import { formatPrice } from '@lib/utils';
+import { catalog, copyText, type Copy } from '@lib/copy-text';
 
 export function getStaticPaths() {
   return CATEGORY_ORDER.map((category) => ({ params: { category } }));
@@ -20,21 +21,19 @@ const category = CATEGORIES[slug];
 const models = (await getBuiltCatalog()).byCategory[slug];
 const href = `/san-pham/${slug}/`;
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
-const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} mẫu, giá từ ${formatPrice(from)}`;
+const summary: Copy = from === null ? 'đang cập nhật mẫu' : copyText`${catalog(models.length)} mẫu, giá từ ${catalog(formatPrice(from))}`;
 ---
 
 <BaseLayout
   title={category.name}
-  description={`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
+  description={copyText`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
   noindex={models.length === 0}
-  catalogDescription={from !== null}
 >
   <Header slot="header" active={href} />
 
   <CatalogView
     title={category.name}
-    description={`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
-    descriptionCatalogValue={from === null ? undefined : summary}
+    description={copyText`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
     models={models}
     activeHref={href}
     breadcrumb={categoryTrail(slug)}

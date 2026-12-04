@@ -13,6 +13,7 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { productPath } from '@lib/catalog/public-urls';
 import { CATEGORIES, categoryTrail } from '@lib/catalog/taxonomy';
 import type { PublicModel } from '@lib/catalog/types';
+import { catalog, jsonLdTemplate } from '@lib/copy-text';
 import { jsonLd } from '@lib/seo/json-ld-escape';
 import { productJsonLd } from '@lib/seo/json-ld';
 import { formatPrice, formatPriceFrom } from '@lib/utils';
@@ -33,8 +34,8 @@ const related = (await getBuiltCatalog()).byCategory[model.category].filter((m) 
 const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 ---
 
-<BaseLayout title={model.title} description={schema.description as string} image={model.images[0]} catalogTitle catalogDescription>
-  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
+<BaseLayout title={catalog(model.title)} description={schema.description} image={model.images[0]}>
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} data-copy-template={jsonLdTemplate(schema)} />
 
   <Header slot="header" active={`/san-pham/${model.category}/`} />
 

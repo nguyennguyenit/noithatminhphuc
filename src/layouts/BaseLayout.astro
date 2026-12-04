@@ -2,10 +2,14 @@
 import '@/styles/global.css';
 import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
+import { copyText, templateOf, type Copy } from '@lib/copy-text';
 
 interface Props {
-  title: string;
-  description?: string;
+  /** Copy with a catalog value (a model title, a count, a price) is built with copyText()
+   *  (src/lib/copy-text.ts): each tag that shows it carries its template, data-copy-template, for the
+   *  visible-copy ledger (tests/copy-ledger.txt). */
+  title: Copy;
+  description?: Copy;
   /** Absolute or site-relative image for link previews. */
   image?: string;
   /** Keep placeholder pages (the blog before its first post, a category with no model yet) out of
@@ -16,10 +20,6 @@ interface Props {
   /** ISO dates of an article, shown as article:published_time / article:modified_time. */
   publishedTime?: string;
   modifiedTime?: string;
-  /** The title / description holds catalog text (a model name, a price, a model count): marked
-   *  data-catalog so the copy ledger (tests/copy-ledger.txt) leaves it out. */
-  catalogTitle?: boolean;
-  catalogDescription?: boolean;
 }
 
 const {
@@ -30,12 +30,14 @@ const {
   ogType = 'website',
   publishedTime,
   modifiedTime,
-  catalogTitle = false,
-  catalogDescription = false,
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
-const fullTitle = title === siteTitle ? title : `${title} | ${siteTitle}`;
+const fullTitle = String(title) === siteTitle ? title : copyText`${title} | ${siteTitle}`;
+const titleText = String(fullTitle);
+const titleTemplate = templateOf(fullTitle);
+const descriptionText = String(description);
+const descriptionTemplate = templateOf(description);
 const site = String(Astro.site);
 const canonical = canonicalUrl(site, Astro.url.pathname);
 const imageUrl = new URL(image, site).href;
@@ -51,9 +53,9 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta name="generator" content={Astro.generator} />
 
     <!-- Primary Meta Tags -->
-    <title data-catalog={catalogTitle || undefined}>{fullTitle}</title>
-    <meta name="title" content={fullTitle} />
-    <meta name="description" content={description} data-catalog={catalogDescription || undefined} />
+    <title data-copy-template={titleTemplate}>{titleText}</title>
+    <meta name="title" content={titleText} data-copy-template={titleTemplate} />
+    <meta name="description" content={descriptionText} data-copy-template={descriptionTemplate} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex,follow" />}
 
@@ -66,16 +68,16 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     {ogType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
     {ogType === 'article' && modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
     <meta property="og:url" content={canonical} />
-    <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={titleText} data-copy-template={titleTemplate} />
+    <meta property="og:description" content={descriptionText} data-copy-template={descriptionTemplate} />
     <meta property="og:image" content={imageUrl} />
     <meta property="og:locale" content="vi_VN" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
     <meta property="twitter:url" content={canonical} />
-    <meta property="twitter:title" content={fullTitle} />
-    <meta property="twitter:description" content={description} />
+    <meta property="twitter:title" content={titleText} data-copy-template={titleTemplate} />
+    <meta property="twitter:description" content={descriptionText} data-copy-template={descriptionTemplate} />
     <meta property="twitter:image" content={imageUrl} />
 
     <!-- Fonts: Be Vietnam Pro (text) + Playfair Display (headings), both with Vietnamese glyphs -->

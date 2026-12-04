@@ -6,20 +6,20 @@ import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
 import type { PublicModel } from '@lib/catalog/types';
 import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
+import { templateOf, type Copy } from '@lib/copy-text';
 
 interface Props {
   title: string;
-  description: string;
-  /** The catalog part of `description` (model count, lowest price): data-catalog-value, so the
-   *  copy ledger reads it as [catalog]. Omit when the description holds no catalog value. */
-  descriptionCatalogValue?: string;
+  /** Built with copyText() when it holds a catalog value (model count, lowest price): its template
+   *  goes to data-copy-template for the copy ledger. */
+  description: Copy;
   models: PublicModel[];
   /** href of the active menu entry (src/lib/navigation.ts). */
   activeHref: string;
   breadcrumb: { label: string; href: string }[];
 }
 
-const { title, description, descriptionCatalogValue, models, activeHref, breadcrumb } = Astro.props;
+const { title, description, models, activeHref, breadcrumb } = Astro.props;
 const listed = models;
 
 // Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
@@ -31,7 +31,7 @@ const filters = quickFilters(listed);
   <Breadcrumb items={breadcrumb} />
   <div class="flex max-w-3xl flex-col gap-3.5">
     <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
-    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]" data-catalog-value={descriptionCatalogValue}>{description}</p>
+    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]" data-copy-template={templateOf(description)}>{String(description)}</p>
   </div>
   {filters.length > 1 && (
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">

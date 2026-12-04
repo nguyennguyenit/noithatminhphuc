@@ -18,7 +18,8 @@ const model = {
 };
 
 test('Product has exactly the allowed keys and one Offer priced as a number', () => {
-  const p = productJsonLd(model, { site: SITE, categoryName: 'Ghế cafe' });
+  // What the page writes: catalog values are marked in the object (src/lib/copy-text.ts), JSON has the values.
+  const p = JSON.parse(jsonLd(productJsonLd(model, { site: SITE, categoryName: 'Ghế cafe' })));
   assert.deepEqual(Object.keys(p).sort(), ['@context', '@type', 'description', 'image', 'name', 'offers', 'url']);
   assert.equal(p['@context'], 'https://schema.org');
   assert.equal(p['@type'], 'Product');
