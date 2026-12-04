@@ -2,7 +2,7 @@
 #
 # Jobs (both always run; neither has an `if:`, so neither can show as skipped)
 #   quality - frozen install, `pnpm check`, `pnpm build` (no keys), `pnpm test:dist`,
-#             verify harness package, `pnpm test`. Fails if package.json has no `test` script or the
+#             `pnpm test:build`, verify harness package, `pnpm test`. Fails if package.json has no `test` script or the
 #             verify skill is missing.
 #   prove   - runs `.cursor/skills/verify-noithatminhphuc/bin/verify.mjs prove` headless.
 #             Fails if that file is missing.
@@ -81,6 +81,9 @@ jobs:
 
       - name: pnpm test:dist
         run: pnpm test:dist
+
+      - name: pnpm test:build
+        run: pnpm test:build
 
       # The skill's own tests exercise Playwright's request API; give them the
       # harness package so they run instead of self-skipping. No browser needed.
