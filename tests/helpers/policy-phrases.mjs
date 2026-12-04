@@ -1,13 +1,23 @@
 // Words that state a shop policy or a service commitment (warranty, maintenance, delivery, returns,
 // opening hours, payment, deposit, assembly, ...). src/data/shop-policy.json is the single source of
 // truth for every such sentence, so outside it these words may appear only:
-// - in src: nowhere (tests/props/policy-phrases-fail-closed.test.mjs scans every file but the JSON);
+// - in src: nowhere except the JSON and the blog content-gate (a matcher, not page copy;
+//   POLICY_WORDING_SOURCE_PATHS; tests/props/policy-phrases-fail-closed.test.mjs scans the rest);
 // - on a page: inside a [data-claim] element whose whole text is claimText(id), or inside a
 //   [data-policy-title] element whose whole text is the policy page's title
 //   (tests/helpers/claim-surfaces.mjs, used on the static build, the dev server and in tests/props).
 // The check is fail-closed: a phrase anywhere else is reported, whatever sentence it is in. Matching
 // runs on folded text (lower case, diacritics and đ removed, whitespace collapsed), so "Bảo Hành",
 // "bao hanh" and an NFD "bảo hành" are the same phrase.
+
+
+/** Paths under src/ that define or detect policy wording, not visitor-facing copy. The src scan
+ *  skips these. `lib/blog/content-gate.ts` is the blog's matcher: it must name the topics it
+ *  rejects, and may cite an allowlisted claim as an example. */
+export const POLICY_WORDING_SOURCE_PATHS = new Set([
+  'data/shop-policy.json',
+  'lib/blog/content-gate.ts',
+]);
 
 /** Lower case, no diacritics, đ -> d, whitespace collapsed. */
 export const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/giu, 'd').toLowerCase().replace(/\s+/g, ' ');

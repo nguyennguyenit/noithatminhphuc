@@ -5,17 +5,18 @@
 // confirmedFact() remains only for the unconfirmed store locations.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { POLICY_WORDING_SOURCE_PATHS } from './helpers/policy-phrases.mjs';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const SOURCE_OF_TRUTH = 'data/shop-policy.json';
+const existsInSrc = (rel) => existsSync(path.join(SRC, rel));
 
 const files = readdirSync(SRC, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => path.relative(SRC, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
-  .filter((rel) => rel !== SOURCE_OF_TRUTH && /\.(astro|ts|mts|js|mjs|json|md|mdx)$/.test(rel));
+  .filter((rel) => !POLICY_WORDING_SOURCE_PATHS.has(rel) && /\.(astro|ts|mts|js|mjs|json|md|mdx)$/.test(rel));
 
 /** Every match of `re` in src (the source of truth excluded), as "file:line: text". */
 function hits(re) {
@@ -31,6 +32,7 @@ function hits(re) {
 
 test('positive control: the scan reads the components and the site config', () => {
   for (const rel of ['config/site.ts', 'components/layout/Header.astro', 'components/layout/Footer.astro', 'lib/seo/json-ld.ts']) assert.ok(files.includes(rel), rel);
+  assert.ok(existsInSrc('data/shop-policy.json'), 'data/shop-policy.json');
 });
 
 test('no second store of facts: storeFacts, confirmedHours, openingHoursForSchema are gone from src', () => {
