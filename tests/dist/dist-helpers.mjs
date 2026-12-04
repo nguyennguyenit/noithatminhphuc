@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { CONFIG_FILE, OUTPUT_DIR, STATIC_DIR, assetsIgnore, isAsset } from '../helpers/build-output.mjs';
+import { pageCopyLines } from '../helpers/copy-ledger.mjs';
 
 export const REPO = fileURLToPath(new URL('../..', import.meta.url));
 export const STATIC = path.join(REPO, STATIC_DIR);
@@ -83,4 +84,14 @@ export function readableText(root) {
   for (const n of [...clone.childNodes]) if (n.nodeType === 3 && /^\s*<!doctype\b/i.test(n.rawText)) n.remove();
   const attrs = clone.querySelectorAll('[content], [alt], [aria-label], [title]').flatMap((el) => ['content', 'alt', 'aria-label', 'title'].map((a) => el.getAttribute(a)).filter(Boolean));
   return [clone.text, ...attrs, ...ld].join('\n');
+}
+
+/**
+ * Copy lines of every built HTML page by URL path (tests/helpers/copy-ledger.mjs), after
+ * assertFreshBuild(): the one reading of the build behind tests/dist/copy-ledger.test.mjs and
+ * `pnpm copy:accept`, so the test and the script cannot disagree on what the ledger is.
+ */
+export function builtCopyByRoute() {
+  assertFreshBuild();
+  return new Map(htmlPages().map((f) => [pathOfFile(f), pageCopyLines(readStatic(f))]));
 }

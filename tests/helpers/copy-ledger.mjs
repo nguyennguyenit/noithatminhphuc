@@ -1,12 +1,14 @@
 // The visible-copy ledger: every distinct line of text the built pages show, one per line, sorted
 // by code point. tests/dist/copy-ledger.test.mjs compares the ledger of the current build with the
 // committed tests/copy-ledger.txt; `pnpm copy:accept` (scripts/copy-accept.mjs) rewrites that file.
-// Both read the build through builtCopyLedger() in tests/dist/dist-helpers.mjs, which calls this.
+// Both read the build through builtCopyByRoute() in tests/dist/dist-helpers.mjs, which calls this.
 //
 // What is a line:
-// - Body text, grouped by block: the text of an element and of its inline descendants (a, span,
-//   strong, em, ...) is one line; any other child element (p, li, div, h2, button, td, ...) starts
-//   lines of its own. A sentence beside a link in one <p> is therefore read, not only the link.
+// - Body text, grouped as it reads: an element with text of its own (a non-blank text node child)
+//   is one line together with its inline descendants (a, span, strong, em, ...), so a sentence
+//   beside a link in one <p> is read whole: "Có show room. Liên hệ". Any other child element (p,
+//   li, div, h2, button, td, ...), and every child of an element without text of its own (a flex
+//   column of links and spans), starts lines of its own.
 // - The page <title> and meta description, prefixed `title: ` and `meta description: `.
 // - Not copy: script, style, noscript, template, svg and comments.
 // Normalized: NFC, every run of whitespace (incl. no-break space) collapsed to one space, trimmed.
@@ -48,10 +50,16 @@ function addLine(lines, raw) {
   if (line && normalize(line.split(CATALOG_PLACEHOLDER).join(' '))) lines.add(line);
 }
 
-/** Adds the lines of block element `el` (and of every block inside it) to `lines`. */
+const hasOwnText = (el) => el.childNodes.some((n) => n.nodeType === 3 && n.text.trim() !== '');
+
+/** Adds the lines of element `el` (and of every element inside it) to `lines`. */
 function readBlock(el, lines) {
   let buf = '';
-  const walk = (node) => {
+  const flush = () => {
+    addLine(lines, buf);
+    buf = '';
+  };
+  const walk = (node, join) => {
     for (const child of node.childNodes) {
       if (child.nodeType === 3) {
         buf += child.text;
@@ -60,26 +68,23 @@ function readBlock(el, lines) {
       if (child.nodeType !== 1) continue; // comment
       const tag = tagOf(child);
       if (SKIPPED.has(tag)) continue;
-      const inline = INLINE.has(tag);
-      if (child.hasAttribute('data-catalog') || child.hasAttribute('data-build-year')) {
-        const placeholder = child.hasAttribute('data-catalog') ? CATALOG_PLACEHOLDER : BUILD_YEAR_PLACEHOLDER;
-        if (inline) buf += ` ${placeholder} `;
-        else {
-          addLine(lines, buf);
-          buf = '';
-        }
-      } else if (inline) {
-        buf += tag === 'br' ? ' ' : '';
-        walk(child);
+      const inLine = join && INLINE.has(tag);
+      const placeholder = child.hasAttribute('data-catalog') ? CATALOG_PLACEHOLDER : child.hasAttribute('data-build-year') ? BUILD_YEAR_PLACEHOLDER : null;
+      if (placeholder) {
+        // On a line of its own a placeholder says nothing: the line is dropped.
+        if (inLine) buf += placeholder;
+        else flush();
+      } else if (inLine) {
+        if (tag === 'br') buf += ' ';
+        walk(child, true);
       } else {
-        addLine(lines, buf);
-        buf = '';
+        flush();
         readBlock(child, lines);
       }
     }
   };
-  walk(el);
-  addLine(lines, buf);
+  walk(el, hasOwnText(el));
+  flush();
 }
 
 function sorted(set) {
@@ -99,12 +104,15 @@ export function pageCopyLines(html) {
   return sorted(lines);
 }
 
-/** The ledger of a set of pages (HTML strings, any order): their copy lines, merged and sorted. */
-export function copyLedger(htmlPages) {
+/** The ledger of pages already read: every line of `perPage` (arrays of lines), once, sorted. */
+export function mergeCopyLines(perPage) {
   const lines = new Set();
-  for (const html of htmlPages) for (const line of pageCopyLines(html)) lines.add(line);
+  for (const page of perPage) for (const line of page) lines.add(line);
   return sorted(lines);
 }
+
+/** The ledger of a set of pages (HTML strings, any order): their copy lines, merged and sorted. */
+export const copyLedger = (htmlPages) => mergeCopyLines([...htmlPages].map(pageCopyLines));
 
 /** File content of a ledger: one line each, LF, a final newline (empty ledger: empty file). */
 export const formatLedger = (lines) => lines.map((l) => `${l}\n`).join('');
