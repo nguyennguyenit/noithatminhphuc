@@ -30,7 +30,7 @@ const { model } = Astro.props;
       )}
     </div>
     <h3 class="text-label font-semibold group-hover:text-brand" data-catalog>{model.title}</h3>
-    <span class="text-[15px] font-semibold text-brand" data-price-from={model.priceFrom} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
+    <span class="text-[15px] font-semibold text-brand" {...copyAttribute('data-price-from', catalog(model.priceFrom))} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
   </a>
-  <button type="button" class="btn btn-outline min-h-11" data-quote-open data-quote-product={model.title}>Nhận báo giá</button>
+  <button type="button" class="btn btn-outline min-h-11" data-quote-open {...copyAttribute('data-quote-product', catalog(model.title))}>Nhận báo giá</button>
 </article>

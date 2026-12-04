@@ -61,8 +61,12 @@ export function copyText(strings: TemplateStringsArray, ...parts: Array<string |
 /** The template of a piece of copy; undefined when it holds no marked value (no attribute then). */
 export const templateOf = (copy: Copy): string | undefined => (copy instanceof CopyText && copy.template !== copy.text ? copy.template : undefined);
 
-/** The attribute `name` with its text, plus its data-copy-template-<name> when the copy is marked. */
-export function copyAttribute(name: 'alt' | 'aria-label' | 'title', copy: Copy): Record<string, string> {
+/**
+ * The attribute `name` with its text, plus its data-copy-template-<name> when the copy is marked.
+ * Any attribute the ledger reads: alt, aria-label, title, and a data-* a script shows or a catalog
+ * value the page keeps for its scripts (data-quote-product, data-price, data-order).
+ */
+export function copyAttribute(name: string, copy: Copy): Record<string, string> {
   const template = templateOf(copy);
   return template === undefined ? { [name]: String(copy) } : { [name]: String(copy), [`data-copy-template-${name}`]: template };
 }

@@ -6,7 +6,7 @@ import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
 import type { PublicModel } from '@lib/catalog/types';
 import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
-import { templateOf, type Copy } from '@lib/copy-text';
+import { catalog, copyAttribute, templateOf, type Copy } from '@lib/copy-text';
 
 interface Props {
   title: string;
@@ -87,7 +87,7 @@ const filters = quickFilters(listed);
         </div>
         <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-9 xl:grid-cols-3" id="product-grid">
           {listed.map((model, index) => (
-            <div data-product-item data-filter-key={quickFilterKey(model)} data-price={model.priceFrom} data-order={index}>
+            <div data-product-item data-filter-key={quickFilterKey(model)} {...copyAttribute('data-price', catalog(model.priceFrom))} {...copyAttribute('data-order', catalog(index))}>
               <ProductCard model={model} />
             </div>
           ))}
