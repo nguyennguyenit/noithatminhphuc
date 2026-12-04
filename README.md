@@ -85,13 +85,16 @@ Across blocks: a placeholder is searched in the whole post (frontmatter strings 
 
 | Command | Action |
 | :-- | :-- |
-| `pnpm install` | Install dependencies |
+| `pnpm install` | Install dependencies (Node 24: `engines` is `24.x`; only CI pins an exact version, 24.22.1) |
 | `pnpm dev` | Dev server at `localhost:4321` (snapshot catalog) |
 | `pnpm build` | `astro check` + build to `dist/` (static files + Worker in `dist/_worker.js`) |
-| `pnpm test` | Unit tests (`tests/*.test.mjs`) |
+| `pnpm test` | Unit tests (`tests/*.test.mjs`), properties (`tests/props/`, fast-check; replay with `FC_SEED=<seed>` from the log) and the verify skill's tests (run `npm ci` in `.cursor/skills/verify-noithatminhphuc` first) |
 | `pnpm test:build` | Real builds against a loopback POS mock, one at a time (`tests/build/`) |
-| `pnpm test:dist` | Tests on the last build output (`tests/dist/`; build first) |
+| `pnpm test:dist` | Tests on the last build output (`tests/dist/`; build first), then again on an empty build: every test must fail there inside the test; one that passes, or has no result of its own (its file crashed while loading, it was skipped or not run), fails the run |
+| `node scripts/prove-property-on-commit.mjs <test> <rev>` | A regression property must FAIL on an assertion on the code of `<rev>` (e.g. `<fix>^`) and PASS at HEAD; any other failure there (a thrown TypeError, a load error) refuses the proof; prints the two lines for the PR body |
 | `pnpm catalog:check` | Guard the committed snapshot |
 | `scripts/lighthouse-seo.sh <dir>` | Local Lighthouse SEO of 5 static pages |
+
+The three test commands go through `scripts/test-nonempty.mjs`: a test file with 0 tests, or any skipped, todo or cancelled test or suite, fails them.
 
 Verification suite (browser journeys + static build): `.cursor/skills/verify-noithatminhphuc/SKILL.md`.

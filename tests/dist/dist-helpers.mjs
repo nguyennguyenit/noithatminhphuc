@@ -79,6 +79,8 @@ export function readableText(root) {
   const clone = parse(root.toString());
   const ld = jsonLdBlocks(clone).flatMap((b) => jsonLdNodes(b).flatMap((n) => Object.values(n).filter((x) => typeof x === 'string')));
   for (const el of clone.querySelectorAll('script, style, noscript, template')) el.remove();
+  // node-html-parser keeps `<!DOCTYPE html>` as a text node: markup, not something anyone reads.
+  for (const n of [...clone.childNodes]) if (n.nodeType === 3 && /^\s*<!doctype\b/i.test(n.rawText)) n.remove();
   const attrs = clone.querySelectorAll('[content], [alt], [aria-label], [title]').flatMap((el) => ['content', 'alt', 'aria-label', 'title'].map((a) => el.getAttribute(a)).filter(Boolean));
   return [clone.text, ...attrs, ...ld].join('\n');
 }
