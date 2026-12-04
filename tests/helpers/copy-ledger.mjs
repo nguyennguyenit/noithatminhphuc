@@ -19,7 +19,10 @@
 //   price refresh never touches the ledger. Inside a line it becomes CATALOG_PLACEHOLDER
 //   ("Hiển thị [catalog] mẫu"); a line with nothing but placeholders is dropped. A marked <title>
 //   or meta description is dropped whole.
-// - An element marked data-build-year (the footer's © year) becomes "[năm build]".
+// - Inside an element with data-catalog-value="V", the text V becomes CATALOG_PLACEHOLDER; with
+//   data-build-year="Y" (the footer's ©), Y becomes BUILD_YEAR_PLACEHOLDER. These mark a value
+//   inside running text without wrapping it in an element of its own, which would split the text
+//   run and move glyphs by a subpixel (measured: ~190 pixels per page).
 import { parse } from 'node-html-parser';
 
 export const LEDGER_FILE = 'tests/copy-ledger.txt';
@@ -45,18 +48,30 @@ export function compareCodePoints(a, b) {
 
 const tagOf = (el) => el.rawTagName?.toLowerCase() ?? '';
 
-function addLine(lines, raw) {
-  const line = normalize(raw);
+function addLine(lines, raw, subs) {
+  const line = normalize(substitute(raw, subs));
   if (line && normalize(line.split(CATALOG_PLACEHOLDER).join(' '))) lines.add(line);
 }
 
 const hasOwnText = (el) => el.childNodes.some((n) => n.nodeType === 3 && n.text.trim() !== '');
+const collapse = (text) => text.normalize('NFC').replace(/\s+/gu, ' ');
+
+/** `subs` plus the value substitutions `el` declares: [[value, placeholder], ...]. */
+function subsOf(el, subs = []) {
+  const own = [['data-catalog-value', CATALOG_PLACEHOLDER], ['data-build-year', BUILD_YEAR_PLACEHOLDER]]
+    .map(([attr, placeholder]) => [normalize(el.getAttribute(attr) ?? ''), placeholder])
+    .filter(([value]) => value !== '');
+  return own.length ? [...subs, ...own] : subs;
+}
+
+const substitute = (text, subs) => subs.reduce((t, [value, placeholder]) => t.split(value).join(placeholder), collapse(text));
 
 /** Adds the lines of element `el` (and of every element inside it) to `lines`. */
-function readBlock(el, lines) {
+function readBlock(el, lines, inherited = []) {
+  const subs = subsOf(el, inherited);
   let buf = '';
   const flush = () => {
-    addLine(lines, buf);
+    addLine(lines, buf, subs);
     buf = '';
   };
   const walk = (node, join) => {
@@ -69,17 +84,23 @@ function readBlock(el, lines) {
       const tag = tagOf(child);
       if (SKIPPED.has(tag)) continue;
       const inLine = join && INLINE.has(tag);
-      const placeholder = child.hasAttribute('data-catalog') ? CATALOG_PLACEHOLDER : child.hasAttribute('data-build-year') ? BUILD_YEAR_PLACEHOLDER : null;
-      if (placeholder) {
+      if (child.hasAttribute('data-catalog')) {
         // On a line of its own a placeholder says nothing: the line is dropped.
-        if (inLine) buf += placeholder;
+        if (inLine) buf += CATALOG_PLACEHOLDER;
         else flush();
       } else if (inLine) {
         if (tag === 'br') buf += ' ';
-        walk(child, true);
+        const own = subsOf(child);
+        if (own.length === 0) walk(child, true);
+        else {
+          const before = buf;
+          buf = '';
+          walk(child, true);
+          buf = before + substitute(buf, own);
+        }
       } else {
         flush();
-        readBlock(child, lines);
+        readBlock(child, lines, subs);
       }
     }
   };
@@ -96,10 +117,10 @@ export function pageCopyLines(html) {
   const root = parse(html, { comment: false });
   const lines = new Set();
   const title = root.querySelector('title');
-  if (title && !title.hasAttribute('data-catalog') && normalize(title.text)) addLine(lines, `title: ${title.text}`);
+  if (title && !title.hasAttribute('data-catalog') && normalize(title.text)) addLine(lines, `title: ${title.text}`, []);
   const meta = root.querySelector('meta[name="description"]');
   const description = meta?.getAttribute('content') ?? '';
-  if (meta && !meta.hasAttribute('data-catalog') && normalize(description)) addLine(lines, `meta description: ${description}`);
+  if (meta && !meta.hasAttribute('data-catalog') && normalize(description)) addLine(lines, `meta description: ${description}`, []);
   readBlock(root.querySelector('body') ?? root, lines);
   return sorted(lines);
 }

@@ -58,15 +58,15 @@ test('catalog names and prices never reach the ledger: every one is marked data-
   assert.deepEqual(leaks.map((l) => `${l}    (${routesOf(l)})`), []);
 });
 
-// data-catalog hides text from the ledger, so it may hold only catalog values, never a sentence.
+// data-catalog (and data-catalog-value, data-build-year) hide text from the ledger, so they may hold
+// only catalog values and the year, never a sentence.
 test('data-catalog holds only catalog values: a model title, an option label, a price, a count', () => {
   const titles = new Set(MODEL_MAP.map((m) => m.title));
-  const allowed = (el, text) => titles.has(text)
-    || el.hasAttribute('data-option-label')
-    || text === PRICE_PLACEHOLDER
+  const isValue = (text) => text === PRICE_PLACEHOLDER
     || /^(Từ )?\d{1,3}(\.\d{3})* đ$/u.test(text)
     || /^\d+$/u.test(text)
     || /^\d+ mẫu, (giá )?từ \d{1,3}(\.\d{3})* đ$/u.test(text);
+  const squash = (text) => text.replace(/\s+/gu, ' ').trim();
   const bad = [];
   let marked = 0;
   for (const f of htmlPages()) {
@@ -74,13 +74,20 @@ test('data-catalog holds only catalog values: a model title, an option label, a 
     for (const el of root.querySelectorAll('[data-catalog]')) {
       marked++;
       const tag = el.rawTagName.toLowerCase();
-      const text = (tag === 'meta' ? el.getAttribute('content') : el.text).replace(/\s+/gu, ' ').trim();
+      const text = squash(tag === 'meta' ? el.getAttribute('content') : el.text);
       const ok = tag === 'title' ? [...titles].some((t) => text === `${t} | Nội Thất Minh Phúc`)
         : tag === 'meta' ? el.getAttribute('name') === 'description' && (MONEY.test(text) || /\d+ mẫu/u.test(text))
-          : allowed(el, text);
-      if (!ok) bad.push(`${pathOfFile(f)} <${tag}>: ${text}`);
+          : titles.has(text) || el.hasAttribute('data-option-label') || isValue(text);
+      if (!ok) bad.push(`${pathOfFile(f)} <${tag} data-catalog>: ${text}`);
+    }
+    for (const [attr, valid] of [['data-catalog-value', isValue], ['data-build-year', (v) => /^\d{4}$/u.test(v)]]) {
+      for (const el of root.querySelectorAll(`[${attr}]`)) {
+        marked++;
+        const value = squash(el.getAttribute(attr));
+        if (!valid(value) || !squash(el.text).includes(value)) bad.push(`${pathOfFile(f)} <${el.rawTagName.toLowerCase()} ${attr}="${value}">: ${squash(el.text)}`);
+      }
     }
   }
-  assert.ok(marked >= MODEL_MAP.length * 4, `positive control: ${marked} data-catalog elements`);
+  assert.ok(marked >= MODEL_MAP.length * 4, `positive control: ${marked} marked elements`);
   assert.deepEqual(bad, []);
 });

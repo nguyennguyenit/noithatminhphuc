@@ -39,8 +39,8 @@ const stats = [
         <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">
           Bàn ghế quán cafe <em class="text-brand">đúng chất</em> quán bạn
         </h1>
-        <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg">
-          <span data-catalog>{models.length}</span> mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.
+        <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg" data-catalog-value={String(models.length)}>
+          {models.length} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.
         </p>
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <a href="/san-pham/" class="btn btn-primary">Xem mẫu bàn ghế <span aria-hidden="true">→</span></a>

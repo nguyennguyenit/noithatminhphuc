@@ -21,12 +21,12 @@ const models = NAV_CATEGORIES.flatMap((cat) => byCategory[cat.slug]);
 
   <CatalogView
     title={HUB_NAME}
+    description={`${models.length} mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.`}
+    descriptionCatalogValue={String(models.length)}
     models={models}
     activeHref="/san-pham/"
     breadcrumb={[{ label: HUB_NAME, href: '/san-pham/' }]}
-  >
-    <Fragment slot="description"><span data-catalog>{models.length}</span> mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.</Fragment>
-  </CatalogView>
+  />
 
   <Footer slot="footer" />
 </BaseLayout>

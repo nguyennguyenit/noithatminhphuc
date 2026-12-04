@@ -33,12 +33,12 @@ const summary = from === null ? 'đang cập nhật mẫu' : `${models.length} m
 
   <CatalogView
     title={category.name}
+    description={`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
+    descriptionCatalogValue={from === null ? undefined : summary}
     models={models}
     activeHref={href}
     breadcrumb={categoryTrail(slug)}
-  >
-    <Fragment slot="description">{category.name} cho quán cafe, trà sữa, quán vỉa hè: <span data-catalog={from !== null || undefined}>{summary}</span>. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.</Fragment>
-  </CatalogView>
+  />
 
   <Footer slot="footer" />
 </BaseLayout>

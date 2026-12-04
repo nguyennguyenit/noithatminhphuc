@@ -1,7 +1,6 @@
 ---
 // Product listing shared by /san-pham and /san-pham/<category>: title, quick filters by
-// catalog subgroup, sort, product grid and empty states. The intro paragraph is the
-// `description` slot, so a page can mark its catalog part (model count, lowest price) data-catalog.
+// catalog subgroup, sort, product grid and empty states.
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
@@ -10,13 +9,17 @@ import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
 
 interface Props {
   title: string;
+  description: string;
+  /** The catalog part of `description` (model count, lowest price): data-catalog-value, so the
+   *  copy ledger reads it as [catalog]. Omit when the description holds no catalog value. */
+  descriptionCatalogValue?: string;
   models: PublicModel[];
   /** href of the active menu entry (src/lib/navigation.ts). */
   activeHref: string;
   breadcrumb: { label: string; href: string }[];
 }
 
-const { title, models, activeHref, breadcrumb } = Astro.props;
+const { title, description, descriptionCatalogValue, models, activeHref, breadcrumb } = Astro.props;
 const listed = models;
 
 // Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
@@ -28,7 +31,7 @@ const filters = quickFilters(listed);
   <Breadcrumb items={breadcrumb} />
   <div class="flex max-w-3xl flex-col gap-3.5">
     <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
-    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]"><slot name="description" /></p>
+    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]" data-catalog-value={descriptionCatalogValue}>{description}</p>
   </div>
   {filters.length > 1 && (
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">

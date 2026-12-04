@@ -134,6 +134,24 @@ test('text inside data-catalog (and its children) never changes the ledger', (t)
   assert.deepEqual(copyLedger([head('')]), ['meta description: Ghế CNC giá từ 130.000 đ', 'title: Ghế CNC | Nội Thất Minh Phúc']);
 });
 
+// A catalog value inside running text is marked on the element (data-catalog-value), not wrapped
+// in a span: the category intro "Ghế cafe cho quán …: 21 mẫu, giá từ 95.000 đ. Bấm …".
+test('a value marked data-catalog-value never changes the ledger; the text around it does', (t) => {
+  const arbProse = fc.array(arbWord.filter((w) => !/\d/u.test(w)), { minLength: 1, maxLength: 5 }).map((ws) => ws.join(' '));
+  const arbValue = fc.oneof(
+    fc.integer({ min: 0, max: 999 }).map(String),
+    fc.tuple(fc.integer({ min: 1, max: 99 }), fc.integer({ min: 1, max: 9999 })).map(([n, k]) => `${n} mẫu, giá từ ${new Intl.NumberFormat('vi-VN').format(k * 1000)} đ`),
+  );
+  const html = (before, value, after) => `<p class="x" data-catalog-value="${value}">${before}: ${value}. ${after}</p>`;
+  fc.assert(fc.property(arbProse, arbProse, arbValue, arbValue, (before, after, v1, v2) => {
+    const lines = copyLedger([html(before, v1, after)]);
+    assert.deepEqual(copyLedger([html(before, v2, after)]), lines);
+    assert.deepEqual(lines, [`${before}: ${CATALOG_PLACEHOLDER}. ${after}`.normalize('NFC')]);
+  }), propertyOptions(t, { examples: [['Ghế cafe cho quán cafe, trà sữa, quán vỉa hè', 'Bấm “Nhận báo giá”', '21 mẫu, giá từ 95.000 đ', '22 mẫu, giá từ 90.000 đ']] }));
+  const { added } = diffLedger(copyLedger([html('Ghế cafe', '21', 'Bấm')]), copyLedger([html('Ghế cafe', '21', `Bấm. ${SHOWROOM}`)]));
+  assert.ok(added.some((l) => l.includes(SHOWROOM)), 'a sentence beside the value is still read');
+});
+
 test('whitespace and inline nesting never make two ledger lines for the same text', (t) => {
   fc.assert(fc.property(arbPage, fc.array(arbSpace, { minLength: 1, maxLength: 8 }), (page, spaces) => {
     let k = 0;
@@ -150,7 +168,8 @@ test('whitespace and inline nesting never make two ledger lines for the same tex
 });
 
 test('script, style, noscript, template and svg are not visible copy; the build year is a placeholder', () => {
-  const html = '<body><script>var a = "Có show room."</script><style>p{}</style><noscript>x</noscript><template><p>y</p></template><svg><text>z</text></svg><span>© <span data-build-year>2026</span> Nội Thất Minh Phúc</span></body>';
-  assert.deepEqual(copyLedger([html]), ['© [năm build] Nội Thất Minh Phúc']);
-  assert.deepEqual(pageCopyLines(html), copyLedger([html]));
+  const html = (year) => `<body><script>var a = "Có show room."</script><style>p{}</style><noscript>x</noscript><template><p>y</p></template><svg><text>z</text></svg><div class="row"><span data-build-year="${year}">© ${year} Nội Thất Minh Phúc</span> <span>noithatminhphuc.com</span></div></body>`;
+  assert.deepEqual(copyLedger([html(2026)]), ['noithatminhphuc.com', '© [năm build] Nội Thất Minh Phúc']);
+  assert.deepEqual(copyLedger([html(2027)]), copyLedger([html(2026)]));
+  assert.deepEqual(pageCopyLines(html(2026)), copyLedger([html(2026)]));
 });
