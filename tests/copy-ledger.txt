@@ -222,6 +222,50 @@ aria-label: Nhắn Zalo
 aria-label: Nội Thất Minh Phúc — Trang chủ
 aria-label: Xem ảnh [catalog] của [catalog]
 aria-label: Đóng
+css: /
+data-claim: cashOnDelivery
+data-claim: consultationHours
+data-claim: depositLargeOrCustom
+data-claim: exchange7Days
+data-claim: inspectOnDelivery
+data-claim: noShowroom
+data-claim: onePrice
+data-claim: preAssembled
+data-claim: warehouseHours
+data-claim: warranty
+data-filter-chip: ban-cafe/nhua
+data-filter-chip: ban-cafe/tra-chanh
+data-filter-chip: ghe-cafe/ban-luoi-ban-nem
+data-filter-chip: ghe-cafe/bar
+data-filter-chip: ghe-cafe/camping
+data-filter-chip: ghe-cafe/inox
+data-filter-chip: ghe-cafe/lo-xo
+data-filter-chip: ghe-cafe/nhua-duc
+data-filter-chip: ghe-cafe/sat-vai-bo
+data-filter-chip: phu-kien/luoi-ghe
+data-filter-chip: xe-quay-cafe/xe-quay
+data-filter-key: ban-cafe/nhua
+data-filter-key: ban-cafe/tra-chanh
+data-filter-key: ghe-cafe/ban-luoi-ban-nem
+data-filter-key: ghe-cafe/bar
+data-filter-key: ghe-cafe/camping
+data-filter-key: ghe-cafe/inox
+data-filter-key: ghe-cafe/lo-xo
+data-filter-key: ghe-cafe/nhua-duc
+data-filter-key: ghe-cafe/sat-vai-bo
+data-filter-key: phu-kien/luoi-ghe
+data-filter-key: xe-quay-cafe/xe-quay
+data-policy: bao-hanh
+data-policy: giao-hang
+data-quote-product: Setup bàn ghế cho quán
+data-quote-product: Setup trọn bộ bàn ghế cho quán
+data-quote-product: Setup trọn bộ cho quán cafe nhỏ / mini
+data-quote-product: Setup trọn bộ cho quán cafe vỉa hè
+data-quote-product: Setup trọn bộ cho quán sân vườn ngoài trời
+data-quote-product: Setup trọn bộ cho quán trà sữa / trà chanh
+data-quote-product: Tư vấn bàn ghế ngoài trời
+data-quote-product: Tư vấn chọn mẫu cho quán
+data-quote-product: Tư vấn chọn mẫu theo mặt bằng
 jsonld: BreadcrumbList.itemListElement[].@type: ListItem
 jsonld: BreadcrumbList.itemListElement[].name: Blog
 jsonld: BreadcrumbList.itemListElement[].name: Bàn cafe
@@ -247,6 +291,7 @@ jsonld: Product.description: [catalog] (Ghế cafe) giá từ [catalog] tại N�
 jsonld: Product.description: [catalog] (Phụ kiện) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 jsonld: Product.description: [catalog] (Xe quầy cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 jsonld: Product.offers.@type: Offer
+jsonld: Product.offers.itemCondition: https://schema.org/NewCondition
 jsonld: Product.offers.priceCurrency: VND
 meta description: Bài viết của Nội Thất Minh Phúc về bàn ghế cafe.
 meta description: Bàn cafe Minh Phúc: [catalog] mẫu, giá từ [catalog]. Hotline, Zalo 0799 169 486.
@@ -318,6 +363,49 @@ og:title: Theo kiểu quán | Nội Thất Minh Phúc
 og:title: Xe quầy cafe | Nội Thất Minh Phúc
 og:title: [catalog] | Nội Thất Minh Phúc
 og:type: website
+placeholder: 09xx xxx xxx
+placeholder: Màu, kiểu quán, thời gian cần hàng…
+placeholder: Mẫu quan tâm, kiểu quán (vỉa hè, trà sữa, mini…), diện tích, ngày khai trương…
+placeholder: Nguyễn Văn A
+placeholder: Ví dụ: 20
+placeholder: Ví dụ: 30 ghế nhựa, 8 bàn tròn
+script: Tư vấn chọn mẫu cho quán
+script: Vui lòng nhập thông tin, không chỉ khoảng trắng
+script: [data-filter-all]
+script: [data-filter-chip]
+script: [data-filter-reset]
+script: [data-gallery-main]
+script: [data-gallery-thumb]
+script: [data-gallery]
+script: [data-product-count]
+script: [data-product-item]
+script: [data-project-filter]
+script: [data-project-type]
+script: [data-quote-close]
+script: [data-quote-open]
+script: [data-quote-product-input]
+script: [data-quote-product-label]
+script: [data-sort]
+script: aria-expanded
+script: aria-pressed
+script: change
+script: click
+script: close-icon
+script: contact-form
+script: empty-state
+script: false
+script: form
+script: hidden
+script: input
+script: menu-icon
+script: mobile-menu
+script: mobile-menu-toggle
+script: newest
+script: price-asc
+script: price-desc
+script: product-grid
+script: quote-dialog
+script: true
 title: Blog | Nội Thất Minh Phúc
 title: Bàn cafe | Nội Thất Minh Phúc
 title: Bàn ghế cafe | Nội Thất Minh Phúc
