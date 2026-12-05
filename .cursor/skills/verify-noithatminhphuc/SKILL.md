@@ -42,7 +42,7 @@ node $V/bin/verify.mjs launch
   - the log `<run>/logs/astro-dev.log` contains `watching for file changes`;
   - the listener on 4377 is a descendant of the PID we spawned;
   - the mock answers `/__health`;
-  - `GET /` returns 200 with `<title>Nội Thất Minh Phúc</title>`, which proves the catalog snapshot loaded and passed the guard.
+  - `GET /` returns 200 with `<title>Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc</title>` (`SITE_TITLE` in `lib/config.mjs`), which proves the catalog snapshot loaded and passed the guard.
 
   The timeout is 120s; ready is typically about 7s.
 - Records PIDs, ports, git SHA, a per-process `launchToken`, and the evidence dir in `$V/.state/instance-4377.json`. Later commands read this file. `prove` passes `VERIFY_LAUNCH_TOKEN` to the children it spawns; cleanup from `prove` is a no-op (exit 3, processes left alone) unless that token matches.

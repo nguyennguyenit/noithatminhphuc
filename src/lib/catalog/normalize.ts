@@ -4,6 +4,29 @@
 // Idempotent: snapshots store normalized names and are normalized again on read.
 
 const SUPPLIER_TOKEN = /(^|[\s\-(])(bq|btd|hl|pak)(?=$|[\s\-)])/g;
+// Same tokens, any case, also inside a URL path (/ghe-camping-bq/).
+const SUPPLIER_TOKEN_CI = /(^|[\s\-(/])(bq|btd|hl|pak)(?=$|[\s\-)/])/gi;
+
+/**
+ * Removes supplier suffixes BQ, BTD, HL and PAK from a displayed name or a URL.
+ * Case is kept. "Ghế inox cao - lưới" is left alone: "lưới" is not a supplier token.
+ */
+export function stripSupplierTokens(value: string): string {
+  const stripped = value.normalize('NFC').replace(SUPPLIER_TOKEN_CI, '$1');
+  return stripped
+    .replace(/[ \t]*-[ \t]*(?=\/|$)/g, '')
+    .replace(/-{2,}/g, '-')
+    .replace(/-(?=\/)/g, '')
+    .replace(/(?<=\/)-+/g, '')
+    .replace(/^-+/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/** A category or product slug with supplier tokens removed, still a single path segment. */
+export function supplierFreeSlug(value: string): string {
+  return stripSupplierTokens(value).replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-');
+}
 
 export function normalizeName(name: string): string {
   return name

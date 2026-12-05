@@ -82,7 +82,7 @@ test('one page per pinned model (29, split 21/6/1/1/0), plus hub and 5 categorie
 
 test('the empty outdoor category is a real page: named, 0 models, no "từ" price, linked from header and footer', () => {
   const root = page(`san-pham/${OUTDOOR}/index.html`);
-  assert.equal(root.querySelector('h1').text.trim(), 'Bàn ghế ngoài trời');
+  assert.equal(root.querySelector('h1').text.trim(), 'Bàn ghế ngoài trời giá rẻ, đẹp cho quán');
   assert.equal(CATEGORIES[OUTDOOR].name, 'Bàn ghế ngoài trời');
   assert.equal(root.querySelector('[data-product-count]').text.trim(), '0');
   assert.deepEqual(root.querySelectorAll('[data-price-from]'), []);

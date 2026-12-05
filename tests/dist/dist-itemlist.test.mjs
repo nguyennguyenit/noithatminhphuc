@@ -1,6 +1,7 @@
-// ItemList JSON-LD on the catalog listings: the /san-pham/ hub and every category page with at
-// least one model list exactly the product cards the page renders, in their order. An empty
-// category (built noindex,follow) and every other page carry none.
+// ItemList JSON-LD on the catalog listings: the /san-pham/ hub, every category page with at
+// least one model, and the ghế xếp landing when it lists models, list exactly the product
+// cards the page renders, in their order. An empty category or an empty ghế xếp landing
+// (built noindex,follow) and every other page carry none.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
@@ -12,6 +13,7 @@ assertFreshBuild();
 const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
 const SUPPLIER = /\b(BQ|BTD|HL|PAK)\b/;
 const HUB = 'san-pham/index.html';
+const FOLDING = 'san-pham/ghe-xep/index.html';
 const categoryFile = (cat) => `san-pham/${cat}/index.html`;
 const robotsOf = (root) => root.querySelector('meta[name="robots"]')?.getAttribute('content') ?? null;
 const itemLists = (root) => jsonLdBlocks(root).flatMap(jsonLdNodes).filter((n) => n['@type'] === 'ItemList');
@@ -21,7 +23,8 @@ const cards = (root) => root.querySelectorAll('[data-product-item]').map((item) 
   name: item.querySelector('[data-product-card] h3').text.trim(),
 }));
 const indexableCategories = () => Object.keys(CATEGORIES).filter((cat) => robotsOf(page(categoryFile(cat))) === null);
-const listingFiles = () => [HUB, ...indexableCategories().map(categoryFile)];
+const foldingListing = () => htmlPages().includes(FOLDING) && robotsOf(page(FOLDING)) === null ? [FOLDING] : [];
+const listingFiles = () => [HUB, ...indexableCategories().map(categoryFile), ...foldingListing()];
 
 test('one ItemList on the hub and on each indexable category page; none on empty (noindex) categories or any other page', () => {
   const listings = listingFiles();

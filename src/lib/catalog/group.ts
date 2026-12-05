@@ -9,7 +9,7 @@
 // - A variation whose normalized name matches no alias is returned in `unmapped`, so the
 //   build guard can fail instead of dropping it.
 import { DEFAULT_OPTION_LABEL, MODEL_MAP, type ModelDefinition } from './model-map.ts';
-import { normalizeName } from './normalize.ts';
+import { normalizeName, stripSupplierTokens, supplierFreeSlug } from './normalize.ts';
 import type { CatalogVariation, GroupedCatalog, PublicModel } from './types.ts';
 
 export const isOnSale = (v: CatalogVariation): boolean => !v.isRemoved && !v.isHidden && !v.isLocked;
@@ -50,7 +50,7 @@ export function groupCatalog(variations: CatalogVariation[], models: ModelDefini
 
     // POS spells the size field inconsistently ("Size 40x60", "size 50x90"): show the size only.
     const parts = [hit.label, ...variation.fields.map((f) => f.value.trim().replace(/^size\s+/i, ''))].filter((p): p is string => Boolean(p));
-    const label = parts.length ? parts.join(' / ') : DEFAULT_OPTION_LABEL;
+    const label = stripSupplierTokens(parts.length ? parts.join(' / ') : DEFAULT_OPTION_LABEL);
     const key = optionKey(label);
     const option = hit.draft.options.get(key);
     if (option) option.variations.push(variation);
@@ -66,9 +66,9 @@ export function groupCatalog(variations: CatalogVariation[], models: ModelDefini
     }));
     priced.sort((a, b) => a.priceFrom - b.priceFrom || a.order - b.order || a.label.localeCompare(b.label, 'vi'));
     return [{
-      slug: definition.slug,
-      title: definition.title,
-      category: definition.category,
+      slug: supplierFreeSlug(definition.slug),
+      title: stripSupplierTokens(definition.title),
+      category: supplierFreeSlug(definition.category) as PublicModel['category'],
       subgroup: definition.subgroup,
       priceFrom: priced[0].priceFrom,
       options: priced.length > 1 ? priced.map(({ label, priceFrom, images }) => ({ label, priceFrom, images })) : [],
