@@ -7,6 +7,10 @@
 /sitemap.xml /sitemap-index.xml 301
 /san-pham/ghe /san-pham/ghe-cafe/ 301
 /san-pham/ghe/ /san-pham/ghe-cafe/ 301
+# Old /san-pham → /san-pham/tat-ca (Vercel, later dropped): there is no tat-ca
+# category. All products live at /san-pham/. Static so it beats /san-pham/:category.
+/san-pham/tat-ca /san-pham/ 301
+/san-pham/tat-ca/ /san-pham/ 301
 /san-pham/ban-ghe-ngoai-troi /san-pham/ban-ghe-ngoai-troi/ 301
 /studio / 301
 # Pages are canonical with a trailing slash: the slash-less URL of each page 301s to it.

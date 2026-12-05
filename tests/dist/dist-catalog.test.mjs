@@ -209,7 +209,7 @@ test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, dyn
   assert.deepEqual(redirects.map((r) => r.source).sort(), [
     '/blog', '/bo-suu-tap', '/chinh-sach-bao-hanh', '/chinh-sach-giao-hang', '/cong-trinh',
     '/san-pham', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/:category', '/san-pham/:category/:slug',
-    '/san-pham/ghe', '/san-pham/ghe/', '/sitemap.xml', '/studio', '/studio/*', '/theo-kieu-quan',
+    '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/sitemap.xml', '/studio', '/studio/*', '/theo-kieu-quan',
   ].sort());
   for (const r of redirects) {
     assert.equal(r.status, 301, `${r.raw}: status must be written (Cloudflare default is 302)`);

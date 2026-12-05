@@ -62,6 +62,8 @@ test('old URLs: where each one lands (outdoor -> its category page, ghe -> ghe-c
     [`/san-pham/${OUTDOOR}/`]: null,
     '/san-pham/ghe': '/san-pham/ghe-cafe/',
     '/san-pham/ghe/': '/san-pham/ghe-cafe/',
+    '/san-pham/tat-ca': '/san-pham/',
+    '/san-pham/tat-ca/': '/san-pham/',
     '/studio': '/',
     '/studio/': '/',
     '/studio/desk/structure': '/',
@@ -69,6 +71,16 @@ test('old URLs: where each one lands (outdoor -> its category page, ghe -> ghe-c
     '/san-pham/ghe-cafe/': null,
   };
   for (const [from, to] of Object.entries(cases)) assert.equal(locationFor(from), to, from);
+});
+
+test('/san-pham/tat-ca (no category of that slug) 301s to the all-products page in one hop', () => {
+  for (const from of ['/san-pham/tat-ca', '/san-pham/tat-ca/']) {
+    assert.equal(locationFor(from), '/san-pham/', from);
+    assert.equal(redirectFor(from).status, 301, from);
+  }
+  assert.equal(redirectFor('/san-pham/'), null, 'one hop: /san-pham/ is the page');
+  // The static alias beats the catalog placeholder, which would otherwise land on a 404.
+  assert.notEqual(locationFor('/san-pham/tat-ca'), '/san-pham/tat-ca/');
 });
 
 test('/sitemap.xml lands on the sitemap index the build writes, as a file (no trailing slash)', () => {

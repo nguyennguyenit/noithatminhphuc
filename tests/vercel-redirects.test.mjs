@@ -38,7 +38,7 @@ test('vercel.json redirects land where public/_redirects does', () => {
   const paths = [
     '/sitemap.xml', '/sitemap-index.xml', '/sitemap-0.xml', '/robots.txt', '/catalog-public.json', '/build-info.json', '/images/logo.png',
     '/', '/lien-he', '/lien-he/', '/api/pos-webhook', '/api/rebuild-cron/', '/blog/xu-huong-noi-that-bac-au-2024',
-    '/san-pham/ghe', '/san-pham/ghe/', '/studio', '/studio/', '/studio/desk/structure', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/ban-ghe-cnc`, `/san-pham/${OUTDOOR}/ban-ghe-cnc/`,
+    '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/studio', '/studio/', '/studio/desk/structure', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/ban-ghe-cnc`, `/san-pham/${OUTDOOR}/ban-ghe-cnc/`,
   ];
   for (const p of ['/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/', '/san-pham/ghe-cafe/', `/san-pham/${OUTDOOR}/`, '/san-pham/ghe-cafe/ghe-camping/']) {
     paths.push(p, p.slice(0, -1));
