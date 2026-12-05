@@ -7,7 +7,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cspFor, headersFor, locationFor, parseHeaders, parseRedirects, redirectFor } from './helpers/cloudflare-rules.mjs';
-import { OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../src/lib/catalog/taxonomy.ts';
+// The old outdoor category: no longer a page (the shop sells no outdoor furniture).
+const OUTDOOR = 'ban-ghe-ngoai-troi';
 
 const EXPECTED = {
   'default-src': ["'self'"],
@@ -54,12 +55,12 @@ test('CSP has exactly the agreed directives and sources', () => {
   assert.ok(!Object.values(directives).flat().includes('https:'), 'no bare https: source');
 });
 
-test('old URLs: where each one lands (outdoor -> its category page, ghe -> ghe-cafe, studio -> home)', () => {
+test('old URLs: where each one lands (outdoor -> all products, ghe -> ghe-cafe, studio -> home)', () => {
   const cases = {
-    [`/san-pham/${OUTDOOR}`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/ban-ghe-cnc`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/ban-ghe-cnc/`]: `/san-pham/${OUTDOOR}/`,
-    [`/san-pham/${OUTDOOR}/`]: null,
+    [`/san-pham/${OUTDOOR}`]: '/san-pham/',
+    [`/san-pham/${OUTDOOR}/`]: '/san-pham/',
+    [`/san-pham/${OUTDOOR}/ban-ghe-cnc`]: '/san-pham/',
+    [`/san-pham/${OUTDOOR}/ban-ghe-cnc/`]: '/san-pham/',
     '/san-pham/ghe': '/san-pham/ghe-cafe/',
     '/san-pham/ghe/': '/san-pham/ghe-cafe/',
     '/san-pham/tat-ca': '/san-pham/',
@@ -92,7 +93,7 @@ test('/sitemap.xml lands on the sitemap index the build writes, as a file (no tr
 test('a page URL without its trailing slash 301s to the canonical slash form; the slash form stays', () => {
   const pages = [
     '/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/',
-    '/san-pham/ghe-cafe/', '/san-pham/ban-cafe/', `/san-pham/${OUTDOOR}/`, '/san-pham/ghe-cafe/ghe-camping/', '/san-pham/xe-quay-cafe/xe-quay-cafe/',
+    '/san-pham/ghe-cafe/', '/san-pham/ban-cafe/', '/san-pham/ghe-xep/', '/san-pham/ghe-cafe/ghe-camping/', '/san-pham/xe-quay-cafe/xe-quay-cafe/',
   ];
   for (const p of pages) {
     const from = p.slice(0, -1);
@@ -114,10 +115,15 @@ test('files, the Worker routes and removed demo posts are never redirected', () 
   for (const r of parseRedirects()) assert.doesNotMatch(r.source, /^\/(:[A-Za-z]\w*|\*)\/?$/, r.raw);
 });
 
-test('the catalog placeholders come after the outdoor rules (first dynamic rule wins)', () => {
+test('the catalog placeholders come after the outdoor rules (first dynamic rule wins); the removed category leaves in one hop', () => {
   const rules = parseRedirects();
   const at = (source) => rules.findIndex((r) => r.source === source);
   assert.ok(at(`/san-pham/${OUTDOOR}/:slug`) !== -1 && at(`/san-pham/${OUTDOOR}/:slug`) < at('/san-pham/:category/:slug'));
-  assert.equal(locationFor(`/san-pham/${OUTDOOR}/ban-ghe-cnc`), `/san-pham/${OUTDOOR}/`);
+  assert.equal(locationFor(`/san-pham/${OUTDOOR}/ban-ghe-cnc`), '/san-pham/');
+  for (const from of [`/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/`]) {
+    assert.equal(redirectFor(from).status, 301, from);
+    assert.notEqual(redirectFor(from).source, '/san-pham/:category', `${from}: a static rule, not the catalog slash rule`);
+  }
+  assert.equal(redirectFor('/san-pham/'), null, 'one hop: /san-pham/ is the page');
   assert.equal(locationFor('/san-pham/ghe'), '/san-pham/ghe-cafe/', 'the static rule beats /san-pham/:category');
 });

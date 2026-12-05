@@ -27,7 +27,7 @@ test('home, hub, categories and ghế xếp use the keyword title, the brand onc
     ...Object.entries(CATEGORIES).map(([slug, cat]) => [`san-pham/${slug}/index.html`, cat.name]),
     [FOLDING, 'Ghế xếp cafe'],
   ];
-  assert.ok(pages.length >= 8, `pages checked: ${pages.length}`);
+  assert.ok(pages.length >= 7, `pages checked: ${pages.length}`);
   for (const [file, name] of pages) {
     const root = page(file);
     const heading = `${name} ${TAIL}`;

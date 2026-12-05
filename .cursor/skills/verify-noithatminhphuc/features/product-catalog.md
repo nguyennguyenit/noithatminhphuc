@@ -44,7 +44,7 @@ Preconditions:
 ## Gotchas
 
 - Category links and product links end with `/` (`/san-pham/ghe-cafe/`); on `/san-pham` the hub link carries `aria-current` and is excluded from the category list.
-- A category with no model yet (`ban-ghe-ngoai-troi`) renders `[data-empty-category]` with `noindex,follow`; that is why the category checks pick a category with models.
+- A category with no model (none today; the outdoor category was removed) renders `[data-empty-category]` with `noindex,follow`; the category checks pick a category with models.
 - An unknown category or product path is a plain 404 (pages are prerendered from the catalog); removed demo paths are 404 or 301 per `../ledger-dynamic-removed.json`.
 - Product names and slugs are pinned in the model map, so the drive reads the expected titles from `src/lib/catalog/model-map.ts`; a POS rename cannot change a URL (the build fails instead).
 - The product page `Liên hệ` link is `/lien-he?san-pham=<slug>`; the check compares the pathname only.

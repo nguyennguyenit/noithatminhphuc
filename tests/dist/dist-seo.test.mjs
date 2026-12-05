@@ -23,9 +23,9 @@ const PRICES = {
   'ban-cafe/ban-tra-chanh': 88000, 'ban-cafe/ban-cnc': 115000, 'ban-cafe/ban-cnc-canh-vuong': 145000, 'ban-cafe/ban-la': 115000,
   'ban-cafe/ban-gia-day': 135000, 'ban-cafe/ban-da-giac': 155000, 'xe-quay-cafe/xe-quay-cafe': 2972000, 'phu-kien/luoi-ghe-lo-xo-cao': 55000,
 };
-const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện', 'ban-ghe-ngoai-troi': 'Bàn ghế ngoài trời' };
-// Breadcrumb parent of each category: the cafe hub, or "Sản phẩm" for the outdoor peer group.
-const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe', 'ban-ghe-ngoai-troi': 'Sản phẩm' };
+const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện' };
+// Breadcrumb parent of each category: the cafe hub.
+const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe' };
 // FurnitureStore and PostalAddress are forbidden except in the two workshop blocks (WORKSHOP_LD),
 // which must equal these nodes exactly; every other block is checked against the whole list.
 const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
@@ -133,7 +133,7 @@ test('product breadcrumbs: Trang chủ > category parent > category > model, pos
   }
 });
 
-test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor under "Sản phẩm"; visible and JSON-LD agree', () => {
+test('category breadcrumbs: every category under "Bàn ghế cafe"; visible and JSON-LD agree', () => {
   assert.deepEqual(Object.keys(CATEGORIES).sort(), Object.keys(CATEGORY_NAMES).sort());
   for (const [cat, name] of Object.entries(CATEGORY_NAMES)) {
     const root = page(`san-pham/${cat}/index.html`);
@@ -146,8 +146,6 @@ test('category breadcrumbs: cafe categories under "Bàn ghế cafe", outdoor und
     assert.deepEqual(visible, want, `${cat}: visible breadcrumb`);
     assert.equal(root.querySelector('nav[aria-label="Breadcrumb"] a[href="/san-pham/"]')?.text.trim(), CATEGORY_PARENT[cat], `${cat}: parent links the hub page`);
   }
-  const outdoor = page('san-pham/ban-ghe-ngoai-troi/index.html');
-  assert.deepEqual(ofType(outdoor, 'BreadcrumbList')[0].itemListElement.map((i) => i.name), ['Trang chủ', 'Sản phẩm', 'Bàn ghế ngoài trời']);
 });
 
 test('one Organization block, on the home page only, with name, url, logo and telephone; elsewhere only as a blog post author and publisher', () => {
