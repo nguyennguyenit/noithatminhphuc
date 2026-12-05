@@ -19,9 +19,11 @@ interface Props {
   breadcrumb: { label: string; href: string }[];
   /** Crawlable link under the intro, used by the ghế cafe page to reach /san-pham/ghe-xep/. */
   landing?: { href: string; label: string };
+  /** Ghế xếp only. Other listings omit this and keep "Từ X đ". */
+  priceLabel?: (model: PublicModel) => Copy;
 }
 
-const { title, description, models, activeHref, breadcrumb, landing } = Astro.props;
+const { title, description, models, activeHref, breadcrumb, landing, priceLabel } = Astro.props;
 const listed = models;
 
 // Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
@@ -95,7 +97,7 @@ const filters = quickFilters(listed);
         <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-9 xl:grid-cols-3" id="product-grid">
           {listed.map((model, index) => (
             <div data-product-item data-filter-key={quickFilterKey(model)} {...copyAttribute('data-price', catalog(model.priceFrom))} {...copyAttribute('data-order', catalog(index))}>
-              <ProductCard model={model} />
+              <ProductCard model={model} priceLabel={priceLabel?.(model)} />
             </div>
           ))}
         </div>

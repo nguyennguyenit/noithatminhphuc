@@ -20,7 +20,7 @@ export function builtCatalog() {
 }
 
 /** True when `text` is a value a [catalog] mark may hold: a model title, a price, a count. */
-export const isCatalogValue = ({ titles }, text) => titles.has(text) || text === PRICE_PLACEHOLDER || /^(Từ )?\d{1,3}(\.\d{3})* đ$/u.test(text) || /^\d+$/u.test(text);
+export const isCatalogValue = ({ titles }, text) => titles.has(text) || text === PRICE_PLACEHOLDER || /^(Từ )?\d{1,3}(\.\d{3})* đ$/u.test(text) || /^\d{1,3}(\.\d{3})+$/u.test(text) || /^\d+$/u.test(text);
 
 const squash = (text) => text.replace(/\s+/gu, ' ').trim();
 
