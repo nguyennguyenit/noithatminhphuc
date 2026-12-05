@@ -1,3 +1,4 @@
++
 01
 02
 03
@@ -20,7 +21,6 @@ Bàn ghế ngoài trời→
 Bàn ghế quán cafe
 Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.
 Bàn ghế quán cafe đúng chất quán bạn
-Bàn ghế được bảo hành 1 năm. Liên hệ hotline nếu cần hỗ trợ bảo trì.
 Bàn nhựa
 Bàn trà chanh
 Bàn tròn nhỏ để xếp được nhiều chỗ ngồi.
@@ -30,9 +30,7 @@ Báo giá cho quán
 Báo giá gồm những gì? +−
 Báo giá qua Zalo
 Báo giá theo số lượng quán cần
-Bảo hành 1 năm
 Bảo hành 1 năm.
-Bảo hành bao lâu? +−
 Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.
 Bộ sưu tập
 Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
@@ -113,10 +111,8 @@ Hà Nội
 Hàng lắp sẵn.
 Họ và tên
 Hỗ trợ
-Hỗ trợ bảo trì
-Hỗ trợ bảo trì trong thời gian bảo hành.
-Kho mở cửa 8h–20h.
-Kho: 8:00 – 20:00
+Hỗ trợ bảo trì sau bảo hành khi có hư hỏng: thay lưới, hàn sắt.
+Kho mở cửa 8:00–20:00.
 Khu vực
 Khác
 Khách trẻ, đi theo nhóm, hay chụp ảnh check-in. Ưu tiên ghế màu tươi, nhẹ, bàn tròn nhỏ xếp được nhiều chỗ.
@@ -182,8 +178,7 @@ Theo kiểu quán
 Theo kiểu quán→
 Trang chủ
 Trong lúc chờ, bạn có thể xem các mẫu bàn ghế cafe hoặc nhắn Zalo 0799 169 486 để được tư vấn.
-Tư vấn 8h–21h.
-Tư vấn: 8:00 – 21:00
+Tư vấn 8:00–21:00.
 Tất cả
 Tỉnh khác
 Vì sao chủ quán chọn Minh Phúc
@@ -228,6 +223,7 @@ data-claim: consultationHours
 data-claim: depositLargeOrCustom
 data-claim: exchange7Days
 data-claim: inspectOnDelivery
+data-claim: maintenanceAfterWarranty
 data-claim: noShowroom
 data-claim: onePrice
 data-claim: preAssembled
@@ -255,6 +251,8 @@ data-filter-key: ghe-cafe/nhua-duc
 data-filter-key: ghe-cafe/sat-vai-bo
 data-filter-key: phu-kien/luoi-ghe
 data-filter-key: xe-quay-cafe/xe-quay
+data-policy-title: bao-hanh
+data-policy-title: giao-hang
 data-policy: bao-hanh
 data-policy: giao-hang
 data-quote-product: Setup bàn ghế cho quán
@@ -299,8 +297,8 @@ meta description: Bàn cafe Minh Phúc: [catalog] mẫu, giá từ [catalog]. Ho
 meta description: Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.
 meta description: Bàn ghế cafe Minh Phúc: [catalog] mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.
 meta description: Bàn ghế ngoài trời Minh Phúc: đang cập nhật mẫu. Hotline, Zalo 0799 169 486.
-meta description: Chính sách bảo hành của Nội Thất Minh Phúc: Bảo hành 1 năm. Đổi mới trong 7 ngày.
-meta description: Chính sách giao hàng của Nội Thất Minh Phúc: Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Một giá cho mọi đơn, không có giá sỉ. Không có showroom. Kho mở cửa 8h–20h. Tư vấn 8h–21h.
+meta description: Chính sách bảo hành của Nội Thất Minh Phúc: Bảo hành 1 năm. Hỗ trợ bảo trì sau bảo hành khi có hư hỏng: thay lưới, hàn sắt. Đổi mới trong 7 ngày.
+meta description: Chính sách giao hàng của Nội Thất Minh Phúc: Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Một giá cho mọi đơn, không có giá sỉ. Không có showroom. Kho mở cửa 8:00–20:00. Tư vấn 8:00–21:00.
 meta description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, bàn ghế ngoài trời, xe quầy cafe, phụ kiện.
 meta description: Ghế cafe Minh Phúc: [catalog] mẫu, giá từ [catalog]. Hotline, Zalo 0799 169 486.
 meta description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời.
@@ -334,8 +332,8 @@ og:description: Bàn cafe Minh Phúc: [catalog] mẫu, giá từ [catalog]. Hotl
 og:description: Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.
 og:description: Bàn ghế cafe Minh Phúc: [catalog] mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.
 og:description: Bàn ghế ngoài trời Minh Phúc: đang cập nhật mẫu. Hotline, Zalo 0799 169 486.
-og:description: Chính sách bảo hành của Nội Thất Minh Phúc: Bảo hành 1 năm. Đổi mới trong 7 ngày.
-og:description: Chính sách giao hàng của Nội Thất Minh Phúc: Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Một giá cho mọi đơn, không có giá sỉ. Không có showroom. Kho mở cửa 8h–20h. Tư vấn 8h–21h.
+og:description: Chính sách bảo hành của Nội Thất Minh Phúc: Bảo hành 1 năm. Hỗ trợ bảo trì sau bảo hành khi có hư hỏng: thay lưới, hàn sắt. Đổi mới trong 7 ngày.
+og:description: Chính sách giao hàng của Nội Thất Minh Phúc: Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Một giá cho mọi đơn, không có giá sỉ. Không có showroom. Kho mở cửa 8:00–20:00. Tư vấn 8:00–21:00.
 og:description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, bàn ghế ngoài trời, xe quầy cafe, phụ kiện.
 og:description: Ghế cafe Minh Phúc: [catalog] mẫu, giá từ [catalog]. Hotline, Zalo 0799 169 486.
 og:description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời.
@@ -428,8 +426,8 @@ twitter:description: Bàn cafe Minh Phúc: [catalog] mẫu, giá từ [catalog].
 twitter:description: Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.
 twitter:description: Bàn ghế cafe Minh Phúc: [catalog] mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.
 twitter:description: Bàn ghế ngoài trời Minh Phúc: đang cập nhật mẫu. Hotline, Zalo 0799 169 486.
-twitter:description: Chính sách bảo hành của Nội Thất Minh Phúc: Bảo hành 1 năm. Đổi mới trong 7 ngày.
-twitter:description: Chính sách giao hàng của Nội Thất Minh Phúc: Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Một giá cho mọi đơn, không có giá sỉ. Không có showroom. Kho mở cửa 8h–20h. Tư vấn 8h–21h.
+twitter:description: Chính sách bảo hành của Nội Thất Minh Phúc: Bảo hành 1 năm. Hỗ trợ bảo trì sau bảo hành khi có hư hỏng: thay lưới, hàn sắt. Đổi mới trong 7 ngày.
+twitter:description: Chính sách giao hàng của Nội Thất Minh Phúc: Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Một giá cho mọi đơn, không có giá sỉ. Không có showroom. Kho mở cửa 8:00–20:00. Tư vấn 8:00–21:00.
 twitter:description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, bàn ghế ngoài trời, xe quầy cafe, phụ kiện.
 twitter:description: Ghế cafe Minh Phúc: [catalog] mẫu, giá từ [catalog]. Hotline, Zalo 0799 169 486.
 twitter:description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời.
@@ -462,3 +460,4 @@ twitter:title: [catalog] | Nội Thất Minh Phúc
 Được kiểm hàng rồi mới nhận.
 Đổi mới trong 7 ngày.
 Ảnh chụp thực tế tại quán khách hàng — xem kiểu quán, số lượng và mẫu bàn ghế đã chọn.
+−
