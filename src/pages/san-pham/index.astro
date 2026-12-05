@@ -7,20 +7,22 @@ import CatalogView from '@components/product/CatalogView.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { HUB_NAME } from '@lib/catalog/taxonomy';
 import { NAV_CATEGORIES } from '@lib/navigation';
+import { catalog, copyText } from '@lib/copy-text';
 
 const { byCategory } = await getBuiltCatalog();
 const models = NAV_CATEGORIES.flatMap((cat) => byCategory[cat.slug]);
+const count = catalog(models.length);
 ---
 
 <BaseLayout
   title={HUB_NAME}
-  description={`${HUB_NAME} Minh Phúc: ${models.length} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.`}
+  description={copyText`${HUB_NAME} Minh Phúc: ${count} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Hotline, Zalo 0799 169 486.`}
 >
   <Header slot="header" active="/san-pham/" />
 
   <CatalogView
     title={HUB_NAME}
-    description={`${models.length} mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.`}
+    description={copyText`${count} mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.`}
     models={models}
     activeHref="/san-pham/"
     breadcrumb={[{ label: HUB_NAME, href: '/san-pham/' }]}

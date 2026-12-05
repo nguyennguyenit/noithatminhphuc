@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parsePost } from '../helpers/blog-fixtures.mjs';
-import { findFabricated } from '../helpers/fabricated-content.mjs';
 import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
@@ -198,15 +197,6 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
     for (const d of displayIds) assert.ok(!bytes.includes(d), `${f}: ${d}`);
   }
   assert.ok(files.includes('catalog-public.json') && files.includes('build-info.json'), 'both public JSON files are scanned (rebuild batch)');
-});
-
-test('no fabricated claim in what visitors or crawlers read (visible text, meta, alt, JSON-LD)', () => {
-  const texts = htmlPages().map((f) => [f, readableText(page(f))]);
-  // The scan below only proves something if there was text to scan: an output without pages, or
-  // with empty ones, would otherwise pass.
-  assert.ok(texts.some(([, t]) => t.trim() !== ''), 'no readable text in the static output: nothing was scanned');
-  const hits = texts.flatMap(([f, t]) => findFabricated(t).map((m) => `${f}: ${m}`));
-  assert.deepEqual(hits, []);
 });
 
 const redirects = parseRedirects();

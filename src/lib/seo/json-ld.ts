@@ -6,31 +6,45 @@
 //   opening hours in JSON-LD: the confirmed hours stay as visible page text only.
 // - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone)
 //   as author and publisher, dates only when the post has them, no price or store claim.
+// Product and BreadcrumbList mark their catalog values (a model title, a price) with catalog()
+// from src/lib/copy-text.ts: jsonLd() writes the values, jsonLdTemplate() the same block with
+// [catalog] in their place, for the visible-copy ledger (tests/copy-ledger.txt).
 // Serialize with jsonLd() from json-ld-escape.ts.
-import type { BlogPosting, BreadcrumbList, Organization, Product, WithContext } from 'schema-dts';
+import type { BlogPosting, Organization, WithContext } from 'schema-dts';
 import type { BlogPostData } from '../blog/schema.ts';
 import { productPath } from '../catalog/public-urls.ts';
 import type { PublicModel } from '../catalog/types.ts';
+import { catalog, copyText, type Copy, type CopyText } from '../copy-text.ts';
 import { formatPrice } from '../utils.ts';
 import { canonicalUrl } from './site-url.ts';
 
 export const BRAND_NAME = 'Nội Thất Minh Phúc';
 export const PHONE_E164 = '+84799169486';
 
-type ProductLd = WithContext<Product> & { offers: Record<string, unknown> };
+/** A schema.org Product (single Offer) whose catalog values are marked; JSON as schema-dts Product. */
+export interface ProductLd {
+  '@context': 'https://schema.org';
+  '@type': 'Product';
+  name: CopyText;
+  image: string[];
+  /** Also the page's meta description. */
+  description: CopyText;
+  url: string;
+  offers: { '@type': 'Offer'; price: CopyText; priceCurrency: 'VND'; url: string; itemCondition: string };
+}
 
 export function productJsonLd(model: PublicModel, { site, categoryName }: { site: string; categoryName: string }): ProductLd {
   const url = canonicalUrl(site, productPath(model));
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: model.title,
+    name: catalog(model.title),
     image: model.images,
-    description: `${model.title} (${categoryName}) giá từ ${formatPrice(model.priceFrom)} tại ${BRAND_NAME}. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.`,
+    description: copyText`${catalog(model.title)} (${categoryName}) giá từ ${catalog(formatPrice(model.priceFrom))} tại ${BRAND_NAME}. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.`,
     url,
     offers: {
       '@type': 'Offer',
-      price: model.priceFrom,
+      price: catalog(model.priceFrom),
       priceCurrency: 'VND',
       url,
       itemCondition: 'https://schema.org/NewCondition',
@@ -38,7 +52,14 @@ export function productJsonLd(model: PublicModel, { site, categoryName }: { site
   };
 }
 
-export function breadcrumbJsonLd(site: string, items: { name: string; path: string }[]): WithContext<BreadcrumbList> {
+/** A schema.org BreadcrumbList; a name may be marked catalog copy (a model title). */
+export interface BreadcrumbLd {
+  '@context': 'https://schema.org';
+  '@type': 'BreadcrumbList';
+  itemListElement: { '@type': 'ListItem'; position: number; name: Copy; item: string }[];
+}
+
+export function breadcrumbJsonLd(site: string, items: { name: Copy; path: string }[]): BreadcrumbLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

@@ -5,6 +5,7 @@
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { MENU_CATEGORIES } from '@lib/navigation';
 import { formatPrice } from '@lib/utils';
+import { catalog, copyText, templateOf, type Copy } from '@lib/copy-text';
 
 interface Props {
   /** Heading level: h2 on the home page, h1 when the grid is the page itself. */
@@ -15,13 +16,14 @@ interface Props {
 const { as = 'h2', title = 'Chọn theo loại' } = Astro.props as Props;
 const Heading = as;
 
+const EMPTY_HINT: Copy = 'Đang cập nhật mẫu';
 const { byCategory } = await getBuiltCatalog();
 const categories = MENU_CATEGORIES.map((cat) => {
   const models = byCategory[cat.slug];
   return {
     ...cat,
     image: models[0]?.images[0],
-    hint: models.length ? `${models.length} mẫu, từ ${formatPrice(Math.min(...models.map((m) => m.priceFrom)))}` : 'Đang cập nhật mẫu',
+    hint: models.length ? copyText`${catalog(models.length)} mẫu, từ ${catalog(formatPrice(Math.min(...models.map((m) => m.priceFrom))))}` : EMPTY_HINT,
   };
 });
 ---
@@ -45,7 +47,7 @@ const categories = MENU_CATEGORIES.map((cat) => {
               <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true"></div>
             )}
             <span class="text-base font-semibold leading-snug">{cat.name}</span>
-            <span class="text-[13px] text-ink-subtle">{cat.hint}</span>
+            <span class="text-[13px] text-ink-subtle" data-copy-template={templateOf(cat.hint)}>{String(cat.hint)}</span>
           </a>
         </li>
       ))}

@@ -6,7 +6,6 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parsePost } from '../helpers/blog-fixtures.mjs';
-import { findFabricated } from '../helpers/fabricated-content.mjs';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, SITE, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
@@ -71,7 +70,6 @@ test('each product page has exactly one Product with one Offer at the displayed 
     assert.equal(p.offers.url, url);
     assert.equal(root.querySelector('link[rel="canonical"]').getAttribute('href'), url);
     assert.ok(Array.isArray(p.image) && p.image.length >= 1 && p.image.every((i) => i.startsWith('https://content.pancake.vn/')), f);
-    assert.deepEqual(findFabricated(p.description), [], f);
     const money = p.description.match(/\d{1,3}(\.\d{3})+/g) ?? [];
     for (const m of money) assert.equal(Number(m.replace(/\./g, '')), price, `${f}: description amount ${m}`);
   }

@@ -6,10 +6,13 @@ import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
 import type { PublicModel } from '@lib/catalog/types';
 import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
+import { catalog, copyAttribute, templateOf, type Copy } from '@lib/copy-text';
 
 interface Props {
   title: string;
-  description: string;
+  /** Built with copyText() when it holds a catalog value (model count, lowest price): its template
+   *  goes to data-copy-template for the copy ledger. */
+  description: Copy;
   models: PublicModel[];
   /** href of the active menu entry (src/lib/navigation.ts). */
   activeHref: string;
@@ -28,7 +31,7 @@ const filters = quickFilters(listed);
   <Breadcrumb items={breadcrumb} />
   <div class="flex max-w-3xl flex-col gap-3.5">
     <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
-    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{description}</p>
+    <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]" data-copy-template={templateOf(description)}>{String(description)}</p>
   </div>
   {filters.length > 1 && (
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">
@@ -65,7 +68,7 @@ const filters = quickFilters(listed);
   <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-7">
     {listed.length === 0 ? (
       <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center" data-empty-category>
-        <span class="text-sm text-ink-subtle"><span data-product-count>{listed.length}</span> mẫu</span>
+        <span class="text-sm text-ink-subtle"><span data-product-count data-catalog>{listed.length}</span> mẫu</span>
         <h2 class="heading-display text-h3">Danh mục đang cập nhật mẫu</h2>
         <p class="max-w-md text-ink-muted">Gọi hoặc nhắn Zalo để được tư vấn mẫu phù hợp và nhận báo giá cho quán.</p>
         <button type="button" class="btn btn-primary" data-quote-open data-quote-product={`Tư vấn ${title.toLowerCase()}`}>Nhận báo giá</button>
@@ -73,7 +76,7 @@ const filters = quickFilters(listed);
     ) : (
       <>
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <p class="text-[15px] text-ink-muted">Hiển thị <strong class="text-ink" data-product-count>{listed.length}</strong> mẫu</p>
+          <p class="text-[15px] text-ink-muted">Hiển thị <strong class="text-ink" data-product-count data-catalog>{listed.length}</strong> mẫu</p>
           <label class="inline-flex items-center gap-2 text-sm text-ink-muted">Sắp xếp
             <select class="h-11 rounded-pill border border-line-strong bg-surface px-3.5 text-sm text-ink" data-sort>
               <option value="newest">Mới nhất</option>
@@ -84,7 +87,7 @@ const filters = quickFilters(listed);
         </div>
         <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-9 xl:grid-cols-3" id="product-grid">
           {listed.map((model, index) => (
-            <div data-product-item data-filter-key={quickFilterKey(model)} data-price={model.priceFrom} data-order={index}>
+            <div data-product-item data-filter-key={quickFilterKey(model)} {...copyAttribute('data-price', catalog(model.priceFrom))} {...copyAttribute('data-order', catalog(index))}>
               <ProductCard model={model} />
             </div>
           ))}
