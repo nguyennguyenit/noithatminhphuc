@@ -62,7 +62,7 @@ const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
             <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
           </div>
           <p class="text-[13px] text-ink-subtle">
-            Hotline {contact.hotline} · Hoặc gửi yêu cầu chi tiết ở trang <a href={`/lien-he?san-pham=${model.slug}`} class="font-semibold text-brand underline">Liên hệ</a>.
+            Hotline {contact.hotline} · Hoặc gửi yêu cầu chi tiết ở trang <a href={`/lien-he/?san-pham=${model.slug}`} class="font-semibold text-brand underline">Liên hệ</a>.
           </p>
         </div>
 

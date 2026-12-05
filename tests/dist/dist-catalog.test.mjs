@@ -173,7 +173,7 @@ test('images have alt and size; on product pages only the first one loads eagerl
 test('product pages offer "Liên hệ đặt hàng" for that model and the real Zalo chat; no placeholder social links', () => {
   for (const slug of Object.keys(EXPECTED)) {
     const root = page(productFile(slug));
-    assert.ok(root.querySelector(`a[href="/lien-he?san-pham=${slug}"]`), `${slug}: contact link`);
+    assert.ok(root.querySelector(`a[href="/lien-he/?san-pham=${slug}"]`), `${slug}: contact link`);
     assert.ok(root.querySelector('a[href="https://zalo.me/0799169486"]'), `${slug}: zalo`);
   }
   for (const f of htmlPages()) {
@@ -257,7 +257,7 @@ test('no rule matches a static file that is not a page (robots.txt, sitemaps, JS
 
 // Where each old URL lands is decided by public/_redirects alone: tests/cloudflare-static-rules.test.mjs.
 
-test('every internal link in the static output reaches a page, the SSR contact page or a redirect', () => {
+test('every internal link in the static output reaches a page or the SSR contact page directly, at its trailing-slash URL (no redirect hop)', () => {
   const broken = [];
   const pages = htmlPages();
   let checked = 0;
@@ -267,13 +267,14 @@ test('every internal link in the static output reaches a page, the SSR contact p
       if (href.startsWith('//')) continue;
       checked++;
       const p = href.split(/[?#]/)[0];
-      if (/^\/lien-he\/?$/.test(p) || existsInOutput(p) || redirectFor(p)) continue;
+      const isFile = /\.[A-Za-z0-9]+$/.test(p);
+      if ((p === '/lien-he/' || existsInOutput(p)) && (isFile || p.endsWith('/')) && !redirectFor(p)) continue;
       broken.push(`${f}: ${href}`);
     }
   }
   assert.ok(pages.length > 0, 'no HTML page in the static output: no link was checked');
   assert.ok(checked > 0, 'no internal href in the static output: no link was checked');
-  assert.deepEqual(broken, []);
+  assert.deepEqual([...new Set(broken)], []);
 });
 
 test('same-origin images and icons referenced in head and JSON-LD exist', () => {

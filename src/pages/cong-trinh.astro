@@ -18,10 +18,10 @@ const usedTypes = shopTypes.filter((shop) => projects.some((p) => p.shopType ===
   description="Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc."
   noindex={projects.length === 0}
 >
-  <Header slot="header" active="/cong-trinh" />
+  <Header slot="header" active="/cong-trinh/" />
 
   <section class="wrap flex flex-col gap-4 pb-12 pt-6 md:pt-9">
-    <Breadcrumb items={[{ label: 'Công trình', href: '/cong-trinh' }]} />
+    <Breadcrumb items={[{ label: 'Công trình', href: '/cong-trinh/' }]} />
     <span class="eyebrow">Công trình</span>
     <h1 class="heading-display max-w-[13em] text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Quán đã setup cùng Minh Phúc</h1>
     <p class="max-w-[36em] text-base leading-relaxed text-ink-muted md:text-body-lg">

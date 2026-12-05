@@ -130,7 +130,7 @@ export async function run({ browser, dir, netlog, request }) {
   });
 
   // Logo returns home.
-  await page.goto(`${BASE_URL}/lien-he`);
+  await page.goto(`${BASE_URL}/lien-he/`);
   await settle(page);
   await page.locator('header').getByRole('link', { name: /Nội Thất Minh Phúc|Minh Phúc/ }).first().click();
   await settle(page);
@@ -186,7 +186,7 @@ export async function run({ browser, dir, netlog, request }) {
     await settle(mpage);
     const status = mrec.documents.length > before ? lastDocStatus(mrec) : null;
     const s = await capture(mpage, dir, '07-mobile-menu-lien-he');
-    checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: status === 200 && new URL(mpage.url()).pathname === '/lien-he', expected: '200 /lien-he', actual: { status, path: new URL(mpage.url()).pathname }, evidence: s.map(rel) });
+    checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: status === 200 && new URL(mpage.url()).pathname === '/lien-he/', expected: '200 /lien-he/', actual: { status, path: new URL(mpage.url()).pathname }, evidence: s.map(rel) });
   } else {
     checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: false, severity: 'precondition', expected: 'mobile menu open', actual: 'menu did not open', evidence: mShots.map(rel) });
   }
@@ -197,7 +197,7 @@ export async function run({ browser, dir, netlog, request }) {
   const cctx = await newContext(browser, { netlog });
   const crawl = [];
   // "/" itself is already covered by home-load/home-assets above. Pages are visited once per
-  // path: /x, /x/ and /x?query are the same page (29 product pages link /lien-he?san-pham=...).
+  // path: /x, /x/ and /x?query are the same page (29 product pages link /lien-he/?san-pham=...).
   const seen = new Set(['/']);
   const queue = [];
   for (const [p, v] of linkResults) {

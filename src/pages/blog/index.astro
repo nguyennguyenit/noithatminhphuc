@@ -14,7 +14,7 @@ const posts = await getPublishedPosts();
 ---
 
 <BaseLayout title="Blog" description="Bài viết của Nội Thất Minh Phúc về bàn ghế cafe." noindex={posts.length === 0}>
-  <Header slot="header" active="/blog" />
+  <Header slot="header" active="/blog/" />
 
   <section class="wrap flex flex-col gap-5 pb-9 pt-6 md:pt-9">
     <Breadcrumb items={[{ label: 'Blog', href: '/blog/' }]} />

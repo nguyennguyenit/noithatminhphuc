@@ -75,10 +75,10 @@ export function mapsHref(address: string): string {
 
 /** Secondary links in the top utility bar and the mobile menu. */
 export const secondaryLinks = [
-  { label: 'Theo kiểu quán', href: '/theo-kieu-quan' },
-  { label: 'Công trình', href: '/cong-trinh' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Liên hệ', href: '/lien-he' },
+  { label: 'Theo kiểu quán', href: '/theo-kieu-quan/' },
+  { label: 'Công trình', href: '/cong-trinh/' },
+  { label: 'Blog', href: '/blog/' },
+  { label: 'Liên hệ', href: '/lien-he/' },
 ] as const;
 
 /** Areas offered in the quote forms. The select starts on an empty "Chọn khu vực" placeholder
