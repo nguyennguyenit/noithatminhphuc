@@ -4,7 +4,7 @@ The home page `/` renders the café-furniture storefront: a dark utility bar, th
 
 ## Sub-features
 
-- `home-load` returns `/` with status 200, title `Nội Thất Minh Phúc`, and an h1 matching `Bàn ghế quán cafe`.
+- `home-load` returns `/` with status 200, title `Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc`, and an h1 `Bàn ghế cafe giá rẻ, đẹp cho quán`.
 - `home-console` means no JS console errors or uncaught exceptions on `/`.
 - `home-assets` means every same-origin asset on `/` (images, scripts, CSS) returns a status below 400.
 - `home-third-party-requests` (observation) lists third-party requests the egress policy blocked.
@@ -36,7 +36,7 @@ Preconditions:
 - The committed catalog snapshot passes the guard; otherwise `/` does not render and `home-load` fails.
 
 - **Run the whole feature.** Run `node .cursor/skills/verify-noithatminhphuc/bin/verify.mjs drive home-navigation`. Exit `0` means every check passed, `1` means the app failed checks, and `2` means a harness error. Results land in `<run>/home-navigation/result.json`.
-- **Home render.** The drive runs `page.goto('/')`. It asserts `page.title() === 'Nội Thất Minh Phúc'` and that the first `h1` matches `Bàn ghế quán cafe`. Proof is `01-home-desktop.png` and `01-home-desktop.aria.yml`.
+- **Home render.** The drive runs `page.goto('/')`. It asserts `page.title() === 'Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc'` and that the first `h1` is `Bàn ghế cafe giá rẻ, đẹp cho quán`. Proof is `01-home-desktop.png` and `01-home-desktop.aria.yml`.
 - **Every link.** The drive collects `a[href]` with its region (`header`, `mobile-menu`, `main`, `footer`). It writes `links-home.json` and resolves each internal path with manual redirects into `link-checks.json`. A failing `link:` check carries a `curl` repro and the link text and region it came from.
 - **Header click-through.** The drive clicks `page.locator('header nav').getByRole('link', { name: <label>, exact: true })`. It records the main-frame document status and writes `02-header-click-<label>.png`.
 - **Quote dialog.** The drive clicks `header` → `getByRole('button', { name: 'Nhận báo giá', exact: true })` and checks the five labelled fields inside `dialog#quote-dialog`. Proof is `03-header-quote-dialog.png`.

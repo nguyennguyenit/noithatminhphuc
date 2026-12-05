@@ -2,6 +2,7 @@
 // categories of the catalog taxonomy (CATEGORY_ORDER), no CMS fetch, no request needed.
 // The café menu below only orders them: a category it does not name still shows, after the
 // named ones, in catalog order, and keeps its own page.
+import { supplierFreeSlug } from './catalog/normalize.ts';
 import { CATEGORIES, CATEGORY_ORDER, HUB_NAME } from './catalog/taxonomy.ts';
 import type { CategorySlug } from './catalog/types.ts';
 
@@ -14,7 +15,7 @@ export interface NavCategory {
 export const NAV_CATEGORIES: NavCategory[] = CATEGORY_ORDER.map((slug) => ({
   slug,
   name: CATEGORIES[slug].name,
-  href: `/san-pham/${slug}/`,
+  href: `/san-pham/${supplierFreeSlug(slug)}/`,
 }));
 
 /** Display priority of the café menu (design order). Ordering only, never a filter. */

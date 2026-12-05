@@ -10,8 +10,8 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { FOLDING_CHAIR_NAME, FOLDING_CHAIR_PATH, foldingChairModels } from '@lib/catalog/folding-chairs';
 import { CATEGORIES, CATEGORY_ORDER, categoryTrail } from '@lib/catalog/taxonomy';
 import type { CategorySlug } from '@lib/catalog/types';
-import { formatPrice } from '@lib/utils';
-import { catalog, copyText, type Copy } from '@lib/copy-text';
+import { copyText, type Copy } from '@lib/copy-text';
+import { catalogPriceSummary, keywordHeading } from '@lib/seo/titles';
 
 export function getStaticPaths() {
   return CATEGORY_ORDER.map((category) => ({ params: { category } }));
@@ -23,18 +23,19 @@ const models = (await getBuiltCatalog()).byCategory[slug];
 const folding = foldingChairModels(models);
 const href = `/san-pham/${slug}/`;
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
-const summary: Copy = from === null ? 'đang cập nhật mẫu' : copyText`${catalog(models.length)} mẫu, giá từ ${catalog(formatPrice(from))}`;
+const summary: Copy = catalogPriceSummary(models.length, from);
+const heading = keywordHeading(category.name);
 ---
 
 <BaseLayout
-  title={category.name}
-  description={copyText`${category.name} Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
+  title={heading}
+  description={copyText`${heading}: ${summary}. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.`}
   noindex={models.length === 0}
 >
   <Header slot="header" active={href} />
 
   <CatalogView
-    title={category.name}
+    title={heading}
     description={copyText`${category.name} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
     models={models}
     activeHref={href}

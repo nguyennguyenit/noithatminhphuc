@@ -16,11 +16,15 @@ import { jsonLd } from '@lib/seo/json-ld-escape';
 import { organizationJsonLd } from '@lib/seo/json-ld';
 import { formatPrice } from '@lib/utils';
 import { catalog, copyAttribute, copyText, templateOf } from '@lib/copy-text';
+import { keywordHeading } from '@lib/seo/titles';
 
 const { models, byCategory } = await getBuiltCatalog();
 const hero = models[0];
+const heading = keywordHeading('Bàn ghế cafe');
 const intro = copyText`${catalog(models.length)} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.`;
 const lowest = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
+const priceNote = lowest !== null ? copyText`, giá từ ${catalog(formatPrice(lowest))}` : '';
+const homeDescription = copyText`Bàn ghế cafe cho quán cafe, trà sữa và quán vỉa hè: ${catalog(models.length)} mẫu ghế, bàn, xe quầy và phụ kiện${priceNote}. Nhận báo giá qua hotline, Zalo 0799 169 486.`;
 const stats = [
   { value: String(models.length), label: 'Mẫu có giá' },
   { value: String(NAV_CATEGORIES.filter((c) => byCategory[c.slug].length > 0).length), label: 'Danh mục' },
@@ -28,7 +32,7 @@ const stats = [
 ];
 ---
 
-<BaseLayout title="Nội Thất Minh Phúc">
+<BaseLayout title={heading} description={homeDescription}>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(organizationJsonLd(String(Astro.site)))} />
 
   <Header slot="header" />
@@ -38,9 +42,7 @@ const stats = [
     <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-[5fr_6fr] md:gap-16">
       <div class="flex flex-col gap-5 md:gap-6">
         <span class="eyebrow">Cho quán cafe · trà sữa · quán vỉa hè</span>
-        <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">
-          Bàn ghế quán cafe <em class="text-brand">đúng chất</em> quán bạn
-        </h1>
+        <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">{heading}</h1>
         <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg" data-copy-template={templateOf(intro)}>
           {String(intro)}
         </p>

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { projectVariation } from '../src/lib/catalog/projection.ts';
 import { groupCatalog } from '../src/lib/catalog/group.ts';
+import { productPath } from '../src/lib/catalog/public-urls.ts';
 import { MODEL_MAP } from '../src/lib/catalog/model-map.ts';
 import { CATEGORIES } from '../src/lib/catalog/taxonomy.ts';
 
@@ -146,4 +147,24 @@ test('size field values from POS show without their "Size"/"size" prefix (real d
   assert.deepEqual(model.options.map((o) => [o.label, o.priceFrom]), [['40x60', 145000], ['50x70', 190000], ['50x90', 270000]]);
   const camping = groupCatalog(input).models.find((m) => m.slug === 'ghe-camping');
   assert.ok(camping.options.some((o) => o.label === 'Size L'), 'alias labels keep their wording');
+});
+
+test('a model definition that still carries a supplier suffix is published without it', () => {
+  const base = variations[0];
+  const rows = [
+    { ...base, id: 'fx-suffix-a', name: 'Ghế camping - BQ', retailPrice: 155000, fields: [] },
+    { ...base, id: 'fx-suffix-b', name: 'Ghế camping màu sáng - HL', retailPrice: 175000, fields: [] },
+  ];
+  const [model] = groupCatalog(rows, [{
+    slug: 'ghe-camping-hl',
+    title: 'Ghế Camping - PAK',
+    category: 'ghe-cafe-btd',
+    subgroup: 'camping',
+    aliases: { 'ghế camping': 'Size L - BQ', 'ghế camping màu sáng': 'Màu sáng - PAK' },
+  }]).models;
+  assert.equal(model.title, 'Ghế Camping');
+  assert.equal(model.slug, 'ghe-camping');
+  assert.equal(model.category, 'ghe-cafe');
+  assert.deepEqual(model.options.map((o) => o.label), ['Size L', 'Màu sáng']);
+  assert.equal(productPath(model), '/san-pham/ghe-cafe/ghe-camping/');
 });

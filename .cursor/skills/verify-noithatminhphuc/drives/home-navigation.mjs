@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { Checks } from '../lib/checks.mjs';
 import { newContext, observe, capture, settle, lastDocStatus, jsConsoleErrors } from '../lib/browser.mjs';
 import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs';
-import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
+import { BASE_URL, HOME_H1_TEXT, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
 // Header links: the hub and the catalog categories in café menu order (src/lib/navigation.ts),
@@ -14,7 +14,7 @@ const HEADER_NAV = [
   'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Bàn ghế ngoài trời', 'Xe quầy cafe', 'Phụ kiện',
   'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
 ];
-const HOME_H1 = /Bàn ghế quán cafe/;
+const HOME_H1 = HOME_H1_TEXT;
 // Crawl budget: at least the sitemap (38 pages) + 10; crawl-complete fails if it is ever hit
 // with pages still queued.
 const CRAWL_LIMIT = 60;
@@ -38,8 +38,8 @@ export async function run({ browser, dir, netlog, request }) {
   const h1 = (await page.locator('h1').first().innerText()).replace(/\s+/g, ' ').trim();
   checks.add({
     id: 'home-load', title: 'GET / renders the home page',
-    pass: resp?.status() === 200 && title === SITE_TITLE && HOME_H1.test(h1),
-    expected: { status: 200, title: SITE_TITLE, h1: HOME_H1.source },
+    pass: resp?.status() === 200 && title === SITE_TITLE && h1 === HOME_H1,
+    expected: { status: 200, title: SITE_TITLE, h1: HOME_H1 },
     actual: { status: resp?.status(), title, h1 }, evidence: shots.map(rel),
   });
   checks.add({

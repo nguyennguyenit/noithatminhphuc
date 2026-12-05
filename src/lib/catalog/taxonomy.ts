@@ -2,6 +2,7 @@
 // Bàn ghế ngoài trời, a peer group outside the cafe hub (no model mapped yet: the page may be empty).
 // POS has only one or two categories, so the site taxonomy lives here, not in POS.
 // Subgroups are sections on the category page, not URLs.
+import { supplierFreeSlug } from './normalize.ts';
 import type { CategorySlug } from './types.ts';
 
 /** URL slug of the outdoor category (provisional). Renaming it: also public/_redirects and the verify ledger. */
@@ -69,6 +70,6 @@ export function categoryTrail(slug: CategorySlug): { label: string; href: string
   const category = CATEGORIES[slug];
   return [
     { label: category.inCafeHub ? HUB_NAME : PRODUCTS_NAME, href: '/san-pham/' },
-    { label: category.name, href: `/san-pham/${slug}/` },
+    { label: category.name, href: `/san-pham/${supplierFreeSlug(slug)}/` },
   ];
 }
