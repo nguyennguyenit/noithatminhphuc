@@ -33,7 +33,9 @@ const {
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
-const fullTitle = String(title) === siteTitle ? title : copyText`${title} | ${siteTitle}`;
+const heading = String(title).trim();
+// The brand is the whole title, or already the suffix: do not append it a second time.
+const fullTitle = heading === siteTitle || heading.endsWith(` | ${siteTitle}`) ? title : copyText`${title} | ${siteTitle}`;
 const titleText = String(fullTitle);
 const titleTemplate = templateOf(fullTitle);
 const descriptionText = String(description);
