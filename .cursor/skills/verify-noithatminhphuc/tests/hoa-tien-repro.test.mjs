@@ -361,7 +361,7 @@ describe('Hoa Tiên harness regressions', { concurrency: 1 }, () => {
     assert.ok(jsonLine, `missing resolvePath JSON:\n${combined}`);
     const result = JSON.parse(jsonLine);
     assert.equal(result.ok, false);
-    assert.equal(result.offOrigin, true);
+    assert.equal(result.error, 'cross-origin');
     assert.match(r.stdout || '', /EXT_HITS=\[\]/);
     assert.equal((r.stderr || '').includes('[external origin got request]'), false);
   });
