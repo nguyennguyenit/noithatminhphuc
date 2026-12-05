@@ -9,7 +9,7 @@ A café owner browses `/san-pham` (`Bàn ghế cafe`, every model with quick fil
 - `catalog-category-real-products`: the names in `#product-grid h3` on that category page are exactly the titles the model map puts in the category, and `[data-product-count]` equals their number.
 - `catalog-product-from-category`: the first card in `#product-grid` of the first category page that has products opens a product page.
 - `catalog-product-detail`: the first card on `/san-pham` opens its product page.
-- `catalog-product-contact-cta`: the product page text link `Liên hệ` opens `/lien-he`.
+- `catalog-product-contact-cta`: the product page text link `Liên hệ` opens `/lien-he/`.
 - `home-featured-product`: the first card in the home section `Mẫu bàn ghế cafe` opens a product page.
 - `catalog-url-set`: the product links in `#product-grid` across the category pages are exactly the URLs `node scripts/catalog.mjs urls` prints.
 - `catalog-no-supplier-codes`: the visible text of `/`, `/san-pham`, the category pages that have products and every product page contains no `BQ`, `BTD`, `HL`, `PAK`, `Sao chép` or `caming` (with a self-test of the pattern).

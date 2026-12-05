@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parsePost } from '../helpers/blog-fixtures.mjs';
-import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { locationFor, parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
@@ -173,7 +173,7 @@ test('images have alt and size; on product pages only the first one loads eagerl
 test('product pages offer "Liên hệ đặt hàng" for that model and the real Zalo chat; no placeholder social links', () => {
   for (const slug of Object.keys(EXPECTED)) {
     const root = page(productFile(slug));
-    assert.ok(root.querySelector(`a[href="/lien-he?san-pham=${slug}"]`), `${slug}: contact link`);
+    assert.ok(root.querySelector(`a[href="/lien-he/?san-pham=${slug}"]`), `${slug}: contact link`);
     assert.ok(root.querySelector('a[href="https://zalo.me/0799169486"]'), `${slug}: zalo`);
   }
   for (const f of htmlPages()) {
@@ -201,15 +201,21 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
 
 const redirects = parseRedirects();
 
+/** A slash rule sends a page's slash-less URL to the page: its destination is its source plus `/`. */
+const isSlashRule = (r) => r.destination === `${r.source}/`;
+const hasPlaceholder = (s) => /:[A-Za-z]\w*|\*/.test(s);
+
 test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, dynamic rules paired, copied to the output', () => {
   assert.deepEqual(redirects.map((r) => r.source).sort(), [
-    `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/ghe', '/san-pham/ghe/', '/studio', '/studio/*',
-  ]);
+    '/blog', '/bo-suu-tap', '/chinh-sach-bao-hanh', '/chinh-sach-giao-hang', '/cong-trinh',
+    '/san-pham', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/:category', '/san-pham/:category/:slug',
+    '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/sitemap.xml', '/studio', '/studio/*', '/theo-kieu-quan',
+  ].sort());
   for (const r of redirects) {
     assert.equal(r.status, 301, `${r.raw}: status must be written (Cloudflare default is 302)`);
     assert.doesNotMatch(r.raw, /:path\*|\(\.\*\)/, r.raw);
     const dyn = r.source.search(/\/(\*|:[A-Za-z])/);
-    if (dyn !== -1) {
+    if (dyn !== -1 && !isSlashRule(r)) {
       const base = redirects.find((b) => b.source === r.source.slice(0, dyn));
       assert.ok(base, `${r.source} has no ${r.source.slice(0, dyn)} line`);
       assert.equal(base.destination, r.destination, r.source);
@@ -220,18 +226,38 @@ test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, dyn
   }
 });
 
-test('redirects land on a page in one hop and never cover a page that exists (no loop)', () => {
-  for (const r of redirects) {
+test('redirects land on a page or file in one hop and never cover a page that exists (no loop)', () => {
+  for (const r of redirects.filter((x) => !hasPlaceholder(x.destination))) {
     assert.ok(existsInOutput(r.destination), `${r.source} -> ${r.destination} missing`);
     assert.equal(redirectFor(r.destination), null, `${r.source} -> ${r.destination} redirects again`);
   }
+  assert.equal(locationFor('/sitemap.xml'), '/sitemap-index.xml');
+  assert.ok(staticFiles().includes('sitemap-index.xml'), '/sitemap.xml lands on the sitemap file the build writes');
   const shadowed = htmlPages().map(pathOfFile).filter((p) => redirectFor(p));
   assert.deepEqual(shadowed, []);
 });
 
+test('every built page answers its slash-less URL with one 301 to itself; every slash rule serves a built page', () => {
+  const pages = htmlPages().filter((f) => f.endsWith('/index.html')).map(pathOfFile);
+  assert.ok(pages.length > 30, `pages: ${pages.length}`);
+  const missing = pages.filter((p) => locationFor(p.slice(0, -1)) !== p);
+  assert.deepEqual(missing.map((p) => `${p.slice(0, -1)} ${p} 301`), [], 'add these lines to public/_redirects');
+  for (const p of pages) assert.equal(redirectFor(p.slice(0, -1)).status, 301, p);
+  for (const r of redirects.filter(isSlashRule)) {
+    assert.ok(pages.some((p) => redirectFor(p.slice(0, -1), redirects) === r), `${r.raw}: no built page uses this rule`);
+  }
+});
+
+test('no rule matches a static file that is not a page (robots.txt, sitemaps, JSON, images, scripts)', () => {
+  const files = staticFiles().filter((f) => !f.endsWith('.html')).map((f) => `/${f}`);
+  for (const f of ['/robots.txt', '/sitemap-index.xml', '/catalog-public.json', '/build-info.json']) assert.ok(files.includes(f), `positive control: ${f} built`);
+  assert.ok(files.some((f) => f.startsWith('/images/')), 'positive control: images');
+  assert.deepEqual(files.filter((f) => redirectFor(f)), []);
+});
+
 // Where each old URL lands is decided by public/_redirects alone: tests/cloudflare-static-rules.test.mjs.
 
-test('every internal link in the static output reaches a page, the SSR contact page or a redirect', () => {
+test('every internal link in the static output reaches a page or the SSR contact page directly, at its trailing-slash URL (no redirect hop)', () => {
   const broken = [];
   const pages = htmlPages();
   let checked = 0;
@@ -241,13 +267,14 @@ test('every internal link in the static output reaches a page, the SSR contact p
       if (href.startsWith('//')) continue;
       checked++;
       const p = href.split(/[?#]/)[0];
-      if (/^\/lien-he\/?$/.test(p) || existsInOutput(p) || redirectFor(p)) continue;
+      const isFile = /\.[A-Za-z0-9]+$/.test(p);
+      if ((p === '/lien-he/' || existsInOutput(p)) && (isFile || p.endsWith('/')) && !redirectFor(p)) continue;
       broken.push(`${f}: ${href}`);
     }
   }
   assert.ok(pages.length > 0, 'no HTML page in the static output: no link was checked');
   assert.ok(checked > 0, 'no internal href in the static output: no link was checked');
-  assert.deepEqual(broken, []);
+  assert.deepEqual([...new Set(broken)], []);
 });
 
 test('same-origin images and icons referenced in head and JSON-LD exist', () => {

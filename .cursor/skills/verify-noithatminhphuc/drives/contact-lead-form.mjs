@@ -47,8 +47,8 @@ export async function run({ browser, dir, netlog, request, runId }) {
   const formVisible = await form.isVisible();
   checks.add({
     id: 'contact-entry', title: 'header "Liên hệ" opens /lien-he with the quote form',
-    pass: lastDocStatus(rec) === 200 && new URL(page.url()).pathname === '/lien-he' && formVisible,
-    expected: '200 /lien-he, form#contact-form visible', actual: { status: lastDocStatus(rec), path: new URL(page.url()).pathname, formVisible },
+    pass: lastDocStatus(rec) === 200 && new URL(page.url()).pathname === '/lien-he/' && formVisible,
+    expected: '200 /lien-he/, form#contact-form visible', actual: { status: lastDocStatus(rec), path: new URL(page.url()).pathname, formVisible },
     evidence: entryShots.map(rel), severity: 'precondition',
   });
   if (!formVisible) {
@@ -76,8 +76,8 @@ export async function run({ browser, dir, netlog, request, runId }) {
   const afterEmpty = (await mockRequests(request)).length;
   checks.add({
     id: 'contact-invalid-empty', title: 'submitting the empty form is blocked and sends no lead',
-    pass: afterEmpty === baseline && new URL(page.url()).pathname === '/lien-he' && nameV.valueMissing,
-    expected: '0 mock requests, stays on /lien-he, "Họ và tên" valueMissing',
+    pass: afterEmpty === baseline && new URL(page.url()).pathname === '/lien-he/' && nameV.valueMissing,
+    expected: '0 mock requests, stays on /lien-he/, "Họ và tên" valueMissing',
     actual: { mockRequestsDelta: afterEmpty - baseline, url: page.url(), name: nameV }, evidence: emptyShots.map(rel),
   });
 
@@ -91,7 +91,7 @@ export async function run({ browser, dir, netlog, request, runId }) {
   const afterNoPhone = (await mockRequests(request)).length;
   checks.add({
     id: 'contact-missing-phone', title: 'a missing phone number blocks submit and sends no lead',
-    pass: afterNoPhone === baseline && phoneV.valueMissing && new URL(page.url()).pathname === '/lien-he',
+    pass: afterNoPhone === baseline && phoneV.valueMissing && new URL(page.url()).pathname === '/lien-he/',
     expected: '0 mock requests, "Số điện thoại / Zalo" valueMissing', actual: { mockRequestsDelta: afterNoPhone - baseline, phone: phoneV, url: page.url() },
     evidence: noPhoneShots.map(rel),
   });
@@ -108,13 +108,13 @@ export async function run({ browser, dir, netlog, request, runId }) {
   const afterNoArea = (await mockRequests(request)).length;
   checks.add({
     id: 'contact-missing-area', title: 'the area select starts empty and blocks a submit until an area is picked',
-    pass: areaStart === '' && areaV.valueMissing && afterNoArea === baseline && new URL(page.url()).pathname === '/lien-he',
+    pass: areaStart === '' && areaV.valueMissing && afterNoArea === baseline && new URL(page.url()).pathname === '/lien-he/',
     expected: 'initial value "", "Khu vực" valueMissing, 0 mock requests', actual: { areaStart, area: areaV, mockRequestsDelta: afterNoArea - baseline, url: page.url() },
     evidence: noAreaShots.map(rel),
   });
 
   // ---- contact-invalid-whitespace (observation) ---------------------------
-  await page.goto(`${BASE_URL}/lien-he`);
+  await page.goto(`${BASE_URL}/lien-he/`);
   await settle(page);
   await field('Họ và tên').fill('   ');
   await field('Số điện thoại / Zalo').fill('   ');
@@ -128,7 +128,7 @@ export async function run({ browser, dir, netlog, request, runId }) {
     pass: wsAfter.length === wsBefore, severity: 'observation',
     expected: 'no lead delivered', actual: { mockRequestsDelta: wsAfter.length - wsBefore, delivered: wsAfter.slice(wsBefore).map((r) => r.fields) },
     evidence: [...wsShots.map(rel), 'mock-requests.json'],
-    repro: `User path: ${BASE_URL}/lien-he, type 3 spaces into Họ và tên and Số điện thoại / Zalo, click "Gửi yêu cầu báo giá"`,
+    repro: `User path: ${BASE_URL}/lien-he/, type 3 spaces into Họ và tên and Số điện thoại / Zalo, click "Gửi yêu cầu báo giá"`,
   });
 
   // ---- contact-valid-submit -----------------------------------------------
@@ -139,7 +139,7 @@ export async function run({ browser, dir, netlog, request, runId }) {
     area: 'Hà Nội',
     message: `[verify-noithatminhphuc ${runId}] Lead giả, không xử lý.`,
   };
-  await page.goto(`${BASE_URL}/lien-he`);
+  await page.goto(`${BASE_URL}/lien-he/`);
   await settle(page);
   await field('Họ và tên').fill(lead.name);
   await field('Số điện thoại / Zalo').fill(lead.phone);

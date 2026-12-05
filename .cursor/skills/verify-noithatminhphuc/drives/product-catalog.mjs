@@ -130,7 +130,7 @@ export async function run({ browser, dir, netlog, request }) {
       if (await cta.count()) {
         const r3 = await clickAndRecord(cta);
         const s3 = await capture(page, dir, '05-product-contact-cta');
-        checks.add({ id: 'catalog-product-contact-cta', title: 'product detail "Liên hệ" CTA opens /lien-he', pass: r3.status === 200 && r3.path === '/lien-he', expected: '200 /lien-he', actual: r3, evidence: s3.map(rel) });
+        checks.add({ id: 'catalog-product-contact-cta', title: 'product detail "Liên hệ" CTA opens /lien-he', pass: r3.status === 200 && r3.path === '/lien-he/', expected: '200 /lien-he/', actual: r3, evidence: s3.map(rel) });
       } else {
         checks.add({ id: 'catalog-product-contact-cta', title: 'product detail has a "Liên hệ" CTA', pass: false, expected: 'link named /Liên hệ/ in main', actual: 'not found', evidence: s.map(rel) });
       }
