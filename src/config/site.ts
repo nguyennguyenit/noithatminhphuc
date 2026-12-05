@@ -53,24 +53,46 @@ export function openingHoursForSchema(): { name: string; opens: string; closes: 
   });
 }
 
-export interface StoreLocation {
-  area: string;
-  type: string;
-  address: string;
+/** A workshop (xưởng) of the shop. Not a showroom: the shop has none (shop-policy.json `noShowroom`). */
+export interface Workshop {
+  /** Shown as the workshop's name, e.g. "Xưởng Hồ Chí Minh". */
+  name: string;
+  /** Street and ward, as given. */
+  streetAddress: string;
+  /** District (huyện). */
+  addressLocality: string;
+  /** City. */
+  addressRegion: string;
+  /** The workshop's Google Maps place link, as given by the shop. */
+  mapUrl: string;
 }
 
-/** Office and warehouses from the old site. Addresses are not confirmed by the shop yet. */
-export const locations: StoreFact<StoreLocation[]> = {
-  value: [
-    { area: 'Thủ Đức, TP.HCM', type: 'Văn phòng', address: '69 đường 39 Van Phuc City, Hiệp Bình Phước, Thủ Đức, TP.HCM' },
-    { area: 'Bình Chánh, TP.HCM', type: 'Kho miền Nam', address: 'Vĩnh Lộc B, Bình Chánh, TP.HCM' },
-    { area: 'Đông Anh, Hà Nội', type: 'Kho miền Bắc', address: 'Liên Hà, Đông Anh, Hà Nội' },
-  ],
-  confirmed: false,
-};
+/**
+ * The two workshops, given by anh Nguyên through Phương Đại on 05/12/2026 (anh approves the PR
+ * before merge). Only these facts: no coordinates, hours, postal code or other listing data.
+ * The hotline of each is `contact.hotline`. Shown in the footer and on /lien-he/, and as
+ * FurnitureStore JSON-LD (src/lib/seo/json-ld.ts).
+ */
+export const workshops: readonly Workshop[] = [
+  {
+    name: 'Xưởng Hồ Chí Minh',
+    streetAddress: 'Đường 1A, Vĩnh Lộc B',
+    addressLocality: 'Bình Chánh',
+    addressRegion: 'Hồ Chí Minh',
+    mapUrl: 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8',
+  },
+  {
+    name: 'Xưởng Hà Nội',
+    streetAddress: 'Đường liên thôn, Phượng Dực',
+    addressLocality: 'Phú Xuyên',
+    addressRegion: 'Hà Nội',
+    mapUrl: 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5',
+  },
+];
 
-export function mapsHref(address: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+/** The full address line: "Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh". */
+export function workshopAddress(workshop: Workshop): string {
+  return `${workshop.streetAddress}, ${workshop.addressLocality}, ${workshop.addressRegion}`;
 }
 
 /** Secondary links in the top utility bar and the mobile menu. */

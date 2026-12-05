@@ -115,6 +115,7 @@ Hiển thị [catalog] mẫu
 Hotline / Zalo
 Hotline 0799 169 486
 Hotline 0799 169 486 · Hoặc gửi yêu cầu chi tiết ở trang Liên hệ.
+Hotline: 0799 169 486
 Hà Nội
 Hàng lắp sẵn.
 Họ và tên
@@ -199,6 +200,10 @@ Xe quầy cafe cho quán cafe, trà sữa, quán vỉa hè: [catalog] mẫu, gi�
 Xe quầy cafe giá rẻ, đẹp cho quán
 Xe quầy cafe nếu quán bán mang đi.
 Xe quầy cafe→
+Xem Xưởng Hà Nội trên Google Maps
+Xem Xưởng Hà Nội trên Google Maps →
+Xem Xưởng Hồ Chí Minh trên Google Maps
+Xem Xưởng Hồ Chí Minh trên Google Maps →
 Xem gợi ý cho từng kiểu quán →
 Xem mẫu bàn ghế →
 Xem mẫu:
@@ -206,7 +211,13 @@ Xem sản phẩm
 Xem thêm →
 Xem tất cả bàn ghế cafe →
 Xem tất cả →
+Xem địa chỉ bên dưới
 Xóa lọc
+Xưởng
+Xưởng Hà Nội
+Xưởng Hồ Chí Minh
+Xưởng Hồ Chí Minh, Xưởng Hà Nội
+Xưởng tại Hồ Chí Minh và Hà Nội
 Yêu cầu báo giá
 Zalo
 [catalog] mẫu
@@ -471,6 +482,8 @@ twitter:title: [catalog] | Nội Thất Minh Phúc
 © [năm build] Nội Thất Minh Phúc
 Đang cập nhật mẫu
 Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.
+Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh
+Đường liên thôn, Phượng Dực, Phú Xuyên, Hà Nội
 Được kiểm hàng rồi mới nhận.
 Đổi mới trong 7 ngày.
 Ảnh chụp thực tế tại quán khách hàng — xem kiểu quán, số lượng và mẫu bàn ghế đã chọn.
