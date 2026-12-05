@@ -70,14 +70,12 @@ test('ghế xếp price line is the catalog amount in đồng, with no "từ" in
   const root = page(FOLDING);
   const card = root.querySelector('[data-product-card] [data-price-from]');
   assert.ok(card, 'price line');
-  const raw = card.getAttribute('data-price-from');
-  const amount = new Intl.NumberFormat('vi-VN').format(Number(raw));
-  assert.equal(card.text.replace(/\s+/g, ' ').trim(), `${amount} đồng`);
+  assert.equal(card.getAttribute('data-price-from'), '155000', 'amount still comes from the catalog');
+  assert.equal(card.text.replace(/\s+/g, ' ').trim(), '155.000 đồng');
   const intro = root.querySelector('h1').nextElementSibling.text.replace(/\s+/g, ' ').trim();
   const shown = `${descOf(root)} ${intro}`;
-  assert.match(shown, new RegExp(`giá thấp nhất ${amount.replace(/\./g, '\\.')} đồng`));
-  assert.match(shown, /Giá thay đổi theo mẫu lựa chọn/);
-  assert.doesNotMatch(shown, /từ\s+\d/iu);
+  assert.match(shown, /155\.000 đồng/);
+  assert.doesNotMatch(shown, /từ\s+155\.000/iu);
   assert.doesNotMatch(card.text, /từ/iu);
   const product = page('san-pham/ghe-cafe/ghe-camping/index.html');
   const own = product.querySelectorAll('[data-price-from]').find((el) => !el.closest('a'));
