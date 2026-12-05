@@ -71,7 +71,7 @@ export interface Workshop {
 }
 
 /**
- * The two workshops, given by anh Nguyên through Phương Đại on 05/12/2026 (anh approves the PR
+ * The two workshops, given by anh Nguyên through Phương Đài on 05/12/2026 (anh approves the PR
  * before merge). Only these facts: no coordinates, hours, postal code or other listing data.
  * The hotline of each is `contact.hotline`. Shown in the footer and on /lien-he/, and as
  * FurnitureStore JSON-LD (src/lib/seo/json-ld.ts).

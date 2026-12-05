@@ -1,6 +1,6 @@
 # Xưởng + LocalBusiness + outdoor + robots/llms.txt
 
-Status: in progress. Branch `mh/xuong-localbusiness` (base `origin/main` d654fa6). One PR, not merged until anh Nguyên approves (the workshop addresses came from anh Nguyên via Phương Đại).
+Status: done. Branch `mh/xuong-localbusiness` (base `origin/main` d654fa6). One PR, not merged until anh Nguyên approves (the workshop addresses came from anh Nguyên via Phương Đài).
 
 ## Outcome
 
