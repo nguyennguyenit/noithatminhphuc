@@ -1,7 +1,7 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { confirmedHours, contact, workshopAddress, workshops } from '@/config/site';
+import { confirmedHours, contact, siteSummary, workshopAddress, workshops } from '@/config/site';
 import { MENU_LINKS } from '@lib/navigation';
 import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
 import { buildYear, copyText, templateOf } from '@lib/copy-text';
@@ -24,7 +24,7 @@ const hours = confirmedHours();
     <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
       <div class="flex max-w-xs flex-col gap-4">
         <Logo inverse />
-        <p class="leading-relaxed">Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.</p>
+        <p class="leading-relaxed">{siteSummary}</p>
       </div>
       <div class="flex flex-col gap-2.5">
         <h2 class="font-semibold text-cream">Sản phẩm</h2>

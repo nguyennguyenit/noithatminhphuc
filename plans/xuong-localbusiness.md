@@ -61,8 +61,8 @@ Findings (origin/main):
 ## Risks
 
 - `copy-ledger.txt` diff is large (new footer/contact copy, outdoor lines removed): review it.
-- `_redirects` 301 for a path with no asset: same mechanism as the existing `/san-pham/tat-ca/` rule; verified only by the rule simulator, not on a deployment.
-- `/llms.txt` charset: Cloudflare serves `.txt` as `text/plain` without charset (live robots.txt header); UTF-8 is the default for crawlers, not verified on a deployment.
+- `_redirects` 301 for a path with no asset: same mechanism as the existing `/san-pham/tat-ca/` rule; checked by the rule simulator and on a local Worker (`wrangler dev --local`: 301 → `/san-pham/`), not on the deployment.
+- `/llms.txt` charset: the live site serves robots.txt as `text/plain` without charset; the local Worker (wrangler 4.59.2) serves `/llms.txt` as `text/plain; charset=utf-8`. The deployment's header is not verified.
 
 ## Verification
 

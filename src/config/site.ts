@@ -21,6 +21,9 @@ export const storeFacts = {
   warranty: { value: '1 năm', confirmed: true } as StoreFact<string>,
 };
 
+/** One line about the shop: the footer's brand line and the summary of /llms.txt. */
+export const siteSummary = 'Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.';
+
 /** Hotline (the same number for calls and Zalo), as used across the site. */
 export const contact = {
   hotline: '0799 169 486',
