@@ -1,0 +1,40 @@
+---
+// Ghế xếp: the camping subgroup (the only folding chairs in the catalog), at its own URL.
+// Product pages stay at /san-pham/ghe-cafe/<slug>/. With no matching model the page is
+// noindex,follow and the sitemap integration leaves it out, same as an empty category.
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import CatalogView from '@components/product/CatalogView.astro';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { FOLDING_CHAIR_NAME, FOLDING_CHAIR_PATH, foldingChairModels } from '@lib/catalog/folding-chairs';
+import { CATEGORIES, HUB_NAME } from '@lib/catalog/taxonomy';
+import { catalog, copyText, type Copy } from '@lib/copy-text';
+import { formatPrice } from '@lib/utils';
+
+const models = foldingChairModels((await getBuiltCatalog()).models);
+const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
+const summary: Copy = from === null ? 'đang cập nhật mẫu' : copyText`${catalog(models.length)} mẫu, giá từ ${catalog(formatPrice(from))}`;
+---
+
+<BaseLayout
+  title={FOLDING_CHAIR_NAME}
+  description={copyText`${FOLDING_CHAIR_NAME} (ghế camping) Minh Phúc: ${summary}. Hotline, Zalo 0799 169 486.`}
+  noindex={models.length === 0}
+>
+  <Header slot="header" active="/san-pham/ghe-cafe/" />
+
+  <CatalogView
+    title={FOLDING_CHAIR_NAME}
+    description={copyText`${FOLDING_CHAIR_NAME} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Đây là các mẫu ghế camping đang bán. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
+    models={models}
+    activeHref={FOLDING_CHAIR_PATH}
+    breadcrumb={[
+      { label: HUB_NAME, href: '/san-pham/' },
+      { label: CATEGORIES['ghe-cafe'].name, href: '/san-pham/ghe-cafe/' },
+      { label: FOLDING_CHAIR_NAME, href: FOLDING_CHAIR_PATH },
+    ]}
+  />
+
+  <Footer slot="footer" />
+</BaseLayout>

@@ -17,9 +17,11 @@ interface Props {
   /** href of the active menu entry (src/lib/navigation.ts). */
   activeHref: string;
   breadcrumb: { label: string; href: string }[];
+  /** Crawlable link under the intro, used by the ghế cafe page to reach /san-pham/ghe-xep/. */
+  landing?: { href: string; label: string };
 }
 
-const { title, description, models, activeHref, breadcrumb } = Astro.props;
+const { title, description, models, activeHref, breadcrumb, landing } = Astro.props;
 const listed = models;
 
 // Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
@@ -32,6 +34,11 @@ const filters = quickFilters(listed);
   <div class="flex max-w-3xl flex-col gap-3.5">
     <h1 class="heading-display text-[34px] leading-[1.1] md:text-display">{title}</h1>
     <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]" data-copy-template={templateOf(description)}>{String(description)}</p>
+    {landing && (
+      <p>
+        <a href={landing.href}>{landing.label}</a>
+      </p>
+    )}
   </div>
   {filters.length > 1 && (
     <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc nhanh theo loại">

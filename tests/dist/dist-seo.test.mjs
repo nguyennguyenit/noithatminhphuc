@@ -172,9 +172,11 @@ test('sitemap lists every indexable page on the www host: the 29 products exactl
   assert.deepEqual([...new Set(urls)].sort(), [...indexable, `${SITE}/lien-he/`].sort());
   // /, hub, every category with at least one model, the 29 products, /bo-suu-tap/, /lien-he/,
   // /theo-kieu-quan/, the two policy pages (/chinh-sach-giao-hang/, /chinh-sach-bao-hanh/),
-  // and /blog/ with its posts once one is published.
+  // /blog/ with its posts once one is published, and /san-pham/ghe-xep/ while that landing
+  // is indexable (it is not a category: its models stay under ghế cafe).
   const listedCategories = Object.keys(CATEGORIES).filter((c) => modelCount(c) > 0).length;
-  assert.equal(urls.length, 2 + listedCategories + 29 + 3 + 2 + blogPages.length, `categories with models: ${listedCategories}, blog pages: ${blogPages.length}`);
+  const foldingLanding = urls.includes(`${SITE}/san-pham/ghe-xep/`) ? 1 : 0;
+  assert.equal(urls.length, 2 + listedCategories + 29 + 3 + 2 + blogPages.length + foldingLanding, `categories with models: ${listedCategories}, blog pages: ${blogPages.length}, ghế xếp: ${foldingLanding}`);
   for (const p of ['/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/']) assert.ok(urls.includes(`${SITE}${p}`), `${p} in the sitemap`);
 });
 
