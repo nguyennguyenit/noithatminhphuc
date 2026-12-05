@@ -4,10 +4,27 @@
 # /san-pham/ban-ghe-ngoai-troi/ is a category page, so its old sub-URLs use a one-segment
 # placeholder (:slug, never empty) instead of a splat.
 # Checked by tests/dist/dist-catalog.test.mjs (tests/helpers/cloudflare-rules.mjs).
+/sitemap.xml /sitemap-index.xml 301
 /san-pham/ghe /san-pham/ghe-cafe/ 301
 /san-pham/ghe/ /san-pham/ghe-cafe/ 301
 /san-pham/ban-ghe-ngoai-troi /san-pham/ban-ghe-ngoai-troi/ 301
 /studio / 301
+# Pages are canonical with a trailing slash: the slash-less URL of each page 301s to it.
+# Never a rule for /lien-he or /api/* (rendered by the Worker, which `_redirects` does not
+# cover) and never one that can match a file name (`/:x` would send /robots.txt to /robots.txt/).
+# A published blog post needs its own line here (/blog/<slug> /blog/<slug>/ 301): a /blog/:slug
+# placeholder would 301 the removed demo posts, which must answer 404. tests/dist names a missing line.
+/san-pham /san-pham/ 301
+/bo-suu-tap /bo-suu-tap/ 301
+/cong-trinh /cong-trinh/ 301
+/theo-kieu-quan /theo-kieu-quan/ 301
+/blog /blog/ 301
+/chinh-sach-giao-hang /chinh-sach-giao-hang/ 301
+/chinh-sach-bao-hanh /chinh-sach-bao-hanh/ 301
 /san-pham/ban-ghe-ngoai-troi/:slug /san-pham/ban-ghe-ngoai-troi/ 301
 /san-pham/ban-ghe-ngoai-troi/:slug/ /san-pham/ban-ghe-ngoai-troi/ 301
 /studio/* / 301
+# Catalog pages (rebuilt from the POS, slugs change): after the outdoor rules, the first
+# dynamic rule that matches wins.
+/san-pham/:category /san-pham/:category/ 301
+/san-pham/:category/:slug /san-pham/:category/:slug/ 301

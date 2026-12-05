@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parsePost } from '../helpers/blog-fixtures.mjs';
-import { parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
+import { locationFor, parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
 import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
@@ -201,15 +201,21 @@ test('no Sanity, .vn domain, fixture, supplier code or POS display id anywhere i
 
 const redirects = parseRedirects();
 
+/** A slash rule sends a page's slash-less URL to the page: its destination is its source plus `/`. */
+const isSlashRule = (r) => r.destination === `${r.source}/`;
+const hasPlaceholder = (s) => /:[A-Za-z]\w*|\*/.test(s);
+
 test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, dynamic rules paired, copied to the output', () => {
   assert.deepEqual(redirects.map((r) => r.source).sort(), [
-    `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/ghe', '/san-pham/ghe/', '/studio', '/studio/*',
-  ]);
+    '/blog', '/bo-suu-tap', '/chinh-sach-bao-hanh', '/chinh-sach-giao-hang', '/cong-trinh',
+    '/san-pham', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/:category', '/san-pham/:category/:slug',
+    '/san-pham/ghe', '/san-pham/ghe/', '/sitemap.xml', '/studio', '/studio/*', '/theo-kieu-quan',
+  ].sort());
   for (const r of redirects) {
     assert.equal(r.status, 301, `${r.raw}: status must be written (Cloudflare default is 302)`);
     assert.doesNotMatch(r.raw, /:path\*|\(\.\*\)/, r.raw);
     const dyn = r.source.search(/\/(\*|:[A-Za-z])/);
-    if (dyn !== -1) {
+    if (dyn !== -1 && !isSlashRule(r)) {
       const base = redirects.find((b) => b.source === r.source.slice(0, dyn));
       assert.ok(base, `${r.source} has no ${r.source.slice(0, dyn)} line`);
       assert.equal(base.destination, r.destination, r.source);
@@ -220,13 +226,33 @@ test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, dyn
   }
 });
 
-test('redirects land on a page in one hop and never cover a page that exists (no loop)', () => {
-  for (const r of redirects) {
+test('redirects land on a page or file in one hop and never cover a page that exists (no loop)', () => {
+  for (const r of redirects.filter((x) => !hasPlaceholder(x.destination))) {
     assert.ok(existsInOutput(r.destination), `${r.source} -> ${r.destination} missing`);
     assert.equal(redirectFor(r.destination), null, `${r.source} -> ${r.destination} redirects again`);
   }
+  assert.equal(locationFor('/sitemap.xml'), '/sitemap-index.xml');
+  assert.ok(staticFiles().includes('sitemap-index.xml'), '/sitemap.xml lands on the sitemap file the build writes');
   const shadowed = htmlPages().map(pathOfFile).filter((p) => redirectFor(p));
   assert.deepEqual(shadowed, []);
+});
+
+test('every built page answers its slash-less URL with one 301 to itself; every slash rule serves a built page', () => {
+  const pages = htmlPages().filter((f) => f.endsWith('/index.html')).map(pathOfFile);
+  assert.ok(pages.length > 30, `pages: ${pages.length}`);
+  const missing = pages.filter((p) => locationFor(p.slice(0, -1)) !== p);
+  assert.deepEqual(missing.map((p) => `${p.slice(0, -1)} ${p} 301`), [], 'add these lines to public/_redirects');
+  for (const p of pages) assert.equal(redirectFor(p.slice(0, -1)).status, 301, p);
+  for (const r of redirects.filter(isSlashRule)) {
+    assert.ok(pages.some((p) => redirectFor(p.slice(0, -1), redirects) === r), `${r.raw}: no built page uses this rule`);
+  }
+});
+
+test('no rule matches a static file that is not a page (robots.txt, sitemaps, JSON, images, scripts)', () => {
+  const files = staticFiles().filter((f) => !f.endsWith('.html')).map((f) => `/${f}`);
+  for (const f of ['/robots.txt', '/sitemap-index.xml', '/catalog-public.json', '/build-info.json']) assert.ok(files.includes(f), `positive control: ${f} built`);
+  assert.ok(files.some((f) => f.startsWith('/images/')), 'positive control: images');
+  assert.deepEqual(files.filter((f) => redirectFor(f)), []);
 });
 
 // Where each old URL lands is decided by public/_redirects alone: tests/cloudflare-static-rules.test.mjs.

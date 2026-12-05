@@ -276,16 +276,29 @@ export async function run({ browser, dir, netlog, request }) {
   writeJson(path.join(dir, 'link-checks.json'), Object.fromEntries(linkResults));
 
   // ---- prod-redirects: where public/_redirects sends users in production ---
-  // The dev server does not apply public/_redirects, so resolve each destination directly.
-  const { parseRedirects } = await import(pathToFileURL(path.join(REPO_DIR, 'tests/helpers/cloudflare-rules.mjs')).href);
+  // The dev server does not apply public/_redirects, so resolve each destination directly. A
+  // placeholder destination (/san-pham/:category/) is resolved for one crawled page the rule
+  // serves. A file destination (/sitemap-index.xml) exists only in the build output, which
+  // tests/dist/dist-catalog.test.mjs checks; the dev server has no such file.
+  const { locationFor, parseRedirects, redirectFor } = await import(pathToFileURL(path.join(REPO_DIR, 'tests/helpers/cloudflare-rules.mjs')).href);
   const redirects = parseRedirects();
+  const crawledPaths = crawl.map((c) => c.path.split('?')[0]).filter((p) => p.length > 1 && p.endsWith('/'));
   for (const r of redirects) {
-    const res = await resolvePath(request, r.destination);
+    if (/\.[A-Za-z0-9]+$/.test(r.destination)) {
+      r.resolved = 'build output file: checked by tests/dist/dist-catalog.test.mjs';
+      continue;
+    }
+    let target = r.destination;
+    if (/:[A-Za-z]/.test(target)) {
+      const sample = crawledPaths.find((p) => redirectFor(p.slice(0, -1), redirects) === r);
+      target = sample ? locationFor(sample.slice(0, -1), redirects) : null;
+    }
+    const res = target ? await resolvePath(request, target) : { ok: false, chain: [] };
     checks.add({
       id: `prod-redirect:${r.source}`, title: `production redirect ${r.source} -> ${r.destination} lands on a real page`,
-      pass: res.ok, expected: `${r.destination} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
+      pass: res.ok, expected: `${target ?? 'a crawled page this rule serves'} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> ') || 'no crawled page uses this rule',
       evidence: ['prod-redirects.json'],
-      repro: res.ok ? undefined : `public/_redirects line ${r.line}: ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
+      repro: res.ok ? undefined : `public/_redirects line ${r.line}: ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${target ?? r.destination}`,
     });
     r.resolved = res;
   }
