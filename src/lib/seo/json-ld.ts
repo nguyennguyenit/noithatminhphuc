@@ -2,8 +2,11 @@
 // - Product with a single Offer at the model's "từ" price (Q11: no AggregateOffer for variants,
 //   no availability: stock is not published, no brand: the shop resells several makers).
 // - BreadcrumbList with absolute URLs.
-// - Organization (Q6): name, url, logo and telephone only. No address (not confirmed) and no
-//   opening hours in JSON-LD: the confirmed hours stay as visible page text only.
+// - Organization (Q6): name, url, logo and telephone only. No address and no opening hours in its
+//   JSON-LD: the confirmed hours stay as visible page text only.
+// - FurnitureStore, one per workshop (src/config/site.ts `workshops`): name, PostalAddress
+//   (street, locality, region, country), telephone, url and hasMap only, all from the data. No geo,
+//   opening hours, postal code, price range, image or rating: the shop has not given them.
 // - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone)
 //   as author and publisher, dates only when the post has them, no price or store claim.
 // - ItemList for a catalog listing (/san-pham/ and a category with models): the models shown,
@@ -12,7 +15,8 @@
 // with catalog() from src/lib/copy-text.ts: jsonLd() writes the values, jsonLdTemplate() the same block with
 // [catalog] in their place, for the visible-copy ledger (tests/copy-ledger.txt).
 // Serialize with jsonLd() from json-ld-escape.ts.
-import type { BlogPosting, Organization, WithContext } from 'schema-dts';
+import type { BlogPosting, FurnitureStore, Organization, WithContext } from 'schema-dts';
+import type { Workshop } from '../../config/site.ts';
 import type { BlogPostData } from '../blog/schema.ts';
 import { productPath } from '../catalog/public-urls.ts';
 import type { PublicModel } from '../catalog/types.ts';
@@ -129,5 +133,27 @@ export function blogPostingJsonLd(post: BlogPostLd, site: string): WithContext<B
     ...(post.image ? { image: new URL(post.image, site).href } : {}),
     ...(post.publishedAt ? { datePublished: post.publishedAt.toISOString() } : {}),
     ...(post.updatedAt ? { dateModified: post.updatedAt.toISOString() } : {}),
+  };
+}
+
+/** Where the workshops are listed with their addresses and map links. */
+export const WORKSHOPS_PATH = '/lien-he/';
+
+/** One workshop as a schema.org FurnitureStore, every value taken from the workshop data. */
+export function workshopJsonLd(site: string, workshop: Workshop): WithContext<FurnitureStore> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FurnitureStore',
+    name: `${BRAND_NAME} - ${workshop.name}`,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: workshop.streetAddress,
+      addressLocality: workshop.addressLocality,
+      addressRegion: workshop.addressRegion,
+      addressCountry: 'VN',
+    },
+    telephone: PHONE_E164,
+    url: canonicalUrl(site, WORKSHOPS_PATH),
+    hasMap: workshop.mapUrl,
   };
 }

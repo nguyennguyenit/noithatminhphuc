@@ -13,6 +13,8 @@ import Phone from 'lucide-astro/Phone';
 import MessageSquare from 'lucide-astro/MessageSquare';
 import MapPin from 'lucide-astro/MapPin';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { workshopJsonLd } from '@lib/seo/json-ld';
 import { confirmedHours, contact, quoteAreas, workshopAddress, workshops } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
@@ -31,6 +33,7 @@ const steps = [
   title="Liên hệ & nhận báo giá"
   description={`Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo ${contact.hotline}.`}
 >
+  {workshops.map((workshop) => <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(workshopJsonLd(String(Astro.site), workshop))} />)}
   <Header slot="header" active="/lien-he/" />
 
   <section class="wrap flex flex-col gap-9 pb-16 pt-6 md:pt-10">

@@ -304,6 +304,17 @@ jsonld: BreadcrumbList.itemListElement[].position: 1
 jsonld: BreadcrumbList.itemListElement[].position: 2
 jsonld: BreadcrumbList.itemListElement[].position: 3
 jsonld: BreadcrumbList.itemListElement[].position: 4
+jsonld: FurnitureStore.address.@type: PostalAddress
+jsonld: FurnitureStore.address.addressCountry: VN
+jsonld: FurnitureStore.address.addressLocality: Bình Chánh
+jsonld: FurnitureStore.address.addressLocality: Phú Xuyên
+jsonld: FurnitureStore.address.addressRegion: Hà Nội
+jsonld: FurnitureStore.address.addressRegion: Hồ Chí Minh
+jsonld: FurnitureStore.address.streetAddress: Đường 1A, Vĩnh Lộc B
+jsonld: FurnitureStore.address.streetAddress: Đường liên thôn, Phượng Dực
+jsonld: FurnitureStore.name: Nội Thất Minh Phúc - Xưởng Hà Nội
+jsonld: FurnitureStore.name: Nội Thất Minh Phúc - Xưởng Hồ Chí Minh
+jsonld: FurnitureStore.telephone: +84799169486
 jsonld: ItemList.itemListElement[].@type: ListItem
 jsonld: Organization.name: Nội Thất Minh Phúc
 jsonld: Organization.telephone: +84799169486

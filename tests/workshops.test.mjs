@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // Namespace import: on a tree without the workshop data this test fails on its assertions, not on loading.
 import * as site from '../src/config/site.ts';
+import * as ld from '../src/lib/seo/json-ld.ts';
+import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
 
 const EXPECTED = [
   { name: 'Xưởng Hồ Chí Minh', address: 'Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh', mapUrl: 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8' },
@@ -22,4 +24,28 @@ test('exactly the two workshops, with the given address and map link, and nothin
   assert.equal(site.contact.hotlineHref, 'tel:0799169486');
   assert.equal('locations' in site, false, 'the old unconfirmed office/warehouse list is gone');
   assert.equal('mapsHref' in site, false, 'no Google Maps search links built from an address');
+});
+
+test('each workshop is one FurnitureStore built only from its data: no geo, hours, postal code or other listing field', () => {
+  assert.equal(typeof ld.workshopJsonLd, 'function', 'src/lib/seo/json-ld.ts exports workshopJsonLd');
+  const SITE = 'https://www.noithatminhphuc.com';
+  const nodes = site.workshops.map((w) => JSON.parse(jsonLd(ld.workshopJsonLd(SITE, w))));
+  assert.deepEqual(nodes[0], {
+    '@context': 'https://schema.org',
+    '@type': 'FurnitureStore',
+    name: 'Nội Thất Minh Phúc - Xưởng Hồ Chí Minh',
+    address: { '@type': 'PostalAddress', streetAddress: 'Đường 1A, Vĩnh Lộc B', addressLocality: 'Bình Chánh', addressRegion: 'Hồ Chí Minh', addressCountry: 'VN' },
+    telephone: '+84799169486',
+    url: `${SITE}/lien-he/`,
+    hasMap: 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8',
+  });
+  assert.equal(nodes[1].name, 'Nội Thất Minh Phúc - Xưởng Hà Nội');
+  assert.deepEqual(nodes[1].address, { '@type': 'PostalAddress', streetAddress: 'Đường liên thôn, Phượng Dực', addressLocality: 'Phú Xuyên', addressRegion: 'Hà Nội', addressCountry: 'VN' });
+  assert.equal(nodes[1].hasMap, 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5');
+  for (const n of nodes) {
+    assert.deepEqual(Object.keys(n).sort(), ['@context', '@type', 'address', 'hasMap', 'name', 'telephone', 'url']);
+    // A workshop address line is the JSON-LD address parts joined, so the page and the JSON-LD cannot disagree.
+    const { streetAddress, addressLocality, addressRegion } = n.address;
+    assert.ok(site.workshops.some((w) => site.workshopAddress(w) === `${streetAddress}, ${addressLocality}, ${addressRegion}`));
+  }
 });

@@ -13,7 +13,8 @@ import HomeQuoteSection from '@components/home/HomeQuoteSection.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { NAV_CATEGORIES } from '@lib/navigation';
 import { jsonLd } from '@lib/seo/json-ld-escape';
-import { organizationJsonLd } from '@lib/seo/json-ld';
+import { organizationJsonLd, workshopJsonLd } from '@lib/seo/json-ld';
+import { workshops } from '@/config/site';
 import { formatPrice } from '@lib/utils';
 import { catalog, copyAttribute, copyText, templateOf } from '@lib/copy-text';
 import { keywordHeading } from '@lib/seo/titles';
@@ -34,6 +35,7 @@ const stats = [
 
 <BaseLayout title={heading} description={homeDescription}>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(organizationJsonLd(String(Astro.site)))} />
+  {workshops.map((workshop) => <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(workshopJsonLd(String(Astro.site), workshop))} />)}
 
   <Header slot="header" />
 

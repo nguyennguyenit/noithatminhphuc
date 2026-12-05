@@ -6,9 +6,10 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parsePost } from '../helpers/blog-fixtures.mjs';
+import { parse } from 'node-html-parser';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
-import { REPO, SITE, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
+import { REPO, SITE, assertFreshBuild, builtPages, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
 
 assertFreshBuild();
 
@@ -25,7 +26,25 @@ const PRICES = {
 const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện', 'ban-ghe-ngoai-troi': 'Bàn ghế ngoài trời' };
 // Breadcrumb parent of each category: the cafe hub, or "Sản phẩm" for the outdoor peer group.
 const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe', 'ban-ghe-ngoai-troi': 'Sản phẩm' };
+// FurnitureStore and PostalAddress are forbidden except in the two workshop blocks (WORKSHOP_LD),
+// which must equal these nodes exactly; every other block is checked against the whole list.
 const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
+// The workshops as the shop gave them (src/config/site.ts), written by hand: no geo, hours, postal code.
+const workshopLd = (name, streetAddress, addressLocality, addressRegion, hasMap) => ({
+  '@context': 'https://schema.org',
+  '@type': 'FurnitureStore',
+  name: `Nội Thất Minh Phúc - ${name}`,
+  address: { '@type': 'PostalAddress', streetAddress, addressLocality, addressRegion, addressCountry: 'VN' },
+  telephone: '+84799169486',
+  url: `${SITE}/lien-he/`,
+  hasMap,
+});
+const WORKSHOP_LD = [
+  workshopLd('Xưởng Hồ Chí Minh', 'Đường 1A, Vĩnh Lộc B', 'Bình Chánh', 'Hồ Chí Minh', 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8'),
+  workshopLd('Xưởng Hà Nội', 'Đường liên thôn, Phượng Dực', 'Phú Xuyên', 'Hà Nội', 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5'),
+];
+/** Pages that carry the workshop blocks: the home page and the contact page that lists the workshops. */
+const WORKSHOP_ROUTES = ['/', '/lien-he'];
 const productFiles = Object.keys(PRICES).map((k) => `san-pham/${k}/index.html`);
 const nodesOf = (root) => jsonLdBlocks(root).flatMap(jsonLdNodes);
 const ofType = (root, type) => nodesOf(root).filter((n) => n['@type'] === type);
@@ -35,16 +54,36 @@ const toOutputPath = (url) => {
   return u.pathname;
 };
 
-test('every JSON-LD block parses and declares the schema.org context; none uses forbidden types or fields', () => {
+test('every JSON-LD block parses and declares the schema.org context; none uses forbidden types or fields, except the two exact workshop blocks', async () => {
   let blocks = 0;
-  for (const f of htmlPages()) {
-    for (const b of jsonLdBlocks(page(f))) {
+  for (const [route, html] of await builtPages()) {
+    for (const b of jsonLdBlocks(parse(html))) {
       blocks++;
-      assert.equal(b['@context'], 'https://schema.org', f);
-      assert.doesNotMatch(JSON.stringify(b), FORBIDDEN_LD, f);
+      assert.equal(b['@context'], 'https://schema.org', route);
+      if (b['@type'] === 'FurnitureStore') {
+        assert.ok(WORKSHOP_ROUTES.includes(route), `${route}: workshop block outside ${WORKSHOP_ROUTES.join(', ')}`);
+        assert.ok(WORKSHOP_LD.some((w) => JSON.stringify(w) === JSON.stringify(b)), `${route}: workshop block differs: ${JSON.stringify(b)}`);
+      } else {
+        assert.doesNotMatch(JSON.stringify(b), FORBIDDEN_LD, route);
+      }
     }
   }
-  assert.ok(blocks >= 29 * 2 + 1, `blocks: ${blocks}`);
+  assert.ok(blocks >= 29 * 2 + 1 + 2 * WORKSHOP_ROUTES.length, `blocks: ${blocks}`);
+});
+
+test('the home page and /lien-he/ carry exactly the two workshop FurnitureStore blocks; hasMap is each workshop\'s own link', async () => {
+  const pages = await builtPages();
+  for (const route of WORKSHOP_ROUTES) {
+    const stores = jsonLdBlocks(parse(pages.get(route) ?? '')).filter((b) => b['@type'] === 'FurnitureStore');
+    assert.deepEqual(stores, WORKSHOP_LD, route);
+    assert.deepEqual(stores.map((s) => s.hasMap), ['https://maps.app.goo.gl/YMZACVKR5y1SdcBb8', 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5'], route);
+    for (const s of stores) assert.deepEqual(Object.keys(s.address).sort(), ['@type', 'addressCountry', 'addressLocality', 'addressRegion', 'streetAddress'], route);
+  }
+  for (const [route, html] of pages) {
+    const nodes = jsonLdBlocks(parse(html)).flatMap(jsonLdNodes);
+    if (!WORKSHOP_ROUTES.includes(route)) assert.deepEqual(nodes.filter((n) => n['@type'] === 'FurnitureStore' || n['@type'] === 'PostalAddress'), [], route);
+    assert.deepEqual(nodes.filter((n) => n['@type'] === 'LocalBusiness' || 'geo' in n || 'openingHours' in n || 'openingHoursSpecification' in n || 'postalCode' in n), [], route);
+  }
 });
 
 test('each product page has exactly one Product with one Offer at the displayed "từ" price; other pages none', () => {
