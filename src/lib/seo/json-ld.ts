@@ -6,8 +6,10 @@
 //   opening hours in JSON-LD: the confirmed hours stay as visible page text only.
 // - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone)
 //   as author and publisher, dates only when the post has them, no price or store claim.
-// Product and BreadcrumbList mark their catalog values (a model title, a price) with catalog()
-// from src/lib/copy-text.ts: jsonLd() writes the values, jsonLdTemplate() the same block with
+// - ItemList for a catalog listing (/san-pham/ and a category with models): the models shown,
+//   in their order, each a ListItem with its canonical product URL and public title only.
+// Product, BreadcrumbList and ItemList mark their catalog values (a model title, a price, a count)
+// with catalog() from src/lib/copy-text.ts: jsonLd() writes the values, jsonLdTemplate() the same block with
 // [catalog] in their place, for the visible-copy ledger (tests/copy-ledger.txt).
 // Serialize with jsonLd() from json-ld-escape.ts.
 import type { BlogPosting, Organization, WithContext } from 'schema-dts';
@@ -68,6 +70,29 @@ export function breadcrumbJsonLd(site: string, items: { name: Copy; path: string
       position: i + 1,
       name: item.name,
       item: canonicalUrl(site, item.path),
+    })),
+  };
+}
+
+/** A schema.org ItemList of catalog models; titles, positions and the count are marked catalog copy. */
+export interface ItemListLd {
+  '@context': 'https://schema.org';
+  '@type': 'ItemList';
+  numberOfItems: CopyText;
+  itemListElement: { '@type': 'ListItem'; position: CopyText; url: string; name: CopyText }[];
+}
+
+/** The models of a listing page as an ItemList, in the order the page shows them. */
+export function itemListJsonLd(site: string, models: PublicModel[]): ItemListLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    numberOfItems: catalog(models.length),
+    itemListElement: models.map((model, i) => ({
+      '@type': 'ListItem',
+      position: catalog(i + 1),
+      url: canonicalUrl(site, productPath(model)),
+      name: catalog(model.title),
     })),
   };
 }

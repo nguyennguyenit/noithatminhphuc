@@ -284,6 +284,7 @@ jsonld: BreadcrumbList.itemListElement[].position: 1
 jsonld: BreadcrumbList.itemListElement[].position: 2
 jsonld: BreadcrumbList.itemListElement[].position: 3
 jsonld: BreadcrumbList.itemListElement[].position: 4
+jsonld: ItemList.itemListElement[].@type: ListItem
 jsonld: Organization.name: Nội Thất Minh Phúc
 jsonld: Organization.telephone: +84799169486
 jsonld: Product.description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
