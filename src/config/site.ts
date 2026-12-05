@@ -3,6 +3,11 @@
 // not rendered (no "[cần xác nhận]" label, no unbacked claim on the live site; once rendered,
 // the text is a new line of the visible-copy ledger, tests/copy-ledger.txt, shown in the PR's
 // diff). Once the shop confirms a value, set `confirmed: true` and it shows everywhere.
+// Policy sentences and the shop's hours are not written here: they come from
+// src/data/shop-policy.json through claimText() / policyPage()
+// (tests/policy-claims-single-source.test.mjs fails on a copy of them anywhere under src/).
+// Relative path (not the @lib alias) so node tests can import this module as is.
+import { claimText, policyPage } from '../lib/shop-policy/shop-policy.ts';
 
 export interface StoreFact<T> {
   value: T;
@@ -14,11 +19,21 @@ export function confirmedFact<T>(fact: StoreFact<T>): T | null {
   return fact.confirmed ? fact.value : null;
 }
 
+/**
+ * The warranty period of a warranty claim sentence: "<prefix> <period>." gives "<period>". Any
+ * other shape throws, so a reworded claim fails the build instead of showing a broken period.
+ */
+export function warrantyPeriod(claim: string, prefix = 'Bảo hành '): string {
+  const period = claim.startsWith(prefix) && claim.endsWith('.') ? claim.slice(prefix.length, -1).trim() : '';
+  if (!period) throw new Error(`warranty claim "${claim}" must read "${prefix}<period>."`);
+  return period;
+}
+
 /** Confirmed shop claims. Delivery, assembly and showrooms are not offered: products ship
  *  pre-assembled, and the shop has no showroom, so those facts are not kept here. */
 export const storeFacts = {
-  /** Warranty period, shown as "Bảo hành 1 năm". Confirmed 03/12/2026. */
-  warranty: { value: '1 năm', confirmed: true } as StoreFact<string>,
+  /** Warranty period for the header's utility bar, read from the warranty claim. */
+  warranty: { value: warrantyPeriod(claimText('warranty')), confirmed: true } as StoreFact<string>,
 };
 
 /** Hotline (the same number for calls and Zalo), as used across the site. */
@@ -27,30 +42,11 @@ export const contact = {
   hotlineHref: 'tel:0799169486',
   zaloHref: 'https://zalo.me/0799169486',
   email: 'noithatminhphuc.nc@gmail.com',
-  /** Warehouse hours. Confirmed 03/12/2026. Days of the week were not confirmed. */
-  warehouseHours: { value: '8:00 – 20:00', confirmed: true } as StoreFact<string>,
-  /** Consultation hours (hotline / Zalo). Confirmed 03/12/2026. Days of the week were not confirmed. */
-  consultationHours: { value: '8:00 – 21:00', confirmed: true } as StoreFact<string>,
 };
 
-/** Confirmed hour lines for the page: "Tư vấn 8:00 – 21:00", "Kho 8:00 – 20:00". */
-export function confirmedHours(): { label: string; value: string }[] {
-  const lines: { label: string; value: string }[] = [];
-  const consultation = confirmedFact(contact.consultationHours);
-  const warehouse = confirmedFact(contact.warehouseHours);
-  if (consultation) lines.push({ label: 'Tư vấn', value: consultation });
-  if (warehouse) lines.push({ label: 'Kho', value: warehouse });
-  return lines;
-}
-
-/** Confirmed hours as schema.org OpeningHoursSpecification clock times (HH:MM). */
-export function openingHoursForSchema(): { name: string; opens: string; closes: string }[] {
-  return confirmedHours().map(({ label, value }) => {
-    const match = value.match(/^(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})$/);
-    if (!match) throw new Error(`Hours "${value}" must look like 8:00 – 20:00`);
-    const pad = (hour: string, minute: string) => `${hour.padStart(2, '0')}:${minute}`;
-    return { name: label, opens: pad(match[1], match[2]), closes: pad(match[3], match[4]) };
-  });
+/** The shop's hours, one line per claim, word for word: consultation (hotline / Zalo), then warehouse. */
+export function shopHours(): string[] {
+  return [claimText('consultationHours'), claimText('warehouseHours')];
 }
 
 export interface StoreLocation {
@@ -85,8 +81,7 @@ export const secondaryLinks = [
  *  and is required, so no area is ever sent that the customer did not pick. */
 export const quoteAreas = ['TP. Hồ Chí Minh', 'Hà Nội', 'Tỉnh khác'] as const;
 
-/** Questions shown on the contact page. Answers that need an unconfirmed fact are left out. */
-const warranty = confirmedFact(storeFacts.warranty);
+/** Questions shown on the contact page. The warranty answer is the warranty policy page's claims. */
 export const faqs: { q: string; a: string }[] = [
   {
     q: 'Giá trên web là giá gì?',
@@ -96,19 +91,21 @@ export const faqs: { q: string; a: string }[] = [
     q: 'Báo giá gồm những gì?',
     a: 'Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.',
   },
-  ...(warranty ? [{ q: 'Bảo hành bao lâu?', a: `Bàn ghế được bảo hành ${warranty}. Liên hệ hotline nếu cần hỗ trợ bảo trì.` }] : []),
+  { q: 'Bảo hành bao lâu?', a: policyPage('bao-hanh').items.map((item) => item.text).join(' ') },
 ];
 
 export type ServiceIcon = 'shield' | 'message' | 'phone';
 
+/** The warranty item of the home page's reasons and of the service band: two claims, word for word. */
+export const warrantyHighlight = (): { title: string; text: string } => ({ title: claimText('warranty'), text: claimText('exchange7Days') });
+
 /**
- * Service band items (home page and product pages): "Báo giá qua Zalo" always, plus the
- * warranty once the shop confirms it. No delivery, assembly or showroom items.
+ * Service band items (home page and product pages): the warranty claims, "Báo giá qua Zalo" and
+ * the hotline. No delivery, assembly or showroom items.
  */
 export function serviceHighlights(): { icon: ServiceIcon; title: string; text: string }[] {
-  const warranty = confirmedFact(storeFacts.warranty);
   return [
-    ...(warranty ? [{ icon: 'shield' as const, title: `Bảo hành ${warranty}`, text: 'Hỗ trợ bảo trì' }] : []),
+    { icon: 'shield' as const, ...warrantyHighlight() },
     { icon: 'message' as const, title: 'Báo giá qua Zalo', text: 'Gửi mẫu và số lượng' },
     { icon: 'phone' as const, title: 'Gọi tư vấn', text: contact.hotline },
   ];
