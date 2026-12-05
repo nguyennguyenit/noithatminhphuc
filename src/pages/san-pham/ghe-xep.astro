@@ -9,15 +9,12 @@ import CatalogView from '@components/product/CatalogView.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { FOLDING_CHAIR_NAME, FOLDING_CHAIR_PATH, foldingChairModels } from '@lib/catalog/folding-chairs';
 import { CATEGORIES, HUB_NAME } from '@lib/catalog/taxonomy';
-import { catalog, copyText, type Copy } from '@lib/copy-text';
-import { foldingChairPriceLabel } from '@lib/seo/folding-chair-price';
-import { keywordHeading } from '@lib/seo/titles';
+import { copyText, type Copy } from '@lib/copy-text';
+import { catalogPriceSummary, keywordHeading } from '@lib/seo/titles';
 
 const models = foldingChairModels((await getBuiltCatalog()).models);
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
-const summary: Copy = from === null
-  ? 'đang cập nhật mẫu'
-  : copyText`${catalog(models.length)} mẫu, giá ${foldingChairPriceLabel(from)}`;
+const summary: Copy = catalogPriceSummary(models.length, from);
 const heading = keywordHeading(FOLDING_CHAIR_NAME);
 ---
 
@@ -32,7 +29,6 @@ const heading = keywordHeading(FOLDING_CHAIR_NAME);
     title={heading}
     description={copyText`${FOLDING_CHAIR_NAME} cho quán cafe, trà sữa, quán vỉa hè: ${summary}. Đây là các mẫu ghế camping đang bán. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.`}
     models={models}
-    priceLabel={(model) => foldingChairPriceLabel(model.priceFrom)}
     activeHref={FOLDING_CHAIR_PATH}
     breadcrumb={[
       { label: HUB_NAME, href: '/san-pham/' },
