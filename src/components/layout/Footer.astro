@@ -1,7 +1,7 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { confirmedHours, contact, siteSummary, workshopAddress, workshops } from '@/config/site';
+import { contact, shopHours, siteSummary, workshopAddress, workshops } from '@/config/site';
 import { MENU_LINKS } from '@lib/navigation';
 import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
 import { buildYear, copyText, templateOf } from '@lib/copy-text';
@@ -16,7 +16,7 @@ const supportLinks = [
 ];
 
 const copyright = copyText`© ${buildYear(new Date().getFullYear())} Nội Thất Minh Phúc`;
-const hours = confirmedHours();
+const hours = shopHours();
 ---
 
 <footer class="bg-ink-deep pb-8 pt-16 text-sm text-cream/80">
@@ -44,7 +44,7 @@ const hours = confirmedHours();
         <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:text-cream">Zalo</a>
         <a href={`mailto:${contact.email}`} class="break-all text-cream/80 no-underline hover:text-cream">{contact.email}</a>
-        {hours.map((line) => <span>{line.label}: {line.value}</span>)}
+        {hours.map((line) => <span>{line}</span>)}
       </div>
     </div>
 

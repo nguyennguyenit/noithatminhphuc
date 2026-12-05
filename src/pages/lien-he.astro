@@ -15,12 +15,12 @@ import MapPin from 'lucide-astro/MapPin';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
 import { jsonLd } from '@lib/seo/json-ld-escape';
 import { workshopJsonLd } from '@lib/seo/json-ld';
-import { confirmedHours, contact, quoteAreas, workshopAddress, workshops } from '@/config/site';
+import { contact, quoteAreas, shopHours, workshopAddress, workshops } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
 
 // The two workshops (src/config/site.ts), each with its Google Maps link. Xưởng, not showroom.
-const hours = confirmedHours();
+const hours = shopHours();
 
 const steps = [
   'Nhân viên gọi lại để hỏi thêm về kiểu quán và mẫu bạn thích.',
@@ -50,7 +50,7 @@ const steps = [
         <Phone class="h-7 w-7 text-clay-light" aria-hidden="true" />
         <span class="text-sm text-cream/80">Hotline / Zalo</span>
         <span class="heading-display text-[30px]">{contact.hotline}</span>
-        {hours.map((line) => <span class="text-sm text-cream/80">{line.label}: {line.value}</span>)}
+        {hours.map((line) => <span class="text-sm text-cream/80">{line}</span>)}
       </a>
       <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
         <MessageSquare class="h-7 w-7 text-brand" aria-hidden="true" />
