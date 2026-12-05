@@ -6,6 +6,8 @@ Astro 5 site for Bàn ghế cafe Minh Phúc. Every page is prerendered except `/
 
 `src/data/shop-policy.json` is the only source of the shop's policy claims (each with `confirmedAt` and `confirmedBy: "anh Nguyên"`) and of the policy pages that list them. `src/lib/shop-policy/shop-policy.ts` checks it with a strict schema when the build loads it (an error names the field, e.g. `claims.warranty.confirmedAt: Required`) and exposes `claimText(id)` (`ClaimId` is the literal union of the JSON keys, so a mistyped id fails `astro check`), `policyPage(topic)` and `policyTopics`. `src/pages/chinh-sach-[topic].astro` renders `/chinh-sach-giao-hang/` and `/chinh-sach-bao-hanh/` from the data; the footer links them. `tests/dist/policy-pages.test.mjs` checks the built article text equals the data. To change a policy, change the JSON in a PR.
 
+The rest of the site shows the same sentences, word for word, through `src/config/site.ts`: the hours lines (footer, home, `/lien-he`) are the `consultationHours` and `warehouseHours` claims, the warranty FAQ answer is the `bao-hanh` page's claims, the warranty item of the home reasons and of the service band is `warranty` + `exchange7Days`, and the header's warranty period is read from the `warranty` claim. `tests/policy-claims-single-source.test.mjs` fails when a claim sentence, a quantity of a claim ("1 năm" in any form) or a time range of a claim (8h–20h, 8:00 – 20:00, …) is written anywhere else under `src/`; what it looks for is derived from the JSON, so a new claim is guarded with no test change.
+
 ## Catalog source
 
 | Where | Source |
