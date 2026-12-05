@@ -5,7 +5,8 @@
 import type { CategorySlug, PublicModel } from './types.ts';
 
 export const FOLDING_CHAIR_PATH = '/san-pham/ghe-xep/';
-export const FOLDING_CHAIR_NAME = 'Ghế xếp';
+/** Name of the landing (title, H1, breadcrumb, link from ghế cafe): carries the "ghế xếp cafe" keyword. */
+export const FOLDING_CHAIR_NAME = 'Ghế xếp cafe';
 
 export const FOLDING_CHAIR_SUBGROUPS: readonly { category: CategorySlug; subgroup: string }[] = [
   { category: 'ghe-cafe', subgroup: 'camping' },
