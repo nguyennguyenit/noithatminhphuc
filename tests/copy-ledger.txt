@@ -22,7 +22,6 @@ Bàn ghế ngoài trời giá rẻ, đẹp cho quán
 Bàn ghế ngoài trời→
 Bàn ghế quán cafe
 Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.
-Bàn ghế được bảo hành 1 năm. Liên hệ hotline nếu cần hỗ trợ bảo trì.
 Bàn nhựa
 Bàn trà chanh
 Bàn tròn nhỏ để xếp được nhiều chỗ ngồi.
@@ -34,6 +33,7 @@ Báo giá qua Zalo
 Báo giá theo số lượng quán cần
 Bảo hành 1 năm
 Bảo hành 1 năm.
+Bảo hành 1 năm. Đổi mới trong 7 ngày.
 Bảo hành bao lâu? +−
 Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.
 Bộ sưu tập
@@ -119,10 +119,7 @@ Hà Nội
 Hàng lắp sẵn.
 Họ và tên
 Hỗ trợ
-Hỗ trợ bảo trì
-Hỗ trợ bảo trì trong thời gian bảo hành.
 Kho mở cửa 8h–20h.
-Kho: 8:00 – 20:00
 Khu vực
 Khác
 Khách trẻ, đi theo nhóm, hay chụp ảnh check-in. Ưu tiên ghế màu tươi, nhẹ, bàn tròn nhỏ xếp được nhiều chỗ.
@@ -190,7 +187,6 @@ Theo kiểu quán→
 Trang chủ
 Trong lúc chờ, bạn có thể xem các mẫu bàn ghế cafe hoặc nhắn Zalo 0799 169 486 để được tư vấn.
 Tư vấn 8h–21h.
-Tư vấn: 8:00 – 21:00
 Tất cả
 Tỉnh khác
 Vì sao chủ quán chọn Minh Phúc

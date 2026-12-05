@@ -1,14 +1,13 @@
 ---
 // "Vì sao chủ quán chọn Minh Phúc" followed by the service band.
 import ServiceBand from '@components/common/ServiceBand.astro';
-import { confirmedFact, storeFacts } from '@/config/site';
+import { warrantyHighlight } from '@/config/site';
 
-const warranty = confirmedFact(storeFacts.warranty);
 const reasons = [
   { title: 'Mẫu dành cho quán', text: 'Ghế nhựa, ghế lò xo, ghế inox, bàn trà chanh: dễ lau, dễ xếp chồng.' },
   { title: 'Giá từng mẫu trên web', text: 'Mỗi mẫu ghi giá thấp nhất, giá theo màu và số lượng có trong báo giá.' },
   { title: 'Báo giá theo số lượng quán cần', text: 'Gửi mẫu và số lượng, nhận báo giá qua điện thoại hoặc Zalo.' },
-  ...(warranty ? [{ title: `Bảo hành ${warranty}`, text: 'Hỗ trợ bảo trì trong thời gian bảo hành.' }] : []),
+  warrantyHighlight(),
 ];
 ---
 

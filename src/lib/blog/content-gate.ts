@@ -10,8 +10,8 @@
 //   đổi trả, bảo hành, showroom, giao lắp, giá sỉ).
 // Exemptions come only from the shared module's allowlist: a sentence unit equal (after
 // `normalizeSentence`) to a sentence of `POLICY_ALLOWED_SENTENCES` is left out before matching.
-// Nothing smaller than a whole unit is exempted, so "Không bảo hành 1 năm." stays a violation when
-// "Bảo hành 1 năm." is allowed.
+// Nothing smaller than a whole unit is exempted, so "Không " followed by an allowed sentence stays
+// a violation when that sentence is allowed.
 //
 // One mechanism, in this order:
 // 1. Blocks. The HTML is parsed by node-html-parser, which decodes every HTML5 character
@@ -33,7 +33,7 @@
 //    post joined with ONE space (whitespace collapsed, never removed) and matched with the same
 //    topic patterns, so a phrase cut between paragraphs, list items, table cells or a heading and
 //    a paragraph ("Đặt" / "cọc") is found. An exempt unit is left out WHOLE before the join, never
-//    cut out of the joined text as a substring: "Không bảo hành 1 năm." stays a violation. Topic
+//    cut out of the joined text as a substring: "Không " + an allowed sentence stays a violation. Topic
 //    patterns are word-aware: COD only as a standalone word (not in "code", "barcode", "co dãn"
 //    across a space it is never glued); the words of every phrase (đặt cọc, kiểm hàng, đổi trả,
 //    giao lắp, …) may be separated by whitespace, hyphens, dashes, underscores, commas, slashes,
@@ -60,7 +60,7 @@
 // Dependency on PR #4 (ph/bg-chinh-sach): that PR adds POLICY_ALLOWED_SENTENCES and
 // normalizeSentence to tests/helpers/fabricated-content.mjs (list in
 // tests/fixtures/policy-allowed-sentences.txt). Until it merges the module exports neither, the
-// allowlist is empty and the gate is stricter: even a confirmed fact such as "Bảo hành 1 năm." in
+// allowlist is empty and the gate is stricter: even a confirmed claim of src/data/shop-policy.json in
 // a published post fails. Once it merges, the allowlist applies with no change here.
 //
 // Not adversarial-proof: posts are written by our own bots and this is a safety layer. Lookalike
