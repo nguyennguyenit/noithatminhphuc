@@ -4,7 +4,7 @@ A visitor asks for a quote in two places. The `/lien-he` form takes `Họ và t�
 
 ## Sub-features
 
-- `contact-entry` (precondition): the header link `Liên hệ` opens `/lien-he` with `form#contact-form` visible.
+- `contact-entry` (precondition): the header link `Liên hệ` opens `/lien-he/` with `form#contact-form` visible.
 - `contact-action-configured` means the form `action` is a real configured endpoint, not a placeholder.
 - `contact-invalid-empty` means an empty submit is blocked (`Họ và tên` valueMissing), no request is sent, and the user stays on `/lien-he`.
 - `contact-missing-phone` means a submit without `Số điện thoại / Zalo` is blocked (valueMissing) and sends no request.

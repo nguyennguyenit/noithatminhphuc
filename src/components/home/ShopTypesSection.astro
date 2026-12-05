@@ -9,12 +9,12 @@ import { shopTypes } from '@/config/shop-types';
       <span class="eyebrow">Theo kiểu quán</span>
       <h2 class="heading-display text-[30px] md:text-h1">Quán bạn thuộc kiểu nào?</h2>
     </div>
-    <a href="/theo-kieu-quan" class="font-semibold no-underline">Xem gợi ý cho từng kiểu quán →</a>
+    <a href="/theo-kieu-quan/" class="font-semibold no-underline">Xem gợi ý cho từng kiểu quán →</a>
   </div>
   <ul class="flex gap-3 overflow-x-auto scrollbar-hide md:grid md:grid-cols-2 md:gap-5 lg:grid-cols-4">
     {shopTypes.map((shop) => (
       <li class="w-[220px] shrink-0 md:w-auto">
-        <a href={`/theo-kieu-quan#${shop.id}`} class="flex flex-col gap-3 text-ink no-underline">
+        <a href={`/theo-kieu-quan/#${shop.id}`} class="flex flex-col gap-3 text-ink no-underline">
           <div class="img-placeholder aspect-[4/5] rounded-xl bg-[#D9C9B6] md:aspect-[3/4]" aria-hidden="true"></div>
           <span class="heading-display text-xl md:text-h3">{shop.title}</span>
           <span class="text-sm text-ink-muted">{shop.hint}</span>

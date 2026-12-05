@@ -8,10 +8,10 @@ import { buildYear, copyText, templateOf } from '@lib/copy-text';
 
 // Policy links come from src/data/shop-policy.json: one per policy page, labelled with its title.
 const supportLinks = [
-  { href: '/lien-he', label: 'Nhận báo giá' },
-  { href: '/theo-kieu-quan', label: 'Theo kiểu quán' },
-  { href: '/cong-trinh', label: 'Công trình' },
-  { href: '/blog', label: 'Blog' },
+  { href: '/lien-he/', label: 'Nhận báo giá' },
+  { href: '/theo-kieu-quan/', label: 'Theo kiểu quán' },
+  { href: '/cong-trinh/', label: 'Công trình' },
+  { href: '/blog/', label: 'Blog' },
   ...policyTopics.map((topic) => ({ href: policyHref(topic), label: policyPage(topic).title })),
 ];
 

@@ -15,10 +15,10 @@ import { contact } from '@/config/site';
   title="Theo kiểu quán"
   description="Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời."
 >
-  <Header slot="header" active="/theo-kieu-quan" />
+  <Header slot="header" active="/theo-kieu-quan/" />
 
   <section class="wrap flex flex-col gap-8 pb-14 pt-6 md:pt-9">
-    <Breadcrumb items={[{ label: 'Theo kiểu quán', href: '/theo-kieu-quan' }]} />
+    <Breadcrumb items={[{ label: 'Theo kiểu quán', href: '/theo-kieu-quan/' }]} />
     <div class="flex max-w-3xl flex-col gap-4">
       <span class="eyebrow">Theo kiểu quán</span>
       <h1 class="heading-display text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Mỗi kiểu quán, một cách chọn bàn ghế</h1>
@@ -77,7 +77,7 @@ import { contact } from '@/config/site';
         <p class="text-cream/80">Gửi ảnh mặt bằng qua Zalo, chúng tôi gợi ý mẫu riêng.</p>
       </div>
       <div class="flex flex-wrap gap-3">
-        <a href="/lien-he" class="btn btn-light">Gửi mặt bằng</a>
+        <a href="/lien-he/" class="btn btn-light">Gửi mặt bằng</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Nhắn Zalo</a>
       </div>
     </div>

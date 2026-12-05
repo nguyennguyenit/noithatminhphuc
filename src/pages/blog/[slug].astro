@@ -45,7 +45,7 @@ const schema = blogPostingJsonLd(post, String(Astro.site));
 >
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
 
-  <Header slot="header" active="/blog" />
+  <Header slot="header" active="/blog/" />
 
   <article>
     <header class="wrap flex flex-col gap-5 pb-8 pt-6 md:pb-10 md:pt-9">

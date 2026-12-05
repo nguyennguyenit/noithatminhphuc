@@ -6,7 +6,7 @@
 // files, so in the dist suite they passed on an empty build.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cspFor, headersFor, parseHeaders, redirectFor } from './helpers/cloudflare-rules.mjs';
+import { cspFor, headersFor, locationFor, parseHeaders, parseRedirects, redirectFor } from './helpers/cloudflare-rules.mjs';
 import { OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../src/lib/catalog/taxonomy.ts';
 
 const EXPECTED = {
@@ -62,11 +62,62 @@ test('old URLs: where each one lands (outdoor -> its category page, ghe -> ghe-c
     [`/san-pham/${OUTDOOR}/`]: null,
     '/san-pham/ghe': '/san-pham/ghe-cafe/',
     '/san-pham/ghe/': '/san-pham/ghe-cafe/',
+    '/san-pham/tat-ca': '/san-pham/',
+    '/san-pham/tat-ca/': '/san-pham/',
     '/studio': '/',
     '/studio/': '/',
     '/studio/desk/structure': '/',
     '/san-pham/': null,
     '/san-pham/ghe-cafe/': null,
   };
-  for (const [from, to] of Object.entries(cases)) assert.equal(redirectFor(from)?.destination ?? null, to, from);
+  for (const [from, to] of Object.entries(cases)) assert.equal(locationFor(from), to, from);
+});
+
+test('/san-pham/tat-ca (no category of that slug) 301s to the all-products page in one hop', () => {
+  for (const from of ['/san-pham/tat-ca', '/san-pham/tat-ca/']) {
+    assert.equal(locationFor(from), '/san-pham/', from);
+    assert.equal(redirectFor(from).status, 301, from);
+  }
+  assert.equal(redirectFor('/san-pham/'), null, 'one hop: /san-pham/ is the page');
+  // The static alias beats the catalog placeholder, which would otherwise land on a 404.
+  assert.notEqual(locationFor('/san-pham/tat-ca'), '/san-pham/tat-ca/');
+});
+
+test('/sitemap.xml lands on the sitemap index the build writes, as a file (no trailing slash)', () => {
+  assert.equal(locationFor('/sitemap.xml'), '/sitemap-index.xml');
+  assert.equal(redirectFor('/sitemap.xml').status, 301);
+  assert.equal(redirectFor('/sitemap-index.xml'), null, 'one hop');
+});
+
+test('a page URL without its trailing slash 301s to the canonical slash form; the slash form stays', () => {
+  const pages = [
+    '/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/',
+    '/san-pham/ghe-cafe/', '/san-pham/ban-cafe/', `/san-pham/${OUTDOOR}/`, '/san-pham/ghe-cafe/ghe-camping/', '/san-pham/xe-quay-cafe/xe-quay-cafe/',
+  ];
+  for (const p of pages) {
+    const from = p.slice(0, -1);
+    assert.equal(locationFor(from), p, from);
+    assert.equal(redirectFor(from).status, 301, from);
+    assert.equal(redirectFor(p), null, `${p} is the page itself`);
+  }
+  assert.equal(redirectFor('/'), null);
+});
+
+test('files, the Worker routes and removed demo posts are never redirected', () => {
+  const untouched = [
+    '/robots.txt', '/sitemap-index.xml', '/sitemap-0.xml', '/catalog-public.json', '/build-info.json', '/favicon.svg',
+    '/images/logo.png', '/_astro/index.abc123.css', '/_astro/page.js', '/lien-he', '/lien-he/', '/api/pos-webhook', '/api/pos-webhook/',
+    '/api/rebuild-cron', '/api/freshness-cron', '/blog/xu-huong-noi-that-bac-au-2024', '/404.html',
+  ];
+  for (const p of untouched) assert.equal(redirectFor(p), null, p);
+  // No rule source is a bare one-segment placeholder or a root splat: either would match /robots.txt.
+  for (const r of parseRedirects()) assert.doesNotMatch(r.source, /^\/(:[A-Za-z]\w*|\*)\/?$/, r.raw);
+});
+
+test('the catalog placeholders come after the outdoor rules (first dynamic rule wins)', () => {
+  const rules = parseRedirects();
+  const at = (source) => rules.findIndex((r) => r.source === source);
+  assert.ok(at(`/san-pham/${OUTDOOR}/:slug`) !== -1 && at(`/san-pham/${OUTDOOR}/:slug`) < at('/san-pham/:category/:slug'));
+  assert.equal(locationFor(`/san-pham/${OUTDOOR}/ban-ghe-cnc`), `/san-pham/${OUTDOOR}/`);
+  assert.equal(locationFor('/san-pham/ghe'), '/san-pham/ghe-cafe/', 'the static rule beats /san-pham/:category');
 });
