@@ -1,12 +1,15 @@
 ---
 // Product listing shared by /san-pham and /san-pham/<category>: title, quick filters by
-// catalog subgroup, sort, product grid and empty states.
+// catalog subgroup, sort, product grid and empty states, and the grid's models as ItemList
+// JSON-LD. An empty listing has no ItemList: an empty category is built noindex,follow.
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import ProductCard from '@components/product/ProductCard.astro';
 import { MENU_LINKS } from '@lib/navigation';
 import type { PublicModel } from '@lib/catalog/types';
 import { quickFilterKey, quickFilters } from '@lib/catalog-quick-filters';
-import { catalog, copyAttribute, templateOf, type Copy } from '@lib/copy-text';
+import { catalog, copyAttribute, jsonLdTemplate, templateOf, type Copy } from '@lib/copy-text';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { itemListJsonLd } from '@lib/seo/json-ld';
 
 interface Props {
   title: string;
@@ -25,7 +28,10 @@ const listed = models;
 // Quick filters: one chip per catalog subgroup that has a listed model. A model matches a chip
 // by its own category and subgroup (src/lib/catalog-quick-filters.ts), never by its title.
 const filters = quickFilters(listed);
+const itemList = listed.length > 0 ? itemListJsonLd(String(Astro.site), listed) : null;
 ---
+
+{itemList && <script is:inline type="application/ld+json" set:html={jsonLd(itemList)} data-copy-template={jsonLdTemplate(itemList)} />}
 
 <div class="wrap flex flex-col gap-6 pb-9 pt-6 md:pt-8">
   <Breadcrumb items={breadcrumb} />

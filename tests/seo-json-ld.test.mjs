@@ -1,9 +1,10 @@
-// Structured data builders: Product + single Offer, BreadcrumbList, Organization, BlogPosting, and the
-// <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md B13–B15 (plan Q6, Q11).
+// Structured data builders: Product + single Offer, BreadcrumbList, ItemList, Organization, BlogPosting,
+// and the <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md B13–B15 (plan Q6, Q11).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
-import { blogPostingJsonLd, breadcrumbJsonLd, organizationJsonLd, productJsonLd } from '../src/lib/seo/json-ld.ts';
+import { jsonLdTemplate } from '../src/lib/copy-text.ts';
+import { blogPostingJsonLd, breadcrumbJsonLd, itemListJsonLd, organizationJsonLd, productJsonLd } from '../src/lib/seo/json-ld.ts';
 
 const SITE = 'https://www.noithatminhphuc.com';
 const model = {
@@ -48,6 +49,26 @@ test('BreadcrumbList numbers its items 1..n with absolute URLs', () => {
   assert.deepEqual(b.itemListElement.map((i) => i.position), [1, 2, 3, 4]);
   assert.deepEqual(b.itemListElement.map((i) => i.item), [`${SITE}/`, `${SITE}/san-pham/`, `${SITE}/san-pham/ghe-cafe/`, `${SITE}/san-pham/ghe-cafe/ghe-camping/`]);
   assert.ok(b.itemListElement.every((i) => i['@type'] === 'ListItem'));
+});
+
+test('ItemList: the models in order, position 1..n, canonical product URLs, titles and count marked as catalog copy', () => {
+  const models = [model, { ...model, slug: 'ban-la', title: 'Bàn lá', category: 'ban-cafe', subgroup: 'la' }];
+  const schema = itemListJsonLd(SITE, models);
+  const l = JSON.parse(jsonLd(schema));
+  assert.deepEqual(l, {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    numberOfItems: 2,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, url: `${SITE}/san-pham/ghe-cafe/ghe-camping/`, name: 'Ghế Camping' },
+      { '@type': 'ListItem', position: 2, url: `${SITE}/san-pham/ban-cafe/ban-la/`, name: 'Bàn lá' },
+    ],
+  });
+  // The copy ledger reads the template: catalog values replaced, fixed words kept.
+  const t = JSON.parse(jsonLdTemplate(schema));
+  assert.equal(t.numberOfItems, '[catalog]');
+  assert.deepEqual(t.itemListElement.map((i) => [i.position, i.name, i['@type']]), [['[catalog]', '[catalog]', 'ListItem'], ['[catalog]', '[catalog]', 'ListItem']]);
+  assert.deepEqual(JSON.parse(jsonLd(itemListJsonLd(SITE, []))), { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: 0, itemListElement: [] });
 });
 
 test('Organization carries only name, url, logo and telephone (no address, no opening hours)', () => {
