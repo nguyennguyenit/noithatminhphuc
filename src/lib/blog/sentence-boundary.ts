@@ -6,6 +6,16 @@
 // - "!" ends the sentence wherever it stands in it.
 // - "." or "…" ("...") ends it only with a space after it, before the next word, so "TP.HCM",
 //   "1.5" and "bền…rẻ" stay one sentence; the end of the text ends it.
+// A block (paragraph, heading, list item, table cell, frontmatter string) whose text after its last
+// word holds none of ". ! ? ？ …" does not end its sentence: its last sentence goes on in the next
+// block. cutBlockPairs gives each such block joined to the next, with BLOCK_EDGE between them, and
+// the gate reads those pairs besides the blocks, so a phrase or a value cut by one block edge
+// ("Giá" / "sỉ từ 10 ghế.", "Đổi trả" / "trong 30 ngày.", "Bảo hành 2" / "năm.") is read as the uncut
+// sentence. Only two blocks at a time, and a service word gives its rule to the values of its clause
+// only across the edge. The caller says which blocks may join: content-gate.ts joins paragraphs,
+// list items and quotes, never a heading (a title: "## Chọn vị trí đặt" / "Cọc tre …"), a table
+// cell (a field of its row: "| Vị trí đặt | Cọc trang trí |") or a frontmatter string. A claim may
+// start or end at the edge, see policy-claims.ts.
 // No other check splits sentences: tokens, stated claims, policy questions and their answers all
 // read these boundaries.
 
@@ -32,4 +42,19 @@ export function readSentenceGap(gap: string, last = false): SentenceGap {
     question,
     questionLength: question ? marks.at(-1)!.index + 1 : 0,
   };
+}
+
+/** Stands between two blocks joined by cutBlockPairs: one character, no word, no space, kept by normalize; read as a space by the value parsers. */
+export const BLOCK_EDGE = '\u001e';
+const TRAILING = /[^\p{L}\p{N}]*$/u;
+const END_MARK = /[.!?？…]/u;
+
+/** Whether the text after the last word of `block` ends its sentence. */
+export function blockEndsSentence(block: string): boolean {
+  return END_MARK.test(block.match(TRAILING)![0]);
+}
+
+/** Each block of `blocks` that does not end its sentence, joined to the next block with BLOCK_EDGE, when both are `joinable`. */
+export function cutBlockPairs(blocks: readonly string[], joinable: readonly boolean[] = blocks.map(() => true)): string[] {
+  return blocks.flatMap((block, i) => (i + 1 < blocks.length && joinable[i] && joinable[i + 1] && !blockEndsSentence(block) ? [`${block}${BLOCK_EDGE}${blocks[i + 1]}`] : []));
 }

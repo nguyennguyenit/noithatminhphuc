@@ -19,7 +19,7 @@
 // 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
 //    (src/lib/blog/sentence-boundary.ts) and ending at the block's end or right before the next
-//    sentence are the claim as the data states it (a claim is one sentence, the schema says), or one
+//    sentence (a block edge inside two blocks joined at a cut counts as both) are the claim as the data states it (a claim is one sentence, the schema says), or one
 //    of its other wordings, and are left out whole, unless that sentence is a question (a "?" or "？"
 //    before the next word, whatever marks or spaces stand with it: the claim asked as a question
 //    does not state it). Anything glued to it in the same
@@ -95,8 +95,8 @@
 // the same sum as a deposit or a fee ("Tiền cọc X đồng.", "Giá vận chuyển X đồng.") is still blocked.
 // Known leftovers: a policy topic with no number, none of the claims' word runs, no service word
 // and no phrase of the not-offered list (6) passes (a synonym, a lone word such as "showroom" while
-// the list does not have it); so does a mention or a phrase cut between two blocks ("Giao" / "lắp
-// tận quán."). A policy sentence with no number ("Đổi trả dễ dàng.", "Tiền cọc tuỳ đơn.") passes
+// the list does not have it); so does a mention or a phrase cut between two table cells, after a
+// heading, or across more than one block edge (sentence-boundary.ts says which blocks join). A policy sentence with no number ("Đổi trả dễ dàng.", "Tiền cọc tuỳ đơn.") passes
 // unless it holds a mention (2) or a listed phrase (6): rules 3 and 4 only compare numbers. A
 // question whose only policy word is one service word passes (5). Rules 3 and 4 cannot tell whose
 // hours or period a sentence gives, so "Quán mở cửa từ 6h đến 22h" (the reader's café) is blocked
@@ -104,7 +104,7 @@
 // thiện trong 3 ngày.", "Sau 2 năm, quán nên đổi mới bàn ghế.") is blocked too: the stricter side.
 // tests/blog-gate-old-vs-new.test.mjs lists every leftover among the old keyword topics' sentences
 // with its reason.
-import { readSentenceGap } from './sentence-boundary.ts';
+import { BLOCK_EDGE, readSentenceGap } from './sentence-boundary.ts';
 import { amounts, normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
 
 type Value =
@@ -120,6 +120,8 @@ interface Token extends Span {
   sentenceStart: boolean;
   /** After a comma or semicolon. */
   clauseStart: boolean;
+  /** Right after the edge between a block that does not end its sentence and the next (sentence-boundary.ts, cutBlockPairs): the sentence goes on across it, but a claim may start there. */
+  edge: boolean;
 }
 
 interface Mention {
@@ -172,7 +174,9 @@ const SERVICE_WORDS: readonly string[][] = [
 ].map((w) => w.split(' '));
 
 /** Tokens of normalized `text`: its values first (ranges, marked times, then periods, shares, sums and distances), then the words outside them. */
-function tokenize(text: string): Token[] {
+function tokenize(edged: string): Token[] {
+  // Values and words read across a block edge (one character, read as a space); the gaps keep it.
+  const text = edged.replaceAll(BLOCK_EDGE, ' ');
   const spans: (Span & { value?: Value; word?: string })[] = [];
   const free = (s: Span) => !spans.some((v) => s.start < v.end && v.start < s.end);
   for (const r of timeRanges(text)) if (free(r)) spans.push({ start: r.start, end: r.end, value: { kind: 'clock', open: r.open, close: r.close } });
@@ -186,8 +190,8 @@ function tokenize(text: string): Token[] {
   }
   spans.sort((a, b) => a.start - b.start);
   return spans.map((s, i) => {
-    const gap = i === 0 ? '' : text.slice(spans[i - 1].end, s.start);
-    return { ...s, sentenceStart: i === 0 || readSentenceGap(gap).ends, clauseStart: i > 0 && CLAUSE_MARK.test(gap) };
+    const gap = i === 0 ? '' : edged.slice(spans[i - 1].end, s.start);
+    return { ...s, sentenceStart: i === 0 || readSentenceGap(gap).ends, clauseStart: i > 0 && CLAUSE_MARK.test(gap), edge: gap.includes(BLOCK_EDGE) };
   });
 }
 
@@ -313,15 +317,17 @@ interface ReadBlock {
 
 function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
   const normal = normalize(block);
-  const shown = normal.length === block.length ? block : normal;
+  const shown = (normal.length === block.length ? block : normal).replaceAll(BLOCK_EDGE, ' ');
   const tokens = tokenize(normal);
+  /** A claim starts and ends at a sentence end or at a block edge (a heading, then the claim). */
+  const bound = (j: number) => j === tokens.length || tokens[j].sentenceStart || tokens[j].edge;
   const stated = tokens.map(() => false);
   const statedBy: (PolicyClaim | undefined)[] = tokens.map(() => undefined);
   for (const claim of claims) {
     for (const form of [claim.tokens, ...claim.wordings]) {
       const n = form.length;
       for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
-        if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
+        if (!bound(i) || !bound(i + n)) continue;
         // A claim is a statement: the same words asked as a question are not it.
         if (gapAfter(normal, tokens, i + n - 1).question) continue;
         if (form.every((t, k) => sameToken(t, tokens[i + k]))) {
@@ -368,9 +374,12 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[],
  * Values of a sentence holding a shop service word that neither the claims write nor the catalog
  * prices (see the header, 4): every one, in text order, outside stated claims.
  */
-export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ForeignValue[] {
+export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = [], { clauseOnly = false }: { clauseOnly?: boolean } = {}): ForeignValue[] {
   const read = readBlock(block, claims);
-  const { tokens, stated, sentence, clause, shown } = read;
+  const { tokens, stated, clause, shown } = read;
+  // `clauseOnly`: a service word gives its rule to the values of its clause only (two blocks joined
+  // at a cut, sentence-boundary.ts: the cells of a table row are no one sentence).
+  const sentence = clauseOnly ? clause : read.sentence;
   const serviceIn = new Map<number, string>();
   /** Every service word outside stated claims: its words and its first token. */
   const hits: { words: string[]; at: number }[] = [];

@@ -122,11 +122,11 @@ async function fixtureVerdict(body) {
   return issues.length > 0 ? 'block' : 'pass';
 }
 
-/** Block edges with no end mark before them: paragraphs, list items, cells of a table header. */
+/** Block edges with no end mark before them a sentence goes on across: paragraphs, list items, a quote then a paragraph. */
 const CUTS = [
   ['paragraphs', (a, b) => `${a}\n\n${b}`],
   ['list items', (a, b) => `- ${a}\n- ${b}`],
-  ['table cells', (a, b) => `| ${a} | ${b} |\n|---|---|`],
+  ['quote, paragraph', (a, b) => `> ${a}\n\n${b}`],
 ];
 /** Policy sentences with no claim stated in them, uncut: the gate's verdict on each is the reference. */
 const CUT_SENTENCES = ['Đặt cọc 30% khi chốt đơn.', 'Được kiểm hàng.', 'Lỗi thì đổi mới.', 'Giao lắp tận quán.', 'Có giá sỉ.', 'Giá sỉ từ 10 ghế.', 'Bảo hành 2 năm.', 'Có COD toàn bộ đơn.', 'Đổi trả trong 7 ngày.', 'Shop có showroom ở Bình Dương.', 'Thanh toán khi nhận hàng nhé.'];
@@ -149,15 +149,13 @@ test('a phrase cut by a block edge with no end mark reads as the uncut sentence:
   assert.deepEqual(wrong, []);
 });
 
-test('the cut-block rows of the hole table read as their uncut sentences', async () => {
+test('the cut-block rows of the hole table cut by a paragraph or a list item read as their uncut sentences', async () => {
   for (const [body, uncut, want] of [
-    ['| Đặt | cọc |\n|---|---|\n| a | b |', 'Đặt cọc a b', 'block'],
     ['Được kiểm\n\nhàng.', 'Được kiểm hàng.', 'block'],
     ['- Lỗi thì đổi\n- mới.', 'Lỗi thì đổi mới.', 'pass'],
     ['Giao\n\nlắp tận quán.', 'Giao lắp tận quán.', 'pass'],
     ['Có giá\n\nsỉ.', 'Có giá sỉ.', 'block'],
     ['- Giá\n- sỉ từ 10 ghế.', 'Giá sỉ từ 10 ghế.', 'block'],
-    ['| Giá | sỉ |\n|---|---|\n| a | b |', 'Giá sỉ a b', 'block'],
     ['Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.', 'Bảo hành 1 năm. Bảo hành 2 năm.', 'block'],
   ]) {
     assert.equal(await verdict(uncut), want, `reference ${JSON.stringify(uncut)}`);
@@ -166,10 +164,16 @@ test('the cut-block rows of the hole table read as their uncut sentences', async
   }
 });
 
-test('a block ending with an end mark, or a claim stated whole in its own block, is not joined to its neighbour', async () => {
+test('no sentence goes on after an end mark, from or into a heading or a table cell; a claim may start or end at a block edge', async () => {
   for (const [body, want] of [
     ['Chọn vị trí đặt.\n\nCọc tre làm hàng rào.', 'pass'],
+    ['Chọn vị trí đặt\n\nCọc tre làm hàng rào.', 'block'],
+    ['## Chọn vị trí đặt\n\nCọc tre trang trí sân.', 'pass'],
+    ['Chọn vị trí đặt\n\n## Cọc tre trang trí sân', 'pass'],
+    ['| Vị trí đặt | Cọc trang trí |\n|---|---|\n| Góc | Tre |', 'pass'],
     ['## Bảo hành\n\nBảo hành 1 năm.', 'pass'],
+    ['Chính sách bảo hành\n\nBảo hành 1 năm.', 'pass'],
+    ['- Bảo hành 1 năm\n- Ghế bền.', 'pass'],
     ['| Chính sách | Bảo hành 1 năm |\n|---|---|', 'pass'],
     ['Bảo hành\n\n1 năm.', 'pass'],
     ['Bả\n\no hành.', 'pass'],

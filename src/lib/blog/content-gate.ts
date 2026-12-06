@@ -78,6 +78,7 @@
 import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
 import { confirmedClaimTexts, notOfferedServices, policyPageTitles } from '../shop-policy/shop-policy.ts';
 import { otherClaimWordings } from '../shop-policy/nationwide-delivery.ts';
+import { cutBlockPairs } from './sentence-boundary.ts';
 import { compileClaims, findClaimMentions, findForeignServiceValues, findNotOfferedServices, findUnansweredPolicyQuestions, type NotOfferedService, type PolicyClaim } from './policy-claims.ts';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
@@ -169,12 +170,21 @@ const fallbackNormalize = (s: string) =>
 
 /** Text of each block of rendered HTML, entities decoded by the parser, inline markup joined. */
 export function htmlBlocks(html: string): string[] {
+  return htmlBlocksWithTag(html).map((b) => b.text);
+}
+
+/** Blocks a sentence never goes on from or into: a heading is a title, a table cell a field of its row ("| Vị trí đặt | Cọc trang trí |"). */
+const UNJOINED_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'th', 'td']);
+
+/** htmlBlocks, each with the innermost block tag holding its text ('' outside any). */
+function htmlBlocksWithTag(html: string): { text: string; tag: string }[] {
   // `pre` parsed as markup (code blocks hold spans); the hidden ones kept as raw text, then skipped.
   const root = parse(html, { blockTextElements: { script: true, noscript: true, style: true } });
-  const blocks: string[] = [];
+  const blocks: { text: string; tag: string }[] = [];
+  const open: string[] = [];
   let current = '';
   const flush = () => {
-    if (current.trim()) blocks.push(current);
+    if (current.trim()) blocks.push({ text: current, tag: open.at(-1) ?? '' });
     current = '';
   };
   const walk = (node: Node) => {
@@ -187,8 +197,10 @@ export function htmlBlocks(html: string): string[] {
         if (tag === 'br') current += ' ';
         else if (BLOCK_TAGS.has(tag)) {
           flush();
+          open.push(tag);
           walk(child);
           flush();
+          open.pop();
         } else walk(child);
       }
     }
@@ -303,7 +315,10 @@ export function checkPublishedPost(
   try {
     if (html === undefined) return [{ file, rule: 'gate-error', match: 'no rendered HTML', text: 'Astro could not render the post body' }];
     const claims: readonly PolicyClaim[] = claimTexts ? compileClaims(claimTexts) : SHOP_CLAIMS;
-    const texts = [...frontmatter, ...htmlBlocks(html)];
+    const body = htmlBlocksWithTag(html);
+    const texts = [...frontmatter, ...body.map((b) => b.text)];
+    /** Blocks a cut sentence may go on from or into: body blocks other than headings and table cells. */
+    const joinable = [...frontmatter.map(() => false), ...body.map((b) => !UNJOINED_TAGS.has(b.tag))];
     const forms = texts.map(normalizedForms);
     const issues: GateIssue[] = [];
     const seen = new Set<string>();
@@ -311,12 +326,24 @@ export function checkPublishedPost(
       const key = [issue.rule, issue.match, issue.text].map((s) => s.replace(/\s+/gu, '')).join('\u0000');
       if (!seen.has(key) && seen.add(key)) issues.push({ file, ...issue });
     };
+    const policy = (block: string, add: (issue: Omit<GateIssue, 'file'>) => void, clauseOnly = false) => {
+      for (const m of findClaimMentions(block, claims, prices)) add({ rule: 'policy-claim', match: m.match, text: m.context, claim: m.claim });
+      for (const v of findForeignServiceValues(block, claims, prices, { clauseOnly })) add({ rule: 'policy-number', match: v.match, text: v.context, claim: v.service });
+      for (const s of findNotOfferedServices(block, claims, notOffered)) add({ rule: 'policy-not-offered', match: s.match, text: s.context, claim: s.id });
+    };
     for (const block of forms.flat()) {
       for (const m of block.matchAll(PLACEHOLDER)) add({ rule: 'placeholder', match: m[0], text: block });
       for (const match of matcher.findFabricated(block)) add({ rule: 'fabricated', match, text: block });
-      for (const m of findClaimMentions(block, claims, prices)) add({ rule: 'policy-claim', match: m.match, text: m.context, claim: m.claim });
-      for (const v of findForeignServiceValues(block, claims, prices)) add({ rule: 'policy-number', match: v.match, text: v.context, claim: v.service });
-      for (const s of findNotOfferedServices(block, claims, notOffered)) add({ rule: 'policy-not-offered', match: s.match, text: s.context, claim: s.id });
+      policy(block, add);
+    }
+    // A sentence cut by a block edge: each body block that does not end its sentence with the next
+    // one (sentence-boundary.ts), no heading, table cell or frontmatter, for what neither holds alone.
+    for (const f of [0, 1]) {
+      for (const pair of cutBlockPairs(forms.map((p) => p[f]), joinable)) {
+        policy(pair, (issue) => {
+          if (!issues.some((i) => i.rule === issue.rule && i.match.replace(/\s+/gu, '') === issue.match.replace(/\s+/gu, '') && i.claim === issue.claim)) add(issue);
+        }, true);
+      }
     }
     // A fabricated phrase cut between blocks: the blocks of one form joined with a space. A policy
     // question answered (or not) by the next sentence, which may be the next block's first.

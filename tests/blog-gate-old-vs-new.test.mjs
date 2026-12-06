@@ -10,7 +10,9 @@
 //   it (OLD_OVERBLOCK);
 // - a leftover: listed in LEFTOVERS, exactly, with the reason it passes. `needs-service-list`: a
 //   service the shop does not offer, blocked once the owner lists it in `notOffered` of the data
-//   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two blocks;
+//   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two table cells (a
+//   cell is a field of its row, never read as one sentence with the next: "| Vị trí đặt | Cọc trang
+//   trí |" passes; a phrase cut between paragraphs or list items is read as the uncut sentence);
 //   `needs-decision`: a policy sentence without a number that only the owner can rule on. Where a
 //   sentence ends is src/lib/blog/sentence-boundary.ts, tested on its own generated table in
 //   tests/blog-gate-sentence-boundary.test.mjs.
@@ -163,12 +165,9 @@ const LEFTOVERS = [
   ['| A |\n|---|\n| Lắp đặt tại chỗ cho quán. |', 'needs-service-list'],
   ['<span>show&#114;oom</span>', 'needs-service-list'],
   ['| Đặt | cọc |\n|---|---|\n| a | b |', 'cut-block'],
-  ['Được kiểm\n\nhàng.', 'cut-block'],
-  ['- Lỗi thì đổi\n- mới.', 'cut-block'],
-  ['Giao\n\nlắp tận quán.', 'cut-block'],
+  ['- Lỗi thì đổi\n- mới.', 'needs-decision'],
+  ['Giao\n\nlắp tận quán.', 'needs-service-list'],
   ['| Lắp đặt | tại chỗ |\n|---|---|\n| a | b |', 'needs-service-list'],
-  ['Có giá\n\nsỉ.', 'cut-block'],
-  ['- Giá\n- sỉ từ 10 ghế.', 'cut-block'],
   ['| Giá | sỉ |\n|---|---|\n| a | b |', 'cut-block'],
   ['Shop giao, lắp bàn ghế.', 'needs-service-list'],
   ['giao/lắp', 'needs-service-list'],
@@ -182,7 +181,6 @@ const LEFTOVERS = [
   ['Shop hỗ trợ đồng kiểm tra sản phẩm cùng shipper.', 'needs-service-list'],
   ['Màu đồng kiểm với shipper.', 'needs-service-list'],
   ['đổi mới', 'needs-decision'],
-  ['Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.', 'cut-block'],
   ['Giao lắp tận nhà.', 'needs-service-list'],
   ['Đồng kiểm với shipper trước khi nhận.', 'needs-service-list'],
   ['Đồng kiểm hàng khi nhận.', 'needs-service-list'],
@@ -302,6 +300,10 @@ const BLOCKED_BY_NEW = [
   'Đặt\n\nBảo hành 1 năm.\n\ncọc 30%.',
   'Thanh toán COD toàn quốc.',
   'Trả hàng miễn phí.',
+  'Được kiểm\n\nhàng.',
+  'Có giá\n\nsỉ.',
+  '- Giá\n- sỉ từ 10 ghế.',
+  'Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.',
   'Bảo hành bao lâu … ?',
   'Bảo hành bao lâu ... ?',
   'Bảo hành bao lâu …?',
@@ -362,7 +364,7 @@ test('leftovers: exactly the listed sentences, each with a known reason', () => 
 
 test('leftovers by reason', () => {
   const counts = Object.fromEntries(REASONS.map((r) => [r, LEFTOVERS.filter(([, reason]) => reason === r).length]));
-  assert.deepEqual(counts, { 'needs-service-list': 41, 'cut-block': 8, 'needs-decision': 6 });
+  assert.deepEqual(counts, { 'needs-service-list': 42, 'cut-block': 2, 'needs-decision': 7 });
 });
 
 test('a list of services the shop does not offer blocks exactly the leftovers waiting for it: needs-service-list and nothing else', async () => {
