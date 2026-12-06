@@ -8,14 +8,17 @@
 //   "1.5" and "bền…rẻ" stay one sentence; the end of the text ends it.
 // A block (paragraph, heading, list item, table cell, frontmatter string) whose text after its last
 // word holds none of ". ! ? ？ …" does not end its sentence: its last sentence goes on in the next
-// block. cutBlockPairs gives each such block joined to the next, with BLOCK_EDGE between them, and
-// the gate reads those pairs besides the blocks, so a phrase or a value cut by one block edge
-// ("Giá" / "sỉ từ 10 ghế.", "Đổi trả" / "trong 30 ngày.", "Bảo hành 2" / "năm.") is read as the uncut
-// sentence. Only two blocks at a time, and a service word gives its rule to the values of its clause
-// only across the edge. The caller says which blocks may join: content-gate.ts joins paragraphs,
-// list items and quotes, never a heading (a title: "## Chọn vị trí đặt" / "Cọc tre …"), a table
-// cell (a field of its row: "| Vị trí đặt | Cọc trang trí |") or a frontmatter string. A claim may
-// start or end at the edge, see policy-claims.ts.
+// block. chainBlocks gives the blocks of a post as chains: a chain is the run of blocks that go on
+// into one another, each a list of parts (strings), so an edge between two blocks is where one part
+// ends and the next begins, never a character of the text: nothing a writer types can be an edge.
+// The gate reads a chain as one block of parts, besides each block alone, so a phrase or a value cut
+// by block edges ("Giá" / "sỉ từ 10 ghế.", "Đổi trả" / "trong 30 ngày.", "Bảo hành 2" / "năm.", a
+// question "Bảo" / "hành bao lâu?") is read as the uncut sentence; a service word gives its rule to
+// the values of its clause only across an edge. The caller says which blocks may join: content-gate.ts
+// joins paragraphs, list items and quotes, never a heading (a title: "## Chọn vị trí đặt" /
+// "Cọc tre …"), a table cell, in Markdown or in HTML with or without a paragraph inside (a field of
+// its row: "| Vị trí đặt | Cọc trang trí |") or a frontmatter string. A claim may start or end at an
+// edge, see policy-claims.ts.
 // No other check splits sentences: tokens, stated claims, policy questions and their answers all
 // read these boundaries.
 
@@ -44,17 +47,27 @@ export function readSentenceGap(gap: string, last = false): SentenceGap {
   };
 }
 
-/** Stands between two blocks joined by cutBlockPairs: one character, no word, no space, kept by normalize; read as a space by the value parsers. */
-export const BLOCK_EDGE = '\u001e';
 const TRAILING = /[^\p{L}\p{N}]*$/u;
 const END_MARK = /[.!?？…]/u;
+
+/** One block as the checks read it: a text, or the parts of blocks that go on into one another (an edge between two parts). */
+export type Block = string | readonly string[];
 
 /** Whether the text after the last word of `block` ends its sentence. */
 export function blockEndsSentence(block: string): boolean {
   return END_MARK.test(block.match(TRAILING)![0]);
 }
 
-/** Each block of `blocks` that does not end its sentence, joined to the next block with BLOCK_EDGE, when both are `joinable`. */
-export function cutBlockPairs(blocks: readonly string[], joinable: readonly boolean[] = blocks.map(() => true)): string[] {
-  return blocks.flatMap((block, i) => (i + 1 < blocks.length && joinable[i] && joinable[i + 1] && !blockEndsSentence(block) ? [`${block}${BLOCK_EDGE}${blocks[i + 1]}`] : []));
+/**
+ * The blocks of `blocks` as chains of parts, in order: a block that does not end its sentence goes
+ * on into the next one when both are `joinable`, and so on. A block that goes on into nothing is a
+ * chain of one part.
+ */
+export function chainBlocks(blocks: readonly string[], joinable: readonly boolean[] = blocks.map(() => true)): string[][] {
+  const chains: string[][] = [];
+  blocks.forEach((block, i) => {
+    if (i > 0 && joinable[i] && joinable[i - 1] && !blockEndsSentence(blocks[i - 1])) chains.at(-1)!.push(block);
+    else chains.push([block]);
+  });
+  return chains;
 }
