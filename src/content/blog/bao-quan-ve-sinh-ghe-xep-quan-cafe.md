@@ -24,7 +24,7 @@ Bảng dưới đây tóm tắt cách vệ sinh cho hai loại chất liệu có
 | Loại ghế / bộ phận | Dung dịch & dụng cụ lau | Điểm cần tránh |
 |---|---|---|
 | Khung thép sơn tĩnh điện | Dung dịch xà phòng loãng hoặc chất tẩy không ăn mòn | Không làm ngập khung và để nước lọt khe hở |
-| Đồ nội thất nhựa resin | Thấm dung dịch vào khăn microfiber mềm, lau theo vòng tròn, tráng lại bằng nước sạch | Không dùng chất tẩy và miếng chà mài mòn |
+| Ghế xếp nhựa DuraMax | Thấm dung dịch vào khăn microfiber mềm, lau theo vòng tròn, tráng lại bằng nước sạch | Không dùng chất tẩy và miếng chà mài mòn |
 
 ### Lau khung thép sơn tĩnh điện thế nào cho đúng?
 
@@ -32,7 +32,7 @@ Theo [MityLite](https://mitylite.com/blog/cleaning-mitylite-holsag-products), v�
 
 ### Vệ sinh ghế xếp nhựa DuraMax ra sao?
 
-Với đồ nội thất nhựa resin, bạn thấm dung dịch vào khăn microfiber mềm để lau theo vòng tròn rồi tráng lại bằng nước sạch.
+Với ghế xếp nhựa MityLite DuraMax PRO, bạn dùng nước ấm và nước rửa chén thông thường, thấm dung dịch vào khăn microfiber mềm để lau theo vòng tròn rồi tráng lại bằng nước sạch.
 
 ### Tránh dụng cụ và hóa chất nào khi lau ghế?
 
