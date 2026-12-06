@@ -3,7 +3,8 @@
 // caller passes the claim sentences, page titles and other wordings of a claim, so tests can use the
 // real data or their own. Every word looked for in rules 1–3 comes from the claim sentences and the
 // policy page titles, so a claim added to the JSON is guarded with no change to this file; rule 4
-// adds one short hand-written list of service words. Other wordings
+// adds one short hand-written list of service words, rule 5 a few joining words, and rule 6 reads
+// the data's optional list of services the shop does not offer. Other wordings
 // (src/lib/shop-policy/nationwide-delivery.ts: "Shop ship toàn quốc.") are more sentences that
 // state a claim (1); mentions and anchors still come from the claim only.
 //
@@ -88,13 +89,17 @@
 // the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
 // ("vận chuyển", "giao", "ship", "lắp đặt", "cọc", "phí", "cước") in it. "Ghế giá từ X đồng." passes;
 // the same sum as a deposit or a fee ("Tiền cọc X đồng.", "Giá vận chuyển X đồng.") is still blocked.
-// Known leftovers: a policy topic with no number, none of the claims' word runs and no service word
-// passes (a synonym, a lone word such as "showroom"); so does a mention cut between two blocks. A
-// policy sentence with no number ("Đổi trả dễ dàng.") passes unless it holds a mention (2): rules 3
-// and 4 only compare numbers. Rules 3 and 4 cannot tell whose hours or period a sentence gives, so
-// "Quán mở cửa từ 6h đến 22h" (the reader's café) is blocked like the shop's own hours, and a
-// sentence that only shares a service word with a policy ("Hoàn thiện trong 3 ngày.", "Sau 2 năm,
-// quán nên đổi mới bàn ghế.") is blocked too: the stricter side.
+// Known leftovers: a policy topic with no number, none of the claims' word runs, no service word
+// and no phrase of the not-offered list (6) passes (a synonym, a lone word such as "showroom" while
+// the list does not have it); so does a mention or a phrase cut between two blocks ("Giao" / "lắp
+// tận quán."). A policy sentence with no number ("Đổi trả dễ dàng.", "Tiền cọc tuỳ đơn.") passes
+// unless it holds a mention (2) or a listed phrase (6): rules 3 and 4 only compare numbers. A
+// question whose only policy word is one service word passes (5). Rules 3 and 4 cannot tell whose
+// hours or period a sentence gives, so "Quán mở cửa từ 6h đến 22h" (the reader's café) is blocked
+// like the shop's own hours, and a sentence that only shares a service word with a policy ("Hoàn
+// thiện trong 3 ngày.", "Sau 2 năm, quán nên đổi mới bàn ghế.") is blocked too: the stricter side.
+// tests/blog-gate-old-vs-new.test.mjs lists every leftover among the old keyword topics' sentences
+// with its reason.
 import { amounts, normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
 
 type Value =
