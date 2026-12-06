@@ -63,3 +63,9 @@ test('a claim confirmed in src/data/shop-policy.json passes, word for word only'
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
 });
+
+test('"vĩnh viễn" is caught like "trọn đời", in a warranty or a delivery sentence', () => {
+  for (const sentence of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.', 'BẢO HÀNH VĨNH VIỄN']) {
+    assert.ok(findFabricated(sentence).some((m) => /vĩnh viễn/iu.test(m)), sentence);
+  }
+});

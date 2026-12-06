@@ -100,6 +100,13 @@ test('two hours are one range only when joined right away by a dash or "đến"/
   }
 });
 
+test('a claim asked as a question is not the claim; "vĩnh viễn" is a fabricated warranty', async () => {
+  for (const [body, claim] of [['Bảo hành 1 năm?', 'Bảo hành 1 năm.'], ['Không có showroom?', 'Không có showroom.']]) await assertBlocked(body, claim);
+  for (const body of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.']) {
+    assert.ok((await problems(body)).some((l) => ruleOf(l) === 'fabricated'), body);
+  }
+});
+
 test('the data\'s numbers in any notation, policy sentences without a number and technical numbers pass', async () => {
   for (const body of [
     // The data's values, written otherwise or in other words.

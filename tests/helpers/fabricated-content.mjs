@@ -13,6 +13,8 @@ import { confirmedClaimTexts } from '../../src/lib/shop-policy/shop-policy.ts';
 export const FABRICATED_PATTERNS = [
   /bảo hành\s*5\s*năm/iu,
   /trọn đời/iu,
+  // Same claim as "trọn đời", in other words.
+  /vĩnh viễn/iu,
   /miễn phí/iu,
   /gỗ (thật|tự nhiên)/iu,
   /\d+\s*năm kinh nghiệm/iu,

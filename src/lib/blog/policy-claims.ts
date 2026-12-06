@@ -15,8 +15,9 @@
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
 //    (". ! ? …" then a space) and ending at the block's end or right before the next sentence are
 //    the claim as the data states it (a claim is one sentence, the schema says), and are left out
-//    whole. Anything glued to it in the same sentence ("Không " before, ", 2 năm cho nệm" after,
-//    "Lưu ý: " before) keeps it a mention of the claim, not the claim.
+//    whole, unless a "?" ends that sentence ("Bảo hành 1 năm?" asks, it does not state). Anything
+//    glued to it in the same sentence ("Không " before, ", 2 năm cho nệm" after, "Lưu ý: " before)
+//    keeps it a mention of the claim, not the claim.
 // 2. Mentions, derived from each claim sentence, looked for in what is left, never across a
 //    sentence end or a block:
 //    - every run of three consecutive words of the claim;
@@ -220,6 +221,8 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[])
     const n = claim.tokens.length;
     for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
       if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
+      // A claim is a statement: the same words asked as a question ("Bảo hành 1 năm?") are not it.
+      if (/^\S*\?/u.test(normal.slice(tokens[i + n - 1].end))) continue;
       if (claim.tokens.every((t, k) => sameToken(t, tokens[i + k]))) stated.fill(true, i, i + n);
     }
   }
