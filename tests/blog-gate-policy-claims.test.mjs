@@ -361,7 +361,18 @@ test('a policy question passes only when the next sentence, in the block or the 
     const lines = await problems(body, { faq });
     assert.ok(blocksQuestion(lines, q), `${JSON.stringify([body, faq])} → ${JSON.stringify(lines)}`);
   }
-  for (const [body, question] of [['Đổi trả thế nào? Đổi mới trong 7 ngày.', 'Đổi trả thế nào?'], ['Hoàn tiền không?', 'Hoàn tiền không?']]) {
+  // Another policy phrase: unanswered, or answered by a claim on another topic.
+  for (const [body, question] of [
+    ['Đổi trả thế nào?', 'Đổi trả thế nào?'],
+    ['Đổi trả thế nào? Đổi mới trong 7 ngày.', 'Đổi trả thế nào?'],
+    ['Có được đổi mới không?', 'Có được đổi mới không?'],
+    ['Có giảm giá không?', 'Có giảm giá không?'],
+    ['Phí vận chuyển bao nhiêu?', 'Phí vận chuyển bao nhiêu?'],
+    ['Có đặt cọc không?', 'Có đặt cọc không?'],
+    ['Có giá sỉ không?', 'Có giá sỉ không?'],
+    ['Giao hàng mất mấy ngày?', 'Giao hàng mất mấy ngày?'],
+    ['## Giao hàng mất mấy ngày?\n\nBảo hành 1 năm.', 'Giao hàng mất mấy ngày?'],
+  ]) {
     const lines = await problems(body);
     assert.ok(blocksQuestion(lines, question), `${body} → ${JSON.stringify(lines)}`);
   }
@@ -380,6 +391,38 @@ test('a policy question passes only when the next sentence, in the block or the 
     ['Mua ghế cho quán.', [{ q: 'Ghế nhựa có bền không?', a: 'Ghế nhựa đúc dùng được lâu.' }]],
   ]) {
     assert.deepEqual(await problems(body, { faq }), [], JSON.stringify([body, faq]));
+  }
+});
+
+test('a question is a policy question only by a policy phrase of two words or more: a word inside another compound is no policy', async () => {
+  // Questions of merged posts: "bảo vệ", "bảo dưỡng", "hoàn toàn", "thay đổi", "trao đổi", "vật tư",
+  // "kho", "sẵn" and "mới trong" share a word with a service word or a claim anchor, not a phrase.
+  for (const body of [
+    'Vì sao inox tự phục hồi được lớp bảo vệ khi bị trầy?',
+    'Lớp sơn tĩnh điện tại các góc khuất và mối hàn có được phủ kín hoàn toàn, không để lộ vết hở kim loại không?',
+    'Inox 201 có giống hoàn toàn các mác crom-mangan mới trên thị trường không?',
+    'Ghế sắt sơn tĩnh điện bị trầy sơn có tự bảo vệ như ghế inox không?',
+    'Kho chứa tại quán bạn có đủ lối lăn xe đẩy cột ghế hay ưu tiên tiết kiệm mặt sàn để cất ghế gọn vào một chỗ?',
+    'Chiều cao cửa kho và chỗ cất ở quán bạn có đủ thoáng cho một cột ghế xếp chồng đi qua thuận tiện không?',
+    'Bộ ghế bạn định mua sẽ dùng hằng ngày cho khách tại quán hay chỉ cất kho chờ sự kiện và khu vực ngoài trời?',
+    'Miếng nỉ lót chân ghế bảo vệ sàn: chọn loại nào và bảo dưỡng ra sao?',
+    'Miếng nỉ dán chân ghế bảo vệ sàn khỏi hư hại nào?',
+    'Chân ghế và chân bàn hiện tại đang để trống, đã gắn sẵn nút nhựa, nút vinyl, nút kim loại hay đang lắp bánh xe?',
+    'Vì sao con số ước tính có thể thay đổi trên thực tế?',
+    'Khi trừ bếp, quầy bar, nhà vệ sinh, kho và khu thu ngân khỏi tổng diện tích, phần diện tích phòng ăn thực của quán còn lại bao nhiêu?',
+    'Trước khi đặt mua bàn ghế cho quán, bạn đang ưu tiên những điểm nào khi trao đổi với xưởng hoặc cửa hàng?',
+    'Bạn đã xem lại nhãn thành phần của các chai nước tẩy rửa đang để tại kho quán chưa?',
+    'Quán của bạn đã chuẩn bị sẵn khăn ẩm ở quầy để nhân viên kịp lau ngay khi thấy vết mực chưa?',
+    'Quán đã có quy ước lau ngay khi phát hiện vết bẩn mới trong ca chưa?',
+    'Trước khi mua vật tư hay mang ghế đi sửa, bạn đã thử kiểm tra từng vị trí trầy trên khung để phân loại vết xước nông và vùng đã lộ thép chưa?',
+  ]) {
+    assert.deepEqual(await problems(body), [], body);
+    assert.deepEqual(await problems('Mua ghế cho quán.', { faq: [{ q: body, a: 'Tuỳ quán.' }] }), [], `FAQ: ${body}`);
+  }
+  // Known gap: a question whose only policy word is one service word passes ("hoàn" alone is also
+  // "hoàn toàn", "đổi" alone "thay đổi"); a value in it is still checked (rule 4).
+  for (const body of ['Hoàn tiền không?', 'Ship bao lâu?', 'Cọc bao nhiêu?', 'Kho ở đâu?']) {
+    assert.deepEqual(await problems(body), [], body);
   }
 });
 
