@@ -18,10 +18,11 @@
 //
 // 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
-//    (". ! ? ？ …" then a space) and ending at the block's end or right before the next sentence are
-//    the claim as the data states it (a claim is one sentence, the schema says), or one of its other
-//    wordings, and are left out whole, unless a "?" or "？" ends that sentence, glued or after a
-//    space (the claim asked as a question does not state it). Anything glued to it in the same
+//    (src/lib/blog/sentence-boundary.ts) and ending at the block's end or right before the next
+//    sentence are the claim as the data states it (a claim is one sentence, the schema says), or one
+//    of its other wordings, and are left out whole, unless that sentence is a question (a "?" or "？"
+//    before the next word, whatever marks or spaces stand with it: the claim asked as a question
+//    does not state it). Anything glued to it in the same
 //    sentence ("Không " before, ", 2 năm cho nệm" after, "Lưu ý: " before) keeps it a mention of
 //    the claim, not the claim.
 // 2. Mentions, derived from each claim sentence, looked for in what is left, never across a
@@ -63,7 +64,8 @@
 //    data cannot give it: the claims name what the shop promises, not the words a writer uses for
 //    what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and the other claim
 //    words ("kho", "nhận", "đơn") are not services.
-// 5. Policy questions. A sentence ending with "?" or "？" (glued or after a space) is a policy
+// 5. Policy questions. A question (sentence-boundary.ts: a "?" or "？" between it and the next
+//    word, with any other marks or spaces, "… ?", "!?", "? …") is a policy
 //    question when it holds a policy phrase of two words or more, matched word by word: a service
 //    word of 4 of several words
 //    ("bảo hành", "vận chuyển", "thanh toán"), two one-word service words of 4 side by side ("đổi
@@ -102,6 +104,7 @@
 // thiện trong 3 ngày.", "Sau 2 năm, quán nên đổi mới bàn ghế.") is blocked too: the stricter side.
 // tests/blog-gate-old-vs-new.test.mjs lists every leftover among the old keyword topics' sentences
 // with its reason.
+import { readSentenceGap } from './sentence-boundary.ts';
 import { amounts, normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
 
 type Value =
@@ -113,7 +116,7 @@ interface Token extends Span {
   /** The word, lower case; undefined for a value. */
   word?: string;
   value?: Value;
-  /** First token of a sentence: the block's first, or after ". ! ? …" and a space. */
+  /** First token of a sentence: the block's first, or after a sentence end (sentence-boundary.ts). */
   sentenceStart: boolean;
   /** After a comma or semicolon. */
   clauseStart: boolean;
@@ -158,9 +161,6 @@ export interface ForeignValue {
 }
 
 const WORD = /[\p{L}\p{N}]+/gu;
-const SENTENCE_END = /[.!?？…]\S*\s/u;
-/** A question mark right after a token: glued to it with marks between ("?", ")?") or after spaces ("năm ?"), ASCII or full-width. */
-const QUESTION_MARK = /^\S*?\s*[?？]/u;
 const CLAUSE_MARK = /[,;]/u;
 /** The word that makes a sum a product price when a catalog price is written with it. */
 const PRICE_WORD = 'giá';
@@ -187,7 +187,7 @@ function tokenize(text: string): Token[] {
   spans.sort((a, b) => a.start - b.start);
   return spans.map((s, i) => {
     const gap = i === 0 ? '' : text.slice(spans[i - 1].end, s.start);
-    return { ...s, sentenceStart: i === 0 || SENTENCE_END.test(gap), clauseStart: i > 0 && CLAUSE_MARK.test(gap) };
+    return { ...s, sentenceStart: i === 0 || readSentenceGap(gap).ends, clauseStart: i > 0 && CLAUSE_MARK.test(gap) };
   });
 }
 
@@ -291,6 +291,12 @@ export function compileClaims(texts: readonly string[], topics: readonly string[
   }));
 }
 
+/** The sentence boundary right after token `i` of `text` (sentence-boundary.ts). */
+function gapAfter(text: string, tokens: Token[], i: number) {
+  const next = tokens[i + 1];
+  return readSentenceGap(text.slice(tokens[i].end, next?.start ?? text.length), next === undefined);
+}
+
 /** A block read for the checks: its tokens, which of them belong to a claim stated whole, and the clause and sentence of each. */
 interface ReadBlock {
   /** The block normalized, with the original letters whenever lower-casing kept the length (offsets are in the normalized text). */
@@ -317,7 +323,7 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
       for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
         if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
         // A claim is a statement: the same words asked as a question are not it.
-        if (QUESTION_MARK.test(normal.slice(tokens[i + n - 1].end))) continue;
+        if (gapAfter(normal, tokens, i + n - 1).question) continue;
         if (form.every((t, k) => sameToken(t, tokens[i + k]))) {
           stated.fill(true, i, i + n);
           statedBy.fill(claim, i, i + n);
@@ -466,8 +472,8 @@ export function findUnansweredPolicyQuestions(blocks: readonly string[], claims:
   const out: PolicyQuestion[] = [];
   sentences.forEach(({ read, from, to }, k) => {
     const { tokens, shown } = read;
-    const mark = QUESTION_MARK.exec(shown.slice(tokens[to].end));
-    if (!mark) return;
+    const mark = gapAfter(shown, tokens, to);
+    if (!mark.question) return;
     const words = tokens.slice(from, to + 1).map((t) => t.word);
     const anchored = claims.filter((c) => c.anchors.some((a) => isPolicyPhrase(a) && inForms([words], a)));
     const topic = policyPhrases(words, anchored);
@@ -475,7 +481,7 @@ export function findUnansweredPolicyQuestions(blocks: readonly string[], claims:
     const next = sentences[k + 1];
     const answer = next?.read.statedBy[next.from];
     if (answer && topic.every((w) => inForms(claimForms(answer), w))) return;
-    const [start, end] = [tokens[from].start, tokens[to].end + mark[0].length];
+    const [start, end] = [tokens[from].start, tokens[to].end + mark.questionLength];
     out.push({ match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim(), claim: anchored[0]?.text });
   });
   return out;
