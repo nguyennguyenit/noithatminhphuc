@@ -77,6 +77,7 @@
 // it directly) and may pass `allowedSentences` to check the exemption rule.
 import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
 import { confirmedClaimTexts, policyPageTitles } from '../shop-policy/shop-policy.ts';
+import { otherClaimWordings } from '../shop-policy/nationwide-delivery.ts';
 import { compileClaims, findClaimMentions, type PolicyClaim } from './policy-claims.ts';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
@@ -280,8 +281,8 @@ export function checkPostContent(
   }
 }
 
-/** The shop's confirmed claims and policy page topics, compiled once per build. */
-const SHOP_CLAIMS = compileClaims(confirmedClaimTexts(), policyPageTitles());
+/** The shop's confirmed claims, their other wordings and the policy page topics, compiled once per build. */
+const SHOP_CLAIMS = compileClaims(confirmedClaimTexts(), policyPageTitles(), otherClaimWordings());
 
 /**
  * The gate the build runs on a published post: a placeholder (in a block, across blocks, in the

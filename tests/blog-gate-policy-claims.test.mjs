@@ -107,6 +107,24 @@ test('a claim asked as a question is not the claim; "vĩnh viễn" is a fabricat
   }
 });
 
+test('nationwide delivery: the claim and its other wordings pass; another phrase, number, subject or a negation is blocked', async () => {
+  const claim = POLICY.claims.nationwideDelivery.text;
+  assert.equal(claim, 'Giao hàng toàn quốc.');
+  for (const body of [claim, 'Shop ship toàn quốc.', 'Chúng tôi vận chuyển hàng toàn quốc.', 'Cửa hàng giao hàng toàn quốc.', `Mua ghế cho quán.\n\n${claim}`]) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+  // Each branch that blocks: a fabricated phrase the delivery wording does not excuse...
+  for (const [body, match] of [['Giao hàng toàn quốc miễn phí.', 'miễn phí'], ['Ship toàn quốc 24/7.', '24/7'], ['Hơn 500 khách trên toàn quốc.', 'toàn quốc'], ['Thương hiệu số 1 toàn quốc.', 'toàn quốc']]) {
+    const lines = await problems(body);
+    assert.ok(lines.some((l) => ruleOf(l) === 'fabricated' && l.includes(`"${match}"`)), `${body} → ${JSON.stringify(lines)}`);
+  }
+  // ...a number the data does not write (no fabricated phrase in it)...
+  const numbered = await problems('Giao hàng toàn quốc trong 3 ngày.');
+  assert.ok(numbered.length > 0 && numbered.every((l) => ruleOf(l) === 'policy-claim'), JSON.stringify(numbered));
+  // ...and the claim's words with something else around them.
+  for (const body of ['Shop không ship toàn quốc.', 'Lưu ý: ship toàn quốc.', 'Giao toàn quốc.', 'Giao hàng toàn quốc miễn phí.']) await assertBlocked(body, claim);
+});
+
 test('the data\'s numbers in any notation, policy sentences without a number and technical numbers pass', async () => {
   for (const body of [
     // The data's values, written otherwise or in other words.

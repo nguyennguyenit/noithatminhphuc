@@ -51,10 +51,10 @@ test('every blog policy topic fails on this base, in the body or inside Markdown
 });
 
 test('claims of the shared matcher fail too (no forked pattern list)', async () => {
-  for (const s of ['Tư vấn miễn phí cho mọi quán.', 'Giao hàng toàn quốc.', 'Mở cửa T2 - CN.']) {
+  for (const s of ['Tư vấn miễn phí cho mọi quán.', 'Thương hiệu số 1 toàn quốc.', 'Mở cửa T2 - CN.']) {
     assert.ok(fab.findFabricated(s).length > 0, `positive control: ${s}`);
   }
-  await blocks('fabricated', ['Tư vấn miễn phí cho mọi quán.', 'Giao hàng toàn quốc.', 'Mở cửa T2 - CN.', 'Tư vấn miễn\u200bphí.', 'Tư vấn <em>miễn</em> phí.']);
+  await blocks('fabricated', ['Tư vấn miễn phí cho mọi quán.', 'Thương hiệu số 1 toàn quốc.', 'Mở cửa T2 - CN.', 'Tư vấn miễn\u200bphí.', 'Tư vấn <em>miễn</em> phí.']);
 });
 
 test('the shared allowlist decides confirmed facts: empty before PR #4, so "Bảo hành 1 năm." fails; listed sentences pass after', async () => {

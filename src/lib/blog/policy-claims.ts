@@ -1,8 +1,10 @@
 // Policy and price claims of a blog post, compared with the shop's confirmed claims
 // (src/data/shop-policy.json, read through confirmedClaimTexts() and policyPageTitles()). Pure: the
-// caller passes the claim sentences and page titles, so tests can use the real data or their own.
-// Nothing here names a policy topic: every word looked for comes from the claim sentences and the
-// policy page titles, so a claim added to the JSON is guarded with no change to this file.
+// caller passes the claim sentences, page titles and other wordings of a claim, so tests can use the
+// real data or their own. Nothing here names a policy topic: every word looked for comes from the
+// claim sentences and the policy page titles, so a claim added to the JSON is guarded with no change
+// to this file. Other wordings (src/lib/shop-policy/nationwide-delivery.ts: "Shop ship toàn quốc.")
+// are more sentences that state a claim (1); mentions and anchors still come from the claim only.
 //
 // Text is read as tokens: words (runs of letters and digits, compared lower case) and values read by
 // src/lib/shop-policy/claim-values.ts (a quantity "N năm/tháng/tuần/ngày/giờ", a clock time or an
@@ -14,10 +16,11 @@
 // 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
 //    (". ! ? …" then a space) and ending at the block's end or right before the next sentence are
-//    the claim as the data states it (a claim is one sentence, the schema says), and are left out
 //    whole, unless a "?" ends that sentence (the claim asked as a question does not state it). Anything
-//    glued to it in the same sentence ("Không " before, ", 2 năm cho nệm" after, "Lưu ý: " before)
-//    keeps it a mention of the claim, not the claim.
+//    the claim as the data states it (a claim is one sentence, the schema says), or one of its other
+//    wordings, and are left out whole, unless a "?" ends that sentence (the claim asked as a
+//    question does not state it). Anything glued to it in the same sentence ("Không " before, ", 2
+//    năm cho nệm" after, "Lưu ý: " before) keeps it a mention of the claim, not the claim.
 // 2. Mentions, derived from each claim sentence, looked for in what is left, never across a
 //    sentence end or a block:
 //    - every run of three consecutive words of the claim;
@@ -77,6 +80,8 @@ export interface PolicyClaim {
   text: string;
   /** Empty for a topic: a title is never stated, it only names what the page's claims are about. */
   tokens: Token[];
+  /** Tokens of each other sentence that states the claim, as the caller gave them. */
+  wordings: Token[][];
   mentions: Mention[];
   /** Word runs that put a number in the same clause on this claim's topic (see the header, 3). */
   anchors: string[][];
@@ -189,25 +194,30 @@ export function compileClaim(text: string): PolicyClaim {
       anchor(before.slice(0, 1));
     }
   }
-  return { text, tokens, mentions: [...mentions.values()], anchors: [...anchors.values()] };
+  return { text, tokens, wordings: [], mentions: [...mentions.values()], anchors: [...anchors.values()] };
 }
 
 /** The title of a policy page as a topic: its last two words are an anchor; it has no mention and is never stated. */
 export function compileTopic(title: string): PolicyClaim {
   const words = normalize(title).match(WORD) ?? [];
-  return { text: title, tokens: [], mentions: [], anchors: words.length > 0 ? [words.slice(-2)] : [] };
+  return { text: title, tokens: [], wordings: [], mentions: [], anchors: words.length > 0 ? [words.slice(-2)] : [] };
 }
 
 /**
  * The claims of `texts`, then the topics of the policy page titles `topics`. A one-word anchor is
  * kept only when no other claim sentence has the word ("cọc", "showroom"): a word several claims
- * share ("đơn", "nhận") is the topic of none of them.
+ * share ("đơn", "nhận") is the topic of none of them. `wordings` maps a claim sentence to other
+ * sentences that state it.
  */
-export function compileClaims(texts: readonly string[], topics: readonly string[] = []): PolicyClaim[] {
+export function compileClaims(texts: readonly string[], topics: readonly string[] = [], wordings: ReadonlyMap<string, readonly string[]> = new Map()): PolicyClaim[] {
   const claims = [...texts.map(compileClaim), ...topics.map(compileTopic)];
   const claimsWith = new Map<string, number>();
   for (const text of texts) for (const w of new Set(normalize(text).match(WORD))) claimsWith.set(w, (claimsWith.get(w) ?? 0) + 1);
-  return claims.map((c) => ({ ...c, anchors: c.anchors.filter((a) => a.length > 1 || (claimsWith.get(a[0]) ?? 0) <= 1) }));
+  return claims.map((c) => ({
+    ...c,
+    wordings: (wordings.get(c.text) ?? []).map((w) => tokenize(normalize(w))),
+    anchors: c.anchors.filter((a) => a.length > 1 || (claimsWith.get(a[0]) ?? 0) <= 1),
+  }));
 }
 
 /** Mentions of `claims` in one block of text that are not the claim as stated (see the header). */
@@ -218,12 +228,15 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[])
   const tokens = tokenize(normal);
   const stated = tokens.map(() => false);
   for (const claim of claims) {
-    const n = claim.tokens.length;
-    for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
-      if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
       // A claim is a statement: the same words asked as a question are not it.
-      if (/^\S*\?/u.test(normal.slice(tokens[i + n - 1].end))) continue;
-      if (claim.tokens.every((t, k) => sameToken(t, tokens[i + k]))) stated.fill(true, i, i + n);
+    for (const form of [claim.tokens, ...claim.wordings]) {
+      const n = form.length;
+      for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
+        if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
+        // A claim is a statement: the same words asked as a question are not it.
+        if (/^\S*\?/u.test(normal.slice(tokens[i + n - 1].end))) continue;
+        if (form.every((t, k) => sameToken(t, tokens[i + k]))) stated.fill(true, i, i + n);
+      }
     }
   }
   const data = claims.flatMap((c) => c.tokens.flatMap((t) => (t.value ? [t.value] : [])));

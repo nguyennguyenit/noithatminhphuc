@@ -59,7 +59,7 @@ test('a claim confirmed in src/data/shop-policy.json passes, word for word only'
   // Near the confirmed claim, any other wording the #11 matcher still flags is caught.
   // main's pattern is /bảo hành\s*5\s*năm/ (1 năm is a confirmed fact on the site); so
   // "Bảo hành 2 năm." is not a fabricated hit anymore — use 5 năm plus the other deny-list words.
-  for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 5 năm.', 'Bảo hành 1 năm, miễn phí.', 'Bảo hành 1 năm trọn đời.', 'Bảo hành 1 năm. Giao hàng toàn quốc.']) {
+  for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 5 năm.', 'Bảo hành 1 năm, miễn phí.', 'Bảo hành 1 năm trọn đời.', 'Bảo hành 1 năm. Thương hiệu số 1 toàn quốc.']) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
 });
@@ -67,5 +67,24 @@ test('a claim confirmed in src/data/shop-policy.json passes, word for word only'
 test('"vĩnh viễn" is caught like "trọn đời", in a warranty or a delivery sentence', () => {
   for (const sentence of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.', 'BẢO HÀNH VĨNH VIỄN']) {
     assert.ok(findFabricated(sentence).some((m) => /vĩnh viễn/iu.test(m)), sentence);
+  }
+});
+
+test('"toàn quốc" right after a delivery verb is the nationwide delivery claim; anywhere else, or with another fabricated phrase, it is caught', () => {
+  for (const sentence of ['Giao hàng toàn quốc.', 'Shop ship toàn quốc.', 'Chúng tôi vận chuyển hàng toàn quốc.', 'SHIP HÀNG TOÀN QUỐC', 'Vận chuyển  toàn quốc.']) {
+    assert.deepEqual(findFabricated(sentence), [], sentence);
+  }
+  for (const [sentence, phrase] of [
+    ['Giao hàng toàn quốc miễn phí.', 'miễn phí'],
+    ['Ship toàn quốc 24/7.', '24/7'],
+    ['Ship toàn quốc trọn đời.', 'trọn đời'],
+    ['Hơn 500 khách trên toàn quốc.', 'toàn quốc'],
+    ['Hơn 500 khách hàng trên toàn quốc tin dùng.', 'toàn quốc'],
+    ['Thương hiệu số 1 toàn quốc.', 'toàn quốc'],
+    ['Hơn 500 khách trên toàn quốc, giao hàng nhanh.', 'toàn quốc'],
+    ['Thương hiệu số 1 toàn quốc, giao hàng toàn quốc.', 'toàn quốc'],
+    ['Giao toàn quốc.', 'toàn quốc'],
+  ]) {
+    assert.ok(findFabricated(sentence).includes(phrase), `${sentence} → ${JSON.stringify(findFabricated(sentence))}`);
   }
 });
