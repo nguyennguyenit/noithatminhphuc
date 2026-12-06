@@ -194,9 +194,9 @@ async function assertSameAs(reference, variants, label) {
 }
 
 /** Every way to cut `sentence` at one word boundary with each kind of block edge (the second part is its own block). */
-const cutsOf = (sentence) => sentence.split(' ').slice(1).flatMap((_, i, words) => {
-  const all = sentence.split(' ');
-  const [a, b] = [all.slice(0, i + 1).join(' '), all.slice(i + 1).join(' ')];
+const cutsOf = (sentence) => sentence.split(' ').slice(1).flatMap((_, i) => {
+  const words = sentence.split(' ');
+  const [a, b] = [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')];
   return CUTS.map(([kind, cut]) => [kind, cut(a, b)]);
 });
 
