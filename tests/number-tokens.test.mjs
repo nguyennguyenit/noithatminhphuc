@@ -32,6 +32,11 @@ test('each unit, in digits and in words, as its canonical unit', () => {
   const cases = [
     ['Giao trong 48h.', ['48 giờ']],
     ['Giao trong 48 giờ.', ['48 giờ']],
+    // A space between the number and its unit reads the same as none.
+    ['Giao trong 48 h.', ['48 giờ']],
+    ['Giao trong 36 h.', ['36 giờ']],
+    ['Cọc 500.000 ₫.', ['500000 đồng']],
+    ['Giảm 30 %.', ['30 %']],
     ['Giao trong ba ngày.', ['3 ngày']],
     ['Đổi trong 2 tuần.', ['2 tuần']],
     ['Đổi trong mười một tháng.', ['11 tháng']],
@@ -72,6 +77,9 @@ test('numbers of another unit, clock hours and words that only look like numbers
     'Bàn dài 1.200 mm.',
     'Ghế chịu tải 150 kg.',
     'Mở cửa lúc 9h.', // a clock time (claim-values.ts timeTokens), not a period
+    'Mở cửa lúc 9 h.', // spaced like "9h": a clock time, not a period
+    'Giao hàng trong 24 h.', // "24 h" like "24h": a clock time for claim-values.ts, not a period
+    'Lớp w-8 h-8 gap-36 h-20.', // CSS, not "8 h" or "36 h"
     'Lớp gap-8 h-20.', // CSS, not "8 h"
     'Sản phẩm đổi mới thiết kế năm nay.',
     'Tư vấn qua Zalo.',

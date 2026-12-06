@@ -64,9 +64,27 @@ test('a claim confirmed in src/data/shop-policy.json passes, word for word only'
   }
 });
 
-test('"vĩnh viễn" is caught like "trọn đời", in a warranty or a delivery sentence', () => {
-  for (const sentence of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.', 'BẢO HÀNH VĨNH VIỄN']) {
+test('"vĩnh viễn" is caught like "trọn đời" in a sentence about a shop service (warranty, exchange, return, refund)', () => {
+  for (const sentence of [
+    'Bảo hành vĩnh viễn.',
+    'Giao hàng toàn quốc, bảo hành vĩnh viễn.',
+    'BẢO HÀNH VĨNH VIỄN',
+    'Đổi trả vĩnh viễn.',
+    'Hoàn tiền vĩnh viễn.',
+    'Mua ghế ở đây. Bảo hành vĩnh viễn.',
+  ]) {
     assert.ok(findFabricated(sentence).some((m) => /vĩnh viễn/iu.test(m)), sentence);
+  }
+});
+
+test('"vĩnh viễn" in a technical sentence that names no shop service is not caught', () => {
+  for (const sentence of [
+    'nỉ và nút bám chặt vĩnh viễn',
+    'làm hỏng vĩnh viễn cấu trúc bề mặt',
+    'Việc chải có thể làm hỏng vĩnh viễn bề mặt hoặc làm thay đổi đặc tính của vải.',
+    'Bảo hành 1 năm. Nỉ và nút bám chặt vĩnh viễn.',
+  ]) {
+    assert.deepEqual(findFabricated(sentence), [], sentence);
   }
 });
 

@@ -278,3 +278,74 @@ test('drafts skip the gate: a draft with claims outside the data and a placehold
   assert.ok(entries.every((e) => e.data.draft), 'every post of the repo is a draft');
   assert.deepEqual(selectPublishedPosts(entries, { models: [], matcher: fab }), []);
 });
+
+test('a catalog price passes only in a sentence about a product: the same sum as a delivery, installation, deposit or fee is blocked', async () => {
+  const prices = new Set(MODELS.flatMap((m) => [m.priceFrom, ...m.options.map((o) => o.priceFrom)]));
+  assert.ok(prices.has(130000) && prices.has(55000), 'positive control: 130.000 and 55.000 are catalog prices');
+  for (const body of [
+    'Giá vận chuyển 130.000 đồng.',
+    'Giá cước 130.000 đồng.',
+    'Giá giao hàng 130.000 đồng.',
+    'Giá lắp đặt 130.000 đồng.',
+    'Giá ship 130.000 đồng.',
+    'Phí ship 130.000 đồng.',
+    'Cước 130.000 đồng.',
+    'Tiền cọc 130.000 đồng.',
+    'Giá phí giao 55.000 đồng.',
+  ]) {
+    await assertGateBlocks(body);
+  }
+  for (const body of ['Giá từ 130.000 đồng.', 'Giá từ 55.000 đồng.', 'Ghế giá từ 130.000 đồng.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('a space between a number and "h" reads the same as none: a delivery time in hours is blocked; CSS and clock times are not periods', async () => {
+  for (const body of ['Giao trong 48 h.', 'Giao hàng trong 24 h.', 'Giao hàng trong 48 giờ.', 'Giao hàng trong 48h.', 'Giao trong 24 giờ.', 'Giao trong 36 h.']) {
+    await assertGateBlocks(body);
+  }
+  for (const body of ['Kho mở cửa 8h–20h.', 'Kho mở cửa 8 h–20 h.', 'Tư vấn 8h–21h.', 'Ghé kho lúc 8 h.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('"vĩnh viễn" blocks a shop service sentence only; a technical sentence passes the gate', async () => {
+  for (const body of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.', 'Đổi trả vĩnh viễn.', 'Hoàn tiền vĩnh viễn.']) await assertGateBlocks(body);
+  for (const body of ['Nên mua nút thay thế có nỉ gắn liền để nỉ và nút bám chặt vĩnh viễn.', 'Bùi nhùi thép có thể làm hỏng vĩnh viễn cấu trúc bề mặt.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+/** Every post of the repo as the build loads it, published (`draft: false`). */
+async function publishedRepoPosts() {
+  const names = readdirSync('src/content/blog').filter((f) => f.endsWith('.md'));
+  return Promise.all(names.map(async (name) => {
+    const { frontmatter, body } = parsePost(readFileSync(`src/content/blog/${name}`, 'utf8'));
+    return { id: frontmatter.slug, filePath: `src/content/blog/${name}`, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...frontmatter, draft: false }) };
+  }));
+}
+
+/** Problem lines of the selection of `entries` against the catalog, empty when all are built. */
+function selectionProblems(entries) {
+  try {
+    selectPublishedPosts(entries, { models: MODELS, matcher: fab });
+    return [];
+  } catch (error) {
+    return error.message.split('\n').slice(1).map((line) => line.trim());
+  }
+}
+
+test('the posts on "vĩnh viễn" in a technical sentence pass the gate once published', async () => {
+  const entries = await publishedRepoPosts();
+  for (const slug of ['mieng-ni-lot-chan-ghe-bao-ve-san', 've-sinh-ghe-nhua-pp-quan-cafe']) {
+    const entry = entries.find((e) => e.data.slug === slug);
+    assert.ok(entry, `positive control: ${slug} is in the repo`);
+    assert.deepEqual(selectionProblems([entry]), [], slug);
+  }
+});
+
+test('every post of the repo, published, passes the gate the build runs: the gate blocks no sentence of a merged post', async () => {
+  const entries = await publishedRepoPosts();
+  assert.ok(entries.length > 0, 'positive control: the repo has blog posts');
+  assert.deepEqual(selectionProblems(entries), []);
+});
