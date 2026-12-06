@@ -13,9 +13,13 @@ import { parsePost } from './helpers/blog-fixtures.mjs';
 import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { blogPostSchema } from '../src/lib/blog/schema.ts';
 import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
+import { groupCatalog } from '../src/lib/catalog/group.ts';
+import { parseSnapshot } from '../src/lib/catalog/snapshot.ts';
 
 const POLICY = JSON.parse(readFileSync(new URL('../src/data/shop-policy.json', import.meta.url), 'utf8'));
 const CLAIMS = Object.values(POLICY.claims).map((c) => c.text);
+/** The catalog models of the committed snapshot, grouped as the build groups them. */
+const MODELS = groupCatalog(parseSnapshot(readFileSync(new URL('../src/data/catalog-snapshot.json', import.meta.url), 'utf8')).variations).models;
 const FILE = 'src/content/blog/bai-kiem-thu-cong.md';
 const DATA = {
   title: 'Bài kiểm thử cổng nội dung',
@@ -25,11 +29,11 @@ const DATA = {
   sources: ['https://www.noithatminhphuc.com/san-pham/ghe-cafe/'],
 };
 
-/** Problem lines of the selection of one post with `body` (empty when it is selected). The file is not on disk. */
-async function problems(body, { draft = false } = {}) {
+/** Problem lines of the selection of one post with `body` (empty when it is selected), against the catalog `models`. The file is not on disk. */
+async function problems(body, { draft = false, models = MODELS } = {}) {
   const entry = { id: DATA.slug, filePath: FILE, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...DATA, draft }) };
   try {
-    selectPublishedPosts([entry], { models: [], matcher: fab });
+    selectPublishedPosts([entry], { models, matcher: fab });
     return [];
   } catch (error) {
     return error.message.split('\n').slice(1).map((line) => line.trim());
@@ -46,6 +50,12 @@ async function assertBlocked(body, claim) {
   const lines = await problems(body);
   assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim' && (!claim || l.endsWith(`(src/data/shop-policy.json: "${claim}")`))), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
   assert.ok(!lines.some((l) => ruleOf(l).startsWith('policy:')), `no keyword topic rule: ${JSON.stringify(lines)}`);
+}
+
+/** Asserts `body` is blocked by a policy rule (a claim mention or a number the data does not write) or as fabricated. */
+async function assertGateBlocks(body, options) {
+  const lines = await problems(body, options);
+  assert.ok(lines.some((l) => ['policy-claim', 'policy-number', 'fabricated'].includes(ruleOf(l))), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
 }
 
 test('every claim of src/data/shop-policy.json stated as written passes in a published post', async () => {
@@ -100,6 +110,59 @@ test('two hours are one range only when joined right away by a dash or "đến"/
   }
 });
 
+test('a sentence with a shop service word blocks every period, hour, share, sum or distance the data does not write, in any notation', async () => {
+  for (const body of [
+    // Hours split by words, and a warranty the data does not give.
+    'Kho mở cửa 8h, đóng cửa trước 20h.',
+    'Kho mở cửa 8h, nghỉ đến 20h.',
+    'Tư vấn 8h, không đến 21h.',
+    'Kho mở cửa 8h. Không nhận khách trước 20h.',
+    'Đổi trả trong 30 ngày.',
+    'Bảo hành vĩnh viễn.',
+    // Delivery time, deposit, share: any unit or spelling.
+    'Giao hàng trong 48h.',
+    'Giao hàng trong 48 giờ.',
+    'Tiền cọc 500.000₫.',
+    'Tiền cọc 500.000 đ.',
+    'Tiền cọc 50 phần trăm.',
+    'Tiền cọc 30%.',
+    // The service word in another clause than the number, or without the data's words.
+    'Đổi trả, trong 30 ngày.',
+    'Shop ship trong 30 ngày.',
+    'Vận chuyển trong 30 ngày.',
+    'Giao trong 24 giờ.',
+    'Hoàn tiền 100%.',
+    'Sau 2 năm, quán nên đổi mới bàn ghế.',
+    // Weeks, numbers in words, short money units, discounts, distances.
+    'Giao trong 2 tuần.',
+    'Đổi mới trong ba ngày.',
+    'Bảo hành hai mươi năm.',
+    'Đổi trả trong mười lăm ngày.',
+    'Cọc 1tr.',
+    'Cọc năm trăm nghìn.',
+    'Giảm 10%.',
+    'Miễn cước 5km.',
+    'Giao hàng lúc 8 giờ.',
+  ]) {
+    await assertGateBlocks(body);
+  }
+});
+
+test('a price passes only when it is a price of the catalog the build reads', async () => {
+  const price = MODELS[0].priceFrom;
+  const written = price.toLocaleString('de-DE');
+  assert.ok(MODELS.length > 0 && price > 0, 'positive control: the snapshot has priced models');
+  for (const body of [`Giá từ ${written} đồng.`, `Ghế ${MODELS[0].title} giá từ ${written}đ, bảo hành 1 năm.`]) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+  const prices = new Set(MODELS.flatMap((m) => [m.priceFrom, ...m.options.map((o) => o.priceFrom)]));
+  let other = price + 1000;
+  while (prices.has(other)) other += 1000;
+  for (const body of [`Giá từ ${other.toLocaleString('de-DE')} đồng.`, `Giá chỉ ${other / 1000}k.`]) await assertGateBlocks(body);
+  // The same real price is blocked when the catalog does not have it.
+  await assertGateBlocks(`Giá từ ${written} đồng.`, { models: [] });
+});
+
 test('a claim asked as a question is not the claim; "vĩnh viễn" is a fabricated warranty', async () => {
   for (const [body, claim] of [['Bảo hành 1 năm?', 'Bảo hành 1 năm.'], ['Không có showroom?', 'Không có showroom.']]) await assertBlocked(body, claim);
   for (const body of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.']) {
@@ -147,8 +210,7 @@ test('the data\'s numbers in any notation, policy sentences without a number and
     'Bàn 120 cm dễ đổi chỗ.',
     'Cọc tre cao 2 m.',
     'Ghế chịu tải 150 kg, đổi màu theo yêu cầu.',
-    // A policy-kind number away from the claim's words: another clause, or a word several claims share.
-    'Sau 2 năm, quán nên đổi mới bàn ghế.',
+    // A policy-kind number in a sentence without a service word, or a price of the catalog.
     'Ghế giá từ 95.000 đồng, bảo hành tốt.',
     'Đơn giá từ 88.000 đồng.',
     'Nhận ưu đãi 10% khi mua 4 ghế.',
@@ -181,7 +243,9 @@ test('sentences blocked by the old policy keywords pass with no hand-written exe
     'Khi kiểm tra bàn giao, lắp thử từng bộ phận.',
     'Đổi mới không gian quán cà phê.',
     'Sản phẩm đổi mới thiết kế năm nay.',
-    'Sau 2 năm, quán nên đổi mới bàn ghế.',
+    'Cọc tre là lựa chọn trang trí sân.',
+    'Giao lắp tận nhà.',
+    'Ghé showroom.',
     'Vải bọc có độ co dãn tốt.',
     'Nhập mã code để nhận ưu đãi.',
     'Mỗi mẫu có một code riêng.',
