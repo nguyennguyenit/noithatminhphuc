@@ -181,6 +181,98 @@ test('no sentence goes on after an end mark, from or into a heading or a table c
   ]) assert.equal(await verdict(body), want, `${JSON.stringify(body)} → ${JSON.stringify(await problems(body))}`);
 });
 
+/** Verdict of `body` as the build's gate gives it on the uncut or reference form, then on each variant: every variant must equal it. */
+async function assertSameAs(reference, variants, label) {
+  const want = await verdict(reference);
+  const wrong = [];
+  for (const body of variants) {
+    const got = await verdict(body);
+    if (got !== want) wrong.push(`${label} ${JSON.stringify(body)}: ${got}, want ${want} (as ${JSON.stringify(reference)})`);
+  }
+  assert.deepEqual(wrong, []);
+  return want;
+}
+
+/** Every way to cut `sentence` at one word boundary with each kind of block edge (the second part is its own block). */
+const cutsOf = (sentence) => sentence.split(' ').slice(1).flatMap((_, i, words) => {
+  const all = sentence.split(' ');
+  const [a, b] = [all.slice(0, i + 1).join(' '), all.slice(i + 1).join(' ')];
+  return CUTS.map(([kind, cut]) => [kind, cut(a, b)]);
+});
+
+test('B01: a policy question cut by a block edge is read as the uncut question; the claim that answers it, cut by a block edge, still answers it', async () => {
+  const QUESTION = 'Bảo hành bao lâu?';
+  // The question cut at every word boundary, then each follower: the verdict is the uncut question's.
+  for (const follower of ['', 'Xem chi tiết.', ANSWER, OTHER_CLAIM]) {
+    const reference = `${QUESTION}${follower ? `\n\n${follower}` : ''}`;
+    const variants = cutsOf(QUESTION).map(([, body]) => `${body}${follower ? `\n\n${follower}` : ''}`);
+    const want = await assertSameAs(reference, variants, 'question cut');
+    assert.equal(want, follower === ANSWER ? 'pass' : 'block', `positive control: ${JSON.stringify(reference)}`);
+  }
+  // The answer cut at every word boundary, after the uncut question: still the stated claim.
+  const answers = cutsOf(ANSWER).map(([, body]) => `${QUESTION}\n\n${body}`);
+  assert.equal(await assertSameAs(`${QUESTION}\n\n${ANSWER}`, answers, 'answer cut'), 'pass');
+  // The other claim, or a sentence with no claim, cut the same way, never answers it.
+  for (const wrongAnswer of [OTHER_CLAIM, 'Xem chi tiết hôm nay.']) {
+    assert.equal(await assertSameAs(`${QUESTION}\n\n${wrongAnswer}`, cutsOf(wrongAnswer).map(([, body]) => `${QUESTION}\n\n${body}`), 'wrong answer cut'), 'block');
+  }
+  // Both cut, with the question's own words in one list item and the answer in the next block.
+  assert.equal(await verdict('- Bảo\n- hành bao lâu?\n- Bảo hành\n- 1 năm.'), 'pass');
+  assert.equal(await verdict('Bảo\n\nhành bao lâu?\n\nBảo hành\n\n1 năm.'), 'pass');
+  assert.equal(await verdict('Bảo\n\nhành bao lâu?'), 'block');
+  assert.equal(await verdict('Bảo hành bao lâu?\n\nBảo hành\n\n1 năm.'), 'pass');
+});
+
+/** Control characters a writer could type or paste: every C0 one but the whitespace the Markdown renderer reads as a line break or tab. */
+const CONTROLS = Array.from({ length: 31 }, (_, i) => String.fromCharCode(i + 1)).filter((c) => !'\t\n\r'.includes(c));
+
+test('B02: a raw control character in the content is no block edge: it reads as the space it stands for, whatever character it is', async () => {
+  for (const [label, reference, make] of [
+    ['negation of the claim', 'Không Bảo hành 1 năm.', (c) => `Không${c}Bảo hành 1 năm.`],
+    ['claim words', 'Bảo hành 1 năm.', (c) => `Bảo${c}hành 1 năm.`],
+    ['question then claim', 'Bảo hành bao lâu? Bảo hành 1 năm.', (c) => `Bảo hành bao lâu?${c}Bảo hành 1 năm.`],
+    ['question words', 'Bảo hành bao lâu?', (c) => `Bảo${c}hành bao lâu?`],
+    ['claim then claim', 'Bảo hành 1 năm. Bảo hành 2 năm.', (c) => `Bảo hành 1 năm.${c}Bảo hành 2 năm.`],
+  ]) {
+    await assertSameAs(reference, CONTROLS.map(make), label);
+  }
+  assert.equal(await verdict('Không Bảo hành 1 năm.'), 'block', 'positive control: the negated claim is blocked');
+  assert.equal(await verdict('Không\u001eBảo hành 1 năm.'), 'block');
+  assert.equal(await verdict('Không\u001e\u001eBảo hành 1 năm.'), 'block');
+  assert.equal(await verdict('Chọn vị trí đặt\u001eCọc tre trang trí sân.'), await verdict('Chọn vị trí đặt Cọc tre trang trí sân.'));
+});
+
+test('B03: a table cell never joins its neighbour, as raw HTML (td or th, with a paragraph or markup inside) or as Markdown', async () => {
+  const cell = (tag, inner) => (text) => `<${tag}>${inner(text)}</${tag}>`;
+  const inners = [['bare', (t) => t], ['p', (t) => `<p>${t}</p>`], ['strong', (t) => `<strong>${t}</strong>`], ['p+strong', (t) => `<p><strong>${t}</strong></p>`]];
+  const html = (a, b, tag, inner) => `<table><tr>${cell(tag, inner)(a)}${cell(tag, inner)(b)}</tr></table>`;
+  // Pairs of cells whose words, read as one sentence, would be a policy phrase or a claim mention; the Markdown table is the reference.
+  for (const [a, b] of [['Vị trí đặt', 'Cọc trang trí'], ['Đặt', 'cọc'], ['Giá', 'sỉ'], ['Được kiểm', 'hàng'], ['Bảo hành', '1 năm'], ['Bảo hành 2', 'năm'], ['Chọn vị trí đặt', 'Cọc tre trang trí sân']]) {
+    const variants = [];
+    for (const tag of ['td', 'th']) for (const [, inner] of inners) variants.push(html(a, b, tag, inner));
+    await assertSameAs(`| ${a} | ${b} |\n|---|---|\n| x | y |`, variants, 'html cells');
+  }
+  assert.equal(await verdict(html('Vị trí đặt', 'Cọc trang trí', 'td', inners[1][1])), 'pass');
+  assert.equal(await verdict(html('Vị trí đặt', 'Cọc trang trí', 'th', inners[1][1])), 'pass');
+  // A paragraph then a cell, or a cell then a paragraph: the cell is no part of the paragraph's sentence.
+  assert.equal(await verdict(`Vị trí đặt\n\n${html('Cọc trang trí', 'x', 'td', inners[1][1])}`), await verdict('| Cọc trang trí | x |\n|---|---|\n| y | z |'));
+  // A paragraph inside a list item or a quote still goes on: the cut phrase is read as the uncut sentence.
+  assert.equal(await verdict('<ul><li><p>Bảo hành 2</p></li><li><p>năm.</p></li></ul>'), await verdict('Bảo hành 2 năm.'));
+  assert.equal(await verdict('<blockquote><p>Có giá</p></blockquote><p>sỉ.</p>'), await verdict('Có giá sỉ.'));
+});
+
+test('a sentence cut across three blocks reads as the uncut sentence', async () => {
+  for (const sentence of ['Bảo hành 2 năm.', 'Đổi trả trong 7 ngày.', 'Giá sỉ từ 10 ghế.', 'Có giá sỉ.']) {
+    const words = sentence.split(' ');
+    for (let i = 1; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
+      const [a, b, c] = [words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')];
+      for (const body of [`${a}\n\n${b}\n\n${c}`, `- ${a}\n- ${b}\n- ${c}`]) {
+        assert.equal(await verdict(body), await verdict(sentence), JSON.stringify(body));
+      }
+    }
+  }
+});
+
 test('the repo\'s posts, published, pass the gate: no wrong block from the sentence split', async () => {
   const names = readdirSync('src/content/blog').filter((f) => f.endsWith('.md'));
   assert.ok(names.length >= 15, `positive control: ${names.length} posts`);
