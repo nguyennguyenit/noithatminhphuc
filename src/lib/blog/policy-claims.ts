@@ -77,6 +77,12 @@
 //    lâu?" then the warranty claim as the data writes it passes; the question alone, or answered
 //    by the exchange claim or by "Bảo hành" with another period, is blocked (`policy-claim`, with
 //    the claim whose anchor it holds).
+// 6. Services the shop does not offer. The caller passes a list of `{ id, phrases }` (the optional
+//    `notOffered` of src/data/shop-policy.json, read by notOfferedServices(); empty when the data
+//    has none). A phrase found in a block outside stated claims, its words in one sentence, is
+//    blocked (`policy-not-offered`, with the id): "Ghé showroom." once "showroom" is listed. An empty
+//    list blocks nothing more. Phrases are read as tokens like the claims (case, spacing and the
+//    punctuation between two words do not matter: "giao, lắp" is "giao lắp").
 // Prices (3 and 4): a sum equal to a catalog price the caller passes (the build's catalog, every
 // model's and option's "từ" price) is no foreign value when the word "giá" stands in its clause and
 // the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
@@ -463,6 +469,45 @@ export function findUnansweredPolicyQuestions(blocks: readonly string[], claims:
     const [start, end] = [tokens[from].start, tokens[to].end + mark[0].length];
     out.push({ match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim(), claim: anchored[0]?.text });
   });
+  return out;
+}
+
+/** A service the shop does not offer: its id and the phrases a writer uses for it (src/lib/shop-policy/shop-policy.ts, `notOffered`). */
+export interface NotOfferedService {
+  id: string;
+  phrases: readonly string[];
+}
+
+export interface NotOfferedMention {
+  /** The id of the service. */
+  id: string;
+  /** The phrase as written. */
+  match: string;
+  /** Up to 60 characters around it. */
+  context: string;
+}
+
+/**
+ * Phrases of services the shop does not offer in one block, outside stated claims, each within one
+ * sentence (see the header, 6): the first of each phrase, in the order `services` lists them. An
+ * empty `services` finds nothing.
+ */
+export function findNotOfferedServices(block: string, claims: readonly PolicyClaim[], services: readonly NotOfferedService[]): NotOfferedMention[] {
+  if (services.length === 0) return [];
+  const { tokens, stated, shown } = readBlock(block, claims);
+  const out: NotOfferedMention[] = [];
+  for (const { id, phrases } of services) {
+    for (const phrase of phrases) {
+      const form = tokenize(normalize(phrase));
+      const n = form.length;
+      for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
+        if (!form.every((t, k) => !stated[i + k] && (k === 0 || !tokens[i + k].sentenceStart) && sameToken(t, tokens[i + k]))) continue;
+        const [start, end] = [tokens[i].start, tokens[i + n - 1].end];
+        out.push({ id, match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim() });
+        break;
+      }
+    }
+  }
   return out;
 }
 

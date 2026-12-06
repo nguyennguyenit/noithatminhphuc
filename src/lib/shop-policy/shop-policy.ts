@@ -3,6 +3,12 @@
 // The data is checked when this module loads, so a bad file fails `astro check`/`astro build`; the
 // error names the field (`claims.warranty.confirmedAt: Required`). A claim id typed wrong at a call
 // site is a type error (`ClaimId` is the literal union of the JSON keys).
+//
+// `notOffered` (optional, empty when the file has no such field): services the shop does NOT offer,
+// each `{ id, phrases }` ("showroom": ["showroom", "phòng trưng bày"]). The blog gate
+// (src/lib/blog/policy-claims.ts, `findNotOfferedServices`) blocks a published sentence holding one
+// of the phrases unless it is a stated claim; pages show nothing from it. An empty list blocks
+// nothing more. Only the owner adds entries, like claims.
 import { z } from 'astro/zod';
 import raw from '../../data/shop-policy.json' with { type: 'json' };
 
@@ -25,10 +31,21 @@ const Page = z.object({
   claims: z.array(z.string()).min(1),
 }).strict();
 
+const NotOffered = z.object({
+  /** Named in the gate's error: lower-case kebab-case. */
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, 'lower-case kebab-case'),
+  /** Words a writer uses for the service, each with at least one letter. */
+  phrases: z.array(z.string().regex(/^\S(?:[^\n]*\S)?$/u, 'one line without surrounding whitespace').regex(/\p{L}/u, 'at least one letter')).min(1),
+}).strict();
+
 const ShopPolicy = z.object({
   claims: z.record(Claim),
   pages: z.record(Page),
+  notOffered: z.array(NotOffered).default([]),
 }).strict().superRefine((policy, ctx) => {
+  policy.notOffered.forEach((service, i) => {
+    if (policy.notOffered.findIndex((s) => s.id === service.id) !== i) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['notOffered', i, 'id'], message: `id "${service.id}" listed twice` });
+  });
   for (const [topic, page] of Object.entries(policy.pages)) {
     page.claims.forEach((id, i) => {
       const path = ['pages', topic, 'claims', i];
@@ -79,3 +96,6 @@ export const confirmedClaimTexts = (): string[] => Object.values(policy.claims).
 
 /** The title of every policy page ("Chính sách giao hàng"): the topic its claims are about. */
 export const policyPageTitles = (): string[] => Object.values(policy.pages).map((p) => p.title);
+
+/** Services the shop does not offer (the optional `notOffered` of the data; empty when it has none). */
+export const notOfferedServices = (): ShopPolicyData['notOffered'] => policy.notOffered;
