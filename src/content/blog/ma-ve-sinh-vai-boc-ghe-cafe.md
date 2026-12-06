@@ -36,7 +36,7 @@ Trước khi lau vết bẩn cho ghế ở quán, bạn đã lật đệm hoặc
 | WS | Làm sạch bằng chất tẩy nhẹ, dầu gội, bọt hoặc dung môi giặt khô tùy chọn | Không làm sũng chất lỏng |
 | X | Chỉ hút bụi hoặc chải nhẹ | Không làm sạch bằng chất tẩy gốc nước hay gốc dung môi |
 
-Trong mục hướng dẫn vệ sinh vải phủ, [Mayer Fabrics](https://www.mayerfabrics.com/resources/care-and-maintenance) cho biết chất tẩy dạng bọt gốc nước bất kỳ có thể gây co rút nhiều, ố, hoặc làm biến dạng lớp lông bề mặt và do đó không nên sử dụng.
+Với loại vải chỉ hút bụi (mục Vacuum Only), [Mayer Fabrics](https://www.mayerfabrics.com/resources/care-and-maintenance) cho biết chất tẩy dạng bọt gốc nước bất kỳ có thể gây co rút nhiều, ố, hoặc làm biến dạng lớp lông bề mặt nên không được dùng.
 
 ## 3. Cách xử lý vết bẩn đúng mã vệ sinh
 
