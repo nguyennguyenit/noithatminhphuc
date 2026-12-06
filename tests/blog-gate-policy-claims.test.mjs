@@ -13,6 +13,7 @@ import { parsePost } from './helpers/blog-fixtures.mjs';
 import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { blogPostSchema } from '../src/lib/blog/schema.ts';
 import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
+import { compileClaims, findUnansweredPolicyQuestions } from '../src/lib/blog/policy-claims.ts';
 import { groupCatalog } from '../src/lib/catalog/group.ts';
 import { parseSnapshot } from '../src/lib/catalog/snapshot.ts';
 
@@ -29,9 +30,9 @@ const DATA = {
   sources: ['https://www.noithatminhphuc.com/san-pham/ghe-cafe/'],
 };
 
-/** Problem lines of the selection of one post with `body` (empty when it is selected), against the catalog `models`. The file is not on disk. */
-async function problems(body, { draft = false, models = MODELS } = {}) {
-  const entry = { id: DATA.slug, filePath: FILE, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...DATA, draft }) };
+/** Problem lines of the selection of one post with `body` (and `faq` in its frontmatter), empty when it is selected, against the catalog `models`. The file is not on disk. */
+async function problems(body, { draft = false, models = MODELS, faq } = {}) {
+  const entry = { id: DATA.slug, filePath: FILE, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...DATA, draft, faq }) };
   try {
     selectPublishedPosts([entry], { models, matcher: fab });
     return [];
@@ -194,7 +195,6 @@ test('nationwide delivery: the claim and its other wordings pass; another phrase
 test('the data\'s numbers in any notation, policy sentences without a number and technical numbers pass', async () => {
   for (const body of [
     // The data's values, written otherwise or in other words.
-    'Đổi trả trong 7 ngày.',
     'Đổi hàng trong 1 tuần.',
     'Mở cửa 8h–20h.',
     'Mở cửa 8 giờ sáng đến 8 giờ tối.',
@@ -312,6 +312,172 @@ test('a space between a number and "h" reads the same as none: a delivery time i
 test('"vĩnh viễn" blocks a shop service sentence only; a technical sentence passes the gate', async () => {
   for (const body of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.', 'Đổi trả vĩnh viễn.', 'Hoàn tiền vĩnh viễn.']) await assertGateBlocks(body);
   for (const body of ['Nên mua nút thay thế có nỉ gắn liền để nỉ và nút bám chặt vĩnh viễn.', 'Bùi nhùi thép có thể làm hỏng vĩnh viễn cấu trúc bề mặt.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('a value the data writes passes a service sentence only through a claim holding every service word of its clause', async () => {
+  // "7 ngày" is the value of "Đổi mới trong 7 ngày." only, "1 năm" of "Bảo hành 1 năm." only.
+  for (const body of [
+    'Đổi trả trong 7 ngày.',
+    '- **Đổi trả trong 7 ngày.**',
+    '## Đổi trả trong 7 ngày',
+    '| A |\n|---|\n| Đổi trả trong 7 ngày. |',
+    'Đổi\n\ntrả 7 ngày.',
+    'Ghế bền, đổi trả trong 7 ngày.',
+    'Hoàn tiền trong 7 ngày.',
+    'Trả hàng trong 7 ngày.',
+    'Giao hàng trong 7 ngày.',
+    'Bảo hành 7 ngày.',
+    'Đổi mới trong 1 năm.',
+  ]) {
+    await assertGateBlocks(body);
+  }
+  for (const body of ['Đổi hàng trong 1 tuần.', 'Đổi hàng trong 7 ngày.', 'Đổi mới trong 7 ngày.', 'Bảo hành 1 năm.', 'Bảo hành 12 tháng.', 'Kho mở cửa 8h–20h.', 'Tư vấn 8h–21h.', 'Ghế giá từ 130.000 đồng.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+/** Whether `lines` block the question `q` itself as a policy-claim. */
+const blocksQuestion = (lines, q) => lines.some((l) => ruleOf(l) === 'policy-claim' && l.includes(`"${q}"`));
+
+test('a policy question passes only when the next sentence, in the block or the next block, is a stated claim on its topic', async () => {
+  const q = 'Bảo hành bao lâu?';
+  // [body, faq]: no answer, an answer on another topic or with another value, or not right after.
+  for (const [body, faq] of [
+    [q],
+    [`## ${q}`],
+    [`- **${q}**`],
+    [`| A |\n|---|\n| ${q} |`],
+    [`${q} Đổi mới trong 7 ngày.`],
+    [`${q} Bảo hành 2 năm.`],
+    [`## ${q}\n\nĐổi mới trong 7 ngày.`],
+    [`## ${q}\n\nMua ghế cho quán.\n\nBảo hành 1 năm.`],
+    [`| Hỏi | Đáp |\n|---|---|\n| ${q} | Đổi mới trong 7 ngày. |`],
+    [`- ${q}\n- Giao hàng toàn quốc.`],
+    ['Mua ghế cho quán.', [{ q, a: 'Đổi mới trong 7 ngày.' }]],
+    ['Mua ghế cho quán.', [{ q, a: 'Có, xem trang chính sách.' }]],
+    ['Bảo hành 1 năm.', [{ q: 'Ghế nhựa có bền không?', a: 'Ghế nhựa đúc dùng được lâu.' }, { q, a: 'Xem bên dưới.' }]],
+  ]) {
+    const lines = await problems(body, { faq });
+    assert.ok(blocksQuestion(lines, q), `${JSON.stringify([body, faq])} → ${JSON.stringify(lines)}`);
+  }
+  // Another policy phrase: unanswered, or answered by a claim on another topic.
+  for (const [body, question] of [
+    ['Đổi trả thế nào?', 'Đổi trả thế nào?'],
+    ['Đổi trả thế nào? Đổi mới trong 7 ngày.', 'Đổi trả thế nào?'],
+    ['Có được đổi mới không?', 'Có được đổi mới không?'],
+    ['Có giảm giá không?', 'Có giảm giá không?'],
+    ['Phí vận chuyển bao nhiêu?', 'Phí vận chuyển bao nhiêu?'],
+    ['Có đặt cọc không?', 'Có đặt cọc không?'],
+    ['Có giá sỉ không?', 'Có giá sỉ không?'],
+    ['Giao hàng mất mấy ngày?', 'Giao hàng mất mấy ngày?'],
+    ['## Giao hàng mất mấy ngày?\n\nBảo hành 1 năm.', 'Giao hàng mất mấy ngày?'],
+  ]) {
+    const lines = await problems(body);
+    assert.ok(blocksQuestion(lines, question), `${body} → ${JSON.stringify(lines)}`);
+  }
+  // Answered right after by the claim, in the same block, the next block, cell, row, list item or FAQ answer.
+  for (const [body, faq] of [
+    [`## ${q}\n\nBảo hành 1 năm.`],
+    [`${q} Bảo hành 1 năm.`],
+    [`| Hỏi | Đáp |\n|---|---|\n| ${q} | Bảo hành 1 năm. |`],
+    [`| Hỏi |\n|---|\n| ${q} |\n| Bảo hành 1 năm. |`],
+    [`- ${q}\n- Bảo hành 1 năm.`],
+    ['### Có được đổi mới không?\n\nĐổi mới trong 7 ngày.'],
+    ['Mua ghế cho quán.', [{ q, a: 'Bảo hành 1 năm.' }]],
+    // Questions on no policy.
+    ['Chọn ghế nào cho quán nhỏ?'],
+    ['## Ghế công-xôn là ghế gì?\n\nGhế có khung uốn liền.'],
+    ['Mua ghế cho quán.', [{ q: 'Ghế nhựa có bền không?', a: 'Ghế nhựa đúc dùng được lâu.' }]],
+  ]) {
+    assert.deepEqual(await problems(body, { faq }), [], JSON.stringify([body, faq]));
+  }
+});
+
+test('a question is a policy question only by a policy phrase of two words or more: a word inside another compound is no policy', async () => {
+  // Questions of merged posts: "bảo vệ", "bảo dưỡng", "hoàn toàn", "thay đổi", "trao đổi", "vật tư",
+  // "kho", "sẵn" and "mới trong" share a word with a service word or a claim anchor, not a phrase.
+  for (const body of [
+    'Vì sao inox tự phục hồi được lớp bảo vệ khi bị trầy?',
+    'Lớp sơn tĩnh điện tại các góc khuất và mối hàn có được phủ kín hoàn toàn, không để lộ vết hở kim loại không?',
+    'Inox 201 có giống hoàn toàn các mác crom-mangan mới trên thị trường không?',
+    'Ghế sắt sơn tĩnh điện bị trầy sơn có tự bảo vệ như ghế inox không?',
+    'Kho chứa tại quán bạn có đủ lối lăn xe đẩy cột ghế hay ưu tiên tiết kiệm mặt sàn để cất ghế gọn vào một chỗ?',
+    'Chiều cao cửa kho và chỗ cất ở quán bạn có đủ thoáng cho một cột ghế xếp chồng đi qua thuận tiện không?',
+    'Bộ ghế bạn định mua sẽ dùng hằng ngày cho khách tại quán hay chỉ cất kho chờ sự kiện và khu vực ngoài trời?',
+    'Miếng nỉ lót chân ghế bảo vệ sàn: chọn loại nào và bảo dưỡng ra sao?',
+    'Miếng nỉ dán chân ghế bảo vệ sàn khỏi hư hại nào?',
+    'Chân ghế và chân bàn hiện tại đang để trống, đã gắn sẵn nút nhựa, nút vinyl, nút kim loại hay đang lắp bánh xe?',
+    'Vì sao con số ước tính có thể thay đổi trên thực tế?',
+    'Khi trừ bếp, quầy bar, nhà vệ sinh, kho và khu thu ngân khỏi tổng diện tích, phần diện tích phòng ăn thực của quán còn lại bao nhiêu?',
+    'Trước khi đặt mua bàn ghế cho quán, bạn đang ưu tiên những điểm nào khi trao đổi với xưởng hoặc cửa hàng?',
+    'Bạn đã xem lại nhãn thành phần của các chai nước tẩy rửa đang để tại kho quán chưa?',
+    'Quán của bạn đã chuẩn bị sẵn khăn ẩm ở quầy để nhân viên kịp lau ngay khi thấy vết mực chưa?',
+    'Quán đã có quy ước lau ngay khi phát hiện vết bẩn mới trong ca chưa?',
+    'Trước khi mua vật tư hay mang ghế đi sửa, bạn đã thử kiểm tra từng vị trí trầy trên khung để phân loại vết xước nông và vùng đã lộ thép chưa?',
+  ]) {
+    assert.deepEqual(await problems(body), [], body);
+    assert.deepEqual(await problems('Mua ghế cho quán.', { faq: [{ q: body, a: 'Tuỳ quán.' }] }), [], `FAQ: ${body}`);
+  }
+  // Known gap: a question whose only policy word is one service word passes ("hoàn" alone is also
+  // "hoàn toàn", "đổi" alone "thay đổi"); a value in it is still checked (rule 4).
+  for (const body of ['Hoàn tiền không?', 'Ship bao lâu?', 'Cọc bao nhiêu?', 'Kho ở đâu?']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('a question mark after a space, a no-break space, a tab or several spaces, or a full-width one, still asks: the question is checked and the claim is not stated', async () => {
+  // The API the gate calls: a policy question with a space before its mark is still a question.
+  const claims = compileClaims(['Bảo hành 1 năm.']);
+  assert.notDeepEqual(findUnansweredPolicyQuestions(['Bảo hành bao lâu ?'], claims), []);
+  assert.notDeepEqual(findUnansweredPolicyQuestions(['Bảo hành bao lâu？'], claims), []);
+  /** Asserts `body` is blocked as a policy-claim. */
+  const blocked = async (body) => {
+    const lines = await problems(body);
+    assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
+  };
+  const marks = ['?', ' ?', '\u00a0?', '  ?', '\t?', '？', ' ？', '\u00a0？'];
+  // A policy question alone, however its mark is written.
+  for (const mark of marks) {
+    await blocked(`Bảo hành bao lâu${mark}`);
+    await blocked(`Đổi trả thế nào${mark}`);
+    await blocked(`## Bảo hành bao lâu${mark}\n\nĐổi mới trong 7 ngày.`);
+    // The claim asked as a question is not the claim, alone or after a policy question.
+    await blocked(`Bảo hành 1 năm${mark}`);
+    await blocked(`Bảo hành bao lâu?\n\nBảo hành 1 năm${mark}`);
+    await blocked(`## Bảo hành bao lâu${mark}\n\nBảo hành 1 năm${mark}`);
+    // Answered right after by the stated claim, in the next block or the same one.
+    assert.deepEqual(await problems(`## Bảo hành bao lâu${mark}\n\nBảo hành 1 năm.`), [], `answered: ${JSON.stringify(mark)}`);
+    assert.deepEqual(await problems(`Bảo hành bao lâu${mark} Bảo hành 1 năm.`), [], `answered in the block: ${JSON.stringify(mark)}`);
+    // A question on no policy and the known one-word gap keep passing.
+    assert.deepEqual(await problems(`Chọn ghế nào cho quán nhỏ${mark}`), [], `no policy: ${JSON.stringify(mark)}`);
+    assert.deepEqual(await problems(`Hoàn tiền không${mark}`), [], `known gap: ${JSON.stringify(mark)}`);
+  }
+  assert.deepEqual(await problems('Bảo hành bao lâu?\n\nBảo hành 1 năm.'), []);
+  assert.deepEqual(await problems('Mua ghế cho quán.', { faq: [{ q: 'Bảo hành bao lâu ?', a: 'Bảo hành 1 năm.' }] }), []);
+  const lines = await problems('Mua ghế cho quán.', { faq: [{ q: 'Bảo hành bao lâu ？', a: 'Xem bên dưới.' }] });
+  assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), JSON.stringify(lines));
+});
+
+test('no regression: the sentences of the PR #48 review table keep their result', async () => {
+  // B01–B07 and the owner's variants: blocked.
+  for (const body of [
+    'Giao hàng 8-22h.', 'Giao hàng 8h đến 22h.', 'Kho mở cửa 8h, đóng cửa trước 20h.', 'Kho mở cửa 8h, nghỉ đến 20h.', 'Tư vấn 8h, không đến 21h.', 'Kho mở cửa 8h. Không nhận khách trước 20h.',
+    'Đổi trả trong 30 ngày.', 'Bảo hành vĩnh viễn.',
+    'Giao hàng trong 48h.', 'Tiền cọc 500.000₫.', 'Tiền cọc 50 phần trăm.', 'Tiền cọc 500.000 đ.', 'Tiền cọc 30%.',
+    'Đổi trả, trong 30 ngày.', 'Shop ship trong 30 ngày.', 'Vận chuyển trong 30 ngày.', 'Giao trong 24 giờ.', 'Hoàn tiền 100%.',
+    'Giao trong 2 tuần.', 'Đổi mới trong ba ngày.', 'Giao trong vòng hai ngày.', 'Cọc 1tr.', 'Cọc 1 triệu.', 'Giảm 10%.', 'Miễn cước 5km.', 'Bảo hành 24 tháng.',
+    'Giá vận chuyển 130.000 đồng.', 'Giá cước 130.000 đồng.', 'Giá giao hàng 130.000 đồng.', 'Giá lắp đặt 130.000 đồng.', 'Phí ship 130.000 đồng.', 'Cước 130.000 đồng.', 'Tiền cọc 130.000 đồng.',
+    'Giao trong 48 h.', 'Giao hàng trong 24 h.', 'Giao hàng trong 48 giờ.',
+  ]) {
+    await assertGateBlocks(body);
+  }
+  // Passed then, pass now.
+  for (const body of [
+    'Bảo hành 1 năm.', 'Đổi mới trong 7 ngày.', 'Giao hàng toàn quốc.', 'Giá từ 55.000 đồng.', 'Giá từ 130.000 đồng.', 'Ghế giá từ 130.000 đồng.', 'Ghế cao 45 cm.',
+    'Năm 1926 Mart Stam thiết kế ghế Cantilever.', 'Nên mua nút thay thế có nỉ gắn liền để nỉ và nút bám chặt vĩnh viễn.', 'Bùi nhùi thép có thể làm hỏng vĩnh viễn cấu trúc bề mặt.', 'Kho mở cửa 8h–20h.', 'Giao lắp tận nhà.',
+  ]) {
     assert.deepEqual(await problems(body), [], body);
   }
 });
