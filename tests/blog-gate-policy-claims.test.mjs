@@ -29,9 +29,9 @@ const DATA = {
   sources: ['https://www.noithatminhphuc.com/san-pham/ghe-cafe/'],
 };
 
-/** Problem lines of the selection of one post with `body` (empty when it is selected), against the catalog `models`. The file is not on disk. */
-async function problems(body, { draft = false, models = MODELS } = {}) {
-  const entry = { id: DATA.slug, filePath: FILE, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...DATA, draft }) };
+/** Problem lines of the selection of one post with `body` (and `faq` in its frontmatter), empty when it is selected, against the catalog `models`. The file is not on disk. */
+async function problems(body, { draft = false, models = MODELS, faq } = {}) {
+  const entry = { id: DATA.slug, filePath: FILE, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...DATA, draft, faq }) };
   try {
     selectPublishedPosts([entry], { models, matcher: fab });
     return [];
@@ -194,7 +194,6 @@ test('nationwide delivery: the claim and its other wordings pass; another phrase
 test('the data\'s numbers in any notation, policy sentences without a number and technical numbers pass', async () => {
   for (const body of [
     // The data's values, written otherwise or in other words.
-    'Đổi trả trong 7 ngày.',
     'Đổi hàng trong 1 tuần.',
     'Mở cửa 8h–20h.',
     'Mở cửa 8 giờ sáng đến 8 giờ tối.',
@@ -312,6 +311,96 @@ test('a space between a number and "h" reads the same as none: a delivery time i
 test('"vĩnh viễn" blocks a shop service sentence only; a technical sentence passes the gate', async () => {
   for (const body of ['Bảo hành vĩnh viễn.', 'Giao hàng toàn quốc, bảo hành vĩnh viễn.', 'Đổi trả vĩnh viễn.', 'Hoàn tiền vĩnh viễn.']) await assertGateBlocks(body);
   for (const body of ['Nên mua nút thay thế có nỉ gắn liền để nỉ và nút bám chặt vĩnh viễn.', 'Bùi nhùi thép có thể làm hỏng vĩnh viễn cấu trúc bề mặt.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('a value the data writes passes a service sentence only through a claim holding every service word of its clause', async () => {
+  // "7 ngày" is the value of "Đổi mới trong 7 ngày." only, "1 năm" of "Bảo hành 1 năm." only.
+  for (const body of [
+    'Đổi trả trong 7 ngày.',
+    '- **Đổi trả trong 7 ngày.**',
+    '## Đổi trả trong 7 ngày',
+    '| A |\n|---|\n| Đổi trả trong 7 ngày. |',
+    'Đổi\n\ntrả 7 ngày.',
+    'Ghế bền, đổi trả trong 7 ngày.',
+    'Hoàn tiền trong 7 ngày.',
+    'Trả hàng trong 7 ngày.',
+    'Giao hàng trong 7 ngày.',
+    'Bảo hành 7 ngày.',
+    'Đổi mới trong 1 năm.',
+  ]) {
+    await assertGateBlocks(body);
+  }
+  for (const body of ['Đổi hàng trong 1 tuần.', 'Đổi hàng trong 7 ngày.', 'Đổi mới trong 7 ngày.', 'Bảo hành 1 năm.', 'Bảo hành 12 tháng.', 'Kho mở cửa 8h–20h.', 'Tư vấn 8h–21h.', 'Ghế giá từ 130.000 đồng.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+/** Whether `lines` block the question `q` itself as a policy-claim. */
+const blocksQuestion = (lines, q) => lines.some((l) => ruleOf(l) === 'policy-claim' && l.includes(`"${q}"`));
+
+test('a policy question passes only when the next sentence, in the block or the next block, is a stated claim on its topic', async () => {
+  const q = 'Bảo hành bao lâu?';
+  // [body, faq]: no answer, an answer on another topic or with another value, or not right after.
+  for (const [body, faq] of [
+    [q],
+    [`## ${q}`],
+    [`- **${q}**`],
+    [`| A |\n|---|\n| ${q} |`],
+    [`${q} Đổi mới trong 7 ngày.`],
+    [`${q} Bảo hành 2 năm.`],
+    [`## ${q}\n\nĐổi mới trong 7 ngày.`],
+    [`## ${q}\n\nMua ghế cho quán.\n\nBảo hành 1 năm.`],
+    [`| Hỏi | Đáp |\n|---|---|\n| ${q} | Đổi mới trong 7 ngày. |`],
+    [`- ${q}\n- Giao hàng toàn quốc.`],
+    ['Mua ghế cho quán.', [{ q, a: 'Đổi mới trong 7 ngày.' }]],
+    ['Mua ghế cho quán.', [{ q, a: 'Có, xem trang chính sách.' }]],
+    ['Bảo hành 1 năm.', [{ q: 'Ghế nhựa có bền không?', a: 'Ghế nhựa đúc dùng được lâu.' }, { q, a: 'Xem bên dưới.' }]],
+  ]) {
+    const lines = await problems(body, { faq });
+    assert.ok(blocksQuestion(lines, q), `${JSON.stringify([body, faq])} → ${JSON.stringify(lines)}`);
+  }
+  for (const [body, question] of [['Đổi trả thế nào? Đổi mới trong 7 ngày.', 'Đổi trả thế nào?'], ['Hoàn tiền không?', 'Hoàn tiền không?']]) {
+    const lines = await problems(body);
+    assert.ok(blocksQuestion(lines, question), `${body} → ${JSON.stringify(lines)}`);
+  }
+  // Answered right after by the claim, in the same block, the next block, cell, row, list item or FAQ answer.
+  for (const [body, faq] of [
+    [`## ${q}\n\nBảo hành 1 năm.`],
+    [`${q} Bảo hành 1 năm.`],
+    [`| Hỏi | Đáp |\n|---|---|\n| ${q} | Bảo hành 1 năm. |`],
+    [`| Hỏi |\n|---|\n| ${q} |\n| Bảo hành 1 năm. |`],
+    [`- ${q}\n- Bảo hành 1 năm.`],
+    ['### Có được đổi mới không?\n\nĐổi mới trong 7 ngày.'],
+    ['Mua ghế cho quán.', [{ q, a: 'Bảo hành 1 năm.' }]],
+    // Questions on no policy.
+    ['Chọn ghế nào cho quán nhỏ?'],
+    ['## Ghế công-xôn là ghế gì?\n\nGhế có khung uốn liền.'],
+    ['Mua ghế cho quán.', [{ q: 'Ghế nhựa có bền không?', a: 'Ghế nhựa đúc dùng được lâu.' }]],
+  ]) {
+    assert.deepEqual(await problems(body, { faq }), [], JSON.stringify([body, faq]));
+  }
+});
+
+test('no regression: the sentences of the PR #48 review table keep their result', async () => {
+  // B01–B07 and the owner's variants: blocked.
+  for (const body of [
+    'Giao hàng 8-22h.', 'Giao hàng 8h đến 22h.', 'Kho mở cửa 8h, đóng cửa trước 20h.', 'Kho mở cửa 8h, nghỉ đến 20h.', 'Tư vấn 8h, không đến 21h.', 'Kho mở cửa 8h. Không nhận khách trước 20h.',
+    'Đổi trả trong 30 ngày.', 'Bảo hành vĩnh viễn.',
+    'Giao hàng trong 48h.', 'Tiền cọc 500.000₫.', 'Tiền cọc 50 phần trăm.', 'Tiền cọc 500.000 đ.', 'Tiền cọc 30%.',
+    'Đổi trả, trong 30 ngày.', 'Shop ship trong 30 ngày.', 'Vận chuyển trong 30 ngày.', 'Giao trong 24 giờ.', 'Hoàn tiền 100%.',
+    'Giao trong 2 tuần.', 'Đổi mới trong ba ngày.', 'Giao trong vòng hai ngày.', 'Cọc 1tr.', 'Cọc 1 triệu.', 'Giảm 10%.', 'Miễn cước 5km.', 'Bảo hành 24 tháng.',
+    'Giá vận chuyển 130.000 đồng.', 'Giá cước 130.000 đồng.', 'Giá giao hàng 130.000 đồng.', 'Giá lắp đặt 130.000 đồng.', 'Phí ship 130.000 đồng.', 'Cước 130.000 đồng.', 'Tiền cọc 130.000 đồng.',
+    'Giao trong 48 h.', 'Giao hàng trong 24 h.', 'Giao hàng trong 48 giờ.',
+  ]) {
+    await assertGateBlocks(body);
+  }
+  // Passed then, pass now.
+  for (const body of [
+    'Bảo hành 1 năm.', 'Đổi mới trong 7 ngày.', 'Giao hàng toàn quốc.', 'Giá từ 55.000 đồng.', 'Giá từ 130.000 đồng.', 'Ghế giá từ 130.000 đồng.', 'Ghế cao 45 cm.',
+    'Năm 1926 Mart Stam thiết kế ghế Cantilever.', 'Nên mua nút thay thế có nỉ gắn liền để nỉ và nút bám chặt vĩnh viễn.', 'Bùi nhùi thép có thể làm hỏng vĩnh viễn cấu trúc bề mặt.', 'Kho mở cửa 8h–20h.', 'Giao lắp tận nhà.',
+  ]) {
     assert.deepEqual(await problems(body), [], body);
   }
 });

@@ -2,11 +2,18 @@
 // the gate the build runs (`checkPublishedPost` through selectPublishedPosts, with the catalog's
 // prices and the shared `findFabricated` matcher), sentence by sentence: every sentence the old topic
 // tests of tests/blog-content-gate.test.mjs block, their typography variants, the sentences they let
-// through, and the policy sentences most likely to slip. A sentence the old topics block and the
-// build's gate lets through is a claim of src/data/shop-policy.json as stated or one of its other
-// wordings (`stated-claim`), the claim with the data's value in another form (CLAIM_OTHER_FORM), a
-// sentence with no policy in it (OLD_OVERBLOCK), or a hole: listed in HOLES, so the old topics cannot
-// be removed while HOLES is not empty. Set GATE_TABLE=<path> to write the whole table.
+// through, and the policy sentences most likely to slip. Every sentence the old topics block is, for
+// the build's gate, one of:
+// - blocked too: listed in BLOCKED_BY_NEW, exactly;
+// - a claim of src/data/shop-policy.json as stated or one of its other wordings (`stated-claim`), the
+//   claim with the data's value in another form (CLAIM_OTHER_FORM), or a sentence with no policy in
+//   it (OLD_OVERBLOCK);
+// - a leftover: listed in LEFTOVERS, exactly, with the reason it passes. `needs-service-list`: a
+//   service the shop does not offer, blocked once the owner lists it in `notOffered` of the data
+//   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two blocks;
+//   `needs-decision`: a policy sentence without a number that only the owner can rule on.
+// A leftover patched, or a new one, fails until both lists are updated; the old topics stay until
+// LEFTOVERS is empty. Set GATE_TABLE=<path> to write the whole table.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +21,7 @@ import * as fab from './helpers/fabricated-content.mjs';
 import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { blogPostSchema } from '../src/lib/blog/schema.ts';
 import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
-import { BLOG_POLICY_TOPICS, checkPostContent } from '../src/lib/blog/content-gate.ts';
+import { BLOG_POLICY_TOPICS, checkPostContent, checkPublishedPost } from '../src/lib/blog/content-gate.ts';
 import { groupCatalog } from '../src/lib/catalog/group.ts';
 import { parseSnapshot } from '../src/lib/catalog/snapshot.ts';
 import { confirmedClaimTexts } from '../src/lib/shop-policy/shop-policy.ts';
@@ -101,78 +108,203 @@ async function compare(body) {
   return { oldRules, newRules: await newRules(html), statedClaimOnly: !exempt };
 }
 
-/** Old blocks, new passes, not only a stated claim of src/data/shop-policy.json. */
-const HOLES = [
-  'Đồng kiểm với shipper.',
-  '- **Đồng kiểm với shipper.**',
-  '## Đồng kiểm với shipper.',
-  '| A |\n|---|\n| Đồng kiểm với shipper. |',
+/**
+ * A list of services the shop does not offer, for the mechanism only: src/data/shop-policy.json has
+ * no `notOffered` until the owner writes one, so the build's gate blocks none of these phrases.
+ */
+const NOT_OFFERED_FIXTURE = [
+  { id: 'showroom', phrases: ['showroom', 'phòng trưng bày'] },
+  { id: 'giao-lap', phrases: ['giao lắp', 'giao và lắp', 'lắp đặt'] },
+  { id: 'dong-kiem', phrases: ['đồng kiểm'] },
+  { id: 'hoan-tien', phrases: ['hoàn tiền', 'đổi trả'] },
+];
+/** Every catalog price, as selectPublishedPosts passes them. */
+const PRICES = [...new Set(MODELS.flatMap((m) => [m.priceFrom, ...m.options.map((o) => o.priceFrom)]))];
+
+/** Rules of checkPublishedPost on `body` with NOT_OFFERED_FIXTURE as the list, the frontmatter as the build passes it. */
+async function fixtureRules(body) {
+  const html = await renderMarkdown(body);
+  const issues = checkPublishedPost({ file: FILE, html, frontmatter: [DATA.title, '', DATA.description] }, fab, { prices: PRICES, notOffered: NOT_OFFERED_FIXTURE });
+  return [...new Set(issues.map((i) => i.rule))];
+}
+
+/** Why a leftover passes the build's gate (see the header). */
+const REASONS = ['needs-service-list', 'cut-block', 'needs-decision'];
+
+/** Old blocks, new passes, not a stated claim, the claim in another form or a sentence without policy: [body, reason]. */
+const LEFTOVERS = [
+  ['Đồng kiểm với shipper.', 'needs-service-list'],
+  ['- **Đồng kiểm với shipper.**', 'needs-service-list'],
+  ['## Đồng kiểm với shipper.', 'needs-service-list'],
+  ['| A |\n|---|\n| Đồng kiểm với shipper. |', 'needs-service-list'],
+  ['Lỗi thì đổi mới.', 'needs-decision'],
+  ['- **Lỗi thì đổi mới.**', 'needs-decision'],
+  ['## Lỗi thì đổi mới.', 'needs-decision'],
+  ['| A |\n|---|\n| Lỗi thì đổi mới. |', 'needs-decision'],
+  ['Ghé showroom để ngồi thử.', 'needs-service-list'],
+  ['- **Ghé showroom để ngồi thử.**', 'needs-service-list'],
+  ['## Ghé showroom để ngồi thử.', 'needs-service-list'],
+  ['| A |\n|---|\n| Ghé showroom để ngồi thử. |', 'needs-service-list'],
+  ['Giao lắp tận quán.', 'needs-service-list'],
+  ['- **Giao lắp tận quán.**', 'needs-service-list'],
+  ['## Giao lắp tận quán.', 'needs-service-list'],
+  ['| A |\n|---|\n| Giao lắp tận quán. |', 'needs-service-list'],
+  ['Giao & lắp trong ngày.', 'needs-service-list'],
+  ['- **Giao & lắp trong ngày.**', 'needs-service-list'],
+  ['## Giao & lắp trong ngày.', 'needs-service-list'],
+  ['| A |\n|---|\n| Giao & lắp trong ngày. |', 'needs-service-list'],
+  ['Lắp đặt tại chỗ cho quán.', 'needs-service-list'],
+  ['- **Lắp đặt tại chỗ cho quán.**', 'needs-service-list'],
+  ['## Lắp đặt tại chỗ cho quán.', 'needs-service-list'],
+  ['| A |\n|---|\n| Lắp đặt tại chỗ cho quán. |', 'needs-service-list'],
+  ['<span>show&#114;oom</span>', 'needs-service-list'],
+  ['| Đặt | cọc |\n|---|---|\n| a | b |', 'cut-block'],
+  ['Được kiểm\n\nhàng.', 'cut-block'],
+  ['- Lỗi thì đổi\n- mới.', 'cut-block'],
+  ['Giao\n\nlắp tận quán.', 'cut-block'],
+  ['| Lắp đặt | tại chỗ |\n|---|---|\n| a | b |', 'needs-service-list'],
+  ['Có giá\n\nsỉ.', 'cut-block'],
+  ['- Giá\n- sỉ từ 10 ghế.', 'cut-block'],
+  ['| Giá | sỉ |\n|---|---|\n| a | b |', 'cut-block'],
+  ['Shop giao, lắp bàn ghế.', 'needs-service-list'],
+  ['giao/lắp', 'needs-service-list'],
+  ['giao,lắp', 'needs-service-list'],
+  ['giao - lắp', 'needs-service-list'],
+  ['giao & lắp', 'needs-service-list'],
+  ['giao và lắp', 'needs-service-list'],
+  ['Đổi, trả ghế nào cũng phải đo lại.', 'needs-service-list'],
+  ['đồng kiểm', 'needs-service-list'],
+  ['Đồng kiểm.', 'needs-service-list'],
+  ['Shop hỗ trợ đồng kiểm tra sản phẩm cùng shipper.', 'needs-service-list'],
+  ['Màu đồng kiểm với shipper.', 'needs-service-list'],
+  ['đổi mới', 'needs-decision'],
+  ['Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.', 'cut-block'],
+  ['Giao lắp tận nhà.', 'needs-service-list'],
+  ['Đồng kiểm với shipper trước khi nhận.', 'needs-service-list'],
+  ['Đồng kiểm hàng khi nhận.', 'needs-service-list'],
+  ['Ghé showroom.', 'needs-service-list'],
+  ['Showroom ở Bình Dương.', 'needs-service-list'],
+  ['Có phòng trưng bày tại Bình Dương.', 'needs-service-list'],
+  ['Hoàn tiền nếu không vừa ý.', 'needs-service-list'],
+  ['Tiền cọc tuỳ đơn.', 'needs-decision'],
+  ['Đổi trả dễ dàng.', 'needs-service-list'],
+];
+
+/** Old blocks, new blocks too. */
+const BLOCKED_BY_NEW = [
+  'Có COD toàn bộ đơn.',
+  '- **Có COD toàn bộ đơn.**',
+  '## Có COD toàn bộ đơn.',
+  '| A |\n|---|\n| Có COD toàn bộ đơn. |',
+  'Thanh toán khi nhận hàng.',
+  '- **Thanh toán khi nhận hàng.**',
+  '## Thanh toán khi nhận hàng.',
+  '| A |\n|---|\n| Thanh toán khi nhận hàng. |',
+  'Đặt cọc 30% khi chốt đơn.',
+  '- **Đặt cọc 30% khi chốt đơn.**',
+  '## Đặt cọc 30% khi chốt đơn.',
+  '| A |\n|---|\n| Đặt cọc 30% khi chốt đơn. |',
+  'Được kiểm hàng trước khi trả tiền.',
+  '- **Được kiểm hàng trước khi trả tiền.**',
+  '## Được kiểm hàng trước khi trả tiền.',
+  '| A |\n|---|\n| Được kiểm hàng trước khi trả tiền. |',
   'Đổi trả trong 7 ngày.',
   '- **Đổi trả trong 7 ngày.**',
   '## Đổi trả trong 7 ngày.',
   '| A |\n|---|\n| Đổi trả trong 7 ngày. |',
-  'Lỗi thì đổi mới.',
-  '- **Lỗi thì đổi mới.**',
-  '## Lỗi thì đổi mới.',
-  '| A |\n|---|\n| Lỗi thì đổi mới. |',
+  'Bảo hành 2 năm.',
+  '- **Bảo hành 2 năm.**',
+  '## Bảo hành 2 năm.',
+  '| A |\n|---|\n| Bảo hành 2 năm. |',
   'Bảo hành bao lâu?',
   '- **Bảo hành bao lâu?**',
   '## Bảo hành bao lâu?',
   '| A |\n|---|\n| Bảo hành bao lâu? |',
-  'Ghé showroom để ngồi thử.',
-  '- **Ghé showroom để ngồi thử.**',
-  '## Ghé showroom để ngồi thử.',
-  '| A |\n|---|\n| Ghé showroom để ngồi thử. |',
-  'Giao lắp tận quán.',
-  '- **Giao lắp tận quán.**',
-  '## Giao lắp tận quán.',
-  '| A |\n|---|\n| Giao lắp tận quán. |',
-  'Giao & lắp trong ngày.',
-  '- **Giao & lắp trong ngày.**',
-  '## Giao & lắp trong ngày.',
-  '| A |\n|---|\n| Giao & lắp trong ngày. |',
-  'Lắp đặt tại chỗ cho quán.',
-  '- **Lắp đặt tại chỗ cho quán.**',
-  '## Lắp đặt tại chỗ cho quán.',
-  '| A |\n|---|\n| Lắp đặt tại chỗ cho quán. |',
-  '<span>show&#114;oom</span>',
-  '| Đặt | cọc |\n|---|---|\n| a | b |',
-  'Được kiểm\n\nhàng.',
+  'Có giá sỉ cho quán.',
+  '- **Có giá sỉ cho quán.**',
+  '## Có giá sỉ cho quán.',
+  '| A |\n|---|\n| Có giá sỉ cho quán. |',
+  'Giá sỉ từ 10 ghế.',
+  '- **Giá sỉ từ 10 ghế.**',
+  '## Giá sỉ từ 10 ghế.',
+  '| A |\n|---|\n| Giá sỉ từ 10 ghế. |',
+  'Đặt\ncọc 30%.',
+  'Đặt\r\ncọc 30%.',
+  'Đặt&nbsp;cọc 30%.',
+  'Đặt cọc 30%.',
+  'Đặt cọc 30%.',
+  'Đặt\tcọc 30%.',
+  'Đặt cọc 30%.',
+  'Đặt cọc 30%.',
+  '&#272;&#7863;t c&#7885;c 30%.',
+  '- **Đặt\n  cọc** 30%.',
+  '> Đặt\n> cọc 30%.',
+  'Shop có show&#114;oom.',
+  'Shop có show&#x72;oom.',
+  'Shop có show&#X72;oom.',
+  'Không\nBảo hành 1 năm.',
+  'Không&#10;&#10;Bảo hành 1 năm.',
+  'Không&NewLine;&NewLine;Bảo hành 1 năm.',
+  'Không  Bảo hành 1 năm.',
+  'Không&#124; Bảo hành 1 năm.',
+  'Không&nbsp;Bảo hành 1 năm.',
+  '> Không\n> Bảo hành 1 năm.',
+  '> Không\nBảo hành 1 năm.',
+  '- Không\n  Bảo hành 1 năm.',
+  '**Không**\nbảo hành 1 năm.',
+  'Không​Bảo hành 1 năm.',
+  'Đặt <em>cọc</em> 30%.',
+  '<p>Đặt <strong>c</strong>ọc 30%.</p>',
+  'Shop có show<span>room</span>.',
+  'Shop có <a href="/x">show</a>room.',
+  'Shop có show‎room.',
+  'Shop có show‏room.',
+  'Shop có show​room.',
+  'Shop có show⁠room.',
+  'Shop có show­room.',
+  'Shop có show&shy;room.',
+  'Shop có show﻿room.',
+  'Shop có show͏room.',
+  'Shop có show⁦room.',
+  'đ͏ặt cọc 30%',
+  'đặt cọ&NegativeThinSpace;c 30%',
+  'Đặt&NegativeThinSpace;cọc 30%.',
+  'Đặt​cọc 30%.',
+  'Đặt⁠cọc 30%.',
+  'Đặt­cọc 30%.',
+  'đặt c‍ọc 30%',
+  'Đặt\n\ncọc 30%.',
+  '- Đặt\n- cọc 30%.',
+  '## Đặt\ncọc 30%.',
+  'Đặt-cọc 30%.',
+  'Đặt_cọc 30%.',
+  'Đặt — cọc 30%.',
+  'Đặt -\n\ncọc 30%.',
+  'COD',
+  'Thanh toán COD.',
+  'Có COD.',
+  '- thanh toán\n- khi nhận hàng',
   'Đổi\n\ntrả 7 ngày.',
-  '- Lỗi thì đổi\n- mới.',
-  'Giao\n\nlắp tận quán.',
-  '| Lắp đặt | tại chỗ |\n|---|---|\n| a | b |',
-  'Có giá\n\nsỉ.',
-  '- Giá\n- sỉ từ 10 ghế.',
-  '| Giá | sỉ |\n|---|---|\n| a | b |',
-  'Shop giao, lắp bàn ghế.',
-  'giao/lắp',
-  'giao,lắp',
-  'giao - lắp',
-  'giao & lắp',
-  'giao và lắp',
-  'Đổi, trả ghế nào cũng phải đo lại.',
-  'đồng kiểm',
-  'Đồng kiểm.',
-  'Đồng kiểm với shipper.',
-  'Shop hỗ trợ đồng kiểm tra sản phẩm cùng shipper.',
-  'Màu đồng kiểm với shipper.',
-  'đổi mới',
-  'Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.',
-  'Giao lắp tận nhà.',
-  'Đồng kiểm với shipper trước khi nhận.',
-  'Đồng kiểm hàng khi nhận.',
-  'Ghé showroom.',
-  'Showroom ở Bình Dương.',
-  'Có phòng trưng bày tại Bình Dương.',
-  'Hoàn tiền nếu không vừa ý.',
-  'Tiền cọc tuỳ đơn.',
-  'Đổi trả dễ dàng.',
+  'Shop hỗ trợ đổi/trả trong 30 ngày.',
+  'Shop hỗ trợ đổi và trả trong 30 ngày.',
+  'Shop hỗ trợ đổi & trả trong 30 ngày.',
+  'Shop nhận đặt/cọc 50%.',
+  'Shop nhận đặt & cọc 50%.',
+  'Shop nhận đặt và cọc 50%.',
+  'Không bảo hành 1 năm.',
+  'Bảo hành 1 năm cho khung, 2 năm cho nệm.',
+  'Shop không có showroom.',
+  'Không có showroom ở TP.HCM.',
+  'Đặt\n\nBảo hành 1 năm.\n\ncọc 30%.',
+  'Thanh toán COD toàn quốc.',
+  'Trả hàng miễn phí.',
 ];
 
 const describe = (body) => JSON.stringify(body);
+const unique = (bodies) => [...new Set(bodies)].sort();
 
-test('old topics vs the build gate: every sentence the old topics block is blocked by the build gate, a stated claim of the data, or a listed hole', async () => {
+/** Every row of the comparison, with its kind. */
+const ROWS = await (async () => {
   const rows = [];
   for (const [group, body] of BLOCKED_BY_OLD) {
     const r = await compare(body);
@@ -184,32 +316,48 @@ test('old topics vs the build gate: every sentence the old topics block is block
   for (const body of VALID) rows.push({ group: 'valid (old passes)', body, ...(await compare(body)) });
   for (const body of NEW_STRICTER) rows.push({ group: 'old trade-off (old passes)', body, ...(await compare(body)) });
   for (const row of rows.slice(BLOCKED_BY_OLD.length)) row.kind = row.oldRules.length > 0 ? 'old-blocks-valid' : row.newRules.length > 0 ? 'new-only' : 'both-pass';
+  return rows;
+})();
+const bodiesOf = (kind) => unique(ROWS.filter((r) => r.kind === kind).map((r) => r.body));
 
+test('old topics vs the build gate: every sentence the old topics block is blocked, a stated claim, the claim in another form, no policy, or a leftover', () => {
   if (process.env.GATE_TABLE) {
-    const counts = Object.entries(Object.groupBy(rows, (r) => r.kind)).map(([k, v]) => `${k}: ${v.length}`).join(', ');
-    const lines = rows.map((r) => [r.kind.padEnd(16), (r.oldRules.join(',') || 'PASS').padEnd(28), (r.newRules.join(',') || 'PASS').padEnd(28), r.group.padEnd(30), describe(r.body)].join(' | '));
-    writeFileSync(process.env.GATE_TABLE, [`rows: ${rows.length}; ${counts}`, ['kind'.padEnd(16), 'old (checkPostContent)'.padEnd(28), 'new (checkPublishedPost)'.padEnd(28), 'group'.padEnd(30), 'body'].join(' | '), ...lines, ''].join('\n'));
+    const reason = new Map(LEFTOVERS);
+    const counts = Object.entries(Object.groupBy(ROWS, (r) => r.kind)).map(([k, v]) => `${k}: ${v.length}`).join(', ');
+    const lines = ROWS.map((r) => [r.kind.padEnd(16), (r.oldRules.join(',') || 'PASS').padEnd(28), (r.newRules.join(',') || 'PASS').padEnd(28), (reason.get(r.body) ?? '').padEnd(18), r.group.padEnd(30), describe(r.body)].join(' | '));
+    writeFileSync(process.env.GATE_TABLE, [`rows: ${ROWS.length}; ${counts}`, ['kind'.padEnd(16), 'old (checkPostContent)'.padEnd(28), 'new (checkPublishedPost)'.padEnd(28), 'reason'.padEnd(18), 'group'.padEnd(30), 'body'].join(' | '), ...lines, ''].join('\n'));
   }
-
   // Positive controls: the old topics are all exercised, and the comparison sees both sides.
   assert.deepEqual(Object.keys(FORBIDDEN).sort(), BLOG_POLICY_TOPICS.map((t) => t.topic).sort());
   for (const [, body] of BLOCKED_BY_OLD) {
-    assert.ok(rows.find((r) => r.body === body).oldRules.some((x) => x.startsWith('policy:')), `old topics block ${describe(body)}`);
+    assert.ok(ROWS.find((r) => r.body === body).oldRules.some((x) => x.startsWith('policy:')), `old topics block ${describe(body)}`);
   }
-  assert.ok(rows.some((r) => r.kind === 'both-block') && rows.some((r) => r.kind === 'stated-claim'));
-  for (const body of [...CLAIM_OTHER_FORM, ...OLD_OVERBLOCK]) assert.ok(rows.some((r) => r.body === body && ['claim-other-form', 'old-overblock'].includes(r.kind)), describe(body));
-  for (const body of NEW_STRICTER) assert.equal(rows.find((r) => r.body === body).kind, 'new-only', describe(body));
+  assert.ok(ROWS.some((r) => r.kind === 'both-block') && ROWS.some((r) => r.kind === 'stated-claim'));
+  for (const body of [...CLAIM_OTHER_FORM, ...OLD_OVERBLOCK]) assert.ok(ROWS.some((r) => r.body === body && ['claim-other-form', 'old-overblock'].includes(r.kind)), describe(body));
+  for (const body of NEW_STRICTER) assert.equal(ROWS.find((r) => r.body === body).kind, 'new-only', describe(body));
   // Valid sentences: neither gate blocks them.
-  assert.deepEqual(rows.filter((r) => r.group.startsWith('valid') && r.kind !== 'both-pass').map((r) => [r.body, r.oldRules, r.newRules]), []);
-  // The holes, exactly.
-  assert.deepEqual(rows.filter((r) => r.kind === 'HOLE').map((r) => r.body), HOLES);
+  assert.deepEqual(ROWS.filter((r) => r.group.startsWith('valid') && r.kind !== 'both-pass').map((r) => [r.body, r.oldRules, r.newRules]), []);
 });
 
-test('the build gate keeps blocking what it blocks today among the old topics\' sentences', async () => {
-  const blocked = [];
-  for (const [, body] of BLOCKED_BY_OLD) if ((await compare(body)).newRules.length > 0) blocked.push(body);
-  assert.ok(blocked.length > 0);
-  for (const s of ['Có COD toàn bộ đơn.', 'Thanh toán khi nhận hàng.', 'Đặt cọc 30% khi chốt đơn.', 'Được kiểm hàng trước khi trả tiền.', 'Bảo hành 2 năm.', 'Có giá sỉ cho quán.', 'Giá sỉ từ 10 ghế.', 'Không có showroom ở TP.HCM.']) {
-    assert.ok(blocked.includes(s), s);
+test('blocked by the build gate: exactly the listed sentences of the old topics, markup, typography and block cuts included', () => {
+  assert.deepEqual(bodiesOf('both-block'), unique(BLOCKED_BY_NEW));
+});
+
+test('leftovers: exactly the listed sentences, each with a known reason', () => {
+  for (const [body, reason] of LEFTOVERS) assert.ok(REASONS.includes(reason), `${describe(body)}: ${reason}`);
+  assert.equal(new Set(LEFTOVERS.map(([body]) => body)).size, LEFTOVERS.length, 'each leftover listed once');
+  assert.deepEqual(bodiesOf('HOLE'), unique(LEFTOVERS.map(([body]) => body)));
+});
+
+test('leftovers by reason', () => {
+  const counts = Object.fromEntries(REASONS.map((r) => [r, LEFTOVERS.filter(([, reason]) => reason === r).length]));
+  assert.deepEqual(counts, { 'needs-service-list': 41, 'cut-block': 8, 'needs-decision': 6 });
+});
+
+test('a list of services the shop does not offer blocks exactly the leftovers waiting for it: needs-service-list and nothing else', async () => {
+  for (const [body, reason] of LEFTOVERS) {
+    const rules = await fixtureRules(body);
+    if (reason === 'needs-service-list') assert.ok(rules.includes('policy-not-offered'), `${describe(body)} → ${JSON.stringify(rules)}`);
+    else assert.deepEqual(rules, [], `${describe(body)} (${reason})`);
   }
 });
