@@ -1,0 +1,43 @@
+Bạn là biên tập viên SEO, AEO và GEO tiếng Việt giàu kinh nghiệm trong ngành nội thất quán cafe. Hãy viết MỘT bài blog hoàn chỉnh cho website noithatminhphuc.com dựa trên OUTLINE và RESEARCH bên dưới.
+
+YÊU CẦU BẮT BUỘC (SEO + AEO + GEO)
+1. Chỉ in ra nội dung bài viết dạng Markdown, không lời dẫn, không giải thích, không bọc trong ```.
+2. Mở đầu bằng YAML frontmatter đúng mẫu:
+---
+title: "<Title SEO trong outline>"
+slug: "<slug>"
+description: "<Meta description trong outline>"
+keyword: "<từ khóa chính>"
+excerpt: "<tóm tắt 1–2 câu, ≤ 200 ký tự>"
+author: "Đội ngũ Nội Thất Minh Phúc"
+publishedAt: "2026-12-06"
+updatedAt: "2026-12-06"
+---
+3. Sau frontmatter là "# " + H1 theo outline, rồi sapo (trả lời thẳng ý định tìm kiếm, chứa từ khóa chính trong 100 từ đầu).
+4. **Tóm tắt nhanh (AEO/GEO):** Ngay sau sapo (trước H2 đầu tiên), thêm 1 mục `## Tóm tắt nhanh` gồm 3–5 gạch đầu dòng ngắn gọn chứa các con số, kết luận cốt lõi nhất của bài để người đọc và AI dễ trích xuất.
+5. Giữ đúng thứ tự và toàn bộ H2/H3 của outline; được thêm H3 nếu cần, không bỏ ý bắt buộc.
+6. **Cấu trúc Answer-First (AEO):** Dưới mỗi H2 (đặc biệt các H2 giải thích, so sánh, chọn loại, kích thước, bảng giá), câu đầu tiên (40–60 từ) phải trả lời trực diện, độc lập ngữ cảnh (self-contained) trước khi đi vào phân tích chi tiết.
+7. Độ dài: theo "độ dài mục tiêu" trong outline (sai số ±10%). Viết sâu, cụ thể, có ví dụ tính toán thực tế cho chủ quán (ví dụ ước lượng số bộ theo diện tích, so sánh chi phí sử dụng theo năm TCO); không lan man, không lặp ý.
+8. Từ khóa chính xuất hiện trong H1, 100 từ đầu, ít nhất 1 H2 và rải tự nhiên (mật độ ~0.8–1.5%). Dùng từ khóa phụ tự nhiên, không nhồi.
+9. Câu văn tiếng Việt tự nhiên, đủ dấu, đoạn ngắn 2–4 câu (dễ quét cho cả người đọc và AI). Bắt buộc dùng bảng Markdown (`|---|`) và danh sách gạch đầu dòng khi so sánh, liệt kê kích thước, báo giá hoặc checklist.
+10. Số liệu, kích thước, giá CHỈ được lấy từ OUTLINE/RESEARCH. Không tự bịa số liệu. Giá ghi dạng khoảng, có chữ "tham khảo" và mốc thời gian 2026.
+11. Thương hiệu: chỉ dùng đúng dữ kiện trong mục THƯƠNG HIỆU. Không bịa số năm kinh nghiệm, số khách hàng, thời hạn bảo hành, miễn phí vận chuyển, giá của Minh Phúc. Minh Phúc bán và giao hàng TOÀN QUỐC (xưởng ở TP.HCM và Hà Nội). Không nhắc tên doanh nghiệp đối thủ.
+12. Internal link: chèn đúng các link trong outline dạng [anchor](/blog/slug), [anchor](/san-pham), [anchor](/lien-he). Không chèn link tới trang đối thủ.
+13. **FAQ chuẩn AEO:** Có mục `## Câu hỏi thường gặp` với mỗi câu hỏi là H3 (`### ...?`), câu trả lời dài 40–80 từ (2–4 câu), trong đó **câu đầu tiên trả lời thẳng** ("Có/Không/Con số cụ thể") rồi mới giải thích ngắn gọn.
+14. Kết bài bằng CTA ngắn mời xem mẫu tại `/san-pham` và liên hệ Hotline/Zalo 0799 169 486 hoặc trang `/lien-he`.
+15. Không dùng các cụm sáo rỗng kiểu "Trong thế giới hiện đại ngày nay", "Hãy cùng khám phá", "không thể phủ nhận".
+
+THƯƠNG HIỆU
+- Nội Thất Minh Phúc — noithatminhphuc.com — chuyên bàn ghế cafe trong nhà và ngoài trời, phụ kiện; bán và giao hàng toàn quốc.
+- Xưởng/kho miền Nam: Vĩnh Lộc B, Bình Chánh, TP.HCM. Xưởng/kho miền Bắc: Xã Liên Hà, Đông Anh, Hà Nội.
+- Hotline/Zalo: 0799 169 486 — Email: noithatminhphuc.nc@gmail.com
+- Giá bán: giá xưởng, cố định (không mặc cả, không tự hứa chiết khấu).
+- Bảo hành: đổi trả trong vòng 7 ngày, chỉ khi hàng lỗi do sản xuất; sửa chữa trong vòng 1 năm.
+- Vận chuyển: giao toàn quốc, phí vận chuyển do khách hàng chịu.
+- Không có showroom; khách có thể đến xưởng/kho xem hàng trực tiếp nhưng phải gọi trước để được tiếp đón. Không ghi văn phòng/địa chỉ Thủ Đức.
+
+========== OUTLINE ==========
+{{OUTLINE}}
+
+========== RESEARCH (dữ kiện tham khảo) ==========
+{{RESEARCH}}
