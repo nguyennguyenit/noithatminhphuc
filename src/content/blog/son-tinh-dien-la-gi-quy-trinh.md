@@ -33,7 +33,7 @@ Trước khi sơn, chi tiết được làm sạch bằng chất tẩy kiềm y�
 
 Xử lý hóa học bề mặt giúp lớp sơn bột bám tốt trên kim loại trơn hoặc khó bám. Với nền thép, bề mặt thường được xử lý bằng phốt phát sắt hoặc phốt phát kẽm để tăng độ bám và chống ăn mòn.
 
-Trong một số ứng dụng cần loại bỏ các tạp chất vô cơ như gỉ sét, vảy cán và oxit cắt laser, phương pháp tiền xử lý này được ưu tiên.
+Xử lý cơ học thì khác: dùng vật liệu mài để chà hoặc mài làm sạch bề mặt; trong một số ứng dụng cần loại gỉ sét, vảy cán và oxit cắt laser, xử lý cơ học là phương pháp được ưu tiên.
 
 ### Chất bẩn còn sót lại ảnh hưởng thế nào?
 
@@ -63,8 +63,8 @@ Một lớp phủ có thể đạt độ dày khoảng 50 đến 100 μm. Theo [
 
 | Thông số | Mức tham chiếu chung trong quy trình | Interpon 600 |
 |---|---|---|
-| Độ dày lớp sơn | Một lớp phủ có thể đạt khoảng 50 đến 100 μm | Độ dày màng khuyến nghị 60 - 90 μm |
-| Nhiệt độ và lịch sấy | Sấy trong lò ở 110 đến 250 °C; lớp sơn bột nóng chảy và liên kết ngang hóa học ở nhiệt độ chi tiết 160 đến 200 °C | 20-25 phút ở 180°C hoặc 10-15 phút ở 200°C |
+| Độ dày lớp sơn | Một lớp phủ có thể đạt khoảng 50 đến 100 μm | Interpon 600: độ dày màng khuyến nghị 60 - 90 μm |
+| Nhiệt độ và lịch sấy | Sấy trong lò ở 110 đến 250 °C; lớp sơn bột nóng chảy và liên kết ngang hóa học ở nhiệt độ chi tiết 160 đến 200 °C | Lịch sấy Interpon 600: 20-25 phút ở 180°C hoặc 10-15 phút ở 200°C, tính theo nhiệt độ vật |
 
 ### Vì sao màu sơn có thể chênh nhẹ giữa các lô?
 
@@ -82,7 +82,7 @@ Cách phủ sơn bột cho lớp sơn đều, không chảy và không võng.
 
 ### Thời gian sấy của một dòng sơn bột cụ thể kéo dài bao lâu?
 
-Với Interpon 600, lịch sấy là 20-25 phút ở 180°C hoặc 10-15 phút ở 200°C.
+Với Interpon 600, lịch sấy là 20-25 phút ở 180°C hoặc 10-15 phút ở 200°C, tính theo nhiệt độ vật (nhiệt độ của chính chi tiết được sấy).
 
 ### Bột phun thừa trong quá trình sơn được xử lý thế nào?
 
