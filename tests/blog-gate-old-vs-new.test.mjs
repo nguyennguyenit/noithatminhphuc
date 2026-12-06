@@ -12,7 +12,10 @@
 //   service the shop does not offer, blocked once the owner lists it in `notOffered` of the data
 //   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two table cells (a
 //   cell is a field of its row, never read as one sentence with the next: "| Vị trí đặt | Cọc trang
-//   trí |" passes; a phrase cut between paragraphs or list items is read as the uncut sentence);
+//   trí |" passes; a phrase cut between paragraphs or list items is read as the uncut sentence).
+//   The two remaining holes ("| Đặt | cọc |", "| Giá | sỉ |") are pinned: the old topics still
+//   block them, the build's gate does not; a later PR should detect a phrase across a cell edge
+//   only when both cells are a single word (or by the column header), never by joining every cell;
 //   `needs-decision`: a policy sentence without a number that only the owner can rule on. Where a
 //   sentence ends is src/lib/blog/sentence-boundary.ts, tested on its own generated table in
 //   tests/blog-gate-sentence-boundary.test.mjs.
@@ -401,5 +404,26 @@ test('punctuation right after a question mark: the question stays a policy quest
   for (const [body, expected] of AFTER_QUESTION_MARK) {
     const { newRules: rules } = await compare(body);
     assert.equal(rules.length > 0 ? 'block' : 'pass', expected, `${describe(body)} → ${JSON.stringify(rules)}`);
+  }
+});
+
+/**
+ * Known leftovers, kept on Trà's decision (07/12 00:27): a policy phrase cut between two table
+ * cells is not read as the uncut sentence. Joining every cell would also block the valid table
+ * "| Vị trí đặt | Cọc trang trí |", which the existing tests require to pass; a false block of a
+ * published post is worse than leaving these two through. The old topics still block them, and
+ * stay until LEFTOVERS is empty. A later PR should detect a phrase across a cell edge only when
+ * both cells are a single word (or by the column header), never by joining every cell.
+ */
+const CUT_TABLE_CELLS = [
+  ['| Đặt | cọc |\n|---|---|\n| a | b |', 'policy:dat-coc'],
+  ['| Giá | sỉ |\n|---|---|\n| a | b |', 'policy:gia-si'],
+];
+
+test('known, waiting for a later PR: a policy phrase cut between two table cells still passes the build gate; the old topics still block it', async () => {
+  for (const [body, topic] of CUT_TABLE_CELLS) {
+    const r = await compare(body);
+    assert.deepEqual(r.newRules, [], `${describe(body)} passes the build gate`);
+    assert.ok(r.oldRules.includes(topic), `${describe(body)} is blocked by the old topics`);
   }
 });
