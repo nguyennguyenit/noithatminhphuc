@@ -25,9 +25,9 @@ test('home, hub, categories and ghế xếp use the keyword title, the brand onc
     ['index.html', 'Bàn ghế cafe'],
     ['san-pham/index.html', 'Bàn ghế cafe'],
     ...Object.entries(CATEGORIES).map(([slug, cat]) => [`san-pham/${slug}/index.html`, cat.name]),
-    [FOLDING, 'Ghế xếp'],
+    [FOLDING, 'Ghế xếp cafe'],
   ];
-  assert.ok(pages.length >= 8, `pages checked: ${pages.length}`);
+  assert.ok(pages.length >= 7, `pages checked: ${pages.length}`);
   for (const [file, name] of pages) {
     const root = page(file);
     const heading = `${name} ${TAIL}`;
@@ -47,6 +47,25 @@ test('home, hub, categories and ghế xếp use the keyword title, the brand onc
   assert.notEqual(descOf(home), descOf(hub), 'home and hub descriptions differ');
   assert.match(descOf(home), /bàn ghế cafe/i);
   assert.match(descOf(home), /giá từ \d{1,3}(\.\d{3})* đ/);
+});
+
+// The keyword each page targets, in its <title> and its visible <h1> (case-insensitive), with no
+// price figure: the keywords are words, never a "từ X đ" claim in a heading.
+test('home, ghế cafe, bàn cafe and ghế xếp carry their own keyword in both title and H1', () => {
+  const keywords = [
+    ['index.html', 'bàn ghế cafe'],
+    ['san-pham/ghe-cafe/index.html', 'ghế cafe'],
+    ['san-pham/ban-cafe/index.html', 'bàn cafe'],
+    [FOLDING, 'ghế xếp cafe'],
+  ];
+  for (const [file, keyword] of keywords) {
+    const root = page(file);
+    for (const [where, text] of [['title', titleOf(root)], ['h1', h1Of(root)]]) {
+      assert.ok(text.toLocaleLowerCase('vi').includes(keyword), `${file}: ${where} "${text}" lacks "${keyword}"`);
+      assert.doesNotMatch(text, /\d/, `${file}: ${where} has a figure`);
+    }
+    assert.equal(root.querySelectorAll('h1').length, 1, `${file}: one h1`);
+  }
 });
 
 test('every built page has its own meta description, and no title or h1 shows a supplier suffix', () => {

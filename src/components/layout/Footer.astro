@@ -1,7 +1,7 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { confirmedFact, contact, locations, shopHours } from '@/config/site';
+import { contact, shopHours, siteSummary, workshopAddress, workshops } from '@/config/site';
 import { MENU_LINKS } from '@lib/navigation';
 import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
 import { buildYear, copyText, templateOf } from '@lib/copy-text';
@@ -16,8 +16,6 @@ const supportLinks = [
 ];
 
 const copyright = copyText`© ${buildYear(new Date().getFullYear())} Nội Thất Minh Phúc`;
-// Addresses stay hidden until the shop confirms them (src/config/site.ts).
-const places = confirmedFact(locations) ?? [];
 const hours = shopHours();
 ---
 
@@ -26,7 +24,7 @@ const hours = shopHours();
     <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
       <div class="flex max-w-xs flex-col gap-4">
         <Logo inverse />
-        <p class="leading-relaxed">Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.</p>
+        <p class="leading-relaxed">{siteSummary}</p>
       </div>
       <div class="flex flex-col gap-2.5">
         <h2 class="font-semibold text-cream">Sản phẩm</h2>
@@ -50,13 +48,19 @@ const hours = shopHours();
       </div>
     </div>
 
-    {places.length > 0 && (
-      <ul class="grid grid-cols-1 gap-3 border-t border-cream/15 pt-6 md:grid-cols-3">
-        {places.map((location) => (
-          <li><span class="font-medium text-cream">{location.type}:</span> {location.address}</li>
+    <div class="flex flex-col gap-3 border-t border-cream/15 pt-6" data-workshops>
+      <h2 class="font-semibold text-cream">Xưởng</h2>
+      <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {workshops.map((workshop) => (
+          <li class="flex flex-col gap-1" data-workshop>
+            <span class="font-medium text-cream">{workshop.name}</span>
+            <span>{workshopAddress(workshop)}</span>
+            <span>Hotline: <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a></span>
+            <a href={workshop.mapUrl} target="_blank" rel="noopener noreferrer" class="text-cream/80 underline hover:text-cream">Xem {workshop.name} trên Google Maps</a>
+          </li>
         ))}
       </ul>
-    )}
+    </div>
 
     <div class="flex flex-wrap justify-between gap-3 border-t border-cream/15 pt-6">
       <span data-copy-template={templateOf(copyright)}>{String(copyright)}</span>

@@ -19,7 +19,7 @@ export const NAV_CATEGORIES: NavCategory[] = CATEGORY_ORDER.map((slug) => ({
 }));
 
 /** Display priority of the café menu (design order). Ordering only, never a filter. */
-export const CAFE_MENU_PRIORITY: readonly string[] = ['ghe-cafe', 'ban-cafe', 'ban-ghe-ngoai-troi', 'xe-quay-cafe', 'phu-kien'];
+export const CAFE_MENU_PRIORITY: readonly string[] = ['ghe-cafe', 'ban-cafe', 'xe-quay-cafe', 'phu-kien'];
 
 /**
  * Categories in menu order: those named in `priority` first (in that order), then every other

@@ -135,7 +135,7 @@ curl -s $S/lien-he | tr '\n' ' ' | grep -o '<form[^>]*id="contact-form"[^>]*>'  
 curl -s $S/lien-he | grep -c 'Form tạm thời chưa nhận tin'                      # 0
 curl -s $S/build-info.json | head -c 300        # catalogSource "live", builtAt mới
 curl -sI $S/san-pham/ghe | grep -i -E '^HTTP|location'        # 301 -> /san-pham/ghe-cafe/ (public/_redirects)
-curl -sI $S/san-pham/ban-ghe-ngoai-troi/abc | grep -i -E '^HTTP|location'  # 301 -> /san-pham/ban-ghe-ngoai-troi/
+curl -sI $S/san-pham/ban-ghe-ngoai-troi/ | grep -i -E '^HTTP|location'  # 301 -> /san-pham/ (danh mục ngoài trời đã gỡ)
 curl -sI https://noithatminhphuc.com/ | grep -i -E '^HTTP|location'  # 301 -> www
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'content-type: application/json' -d '{}' $S/api/pos-webhook   # 401 (không secret)
 ```

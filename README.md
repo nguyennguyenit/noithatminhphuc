@@ -20,6 +20,8 @@ The snapshot is regenerated without a key from a recorded POS read: `node tests/
 
 Every build also publishes `/catalog-public.json` (the snapshot format) and `/build-info.json` (`schemaVersion`, `builtAt`, `catalogSource`, `catalogFetchedAt`, `catalogHash`, `variationCount`, `models[{slug, priceFrom}]`). A production build compares POS with the live `/build-info.json` (the deployed prices, merged over the snapshot); when that file cannot be read it compares with the snapshot and logs `baseline=snapshot (live build-info: <reason>)`.
 
+`/llms.txt` (llmstxt.org) is prerendered by `src/pages/llms.txt.ts` from the same data: the categories that have models (and the ghế xếp cafe landing while it has models), the policy pages with their claims from `src/data/shop-policy.json`, the two workshops and the contact details from `src/config/site.ts`; no prices. `public/robots.txt` allows the named AI crawlers (one group each, `/api/` disallowed; `tests/robots-ai-bots.test.mjs`); bot management on Cloudflare is configured there.
+
 ## Rebuild and freshness
 
 | Trigger | Path | Does |

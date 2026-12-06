@@ -9,8 +9,12 @@ import path from 'node:path';
 import { parsePost } from '../helpers/blog-fixtures.mjs';
 import { locationFor, parseRedirects, redirectFor } from '../helpers/cloudflare-rules.mjs';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
-import { CATEGORIES, OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../../src/lib/catalog/taxonomy.ts';
-import { REPO, assertFreshBuild, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
+import { parse } from 'node-html-parser';
+import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
+import { REPO, assertFreshBuild, builtPages, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
+
+// The old outdoor category: never had a model, the shop sells no outdoor furniture; no page now.
+const OUTDOOR = 'ban-ghe-ngoai-troi';
 
 assertFreshBuild();
 
@@ -46,7 +50,7 @@ const EXPECTED = {
   'xe-quay-cafe': ['xe-quay-cafe', 2972000],
   'luoi-ghe-lo-xo-cao': ['phu-kien', 55000],
 };
-const CATEGORY_COUNTS = { 'ghe-cafe': 21, 'ban-cafe': 6, 'xe-quay-cafe': 1, 'phu-kien': 1, [OUTDOOR]: 0 };
+const CATEGORY_COUNTS = { 'ghe-cafe': 21, 'ban-cafe': 6, 'xe-quay-cafe': 1, 'phu-kien': 1 };
 const OPTIONS = {
   'ghe-3-manh': [['Đen', 155000], ['Xám', 160000]],
   'ghe-ban-luoi': [['Tiêu chuẩn', 140000], ['Màu trắng', 140000]],
@@ -70,26 +74,35 @@ const insideLink = (el) => {
   return false;
 };
 
-test('one page per pinned model (29, split 21/6/1/1/0), plus hub and 5 categories; demo product paths gone', () => {
+test('one page per pinned model (29, split 21/6/1/1), plus hub and 4 categories; demo product paths gone', () => {
   const products = htmlPages().filter((f) => /^san-pham\/[^/]+\/[^/]+\/index\.html$/.test(f)).sort();
   assert.deepEqual(products, Object.keys(EXPECTED).map(productFile).sort());
   for (const [cat, n] of Object.entries(CATEGORY_COUNTS)) assert.equal(products.filter((f) => f.startsWith(`san-pham/${cat}/`)).length, n, cat);
   for (const f of ['san-pham/index.html', ...Object.keys(CATEGORY_COUNTS).map((c) => `san-pham/${c}/index.html`)]) assert.ok(staticFiles().includes(f), f);
-  assert.ok(staticFiles().includes(`san-pham/${OUTDOOR}/index.html`));
+  assert.deepEqual(Object.keys(CATEGORIES).sort(), Object.keys(CATEGORY_COUNTS).sort());
   assert.ok(!staticFiles().some((f) => f.startsWith('san-pham/ghe/')), 'no page under san-pham/ghe/');
-  assert.deepEqual(staticFiles().filter((f) => f.startsWith(`san-pham/${OUTDOOR}/`)), [`san-pham/${OUTDOOR}/index.html`], 'no old product page under the outdoor category');
 });
 
-test('the empty outdoor category is a real page: named, 0 models, no "từ" price, linked from header and footer', () => {
-  const root = page(`san-pham/${OUTDOOR}/index.html`);
-  assert.equal(root.querySelector('h1').text.trim(), 'Bàn ghế ngoài trời giá rẻ, đẹp cho quán');
-  assert.equal(CATEGORIES[OUTDOOR].name, 'Bàn ghế ngoài trời');
-  assert.equal(root.querySelector('[data-product-count]').text.trim(), '0');
-  assert.deepEqual(root.querySelectorAll('[data-price-from]'), []);
-  assert.ok(root.querySelector('[data-empty-category]'), 'empty-state text');
-  assert.doesNotMatch(readableText(root), /giá từ|Infinity|NaN/i);
-  const home = page('index.html');
-  for (const region of ['header', 'footer']) assert.ok(home.querySelector(`${region} a[href="/san-pham/${OUTDOOR}/"]`), `${region} links the outdoor category`);
+test('the removed outdoor category: no page, no link on any page, not in the sitemap, its URLs 301 to /san-pham/', async () => {
+  assert.deepEqual(staticFiles().filter((f) => f.startsWith(`san-pham/${OUTDOOR}/`) || f.startsWith(`san-pham/${OUTDOOR}.`)), [], 'no file under the outdoor category');
+  const pages = await builtPages();
+  assert.ok(pages.size >= 35 && pages.has('/lien-he'), `positive control: ${pages.size} pages read`);
+  const linked = [];
+  for (const [route, html] of pages) {
+    const root = parse(html);
+    for (const a of root.querySelectorAll('a[href]')) if (a.getAttribute('href').includes(OUTDOOR)) linked.push(`${route}: ${a.getAttribute('href')}`);
+    assert.doesNotMatch(readableText(root), /bàn ghế ngoài trời/iu, `${route}: still names the outdoor category`);
+  }
+  assert.deepEqual(linked, []);
+  const locs = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const sitemap = locs(readStatic('sitemap-index.xml')).flatMap((u) => locs(readStatic(new URL(u).pathname.slice(1))));
+  assert.ok(sitemap.length > 30, `positive control: sitemap urls ${sitemap.length}`);
+  assert.deepEqual(sitemap.filter((u) => u.includes(OUTDOOR)), []);
+  for (const from of [`/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/`, `/san-pham/${OUTDOOR}/ban-ghe-cnc`]) {
+    assert.equal(redirectFor(from)?.status, 301, from);
+    assert.equal(locationFor(from), '/san-pham/', from);
+  }
+  assert.ok(existsInOutput('/san-pham/') && !redirectFor('/san-pham/'), '/san-pham/ is a page, one hop');
   for (const f of htmlPages()) assert.doesNotMatch(readableText(page(f)), /Infinity|NaN/, f);
 });
 
@@ -208,7 +221,7 @@ const hasPlaceholder = (s) => /:[A-Za-z]\w*|\*/.test(s);
 test('public/_redirects: every rule is an explicit 301 in Cloudflare syntax, dynamic rules paired, copied to the output', () => {
   assert.deepEqual(redirects.map((r) => r.source).sort(), [
     '/blog', '/bo-suu-tap', '/chinh-sach-bao-hanh', '/chinh-sach-giao-hang', '/cong-trinh',
-    '/san-pham', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/:category', '/san-pham/:category/:slug',
+    '/san-pham', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/`, `/san-pham/${OUTDOOR}/:slug`, `/san-pham/${OUTDOOR}/:slug/`, '/san-pham/:category', '/san-pham/:category/:slug',
     '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/sitemap.xml', '/studio', '/studio/*', '/theo-kieu-quan',
   ].sort());
   for (const r of redirects) {
@@ -310,11 +323,11 @@ test('/blog/ lists exactly the published posts of src/content/blog (drafts never
 
 test('removed demo URLs (ledger) answer 404 or a single 301 to a real page', () => {
   const ledger = JSON.parse(readFileSync(path.join(REPO, '.cursor/skills/verify-noithatminhphuc/ledger-dynamic-removed.json'), 'utf8'));
-  assert.equal(ledger.length, 16);
-  assert.equal(new Set(ledger.map((e) => e.id)).size, 16);
+  assert.equal(ledger.length, 18);
+  assert.equal(new Set(ledger.map((e) => e.id)).size, 18);
   const urls = [...new Set(ledger.map((e) => e.url))];
-  assert.equal(urls.length, 8);
-  assert.ok(!urls.includes(`/san-pham/${OUTDOOR}`), 'the outdoor category is a page now, not a removed URL');
+  assert.equal(urls.length, 9);
+  assert.ok(urls.includes(`/san-pham/${OUTDOOR}`), 'the removed outdoor category is a removed URL');
   for (const e of ledger) {
     assert.equal(e.id.replace(/^(link|crawl):/, ''), e.url, e.id);
     assert.ok(e.reason?.trim(), e.id);

@@ -11,7 +11,7 @@ export const FEATURE = 'home-navigation';
 // Header links: the hub and the catalog categories in café menu order (src/lib/navigation.ts),
 // then the utility-bar links (src/config/site.ts).
 const HEADER_NAV = [
-  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Bàn ghế ngoài trời', 'Xe quầy cafe', 'Phụ kiện',
+  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Xe quầy cafe', 'Phụ kiện',
   'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
 ];
 const HOME_H1 = HOME_H1_TEXT;

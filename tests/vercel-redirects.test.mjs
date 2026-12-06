@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { locationFor } from './helpers/cloudflare-rules.mjs';
-import { OUTDOOR_CATEGORY_SLUG as OUTDOOR } from '../src/lib/catalog/taxonomy.ts';
+// The old outdoor category: no longer a page (the shop sells no outdoor furniture).
+const OUTDOOR = 'ban-ghe-ngoai-troi';
 
 const { redirects } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 
@@ -38,11 +39,12 @@ test('vercel.json redirects land where public/_redirects does', () => {
   const paths = [
     '/sitemap.xml', '/sitemap-index.xml', '/sitemap-0.xml', '/robots.txt', '/catalog-public.json', '/build-info.json', '/images/logo.png',
     '/', '/lien-he', '/lien-he/', '/api/pos-webhook', '/api/rebuild-cron/', '/blog/xu-huong-noi-that-bac-au-2024',
-    '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/studio', '/studio/', '/studio/desk/structure', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/ban-ghe-cnc`, `/san-pham/${OUTDOOR}/ban-ghe-cnc/`,
+    '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/studio', '/studio/', '/studio/desk/structure', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/`, `/san-pham/${OUTDOOR}/ban-ghe-cnc`, `/san-pham/${OUTDOOR}/ban-ghe-cnc/`,
   ];
-  for (const p of ['/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/', '/san-pham/ghe-cafe/', `/san-pham/${OUTDOOR}/`, '/san-pham/ghe-cafe/ghe-camping/']) {
+  for (const p of ['/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/', '/san-pham/ghe-cafe/', '/san-pham/ghe-xep/', '/san-pham/ghe-cafe/ghe-camping/']) {
     paths.push(p, p.slice(0, -1));
   }
   for (const p of paths) assert.equal(vercelLocation(p), locationFor(p), p);
+  for (const p of [`/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/`, `/san-pham/${OUTDOOR}/ban-ghe-cnc/`]) assert.equal(vercelLocation(p), '/san-pham/', `${p}: the removed outdoor category`);
   assert.equal(vercelLocation('/blog'), '/blog/', 'positive control');
 });
