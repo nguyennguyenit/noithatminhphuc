@@ -11,7 +11,9 @@
 // - a leftover: listed in LEFTOVERS, exactly, with the reason it passes. `needs-service-list`: a
 //   service the shop does not offer, blocked once the owner lists it in `notOffered` of the data
 //   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two blocks;
-//   `needs-decision`: a policy sentence without a number that only the owner can rule on.
+//   `needs-decision`: a policy sentence without a number that only the owner can rule on;
+//   `needs-sentence-boundary`: a question whose "?" follows other end punctuation ("… ?", "!?"), read
+//   as two sentences, waiting for the change that rewrites how the gate splits sentences.
 // A leftover patched, or a new one, fails until both lists are updated; the old topics stay until
 // LEFTOVERS is empty. Set GATE_TABLE=<path> to write the whole table.
 import { test } from 'node:test';
@@ -65,6 +67,8 @@ const BLOCKED_BY_OLD = [
   ...['Không bảo hành 1 năm.', 'Bảo hành 1 năm cho khung, 2 năm cho nệm.', 'Shop không có showroom.', 'Không có showroom ở TP.HCM.', 'Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.', 'Bảo hành\n\n1 năm.', 'Đặt\n\nBảo hành 1 năm.\n\ncọc 30%.'].map((s) => ['beside an allowlisted claim', s]),
   ...['Giao lắp tận nhà.', 'Đồng kiểm với shipper trước khi nhận.', 'Đồng kiểm hàng khi nhận.', 'Thanh toán COD toàn quốc.', 'Ghé showroom.', 'Showroom ở Bình Dương.', 'Có phòng trưng bày tại Bình Dương.',
     'Hoàn tiền nếu không vừa ý.', 'Trả hàng miễn phí.', 'Tiền cọc tuỳ đơn.', 'Đổi trả dễ dàng.'].map((s) => ['slip-prone', s]),
+  ...['Bảo hành bao lâu … ?', 'Bảo hành bao lâu ... ?', 'Bảo hành bao lâu …?', 'Bảo hành bao lâu … ？', 'Bảo hành bao lâu …？', 'Bảo hành bao lâu ! ?', 'Bảo hành bao lâu !?']
+    .map((s) => ['punctuation before a question mark', s]),
   ['ordinary prose', 'Đổi mới không gian quán cà phê.'],
 ];
 
@@ -129,7 +133,7 @@ async function fixtureRules(body) {
 }
 
 /** Why a leftover passes the build's gate (see the header). */
-const REASONS = ['needs-service-list', 'cut-block', 'needs-decision'];
+const REASONS = ['needs-service-list', 'cut-block', 'needs-decision', 'needs-sentence-boundary'];
 
 /** Old blocks, new passes, not a stated claim, the claim in another form or a sentence without policy: [body, reason]. */
 const LEFTOVERS = [
@@ -188,6 +192,13 @@ const LEFTOVERS = [
   ['Hoàn tiền nếu không vừa ý.', 'needs-service-list'],
   ['Tiền cọc tuỳ đơn.', 'needs-decision'],
   ['Đổi trả dễ dàng.', 'needs-service-list'],
+  ['Bảo hành bao lâu … ?', 'needs-sentence-boundary'],
+  ['Bảo hành bao lâu ... ?', 'needs-sentence-boundary'],
+  ['Bảo hành bao lâu …?', 'needs-sentence-boundary'],
+  ['Bảo hành bao lâu … ？', 'needs-sentence-boundary'],
+  ['Bảo hành bao lâu …？', 'needs-sentence-boundary'],
+  ['Bảo hành bao lâu ! ?', 'needs-sentence-boundary'],
+  ['Bảo hành bao lâu !?', 'needs-sentence-boundary'],
 ];
 
 /** Old blocks, new blocks too. */
@@ -351,7 +362,7 @@ test('leftovers: exactly the listed sentences, each with a known reason', () => 
 
 test('leftovers by reason', () => {
   const counts = Object.fromEntries(REASONS.map((r) => [r, LEFTOVERS.filter(([, reason]) => reason === r).length]));
-  assert.deepEqual(counts, { 'needs-service-list': 41, 'cut-block': 8, 'needs-decision': 6 });
+  assert.deepEqual(counts, { 'needs-service-list': 41, 'cut-block': 8, 'needs-decision': 6, 'needs-sentence-boundary': 7 });
 });
 
 test('a list of services the shop does not offer blocks exactly the leftovers waiting for it: needs-service-list and nothing else', async () => {
@@ -359,5 +370,40 @@ test('a list of services the shop does not offer blocks exactly the leftovers wa
     const rules = await fixtureRules(body);
     if (reason === 'needs-service-list') assert.ok(rules.includes('policy-not-offered'), `${describe(body)} → ${JSON.stringify(rules)}`);
     else assert.deepEqual(rules, [], `${describe(body)} (${reason})`);
+  }
+});
+
+/**
+ * Known, outside the table, waiting for the sentence-boundary change: the claim asked back with end
+ * punctuation before its "?" passes the build's gate as if stated. The old topics block it, but
+ * with the claims allowlisted they read it as the stated claim too, so the table counts it as
+ * `stated-claim`, not as a leftover.
+ */
+const CLAIM_ASKED_AFTER_PUNCTUATION = ['Bảo hành 1 năm … ?', 'Bảo hành 1 năm ... ?', 'Bảo hành 1 năm …?', 'Bảo hành 1 năm … ？'];
+
+test('known, waiting for the sentence-boundary change: the claim asked back after end punctuation passes the build gate', async () => {
+  for (const body of CLAIM_ASKED_AFTER_PUNCTUATION) {
+    const r = await compare(body);
+    assert.deepEqual(r.newRules, [], `${describe(body)} passes the build gate`);
+    assert.ok(r.oldRules.includes('policy:bao-hanh'), `${describe(body)} is blocked by the old topics`);
+    assert.ok(r.statedClaimOnly, `${describe(body)} reads as the stated claim to the old topics with the claims allowed`);
+  }
+});
+
+/**
+ * Punctuation right after a "?" ends the question; the sentence-boundary change must keep these.
+ * A question-mark pattern that swallows "…", "..." or "!" after "?" lets the first two through and
+ * blocks the third, the claim stated after the question.
+ */
+const AFTER_QUESTION_MARK = [
+  ['Bảo hành bao lâu? …Xem chi tiết.', 'block'],
+  ['Bảo hành bao lâu? !Xem chi tiết.', 'block'],
+  ['Bảo hành bao lâu? …Bảo hành 1 năm.', 'pass'],
+];
+
+test('punctuation right after a question mark: the question stays a policy question, the claim after it stays a stated claim', async () => {
+  for (const [body, expected] of AFTER_QUESTION_MARK) {
+    const { newRules: rules } = await compare(body);
+    assert.equal(rules.length > 0 ? 'block' : 'pass', expected, `${describe(body)} → ${JSON.stringify(rules)}`);
   }
 });
