@@ -18,11 +18,12 @@
 //
 // 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
-//    (". ! ? …" then a space) and ending at the block's end or right before the next sentence are
+//    (". ! ? ？ …" then a space) and ending at the block's end or right before the next sentence are
 //    the claim as the data states it (a claim is one sentence, the schema says), or one of its other
-//    wordings, and are left out whole, unless a "?" ends that sentence (the claim asked as a
-//    question does not state it). Anything glued to it in the same sentence ("Không " before, ", 2
-//    năm cho nệm" after, "Lưu ý: " before) keeps it a mention of the claim, not the claim.
+//    wordings, and are left out whole, unless a "?" or "？" ends that sentence, glued or after a
+//    space (the claim asked as a question does not state it). Anything glued to it in the same
+//    sentence ("Không " before, ", 2 năm cho nệm" after, "Lưu ý: " before) keeps it a mention of
+//    the claim, not the claim.
 // 2. Mentions, derived from each claim sentence, looked for in what is left, never across a
 //    sentence end or a block:
 //    - every run of three consecutive words of the claim;
@@ -62,8 +63,9 @@
 //    data cannot give it: the claims name what the shop promises, not the words a writer uses for
 //    what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and the other claim
 //    words ("kho", "nhận", "đơn") are not services.
-// 5. Policy questions. A sentence ending with "?" is a policy question when it holds a policy
-//    phrase of two words or more, matched word by word: a service word of 4 of several words
+// 5. Policy questions. A sentence ending with "?" or "？" (glued or after a space) is a policy
+//    question when it holds a policy phrase of two words or more, matched word by word: a service
+//    word of 4 of several words
 //    ("bảo hành", "vận chuyển", "thanh toán"), two one-word service words of 4 side by side ("đổi
 //    trả", "giảm giá"), or an anchor of a claim (3) of two words or more that holds a service word
 //    or none of the joining words "trong", "mới", "cho", "và", "hoặc", "khi" ("giá sỉ", "đổi mới",
@@ -156,7 +158,9 @@ export interface ForeignValue {
 }
 
 const WORD = /[\p{L}\p{N}]+/gu;
-const SENTENCE_END = /[.!?…]\S*\s/u;
+const SENTENCE_END = /[.!?？…]\S*\s/u;
+/** A question mark right after a token: glued to it with marks between ("?", ")?") or after spaces ("năm ?"), ASCII or full-width. */
+const QUESTION_MARK = /^\S*?\s*[?？]/u;
 const CLAUSE_MARK = /[,;]/u;
 /** The word that makes a sum a product price when a catalog price is written with it. */
 const PRICE_WORD = 'giá';
@@ -313,7 +317,7 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
       for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
         if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
         // A claim is a statement: the same words asked as a question are not it.
-        if (/^\S*\?/u.test(normal.slice(tokens[i + n - 1].end))) continue;
+        if (QUESTION_MARK.test(normal.slice(tokens[i + n - 1].end))) continue;
         if (form.every((t, k) => sameToken(t, tokens[i + k]))) {
           stated.fill(true, i, i + n);
           statedBy.fill(claim, i, i + n);
@@ -462,7 +466,7 @@ export function findUnansweredPolicyQuestions(blocks: readonly string[], claims:
   const out: PolicyQuestion[] = [];
   sentences.forEach(({ read, from, to }, k) => {
     const { tokens, shown } = read;
-    const mark = /^\S*\?/u.exec(shown.slice(tokens[to].end));
+    const mark = QUESTION_MARK.exec(shown.slice(tokens[to].end));
     if (!mark) return;
     const words = tokens.slice(from, to + 1).map((t) => t.word);
     const anchored = claims.filter((c) => c.anchors.some((a) => isPolicyPhrase(a) && inForms([words], a)));
