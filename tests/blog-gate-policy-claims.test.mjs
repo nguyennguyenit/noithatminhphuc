@@ -1,0 +1,119 @@
+// The blog content gate compares policy and price sentences with the claims of
+// src/data/shop-policy.json (src/lib/blog/policy-claims.ts): a claim stated as the data writes it
+// passes, a sentence about a claim with another value, a negation or added words is blocked as
+// `policy-claim`, naming the data claim, and ordinary sentences that share words with old policy
+// keywords pass. Every case runs through selectPublishedPosts, the function the build calls, on the
+// body rendered by the build's Markdown pipeline. Claim sentences come from the JSON; the other
+// sentences are fixtures of this file.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import * as fab from './helpers/fabricated-content.mjs';
+import { parsePost } from './helpers/blog-fixtures.mjs';
+import { renderMarkdown } from './helpers/render-markdown.mjs';
+import { blogPostSchema } from '../src/lib/blog/schema.ts';
+import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
+
+const POLICY = JSON.parse(readFileSync(new URL('../src/data/shop-policy.json', import.meta.url), 'utf8'));
+const CLAIMS = Object.values(POLICY.claims).map((c) => c.text);
+const FILE = 'src/content/blog/bai-kiem-thu-cong.md';
+const DATA = {
+  title: 'Bài kiểm thử cổng nội dung',
+  description: 'Bài chỉ dùng trong kiểm thử cổng nội dung.',
+  slug: 'bai-kiem-thu-cong',
+  intent: 'informational',
+  sources: ['https://www.noithatminhphuc.com/san-pham/ghe-cafe/'],
+};
+
+/** Problem lines of the selection of one post with `body` (empty when it is selected). The file is not on disk. */
+async function problems(body, { draft = false } = {}) {
+  const entry = { id: DATA.slug, filePath: FILE, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse({ ...DATA, draft }) };
+  try {
+    selectPublishedPosts([entry], { models: [], matcher: fab });
+    return [];
+  } catch (error) {
+    return error.message.split('\n').slice(1).map((line) => line.trim());
+  }
+}
+
+/** The rule of a problem line `<file>: <rule> "<match>" in: …`. */
+const ruleOf = (line) => line.slice(FILE.length + 2).split(' ')[0];
+const lower = (s) => s[0].toLocaleLowerCase('vi') + s.slice(1);
+const withoutStop = (s) => s.replace(/\.$/u, '');
+
+/** Asserts `body` is blocked as a policy-claim naming `claim` (when given) and by no old topic rule. */
+async function assertBlocked(body, claim) {
+  const lines = await problems(body);
+  assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim' && (!claim || l.endsWith(`(src/data/shop-policy.json: "${claim}")`))), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
+  assert.ok(!lines.some((l) => ruleOf(l).startsWith('policy:')), `no keyword topic rule: ${JSON.stringify(lines)}`);
+}
+
+test('every claim of src/data/shop-policy.json stated as written passes in a published post', async () => {
+  for (const claim of CLAIMS) {
+    for (const body of [claim, `- ${claim}`, `## ${withoutStop(claim)}`, `| Chính sách |\n|---|\n| ${claim} |`, `Mua ghế cho quán.\n\n${claim}`]) {
+      assert.deepEqual(await problems(body), [], body);
+    }
+  }
+  assert.deepEqual(await problems(CLAIMS.join(' ')), [], 'all claims in one paragraph');
+  assert.deepEqual(await problems(`${CLAIMS[0]} Nhắn Zalo 0799169486 với mẫu và số lượng.`), [], 'a claim followed by another sentence');
+});
+
+test('a policy or price sentence with another value or wording than the data is blocked by comparison with the data', async () => {
+  // The examples of the issue, then every claim with a number written with other numbers.
+  for (const body of ['Bảo hành 2 năm.', 'Đổi mới trong 30 ngày.', 'Có giá sỉ.', 'Đặt cọc 50%.']) await assertBlocked(body);
+  const numbered = CLAIMS.filter((c) => /\d/u.test(c));
+  assert.ok(numbered.length > 0, 'positive control: the data has claims with numbers');
+  for (const claim of numbered) await assertBlocked(claim.replace(/\d+/gu, (d) => String(Number(d) + 1)), claim);
+});
+
+test('a claim with a negation, a lead-in or added words is not the claim and is blocked', async () => {
+  for (const claim of CLAIMS) {
+    await assertBlocked(`Không ${lower(claim)}`, claim);
+    await assertBlocked(`Lưu ý: ${claim}`, claim);
+    await assertBlocked(`${withoutStop(claim)} cho khung ghế, trừ nệm.`, claim);
+  }
+});
+
+test('sentences blocked by the old policy keywords pass with no hand-written exemption', async () => {
+  // Sentences of the PR #15 review rounds the keyword topics blocked or nearly blocked.
+  for (const body of [
+    'Khi chọn ghế chân màu đồng, kiểm tra kỹ lớp sơn và các mối hàn.',
+    'Chọn tông màu đồng và kiểm tra độ bền của lớp phủ.',
+    'Khung màu đồng, kiểm tra độ chắc tay.',
+    'Ghế bọc vải màu đồng/kiểm tra lại tông.',
+    'Lớp mạ đồng kiểm soát độ bóng.',
+    'Nếu muốn tiết kiệm tiền, cọc tre là lựa chọn trang trí sân.',
+    'Nếu màu sắc không thay đổi, mới nhìn vào rất khó phân biệt.',
+    'Khi muốn thay đổi, trả ghế về vị trí cũ.',
+    'Khi kiểm tra bàn giao, lắp thử từng bộ phận.',
+    'Đổi mới không gian quán cà phê.',
+    'Sản phẩm đổi mới thiết kế năm nay.',
+    'Sau 2 năm, quán nên đổi mới bàn ghế.',
+    'Vải bọc có độ co dãn tốt.',
+    'Nhập mã code để nhận ưu đãi.',
+    'Mỗi mẫu có một code riêng.',
+    'Kiểm tra barcode trên thùng hàng.',
+    'Hãy cân nhắc vị trí đặt. Cọc tre có thể dùng để trang trí sân vườn.',
+    '## Chọn vị trí đặt\n\nCọc tre trang trí sân.',
+    '| Vị trí đặt | Cọc trang trí |\n|---|---|\n| Góc | Tre |',
+    'Quy trình kiểm\n\nhàng nhập kho mỗi sáng.',
+    'Nhắn Zalo để được tư vấn.',
+    'Quán mở cửa từ 6h đến 22h nên chọn ghế dễ xếp.',
+    'Nhận báo giá cho quán.',
+    'Ghế có giá từ 88.000 đồng.',
+  ]) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('drafts skip the gate: a draft with claims outside the data and a placeholder is not built and fails nothing', async () => {
+  assert.deepEqual(await problems('Bảo hành 2 năm. Có giá sỉ. [CẦN XÁC NHẬN: phí]', { draft: true }), []);
+  const posts = readdirSync('src/content/blog').filter((f) => f.endsWith('.md'));
+  assert.ok(posts.length > 0, 'positive control: the repo has blog posts');
+  const entries = await Promise.all(posts.map(async (name) => {
+    const { frontmatter, body } = parsePost(readFileSync(`src/content/blog/${name}`, 'utf8'));
+    return { id: frontmatter.slug, filePath: `src/content/blog/${name}`, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse(frontmatter) };
+  }));
+  assert.ok(entries.every((e) => e.data.draft), 'every post of the repo is a draft');
+  assert.deepEqual(selectPublishedPosts(entries, { models: [], matcher: fab }), []);
+});

@@ -1,3 +1,9 @@
+// The build calls `checkPublishedPost` (below): placeholders and the shared `findFabricated` matcher as
+// described here, and policy and price claims compared with src/data/shop-policy.json by
+// policy-claims.ts instead of the BLOG_POLICY_TOPICS patterns. `checkPostContent`, the topic
+// patterns, the sentence units and the allowlist described below are no longer called by the build;
+// they stay until their removal.
+//
 // Content gate for published blog posts (drafts skip it, src/lib/blog/select-posts.ts). It checks
 // the text a reader is shown: the post body as RENDERED HTML (the glob loader's
 // `entry.rendered.html`, made by Astro's own Markdown pipeline with the site's config) and the
@@ -70,6 +76,8 @@
 // Pure: the caller passes the matcher module (load-posts.ts imports it at build time, tests import
 // it directly) and may pass `allowedSentences` to check the exemption rule.
 import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
+import { confirmedClaimTexts } from '../shop-policy/shop-policy.ts';
+import { compileClaims, findClaimMentions, type PolicyClaim } from './policy-claims.ts';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
 export interface SharedMatcher {
@@ -91,11 +99,13 @@ export interface GateInput {
 
 export interface GateIssue {
   file: string;
-  rule: 'placeholder' | 'fabricated' | 'gate-error' | `policy:${string}`;
+  rule: 'placeholder' | 'fabricated' | 'gate-error' | 'policy-claim' | `policy:${string}`;
   /** The matched text (the error message for `gate-error`). */
   match: string;
   /** The sentence unit it was found in, or the text around a match that spans units. */
   text: string;
+  /** For `policy-claim`: the claim of src/data/shop-policy.json the text mentions without stating it. */
+  claim?: string;
 }
 
 /** Between the words of a phrase: whitespace, hyphens, dashes, underscores, commas, slashes, "&" and the word "và" ("đổi/trả", "giao và lắp"); never . ; : ! ? … brackets or quotes. */
@@ -270,7 +280,57 @@ export function checkPostContent(
   }
 }
 
-/** One line per issue: `<file>: <rule> "<match>" in: <sentence>`. */
+/** The shop's confirmed claims, compiled once per build. */
+const SHOP_CLAIMS = compileClaims(confirmedClaimTexts());
+
+/**
+ * The gate the build runs on a published post: a placeholder (in a block, across blocks, in the
+ * Markdown source), a `findFabricated` phrase (in a block or across blocks), and a mention of a
+ * claim of src/data/shop-policy.json that is not the claim as stated (policy-claims.ts), each block
+ * read in both normalized forms. `claimTexts` replaces the data's claims (tests).
+ */
+export function checkPublishedPost(
+  { file, html, frontmatter, source }: GateInput,
+  matcher: Pick<SharedMatcher, 'findFabricated'>,
+  claimTexts?: readonly string[],
+): GateIssue[] {
+  try {
+    if (html === undefined) return [{ file, rule: 'gate-error', match: 'no rendered HTML', text: 'Astro could not render the post body' }];
+    const claims: readonly PolicyClaim[] = claimTexts ? compileClaims(claimTexts) : SHOP_CLAIMS;
+    const texts = [...frontmatter, ...htmlBlocks(html)];
+    const forms = texts.map(normalizedForms);
+    const issues: GateIssue[] = [];
+    const seen = new Set<string>();
+    const add = (issue: Omit<GateIssue, 'file'>) => {
+      const key = [issue.rule, issue.match, issue.text].map((s) => s.replace(/\s+/gu, '')).join('\u0000');
+      if (!seen.has(key) && seen.add(key)) issues.push({ file, ...issue });
+    };
+    for (const block of forms.flat()) {
+      for (const m of block.matchAll(PLACEHOLDER)) add({ rule: 'placeholder', match: m[0], text: block });
+      for (const match of matcher.findFabricated(block)) add({ rule: 'fabricated', match, text: block });
+      for (const m of findClaimMentions(block, claims)) add({ rule: 'policy-claim', match: m.match, text: m.context, claim: m.claim });
+    }
+    // A fabricated phrase cut between blocks: the blocks of one form joined with a space.
+    for (const f of [0, 1]) {
+      const joined = forms.map((pair) => pair[f]).join(' ');
+      for (const match of matcher.findFabricated(joined)) {
+        if (issues.some((i) => i.rule === 'fabricated' && i.match === match)) continue;
+        const start = joined.indexOf(match);
+        add({ rule: 'fabricated', match, text: around(joined, start, start + match.length) });
+      }
+    }
+    if (!issues.some((i) => i.rule === 'placeholder')) {
+      const hidden = flatPlaceholder(texts.join(''), 'post text')
+        ?? (source === undefined ? undefined : flatPlaceholder(source.replace(FRONTMATTER, ''), 'Markdown source'));
+      if (hidden) add({ rule: 'placeholder', ...hidden });
+    }
+    return issues;
+  } catch (error) {
+    return [{ file, rule: 'gate-error', match: error instanceof Error ? error.message : String(error), text: 'the content gate could not read this post' }];
+  }
+}
+
+/** One line per issue: `<file>: <rule> "<match>" in: <sentence>`, then the data claim it mentions. */
 export function formatGateIssues(issues: GateIssue[]): string[] {
-  return issues.map((i) => `${i.file}: ${i.rule} "${i.match}" in: ${i.text}`);
+  return issues.map((i) => `${i.file}: ${i.rule} "${i.match}" in: ${i.text}${i.claim ? ` (src/data/shop-policy.json: "${i.claim}")` : ''}`);
 }

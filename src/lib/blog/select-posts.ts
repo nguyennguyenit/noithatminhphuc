@@ -2,8 +2,9 @@
 // tests can call it). Rules:
 // - every post's `slug` equals its file name (the glob loader uses `slug` as the entry id);
 // - `draft: true` posts are skipped: no page, not in /blog/, not in the sitemap, no content gate;
-// - a published post passes the content gate (content-gate.ts: placeholders, fabricated claims,
-//   policy topics outside the shared allowlist), run on its rendered HTML and frontmatter text, and
+// - a published post passes the content gate (content-gate.ts `checkPublishedPost`: placeholders,
+//   fabricated claims, and policy or price claims that are not a claim of src/data/shop-policy.json
+//   as stated, see policy-claims.ts), run on its rendered HTML and frontmatter text, and
 //   for placeholders also on its Markdown file as written (`filePath`, read when it is on disk);
 // - a published post's `relatedProducts` must all be catalog models: an unknown slug (typo, or a
 //   model gone from POS) fails the build with the file and the slug, like the catalog guard;
@@ -13,7 +14,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { PublicModel } from '../catalog/types.ts';
-import { checkPostContent, formatGateIssues, type SharedMatcher } from './content-gate.ts';
+import { checkPublishedPost, formatGateIssues, type SharedMatcher } from './content-gate.ts';
 import type { BlogPostData } from './schema.ts';
 
 export interface BlogEntryLike {
@@ -55,7 +56,7 @@ export function selectPublishedPosts<E extends BlogEntryLike>(
     const frontmatter = [title, seoTitle ?? '', description, ...faq.flatMap(({ q, a }) => [q, a])];
     const onDisk = entry.filePath && path.resolve(entry.filePath);
     const source = onDisk && existsSync(onDisk) ? readFileSync(onDisk, 'utf8') : undefined;
-    problems.push(...formatGateIssues(checkPostContent({ file, html: entry.rendered?.html, frontmatter, source }, matcher)));
+    problems.push(...formatGateIssues(checkPublishedPost({ file, html: entry.rendered?.html, frontmatter, source }, matcher)));
     for (const slug of entry.data.relatedProducts) {
       if (!bySlug.has(slug)) problems.push(`${file}: relatedProducts "${slug}" is not a catalog model`);
     }
