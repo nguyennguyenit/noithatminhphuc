@@ -174,18 +174,19 @@ test('one Organization block, on the home page only, with name, url, logo, telep
   assert.doesNotMatch(JSON.stringify(jsonLdBlocks(page('index.html'))), /openingHours/);
 });
 
-test('areaServed is Việt Nam on every Organization (home, blog author and publisher) and workshop FurnitureStore, and nowhere else', () => {
+test('areaServed is Việt Nam on every Organization (home, blog author and publisher) and workshop FurnitureStore, and nowhere else', async () => {
   const { '@context': _, ...org } = ofType(page('index.html'), 'Organization')[0];
   let carriers = 0;
-  for (const f of htmlPages()) {
-    for (const b of jsonLdBlocks(page(f))) {
-      if (['Product', 'ItemList', 'BreadcrumbList'].includes(b['@type'])) assert.doesNotMatch(JSON.stringify(b), /areaServed/, `${f}: ${b['@type']}`);
+  // Every built page, the on-demand /lien-he included.
+  for (const [route, html] of await builtPages()) {
+    for (const b of jsonLdBlocks(parse(html))) {
+      if (['Product', 'ItemList', 'BreadcrumbList'].includes(b['@type'])) assert.doesNotMatch(JSON.stringify(b), /areaServed/, `${route}: ${b['@type']}`);
       for (const n of jsonLdNodes(b)) {
         if (n['@type'] === 'Organization' || n['@type'] === 'FurnitureStore') {
-          assert.deepEqual(n.areaServed, VIETNAM, `${f}: ${n['@type']}`);
-          if (n['@type'] === 'Organization') assert.deepEqual((({ '@context': _c, ...rest }) => rest)(n), org, `${f}: the same Organization`);
+          assert.deepEqual(n.areaServed, VIETNAM, `${route}: ${n['@type']}`);
+          if (n['@type'] === 'Organization') assert.deepEqual((({ '@context': _c, ...rest }) => rest)(n), org, `${route}: the same Organization`);
           carriers++;
-        } else assert.equal('areaServed' in n, false, `${f}: areaServed on ${n['@type']}`);
+        } else assert.equal('areaServed' in n, false, `${route}: areaServed on ${n['@type']}`);
       }
     }
   }
