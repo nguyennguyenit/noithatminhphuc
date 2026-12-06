@@ -86,6 +86,20 @@ test('a policy sentence with a period, an hour, a share or a sum the data does n
   }
 });
 
+test('two hours are one range only when joined right away by a dash or "đến"/"tới": words between them keep each hour on its own', async () => {
+  for (const [body, claim] of [
+    ['Kho mở cửa 8h, đóng cửa trước 20h.', 'Kho mở cửa 8h–20h.'],
+    ['Kho mở cửa 8h, nghỉ đến 20h.', 'Kho mở cửa 8h–20h.'],
+    ['Kho mở cửa 8h. Không nhận khách trước 20h.', 'Kho mở cửa 8h–20h.'],
+    ['Tư vấn 8h, không đến 21h.', 'Tư vấn 8h–21h.'],
+  ]) {
+    await assertBlocked(body, claim);
+  }
+  for (const body of ['Kho mở cửa 8h–20h.', 'Kho mở cửa 8h-20h.', 'Kho mở cửa 8 giờ đến 20 giờ.', 'Kho mở cửa 8h tới 20h.', 'Tư vấn 8h–21h.', 'Tư vấn 8 giờ sáng đến 9 giờ tối.']) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
 test('the data\'s numbers in any notation, policy sentences without a number and technical numbers pass', async () => {
   for (const body of [
     // The data's values, written otherwise or in other words.

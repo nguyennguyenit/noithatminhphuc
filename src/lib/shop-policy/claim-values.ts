@@ -1,11 +1,11 @@
 // Values written in shop policy claims (src/data/shop-policy.json) and in any text compared with
 // them: quantities ("N năm", "N tháng", "N tuần", "N ngày", "N giờ", in digits or words), clock times
 // or open-close ranges in any notation (9h, 9g, 9 giờ, 9:00, 09:00, 9h00, 9am / 5pm, 9 giờ sáng / 5
-// giờ chiều, joined by –, -, —, ~, "đến", "tới", or two marked values close together), percentages
-// and sums of money. Used by the blog content gate (src/lib/blog/policy-claims.ts) and by
-// tests/helpers/policy-claim-needles.mjs, which scans src/ for claim values written outside the JSON
-// (so no example here may equal a claim value). Every function takes text already passed through
-// `normalize`.
+// giờ chiều, joined right away by –, -, —, ~, "đến", "tới"), percentages and sums of money. Used by
+// the blog content gate (src/lib/blog/policy-claims.ts) and by tests/helpers/policy-claim-needles.mjs,
+// which scans src/ for claim values written outside the JSON (so no example here may equal a claim
+// value) and also pairs two marked values close together (`nearby`: `opens: '09:00', closes:
+// '17:00'`). Every function takes text already passed through `normalize`.
 //
 // The units are the one hand-written list of the gate: they say which numbers are the kind a policy
 // states (a period, an hour, a share, a sum), so a number with another unit (120 cm, 25 mm, inox 304,
@@ -54,15 +54,21 @@ export function timeTokens(text: string): TimeToken[] {
   });
 }
 
-/** Open-close pairs of consecutive clock values: joined by a range sign, or both marked and close. */
-export function timeRanges(text: string): TimeRange[] {
+/**
+ * Open-close pairs of consecutive clock values joined right away by a range sign or word ("9h–17h",
+ * "9 giờ đến 17 giờ"); nothing else may stand between them, so "9h, đóng cửa trước 17h" is two
+ * hours, not a range. `nearby` also pairs two marked values at most PAIR_MAX_GAP characters apart
+ * whatever lies between: a scan of source code, where the hours sit in two fields, uses it; the
+ * blog gate does not, since the words between would be dropped from the comparison.
+ */
+export function timeRanges(text: string, { nearby = false }: { nearby?: boolean } = {}): TimeRange[] {
   const tokens = timeTokens(text);
   const ranges: TimeRange[] = [];
   for (let i = 0; i + 1 < tokens.length; i++) {
     const [a, b] = [tokens[i], tokens[i + 1]];
     const gap = text.slice(a.end, b.start);
     const joined = RANGE_JOIN.test(gap) && (a.marked || b.marked);
-    const near = a.marked && b.marked && gap.length <= PAIR_MAX_GAP;
+    const near = nearby && a.marked && b.marked && gap.length <= PAIR_MAX_GAP;
     if (joined || near) ranges.push({ open: a.minutes, close: b.minutes, start: a.start, end: b.end });
   }
   return ranges;

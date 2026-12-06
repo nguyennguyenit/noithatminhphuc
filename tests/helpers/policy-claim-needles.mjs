@@ -26,7 +26,7 @@ export function policyNeedles(policy) {
   return Object.entries(policy.claims).map(([id, claim]) => {
     const text = normalize(claim.text);
     const qs = quantities(text);
-    const rs = timeRanges(text);
+    const rs = timeRanges(text, { nearby: true });
     let rest = text;
     for (const span of [...qs, ...rs].sort((x, y) => y.start - x.start)) rest = rest.slice(0, span.start) + rest.slice(span.end);
     return {
@@ -47,7 +47,7 @@ export function findHardcodedPolicy(files, policy) {
     if (file.path === POLICY_FILE) continue;
     const text = normalize(file.text);
     const qs = quantities(text);
-    const rs = timeRanges(text);
+    const rs = timeRanges(text, { nearby: true });
     for (const needle of needles) {
       if (text.includes(needle.sentence)) hits.push({ path: file.path, claim: needle.id, kind: 'sentence', found: needle.sentence });
       for (const q of qs) {
