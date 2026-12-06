@@ -2,20 +2,23 @@
 // - Product with a single Offer at the model's "từ" price (Q11: no AggregateOffer for variants,
 //   no availability: stock is not published, no brand: the shop resells several makers).
 // - BreadcrumbList with absolute URLs.
-// - Organization (Q6): name, url, logo and telephone only. No address and no opening hours in its
-//   JSON-LD: the confirmed hours stay as visible page text only.
+// - Organization (Q6): name, url, logo, telephone and areaServed (the Country Việt Nam: the shop
+//   delivers nationwide) only. No address and no opening hours in its JSON-LD: the confirmed hours
+//   stay as visible page text only.
 // - FurnitureStore, one per workshop (src/config/site.ts `workshops`): name, PostalAddress
-//   (street, locality, region, country), telephone, url and hasMap only, all from the data. No geo,
-//   opening hours, postal code, price range, image or rating: the shop has not given them.
-// - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone)
-//   as author and publisher, dates only when the post has them, no price or store claim.
+//   (street, locality, region, country), telephone, url, hasMap and the same areaServed only, all
+//   from the data. No geo, opening hours, postal code, price range, image or rating: the shop has
+//   not given them.
+// - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone,
+//   areaServed) as author and publisher, dates only when the post has them, no price or store claim.
 // - ItemList for a catalog listing (/san-pham/ and a category with models): the models shown,
 //   in their order, each a ListItem with its canonical product URL and public title only.
+// - Product, BreadcrumbList and ItemList carry no areaServed.
 // Product, BreadcrumbList and ItemList mark their catalog values (a model title, a price, a count)
 // with catalog() from src/lib/copy-text.ts: jsonLd() writes the values, jsonLdTemplate() the same block with
 // [catalog] in their place, for the visible-copy ledger (tests/copy-ledger.txt).
 // Serialize with jsonLd() from json-ld-escape.ts.
-import type { BlogPosting, FurnitureStore, Organization, WithContext } from 'schema-dts';
+import type { BlogPosting, Country, FurnitureStore, Organization, WithContext } from 'schema-dts';
 import type { Workshop } from '../../config/site.ts';
 import type { BlogPostData } from '../blog/schema.ts';
 import { productPath } from '../catalog/public-urls.ts';
@@ -26,6 +29,9 @@ import { canonicalUrl } from './site-url.ts';
 
 export const BRAND_NAME = 'Nội Thất Minh Phúc';
 export const PHONE_E164 = '+84799169486';
+
+/** Where the shop sells: it delivers nationwide. One schema.org Country, shared by Organization and FurnitureStore. */
+export const AREA_SERVED = { '@type': 'Country', name: 'Việt Nam' } as const satisfies Country;
 
 /** A schema.org Product (single Offer) whose catalog values are marked; JSON as schema-dts Product. */
 export interface ProductLd {
@@ -101,7 +107,7 @@ export function itemListJsonLd(site: string, models: PublicModel[]): ItemListLd 
   };
 }
 
-/** The shop's identity as a schema.org Organization (no address: not confirmed; no hours). */
+/** The shop's identity as a schema.org Organization (no address: not confirmed; no hours), serving Việt Nam. */
 function organizationNode(site: string) {
   return {
     '@type': 'Organization',
@@ -109,6 +115,7 @@ function organizationNode(site: string) {
     url: canonicalUrl(site, '/'),
     logo: new URL('/images/logo.png', site).href,
     telephone: PHONE_E164,
+    areaServed: AREA_SERVED,
   } satisfies Organization;
 }
 
@@ -155,5 +162,6 @@ export function workshopJsonLd(site: string, workshop: Workshop): WithContext<Fu
     telephone: PHONE_E164,
     url: canonicalUrl(site, WORKSHOPS_PATH),
     hasMap: workshop.mapUrl,
+    areaServed: AREA_SERVED,
   };
 }

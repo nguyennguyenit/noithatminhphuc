@@ -26,7 +26,7 @@ test('exactly the two workshops, with the given address and map link, and nothin
   assert.equal('mapsHref' in site, false, 'no Google Maps search links built from an address');
 });
 
-test('each workshop is one FurnitureStore built only from its data: no geo, hours, postal code or other listing field', () => {
+test('each workshop is one FurnitureStore built only from its data and areaServed Việt Nam: no geo, hours, postal code or other listing field', () => {
   assert.equal(typeof ld.workshopJsonLd, 'function', 'src/lib/seo/json-ld.ts exports workshopJsonLd');
   const SITE = 'https://www.noithatminhphuc.com';
   const nodes = site.workshops.map((w) => JSON.parse(jsonLd(ld.workshopJsonLd(SITE, w))));
@@ -38,12 +38,14 @@ test('each workshop is one FurnitureStore built only from its data: no geo, hour
     telephone: '+84799169486',
     url: `${SITE}/lien-he/`,
     hasMap: 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8',
+    areaServed: { '@type': 'Country', name: 'Việt Nam' },
   });
   assert.equal(nodes[1].name, 'Nội Thất Minh Phúc - Xưởng Hà Nội');
   assert.deepEqual(nodes[1].address, { '@type': 'PostalAddress', streetAddress: 'Đường liên thôn, Phượng Dực', addressLocality: 'Phú Xuyên', addressRegion: 'Hà Nội', addressCountry: 'VN' });
   assert.equal(nodes[1].hasMap, 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5');
   for (const n of nodes) {
-    assert.deepEqual(Object.keys(n).sort(), ['@context', '@type', 'address', 'hasMap', 'name', 'telephone', 'url']);
+    assert.deepEqual(Object.keys(n).sort(), ['@context', '@type', 'address', 'areaServed', 'hasMap', 'name', 'telephone', 'url']);
+    assert.deepEqual(n.areaServed, { '@type': 'Country', name: 'Việt Nam' }, n.name);
     // A workshop address line is the JSON-LD address parts joined, so the page and the JSON-LD cannot disagree.
     const { streetAddress, addressLocality, addressRegion } = n.address;
     assert.ok(site.workshops.some((w) => site.workshopAddress(w) === `${streetAddress}, ${addressLocality}, ${addressRegion}`));

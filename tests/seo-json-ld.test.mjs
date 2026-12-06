@@ -1,10 +1,12 @@
 // Structured data builders: Product + single Offer, BreadcrumbList, ItemList, Organization, BlogPosting,
-// and the <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md B13–B15 (plan Q6, Q11).
+// FurnitureStore areaServed, and the <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md
+// B13–B15 (plan Q6, Q11).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { workshops } from '../src/config/site.ts';
 import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
 import { jsonLdTemplate } from '../src/lib/copy-text.ts';
-import { blogPostingJsonLd, breadcrumbJsonLd, itemListJsonLd, organizationJsonLd, productJsonLd } from '../src/lib/seo/json-ld.ts';
+import { blogPostingJsonLd, breadcrumbJsonLd, itemListJsonLd, organizationJsonLd, productJsonLd, workshopJsonLd } from '../src/lib/seo/json-ld.ts';
 
 const SITE = 'https://www.noithatminhphuc.com';
 const model = {
@@ -71,15 +73,16 @@ test('ItemList: the models in order, position 1..n, canonical product URLs, titl
   assert.deepEqual(JSON.parse(jsonLd(itemListJsonLd(SITE, []))), { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: 0, itemListElement: [] });
 });
 
-test('Organization carries only name, url, logo and telephone (no address, no opening hours)', () => {
+test('Organization carries only name, url, logo, telephone and areaServed Việt Nam (no address, no opening hours)', () => {
   const o = organizationJsonLd(SITE);
-  assert.deepEqual(o, {
+  assert.deepEqual(JSON.parse(jsonLd(o)), {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Nội Thất Minh Phúc',
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
+    areaServed: { '@type': 'Country', name: 'Việt Nam' },
   });
   assert.doesNotMatch(JSON.stringify(o), /openingHours/);
 });
@@ -104,6 +107,79 @@ test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author
   assert.equal(dated.dateModified, '2026-12-02T00:00:00.000Z');
   assert.equal(dated.image, `${SITE}/images/logo.png`);
   assert.doesNotMatch(JSON.stringify(dated), /LocalBusiness|openingHours|PostalAddress|"price|Offer/);
+});
+
+// Where the shop sells, written by hand: the shop delivers nationwide, so one schema.org Country.
+const VIETNAM = { '@type': 'Country', name: 'Việt Nam' };
+// The exact keys of the two node types that carry areaServed: nothing else (no geo, hours, postal code…).
+const EXACT_KEYS = {
+  Organization: ['@type', 'areaServed', 'logo', 'name', 'telephone', 'url'],
+  FurnitureStore: ['@type', 'address', 'areaServed', 'hasMap', 'name', 'telephone', 'url'],
+};
+/** What is wrong with the areaServed of a serialized JSON-LD block: every Organization and FurnitureStore
+ *  node carries exactly VIETNAM and only its allowed keys; no other node carries areaServed. */
+function areaServedProblems(block) {
+  const problems = [];
+  const walk = (v, where) => {
+    if (Array.isArray(v)) return v.forEach((x, i) => walk(x, `${where}[${i}]`));
+    if (!v || typeof v !== 'object') return;
+    const type = v['@type'];
+    if (type in EXACT_KEYS) {
+      if (JSON.stringify(v.areaServed) !== JSON.stringify(VIETNAM)) problems.push(`${where} ${type}: areaServed ${JSON.stringify(v.areaServed)}`);
+      const keys = Object.keys(v).filter((k) => k !== '@context').sort();
+      if (JSON.stringify(keys) !== JSON.stringify(EXACT_KEYS[type])) problems.push(`${where} ${type}: keys ${keys.join(',')}`);
+    } else if ('areaServed' in v) problems.push(`${where} ${type}: unexpected areaServed`);
+    for (const [k, x] of Object.entries(v)) if (k !== 'areaServed') walk(x, `${where}.${k}`);
+  };
+  walk(JSON.parse(jsonLd(block)), '$');
+  return problems;
+}
+
+test('areaServed Việt Nam on the Organization (also as blog author and publisher) and on each workshop FurnitureStore', () => {
+  assert.equal(workshops.length, 2, 'positive control: both workshops built');
+  const post = { title: 'Giá bàn ghế cafe', description: 'Bảng giá theo mẫu.', slug: 'gia-ban-ghe-cafe', publishedAt: null, updatedAt: null };
+  const blocks = [organizationJsonLd(SITE), blogPostingJsonLd(post, SITE), ...workshops.map((w) => workshopJsonLd(SITE, w))];
+  for (const b of blocks) assert.deepEqual(areaServedProblems(b), [], b['@type']);
+  const carriers = blocks.map((b) => JSON.parse(jsonLd(b))).flatMap((b) => [b, b.author, b.publisher]).filter((n) => n && 'areaServed' in n);
+  assert.deepEqual(carriers.map((n) => [n['@type'], n.areaServed]), [
+    ['Organization', VIETNAM], ['Organization', VIETNAM], ['Organization', VIETNAM], ['FurnitureStore', VIETNAM], ['FurnitureStore', VIETNAM],
+  ]);
+});
+
+test('Product, BreadcrumbList and ItemList carry no areaServed', () => {
+  const blocks = [
+    productJsonLd(model, { site: SITE, categoryName: 'Ghế cafe' }),
+    breadcrumbJsonLd(SITE, [{ name: 'Trang chủ', path: '/' }, { name: 'Ghế Camping', path: '/san-pham/ghe-cafe/ghe-camping/' }]),
+    itemListJsonLd(SITE, [model]),
+  ];
+  for (const b of blocks) {
+    assert.deepEqual(areaServedProblems(b), [], b['@type']);
+    assert.doesNotMatch(jsonLd(b), /areaServed/, b['@type']);
+  }
+});
+
+test('the areaServed check rejects a missing, reshaped or misplaced areaServed and any extra field', () => {
+  const org = JSON.parse(jsonLd(organizationJsonLd(SITE)));
+  const store = JSON.parse(jsonLd(workshopJsonLd(SITE, workshops[0])));
+  const { areaServed: _o, ...orgWithout } = org;
+  const { areaServed: _s, ...storeWithout } = store;
+  const bad = {
+    'Organization without areaServed': orgWithout,
+    'FurnitureStore without areaServed': storeWithout,
+    'areaServed as an array': { ...org, areaServed: [VIETNAM] },
+    'areaServed as text': { ...store, areaServed: 'Việt Nam' },
+    'areaServed with another name': { ...org, areaServed: { '@type': 'Country', name: 'Vietnam' } },
+    'areaServed with another type': { ...store, areaServed: { '@type': 'AdministrativeArea', name: 'Việt Nam' } },
+    'blog author without areaServed': { ...blogPostingJsonLd({ title: 'x', description: 'y', slug: 'z', publishedAt: null, updatedAt: null }, SITE), author: orgWithout },
+    'Product with areaServed': { ...productJsonLd(model, { site: SITE, categoryName: 'Ghế cafe' }), areaServed: VIETNAM },
+    'BreadcrumbList with areaServed': { ...breadcrumbJsonLd(SITE, [{ name: 'Trang chủ', path: '/' }]), areaServed: VIETNAM },
+    'ItemList with areaServed': { ...itemListJsonLd(SITE, [model]), areaServed: VIETNAM },
+    'ListItem with areaServed': { '@type': 'ItemList', itemListElement: [{ '@type': 'ListItem', areaServed: VIETNAM }] },
+    'FurnitureStore with geo': { ...store, geo: { '@type': 'GeoCoordinates', latitude: 10.8, longitude: 106.6 } },
+    'FurnitureStore with opening hours': { ...store, openingHours: 'Mo-Su 08:00-20:00' },
+    'Organization with an address': { ...org, address: { '@type': 'PostalAddress', postalCode: '700000' } },
+  };
+  for (const [name, block] of Object.entries(bad)) assert.notDeepEqual(areaServedProblems(block), [], name);
 });
 
 test('jsonLd() output cannot close the <script> element and parses back to the input', () => {
