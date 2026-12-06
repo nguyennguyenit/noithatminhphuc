@@ -12,7 +12,7 @@ sources:
 relatedProducts: []
 draft: true
 ---
-> **Tóm tắt nhanh:** Bạn hút bụi để lấy bụi bẩn bám hờ trên lưới, còn với vải ghế Aeron thì hút bụi khi cần bằng đầu hút dành cho vải bọc và không dùng đầu hút có chổi xoay. Khi có vết bẩn trên lưới, Humanscale khuyên phải xử lý ngay lập tức, Vari hướng dẫn chấm nhẹ phần bẩn còn lại bằng khăn mềm với xà phòng nhẹ và nước, còn hướng dẫn chăm sóc ghế Aeron của Herman Miller nêu không làm ướt vải quá mức và không bao giờ dùng nước nóng. Tùy tài liệu từng hãng mà thao tác là chấm nhẹ hay chà nhẹ, còn chà mạnh có thể làm lưới bị sờn.
+> **Tóm tắt nhanh:** Bạn hút bụi để lấy bụi bẩn bám hờ trên lưới, còn với lớp lưới treo Pellicle của ghế Aeron thì hút bụi khi cần bằng đầu hút dành cho vải bọc và không dùng đầu hút có chổi xoay. Khi có vết bẩn trên lưới, Humanscale khuyên phải xử lý ngay lập tức, Vari hướng dẫn chấm nhẹ phần bẩn còn lại bằng khăn mềm với xà phòng nhẹ và nước, còn hướng dẫn chăm sóc ghế Aeron của Herman Miller nêu không làm ướt vải quá mức và, với vết bẩn gốc nước như cà phê, không bao giờ dùng nước nóng vì sẽ làm vết bẩn bám chặt. Tùy tài liệu từng hãng mà thao tác là chấm nhẹ hay chà nhẹ, còn chà mạnh có thể làm lưới bị sờn.
 
 Ghế lưng lưới và mặt lưới được nhiều chủ quán cafe lẫn văn phòng lựa chọn cho không gian ngồi hằng ngày. Khi đồ uống hay thức ăn rơi xuống bề mặt lưới, việc làm sạch đúng cách luôn là mối bận tâm lớn.
 
@@ -28,7 +28,7 @@ Theo Humanscale, dù đa số sợi dùng trong vải lưới của hãng tự n
 
 Theo tài liệu của [Herman Miller](https://www.hermanmiller.com/content/dam/hermanmiller/documents/materials/reference_info/care_aeron.pdf), việc chăm sóc và bảo dưỡng đều đặn giúp ghế Aeron dùng tốt nhiều năm. Trong đó, thao tác hút bụi giúp lấy bụi và giảm nhu cầu giặt chuyên nghiệp.
 
-Tài liệu của [Vari](https://www.vari.com/on/demandware.static/-/Library-Sites-VariGlobalContentLibrary/default/dw5a7ff8be/resources/0862_Product_CleaningGuide_Final.pdf) hướng dẫn hút bụi để lấy bụi bẩn bám hờ trên bề mặt lưới. Với phần vải ghế Aeron, tài liệu của Herman Miller hướng dẫn hút bụi khi cần bằng đầu hút dành cho vải bọc. Cũng theo tài liệu này, bạn không chải vải và không dùng đầu hút có chổi xoay. Việc chải có thể làm hỏng vĩnh viễn bề mặt hoặc làm thay đổi đặc tính của vải.
+Tài liệu của [Vari](https://www.vari.com/on/demandware.static/-/Library-Sites-VariGlobalContentLibrary/default/dw5a7ff8be/resources/0862_Product_CleaningGuide_Final.pdf) hướng dẫn hút bụi để lấy bụi bẩn bám hờ trên bề mặt lưới. Với lớp lưới treo Pellicle của ghế Aeron, tài liệu của Herman Miller hướng dẫn hút bụi khi cần bằng đầu hút dành cho vải bọc. Cũng theo tài liệu này, bạn không chải vải và không dùng đầu hút có chổi xoay. Việc chải có thể làm hỏng vĩnh viễn bề mặt hoặc làm thay đổi đặc tính của vải.
 
 ## 3. Tẩy vết bẩn trên lưới đúng cách
 
@@ -40,11 +40,11 @@ Bạn bôi dung dịch lên chỗ bẩn, để khoảng hai phút rồi chà nh�
 
 ### Những lỗi nào dễ làm hỏng mặt lưới?
 
-Bạn không làm ướt vải quá mức vì thấm quá nhiều dung dịch có thể làm hỏng vật liệu vĩnh viễn. Theo hướng dẫn chăm sóc ghế Aeron của Herman Miller, không bao giờ dùng nước nóng vì sẽ làm vết bẩn bám chặt. Khi lau vết bẩn trên lưới, bạn cũng không chà mạnh vì thao tác này có thể làm lưới bị sờn.
+Bạn không làm ướt vải quá mức vì thấm quá nhiều dung dịch có thể làm hỏng vật liệu vĩnh viễn. Với vết bẩn gốc nước như cà phê, nước ngọt, nước ép hay sữa, hướng dẫn chăm sóc ghế Aeron của Herman Miller nêu không bao giờ dùng nước nóng vì sẽ làm vết bẩn bám chặt. Khi lau vết bẩn trên lưới, bạn cũng không chà mạnh vì thao tác này có thể làm lưới bị sờn.
 
 ## 4. Vệ sinh khung và chân ghế
 
-Theo hướng dẫn của Herman Miller, bạn lau bề mặt bằng khăn mềm thấm chất tẩy nhẹ pha nước ấm, tráng kỹ rồi lau khô bằng khăn mềm. Bạn không dùng dung môi hoặc chất tẩy nhà bếp có tính mài mòn.
+Với chân đế, khung và đệm tay ghế Aeron, Herman Miller hướng dẫn lau bề mặt bằng khăn mềm thấm chất tẩy nhẹ pha nước ấm, tráng kỹ rồi lau khô bằng khăn mềm. Bạn không dùng dung môi hoặc chất tẩy nhà bếp có tính mài mòn.
 
 Trong tủ đồ vệ sinh ở quán bạn, các chai tẩy rửa đa năng dùng cho bếp có đang được mang ra lau khung ghế không?
 
@@ -52,7 +52,7 @@ Trong tủ đồ vệ sinh ở quán bạn, các chai tẩy rửa đa năng dùn
 
 | Hãng ghế | Hút bụi | Làm sạch vết bẩn | Thao tác chải và chà |
 |---|---|---|---|
-| Herman Miller | Hút bụi phần vải ghế Aeron khi cần bằng đầu hút dành cho vải bọc. | Không làm ướt vải quá mức; không bao giờ dùng nước nóng vì sẽ làm vết bẩn bám chặt. | Không chải vải, không dùng đầu hút có chổi xoay. |
+| Herman Miller | Hút bụi lớp lưới treo Pellicle của ghế Aeron khi cần bằng đầu hút dành cho vải bọc. | Không làm ướt vải quá mức; với vết bẩn gốc nước như cà phê, không bao giờ dùng nước nóng vì sẽ làm vết bẩn bám chặt. | Không chải vải, không dùng đầu hút có chổi xoay. |
 | Humanscale | — | Xử lý vết bẩn trên lưới ngay lập tức; với vết bẩn do dùng hằng ngày, bôi dung dịch xà phòng nhẹ pha nước, để khoảng hai phút, chà nhẹ bằng miếng bọt biển hoặc bàn chải rồi thấm bớt bằng khăn khô và lặp lại ít nhất một lần. | Cho phép chà nhẹ bằng miếng bọt biển hoặc bàn chải. |
 | Vari | Hút bụi để lấy bụi bẩn bám hờ. | Chấm nhẹ phần bẩn còn lại bằng khăn mềm với xà phòng nhẹ và nước. | Không chà mạnh vì có thể làm lưới bị sờn. |
 
