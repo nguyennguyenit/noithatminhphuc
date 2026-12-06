@@ -298,10 +298,14 @@ jsonld: FurnitureStore.address.addressRegion: Hà Nội
 jsonld: FurnitureStore.address.addressRegion: Hồ Chí Minh
 jsonld: FurnitureStore.address.streetAddress: Đường 1A, Vĩnh Lộc B
 jsonld: FurnitureStore.address.streetAddress: Đường liên thôn, Phượng Dực
+jsonld: FurnitureStore.areaServed.@type: Country
+jsonld: FurnitureStore.areaServed.name: Việt Nam
 jsonld: FurnitureStore.name: Nội Thất Minh Phúc - Xưởng Hà Nội
 jsonld: FurnitureStore.name: Nội Thất Minh Phúc - Xưởng Hồ Chí Minh
 jsonld: FurnitureStore.telephone: +84799169486
 jsonld: ItemList.itemListElement[].@type: ListItem
+jsonld: Organization.areaServed.@type: Country
+jsonld: Organization.areaServed.name: Việt Nam
 jsonld: Organization.name: Nội Thất Minh Phúc
 jsonld: Organization.telephone: +84799169486
 jsonld: Product.description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
