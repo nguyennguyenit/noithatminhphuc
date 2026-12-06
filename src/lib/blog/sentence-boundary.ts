@@ -6,19 +6,11 @@
 // - "!" ends the sentence wherever it stands in it.
 // - "." or "…" ("...") ends it only with a space after it, before the next word, so "TP.HCM",
 //   "1.5" and "bền…rẻ" stay one sentence; the end of the text ends it.
-// A block (paragraph, heading, list item, table cell, frontmatter string) whose text after its last
-// word holds none of ". ! ? ？ …" does not end its sentence: its last sentence goes on in the next
-// block. chainBlocks gives the blocks of a post as chains: a chain is the run of blocks that go on
-// into one another, each a list of parts (strings), so an edge between two blocks is where one part
-// ends and the next begins, never a character of the text: nothing a writer types can be an edge.
-// The gate reads a chain as one block of parts, besides each block alone, so a phrase or a value cut
-// by block edges ("Giá" / "sỉ từ 10 ghế.", "Đổi trả" / "trong 30 ngày.", "Bảo hành 2" / "năm.", a
-// question "Bảo" / "hành bao lâu?") is read as the uncut sentence; a service word gives its rule to
-// the values of its clause only across an edge. The caller says which blocks may join: content-gate.ts
-// joins paragraphs, list items and quotes, never a heading (a title: "## Chọn vị trí đặt" /
-// "Cọc tre …"), a table cell, in Markdown or in HTML with or without a paragraph inside (a field of
-// its row: "| Vị trí đặt | Cọc trang trí |") or a frontmatter string. A claim may start or end at an
-// edge, see policy-claims.ts.
+// A block (paragraph, heading, list item, quote, table cell, frontmatter string) is a hard boundary:
+// no sentence goes on from one block into the next, whatever its last characters are. A claim
+// written without its full stop in a list item is a whole claim, and a phrase cut between two blocks
+// ("Bảo" / "hành bao lâu?") is not read as one sentence. Nothing joins blocks, and no character of
+// the text stands for a boundary.
 // No other check splits sentences: tokens, stated claims, policy questions and their answers all
 // read these boundaries.
 
@@ -45,29 +37,4 @@ export function readSentenceGap(gap: string, last = false): SentenceGap {
     question,
     questionLength: question ? marks.at(-1)!.index + 1 : 0,
   };
-}
-
-const TRAILING = /[^\p{L}\p{N}]*$/u;
-const END_MARK = /[.!?？…]/u;
-
-/** One block as the checks read it: a text, or the parts of blocks that go on into one another (an edge between two parts). */
-export type Block = string | readonly string[];
-
-/** Whether the text after the last word of `block` ends its sentence. */
-export function blockEndsSentence(block: string): boolean {
-  return END_MARK.test(block.match(TRAILING)![0]);
-}
-
-/**
- * The blocks of `blocks` as chains of parts, in order: a block that does not end its sentence goes
- * on into the next one when both are `joinable`, and so on. A block that goes on into nothing is a
- * chain of one part.
- */
-export function chainBlocks(blocks: readonly string[], joinable: readonly boolean[] = blocks.map(() => true)): string[][] {
-  const chains: string[][] = [];
-  blocks.forEach((block, i) => {
-    if (i > 0 && joinable[i] && joinable[i - 1] && !blockEndsSentence(blocks[i - 1])) chains.at(-1)!.push(block);
-    else chains.push([block]);
-  });
-  return chains;
 }
