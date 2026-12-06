@@ -16,7 +16,6 @@
 // 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
 //    (". ! ? …" then a space) and ending at the block's end or right before the next sentence are
-//    whole, unless a "?" ends that sentence (the claim asked as a question does not state it). Anything
 //    the claim as the data states it (a claim is one sentence, the schema says), or one of its other
 //    wordings, and are left out whole, unless a "?" ends that sentence (the claim asked as a
 //    question does not state it). Anything glued to it in the same sentence ("Không " before, ", 2
@@ -228,7 +227,6 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[])
   const tokens = tokenize(normal);
   const stated = tokens.map(() => false);
   for (const claim of claims) {
-      // A claim is a statement: the same words asked as a question are not it.
     for (const form of [claim.tokens, ...claim.wordings]) {
       const n = form.length;
       for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
