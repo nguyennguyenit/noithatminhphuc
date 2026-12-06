@@ -13,6 +13,7 @@ import { parsePost } from './helpers/blog-fixtures.mjs';
 import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { blogPostSchema } from '../src/lib/blog/schema.ts';
 import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
+import { compileClaims, findUnansweredPolicyQuestions } from '../src/lib/blog/policy-claims.ts';
 import { groupCatalog } from '../src/lib/catalog/group.ts';
 import { parseSnapshot } from '../src/lib/catalog/snapshot.ts';
 
@@ -424,6 +425,39 @@ test('a question is a policy question only by a policy phrase of two words or mo
   for (const body of ['Hoàn tiền không?', 'Ship bao lâu?', 'Cọc bao nhiêu?', 'Kho ở đâu?']) {
     assert.deepEqual(await problems(body), [], body);
   }
+});
+
+test('a question mark after a space, a no-break space, a tab or several spaces, or a full-width one, still asks: the question is checked and the claim is not stated', async () => {
+  // The API the gate calls: a policy question with a space before its mark is still a question.
+  const claims = compileClaims(['Bảo hành 1 năm.']);
+  assert.notDeepEqual(findUnansweredPolicyQuestions(['Bảo hành bao lâu ?'], claims), []);
+  assert.notDeepEqual(findUnansweredPolicyQuestions(['Bảo hành bao lâu？'], claims), []);
+  /** Asserts `body` is blocked as a policy-claim. */
+  const blocked = async (body) => {
+    const lines = await problems(body);
+    assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
+  };
+  const marks = ['?', ' ?', '\u00a0?', '  ?', '\t?', '？', ' ？', '\u00a0？'];
+  // A policy question alone, however its mark is written.
+  for (const mark of marks) {
+    await blocked(`Bảo hành bao lâu${mark}`);
+    await blocked(`Đổi trả thế nào${mark}`);
+    await blocked(`## Bảo hành bao lâu${mark}\n\nĐổi mới trong 7 ngày.`);
+    // The claim asked as a question is not the claim, alone or after a policy question.
+    await blocked(`Bảo hành 1 năm${mark}`);
+    await blocked(`Bảo hành bao lâu?\n\nBảo hành 1 năm${mark}`);
+    await blocked(`## Bảo hành bao lâu${mark}\n\nBảo hành 1 năm${mark}`);
+    // Answered right after by the stated claim, in the next block or the same one.
+    assert.deepEqual(await problems(`## Bảo hành bao lâu${mark}\n\nBảo hành 1 năm.`), [], `answered: ${JSON.stringify(mark)}`);
+    assert.deepEqual(await problems(`Bảo hành bao lâu${mark} Bảo hành 1 năm.`), [], `answered in the block: ${JSON.stringify(mark)}`);
+    // A question on no policy and the known one-word gap keep passing.
+    assert.deepEqual(await problems(`Chọn ghế nào cho quán nhỏ${mark}`), [], `no policy: ${JSON.stringify(mark)}`);
+    assert.deepEqual(await problems(`Hoàn tiền không${mark}`), [], `known gap: ${JSON.stringify(mark)}`);
+  }
+  assert.deepEqual(await problems('Bảo hành bao lâu?\n\nBảo hành 1 năm.'), []);
+  assert.deepEqual(await problems('Mua ghế cho quán.', { faq: [{ q: 'Bảo hành bao lâu ?', a: 'Bảo hành 1 năm.' }] }), []);
+  const lines = await problems('Mua ghế cho quán.', { faq: [{ q: 'Bảo hành bao lâu ？', a: 'Xem bên dưới.' }] });
+  assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), JSON.stringify(lines));
 });
 
 test('no regression: the sentences of the PR #48 review table keep their result', async () => {
