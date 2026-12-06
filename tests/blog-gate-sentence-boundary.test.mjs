@@ -9,9 +9,11 @@
 //   the next word (so "TP.HCM", "1.5", "bền…rẻ" stay one sentence); the end of a post ends it;
 // - a policy question passes only when the next sentence is the warranty claim stated whole;
 // - a claim is stated only as a whole sentence that is no question.
-// Then: a block (paragraph, list item, table cell) that ends with no end mark continues its sentence
-// in the next block, so a policy phrase cut by a block edge reads as the uncut sentence; and the
-// repo's published posts still pass.
+// Then the premise of the gate: a block (paragraph, list item, quote, heading, table cell, in
+// Markdown or HTML) is a hard sentence boundary, nothing joins two blocks. Generated: a block that is
+// a whole claim without its full stop, in every kind of block, before and after every kind of other
+// block (a price sentence, another claim, a policy question and its answer), passes; a block's
+// verdict does not depend on its neighbour's; and the repo's published posts still pass.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -114,70 +116,116 @@ test('the sentences of the PR #63 review: punctuation before or after a question
   ]) assert.equal(await verdict(body), want, `${JSON.stringify(body)} → ${JSON.stringify(await problems(body))}`);
 });
 
-/** A list of services the shop does not offer, for the mechanism only (src/data/shop-policy.json has none). */
-const NOT_OFFERED_FIXTURE = [{ id: 'giao-lap', phrases: ['giao lắp'] }];
 const PRICES = [...new Set(MODELS.flatMap((m) => [m.priceFrom, ...m.options.map((o) => o.priceFrom)]))];
-async function fixtureVerdict(body) {
-  const issues = checkPublishedPost({ file: FILE, html: await renderMarkdown(body), frontmatter: [DATA.title, '', DATA.description] }, fab, { prices: PRICES, notOffered: NOT_OFFERED_FIXTURE });
-  return issues.length > 0 ? 'block' : 'pass';
+const POLICY = JSON.parse(readFileSync(new URL('../src/data/shop-policy.json', import.meta.url), 'utf8'));
+
+/** Policy-rule issues of the gate on `body` (no fabricated-phrase rule, which reads across blocks by design). */
+async function policyRules(body) {
+  const issues = checkPublishedPost({ file: FILE, html: await renderMarkdown(body), frontmatter: [DATA.title, '', DATA.description] }, fab, { prices: PRICES });
+  return issues.filter((i) => i.rule.startsWith('policy')).map((i) => i.rule);
 }
 
-/** Block edges with no end mark before them a sentence goes on across: paragraphs, list items, a quote then a paragraph. */
-const CUTS = [
-  ['paragraphs', (a, b) => `${a}\n\n${b}`],
-  ['list items', (a, b) => `- ${a}\n- ${b}`],
-  ['quote, paragraph', (a, b) => `> ${a}\n\n${b}`],
+/** Kinds of block: how `parts` (one per block) are written, each part its own block. */
+const numbered = (parts) => parts.map((part, i) => `${i + 1}. ${part}`).join('\n');
+const markdownTable = (parts) => `| ${parts.join(' | ')} |\n|${parts.map(() => '---').join('|')}|\n| ${parts.map(() => 'x').join(' | ')} |`;
+const htmlCells = (tag, inner) => (parts) => `<table><tr>${parts.map((part) => `<${tag}>${inner(part)}</${tag}>`).join('')}</tr></table>`;
+const BLOCK_KINDS = [
+  ['paragraphs', (parts) => parts.join('\n\n')],
+  ['list items', (parts) => parts.map((part) => `- ${part}`).join('\n')],
+  ['numbered items', numbered],
+  ['quotes', (parts) => parts.map((part) => `> ${part}`).join('\n\n')],
+  ['headings', (parts) => parts.map((part) => `## ${part}`).join('\n\n')],
+  ['markdown cells', markdownTable],
+  ['html td', htmlCells('td', (t) => t)],
+  ['html td p', htmlCells('td', (t) => `<p>${t}</p>`)],
+  ['html th p', htmlCells('th', (t) => `<p>${t}</p>`)],
 ];
-/** Policy sentences with no claim stated in them, uncut: the gate's verdict on each is the reference. */
-const CUT_SENTENCES = ['Đặt cọc 30% khi chốt đơn.', 'Được kiểm hàng.', 'Lỗi thì đổi mới.', 'Giao lắp tận quán.', 'Có giá sỉ.', 'Giá sỉ từ 10 ghế.', 'Bảo hành 2 năm.', 'Có COD toàn bộ đơn.', 'Đổi trả trong 7 ngày.', 'Shop có showroom ở Bình Dương.', 'Thanh toán khi nhận hàng nhé.'];
 
-test('a phrase cut by a block edge with no end mark reads as the uncut sentence: every word boundary, every kind of block', async () => {
+/** Every claim of src/data/shop-policy.json as a block with no full stop: a whole claim. */
+const CLAIMS_NO_STOP = Object.values(POLICY.claims).map((c) => c.text.replace(/\.$/u, ''));
+const PRICE_SENTENCE = `Ghế CNC giá từ ${PRICES[0].toLocaleString('vi-VN')} đồng.`;
+const QUESTION = 'Bảo hành bao lâu?';
+/** Other blocks that, alone or after a claim, are valid: [label, parts]. */
+const NEIGHBOURS = [
+  ['price sentence', [PRICE_SENTENCE]],
+  ['other claim', [OTHER_CLAIM]],
+  ['plain sentence', ['Xem chi tiết.']],
+  ['question and its answer', [QUESTION, ANSWER]],
+];
+
+test('B04, B05: a block that is a whole claim with no full stop is a claim in every kind of block, before or after every other block', async () => {
+  assert.ok(CLAIMS_NO_STOP.length >= 10, 'positive control: the data has its claims');
+  assert.equal(await verdict(PRICE_SENTENCE), 'pass', 'positive control: the price sentence is a catalog price');
   const wrong = [];
-  for (const sentence of CUT_SENTENCES) {
-    const words = sentence.split(' ');
-    const want = await verdict(sentence);
-    const wantFixture = await fixtureVerdict(sentence);
-    for (let k = 1; k < words.length; k++) {
-      const [a, b] = [words.slice(0, k).join(' '), words.slice(k).join(' ')];
-      for (const [kind, cut] of CUTS) {
-        const body = cut(a, b);
-        if (await verdict(body) !== want) wrong.push(`${kind} ${JSON.stringify(body)}: want ${want}`);
-        if (await fixtureVerdict(body) !== wantFixture) wrong.push(`${kind} ${JSON.stringify(body)} (not-offered list): want ${wantFixture}`);
+  for (const claim of CLAIMS_NO_STOP) {
+    assert.equal(await verdict(claim), 'pass', `positive control: ${JSON.stringify(claim)} alone`);
+    for (const [kind, write] of BLOCK_KINDS) {
+      for (const [label, parts] of NEIGHBOURS) {
+        for (const [where, sequence] of [['before', [claim, ...parts]], ['after', [...parts, claim]], ['between', [parts[0], claim, ...parts.slice(1)]]]) {
+          // "between" splits a question from its answer: the claim stands between them, so it is a question without an answer.
+          if (where === 'between' && parts.length > 1) continue;
+          const body = write(sequence);
+          if (await verdict(body) !== 'pass') wrong.push(`${kind} ${label} ${where} ${JSON.stringify(claim)}: ${JSON.stringify(body)}`);
+        }
       }
     }
   }
   assert.deepEqual(wrong, []);
 });
 
-test('the cut-block rows of the hole table cut by a paragraph or a list item read as their uncut sentences', async () => {
-  for (const [body, uncut, want] of [
-    ['Được kiểm\n\nhàng.', 'Được kiểm hàng.', 'block'],
-    ['- Lỗi thì đổi\n- mới.', 'Lỗi thì đổi mới.', 'pass'],
-    ['Giao\n\nlắp tận quán.', 'Giao lắp tận quán.', 'pass'],
-    ['Có giá\n\nsỉ.', 'Có giá sỉ.', 'block'],
-    ['- Giá\n- sỉ từ 10 ghế.', 'Giá sỉ từ 10 ghế.', 'block'],
-    ['Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.', 'Bảo hành 1 năm. Bảo hành 2 năm.', 'block'],
-  ]) {
-    assert.equal(await verdict(uncut), want, `reference ${JSON.stringify(uncut)}`);
-    assert.equal(await verdict(body), want, `${JSON.stringify(body)} → ${JSON.stringify(await problems(body))}`);
-    assert.equal(await fixtureVerdict(body), await fixtureVerdict(uncut), `${JSON.stringify(body)} with the not-offered list`);
+test('B04: the claim without its full stop, then a price sentence, as list items or paragraphs', async () => {
+  for (const body of [
+    `- Giao hàng toàn quốc\n- Hàng lắp sẵn\n- Ghế CNC giá từ 130.000 đồng.`,
+    `Giao hàng toàn quốc\n\nHàng lắp sẵn\n\nGhế CNC giá từ 130.000 đồng.`,
+    `1. Giao hàng toàn quốc\n2. Hàng lắp sẵn\n3. Ghế CNC giá từ 130.000 đồng.`,
+  ]) assert.equal(await verdict(body), 'pass', JSON.stringify(body));
+});
+
+test('B05: the claim without its full stop, then a policy question and its answer, as paragraphs or list items', async () => {
+  for (const body of [
+    'Giao hàng toàn quốc\n\nBảo hành bao lâu?\n\nBảo hành 1 năm.',
+    '- Giao hàng toàn quốc\n- Bảo hành bao lâu?\n- Bảo hành 1 năm.',
+    '1. Giao hàng toàn quốc\n2. Bảo hành bao lâu?\n3. Bảo hành 1 năm.',
+  ]) assert.equal(await verdict(body), 'pass', JSON.stringify(body));
+  // The question is still answered only by the next block, a stated claim on its topic.
+  for (const answer of [OTHER_CLAIM, 'Xem chi tiết.', PRICE_SENTENCE]) {
+    for (const [kind, write] of BLOCK_KINDS) {
+      assert.equal(await verdict(write(['Giao hàng toàn quốc', QUESTION, answer])), 'block', `${kind}: ${answer}`);
+    }
   }
 });
 
-test('no sentence goes on after an end mark, from or into a heading or a table cell; a claim may start or end at a block edge', async () => {
+/** Pieces of blocks: policy words cut anywhere, claims with no stop, valid sentences; none is a question. */
+const PIECES = [
+  ...['Đặt cọc 30% khi chốt đơn.', 'Được kiểm hàng.', 'Lỗi thì đổi mới.', 'Giao lắp tận quán.', 'Có giá sỉ.', 'Giá sỉ từ 10 ghế.', 'Bảo hành 2 năm.', 'Đổi trả trong 7 ngày.', 'Bảo hành 1 năm.']
+    .flatMap((sentence) => { const w = sentence.split(' '); return w.slice(1).flatMap((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]); }),
+  ...CLAIMS_NO_STOP, PRICE_SENTENCE, OTHER_CLAIM, 'Xem chi tiết.', 'Không', 'Chọn vị trí đặt', 'Cọc tre trang trí sân.',
+].filter((piece, i, all) => all.indexOf(piece) === i);
+
+test('a block is a hard sentence boundary: the policy rules on two blocks are the rules on each alone, in every kind of block', async () => {
+  const alone = new Map();
+  for (const piece of PIECES) alone.set(piece, (await policyRules(piece)).length > 0);
+  assert.ok([...alone.values()].some(Boolean) && [...alone.values()].some((b) => !b), 'positive control: some pieces are blocked, some are not');
+  const wrong = [];
+  for (const a of PIECES) for (const b of PIECES) {
+    const want = alone.get(a) || alone.get(b);
+    for (const [kind, write] of BLOCK_KINDS.slice(0, 4)) {
+      const got = (await policyRules(write([a, b]))).length > 0;
+      if (got !== want) wrong.push(`${kind} ${JSON.stringify([a, b])}: ${got ? 'block' : 'pass'}, want ${want ? 'block' : 'pass'}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('no sentence goes on from one block into the next: a block with no end mark, then a block that would complete it', async () => {
   for (const [body, want] of [
-    ['Chọn vị trí đặt.\n\nCọc tre làm hàng rào.', 'pass'],
-    ['Chọn vị trí đặt\n\nCọc tre làm hàng rào.', 'block'],
-    ['## Chọn vị trí đặt\n\nCọc tre trang trí sân.', 'pass'],
-    ['Chọn vị trí đặt\n\n## Cọc tre trang trí sân', 'pass'],
-    ['| Vị trí đặt | Cọc trang trí |\n|---|---|\n| Góc | Tre |', 'pass'],
-    ['## Bảo hành\n\nBảo hành 1 năm.', 'pass'],
-    ['Chính sách bảo hành\n\nBảo hành 1 năm.', 'pass'],
-    ['- Bảo hành 1 năm\n- Ghế bền.', 'pass'],
-    ['| Chính sách | Bảo hành 1 năm |\n|---|---|', 'pass'],
+    ['Chọn vị trí đặt\n\nCọc tre làm hàng rào.', 'pass'],
+    ['- Giao\n- lắp tận quán.', 'pass'],
+    ['Bảo hành 1 năm\n\nGhế bền.', 'pass'],
     ['Bảo hành\n\n1 năm.', 'pass'],
-    ['Bả\n\no hành.', 'pass'],
-    ['Shop có show\n\nroom.', 'pass'],
+    ['| Vị trí đặt | Cọc trang trí |\n|---|---|\n| Góc | Tre |', 'pass'],
+    ['<ul><li><p>Bảo hành 2</p></li><li><p>năm.</p></li></ul>', 'pass'],
+    ['<blockquote><p>Có giá</p></blockquote><p>sỉ.</p>', 'pass'],
   ]) assert.equal(await verdict(body), want, `${JSON.stringify(body)} → ${JSON.stringify(await problems(body))}`);
 });
 
@@ -192,36 +240,6 @@ async function assertSameAs(reference, variants, label) {
   assert.deepEqual(wrong, []);
   return want;
 }
-
-/** Every way to cut `sentence` at one word boundary with each kind of block edge (the second part is its own block). */
-const cutsOf = (sentence) => sentence.split(' ').slice(1).flatMap((_, i) => {
-  const words = sentence.split(' ');
-  const [a, b] = [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')];
-  return CUTS.map(([kind, cut]) => [kind, cut(a, b)]);
-});
-
-test('B01: a policy question cut by a block edge is read as the uncut question; the claim that answers it, cut by a block edge, still answers it', async () => {
-  const QUESTION = 'Bảo hành bao lâu?';
-  // The question cut at every word boundary, then each follower: the verdict is the uncut question's.
-  for (const follower of ['', 'Xem chi tiết.', ANSWER, OTHER_CLAIM]) {
-    const reference = `${QUESTION}${follower ? `\n\n${follower}` : ''}`;
-    const variants = cutsOf(QUESTION).map(([, body]) => `${body}${follower ? `\n\n${follower}` : ''}`);
-    const want = await assertSameAs(reference, variants, 'question cut');
-    assert.equal(want, follower === ANSWER ? 'pass' : 'block', `positive control: ${JSON.stringify(reference)}`);
-  }
-  // The answer cut at every word boundary, after the uncut question: still the stated claim.
-  const answers = cutsOf(ANSWER).map(([, body]) => `${QUESTION}\n\n${body}`);
-  assert.equal(await assertSameAs(`${QUESTION}\n\n${ANSWER}`, answers, 'answer cut'), 'pass');
-  // The other claim, or a sentence with no claim, cut the same way, never answers it.
-  for (const wrongAnswer of [OTHER_CLAIM, 'Xem chi tiết hôm nay.']) {
-    assert.equal(await assertSameAs(`${QUESTION}\n\n${wrongAnswer}`, cutsOf(wrongAnswer).map(([, body]) => `${QUESTION}\n\n${body}`), 'wrong answer cut'), 'block');
-  }
-  // Both cut, with the question's own words in one list item and the answer in the next block.
-  assert.equal(await verdict('- Bảo\n- hành bao lâu?\n- Bảo hành\n- 1 năm.'), 'pass');
-  assert.equal(await verdict('Bảo\n\nhành bao lâu?\n\nBảo hành\n\n1 năm.'), 'pass');
-  assert.equal(await verdict('Bảo\n\nhành bao lâu?'), 'block');
-  assert.equal(await verdict('Bảo hành bao lâu?\n\nBảo hành\n\n1 năm.'), 'pass');
-});
 
 /** Control characters a writer could type or paste: every C0 one but the whitespace the Markdown renderer reads as a line break or tab. */
 const CONTROLS = Array.from({ length: 31 }, (_, i) => String.fromCharCode(i + 1)).filter((c) => !'\t\n\r'.includes(c));
@@ -254,23 +272,8 @@ test('B03: a table cell never joins its neighbour, as raw HTML (td or th, with a
   }
   assert.equal(await verdict(html('Vị trí đặt', 'Cọc trang trí', 'td', inners[1][1])), 'pass');
   assert.equal(await verdict(html('Vị trí đặt', 'Cọc trang trí', 'th', inners[1][1])), 'pass');
-  // A paragraph then a cell, or a cell then a paragraph: the cell is no part of the paragraph's sentence.
+  // A paragraph then a cell, or a cell then a paragraph: blocks never join, so the cell stands alone.
   assert.equal(await verdict(`Vị trí đặt\n\n${html('Cọc trang trí', 'x', 'td', inners[1][1])}`), await verdict('| Cọc trang trí | x |\n|---|---|\n| y | z |'));
-  // A paragraph inside a list item or a quote still goes on: the cut phrase is read as the uncut sentence.
-  assert.equal(await verdict('<ul><li><p>Bảo hành 2</p></li><li><p>năm.</p></li></ul>'), await verdict('Bảo hành 2 năm.'));
-  assert.equal(await verdict('<blockquote><p>Có giá</p></blockquote><p>sỉ.</p>'), await verdict('Có giá sỉ.'));
-});
-
-test('a sentence cut across three blocks reads as the uncut sentence', async () => {
-  for (const sentence of ['Bảo hành 2 năm.', 'Đổi trả trong 7 ngày.', 'Giá sỉ từ 10 ghế.', 'Có giá sỉ.']) {
-    const words = sentence.split(' ');
-    for (let i = 1; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
-      const [a, b, c] = [words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')];
-      for (const body of [`${a}\n\n${b}\n\n${c}`, `- ${a}\n- ${b}\n- ${c}`]) {
-        assert.equal(await verdict(body), await verdict(sentence), JSON.stringify(body));
-      }
-    }
-  }
 });
 
 test('the repo\'s posts, published, pass the gate: no wrong block from the sentence split', async () => {

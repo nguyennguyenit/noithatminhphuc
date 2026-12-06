@@ -59,14 +59,12 @@ test('an empty list blocks nothing more: the gate with the data, with [] and wit
   }
 });
 
-test('with a list, a sentence holding one of its phrases is blocked, naming the phrase and the id; a phrase cut between two blocks is too; a stated claim and a phrase cut after a heading are not', async () => {
+test('with a list, a sentence holding one of its phrases is blocked, naming the phrase and the id; a stated claim and a phrase cut between blocks are not', async () => {
   for (const [body, match, id] of [
     ['Ghé showroom để ngồi thử.', 'showroom', 'showroom'],
     ['Có phòng trưng bày tại Bình Dương.', 'phòng trưng bày', 'showroom'],
     ['Shop có show<span>room</span>.', 'showroom', 'showroom'],
     ['Giao lắp tận quán.', 'Giao lắp', 'giao-lap'],
-    ['Giao\n\nlắp tận quán.', 'Giao lắp', 'giao-lap'],
-    ['- Giao\n- lắp tận quán.', 'Giao lắp', 'giao-lap'],
     ['Shop giao, lắp bàn ghế.', 'giao, lắp', 'giao-lap'],
     ['- Giao và lắp trong ngày.', 'Giao và lắp', 'giao-lap'],
     ['## Đồng kiểm với shipper', 'Đồng kiểm', 'dong-kiem'],
@@ -78,7 +76,7 @@ test('with a list, a sentence holding one of its phrases is blocked, naming the 
     assert.deepEqual(found.map((i) => [i.match, i.claim]), [[match, id]], body);
     assert.match(formatGateIssues(found)[0], new RegExp(`policy-not-offered "${match}" in: .*\\(src/data/shop-policy\\.json notOffered: "${id}"\\)$`, 'u'));
   }
-  for (const body of ['Không có showroom.', '## Giao\n\nlắp tận quán.', 'Giao. Lắp tận quán.', 'Bảo hành 1 năm.', 'Giao hàng toàn quốc.']) {
+  for (const body of ['Không có showroom.', 'Giao\n\nlắp tận quán.', 'Giao. Lắp tận quán.', 'Bảo hành 1 năm.', 'Giao hàng toàn quốc.']) {
     assert.deepEqual((await issues(body, { notOffered: FIXTURE })).map((i) => i.rule), [], body);
   }
 });

@@ -10,13 +10,12 @@
 //   it (OLD_OVERBLOCK);
 // - a leftover: listed in LEFTOVERS, exactly, with the reason it passes. `needs-service-list`: a
 //   service the shop does not offer, blocked once the owner lists it in `notOffered` of the data
-//   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two table cells (a
-//   cell is a field of its row, never read as one sentence with the next: "| Vị trí đặt | Cọc trang
-//   trí |" passes; a phrase cut between paragraphs or list items is read as the uncut sentence).
-//   The two remaining holes ("| Đặt | cọc |", "| Giá | sỉ |") are pinned: the old topics still
-//   block them, the build's gate does not; a later PR should detect a phrase across a cell edge
-//   only when both cells are a single word (or by the column header), never by joining every cell;
-//   `needs-decision`: a policy sentence without a number that only the owner can rule on. Where a
+//   (NOT_OFFERED_FIXTURE shows it); `cut-block`: a policy phrase cut between two blocks;
+//   `needs-decision`: a policy sentence without a number that only the owner can rule on.
+//   A block (paragraph, list item, quote, heading, table cell) is a hard sentence boundary, so a
+//   phrase cut between two blocks is never read as one sentence: the cut-block rows are known holes
+//   (the old topics block them, the build's gate does not), pinned until a later PR detects a cut
+//   phrase when both blocks are a single word (or by the column header of a table). Where a
 //   sentence ends is src/lib/blog/sentence-boundary.ts, tested on its own generated table in
 //   tests/blog-gate-sentence-boundary.test.mjs.
 // A leftover patched, or a new one, fails until both lists are updated; the old topics stay until
@@ -168,9 +167,12 @@ const LEFTOVERS = [
   ['| A |\n|---|\n| Lắp đặt tại chỗ cho quán. |', 'needs-service-list'],
   ['<span>show&#114;oom</span>', 'needs-service-list'],
   ['| Đặt | cọc |\n|---|---|\n| a | b |', 'cut-block'],
-  ['- Lỗi thì đổi\n- mới.', 'needs-decision'],
-  ['Giao\n\nlắp tận quán.', 'needs-service-list'],
+  ['Được kiểm\n\nhàng.', 'cut-block'],
+  ['- Lỗi thì đổi\n- mới.', 'cut-block'],
+  ['Giao\n\nlắp tận quán.', 'cut-block'],
   ['| Lắp đặt | tại chỗ |\n|---|---|\n| a | b |', 'needs-service-list'],
+  ['Có giá\n\nsỉ.', 'cut-block'],
+  ['- Giá\n- sỉ từ 10 ghế.', 'cut-block'],
   ['| Giá | sỉ |\n|---|---|\n| a | b |', 'cut-block'],
   ['Shop giao, lắp bàn ghế.', 'needs-service-list'],
   ['giao/lắp', 'needs-service-list'],
@@ -184,6 +186,7 @@ const LEFTOVERS = [
   ['Shop hỗ trợ đồng kiểm tra sản phẩm cùng shipper.', 'needs-service-list'],
   ['Màu đồng kiểm với shipper.', 'needs-service-list'],
   ['đổi mới', 'needs-decision'],
+  ['Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.', 'cut-block'],
   ['Giao lắp tận nhà.', 'needs-service-list'],
   ['Đồng kiểm với shipper trước khi nhận.', 'needs-service-list'],
   ['Đồng kiểm hàng khi nhận.', 'needs-service-list'],
@@ -303,10 +306,6 @@ const BLOCKED_BY_NEW = [
   'Đặt\n\nBảo hành 1 năm.\n\ncọc 30%.',
   'Thanh toán COD toàn quốc.',
   'Trả hàng miễn phí.',
-  'Được kiểm\n\nhàng.',
-  'Có giá\n\nsỉ.',
-  '- Giá\n- sỉ từ 10 ghế.',
-  'Bảo hành 1 năm.\n\nBảo\n\nhành 2 năm.',
   'Bảo hành bao lâu … ?',
   'Bảo hành bao lâu ... ?',
   'Bảo hành bao lâu …?',
@@ -367,7 +366,7 @@ test('leftovers: exactly the listed sentences, each with a known reason', () => 
 
 test('leftovers by reason', () => {
   const counts = Object.fromEntries(REASONS.map((r) => [r, LEFTOVERS.filter(([, reason]) => reason === r).length]));
-  assert.deepEqual(counts, { 'needs-service-list': 42, 'cut-block': 2, 'needs-decision': 7 });
+  assert.deepEqual(counts, { 'needs-service-list': 41, 'cut-block': 8, 'needs-decision': 6 });
 });
 
 test('a list of services the shop does not offer blocks exactly the leftovers waiting for it: needs-service-list and nothing else', async () => {
@@ -408,22 +407,41 @@ test('punctuation right after a question mark: the question stays a policy quest
 });
 
 /**
- * Known leftovers, kept on Trà's decision (07/12 00:27): a policy phrase cut between two table
- * cells is not read as the uncut sentence. Joining every cell would also block the valid table
- * "| Vị trí đặt | Cọc trang trí |", which the existing tests require to pass; a false block of a
- * published post is worse than leaving these two through. The old topics still block them, and
- * stay until LEFTOVERS is empty. A later PR should detect a phrase across a cell edge only when
- * both cells are a single word (or by the column header), never by joining every cell.
+ * Known leftovers, kept on Trà's decisions (07/12 00:27 for the table cells, 07/12 02:08 for every
+ * block): a block is a hard sentence boundary, so a policy phrase cut between two blocks is not read
+ * as the uncut sentence. Joining blocks blocked valid posts (a list of claims with no full stop, then
+ * a price sentence or a policy question and its answer), so the cut forms pass the build's gate; the
+ * old topics still block them, and stay until LEFTOVERS is empty. A later PR should detect a cut
+ * phrase only when both blocks are a single word (or by the column header of a table), never by
+ * joining every block. The first four are in LEFTOVERS as `cut-block`; the others are outside the
+ * table (a question cut in two, a phrase cut in three, the claim cut by its value).
  */
-const CUT_TABLE_CELLS = [
+const CUT_BY_BLOCKS = [
   ['| Đặt | cọc |\n|---|---|\n| a | b |', 'policy:dat-coc'],
   ['| Giá | sỉ |\n|---|---|\n| a | b |', 'policy:gia-si'],
+  ['Được kiểm\n\nhàng.', 'policy:kiem-hang'],
+  ['- Giá\n- sỉ từ 10 ghế.', 'policy:gia-si'],
+  ['Bảo\n\nhành bao lâu?', 'policy:bao-hanh'],
+  ['- Bảo\n- hành bao lâu?', 'policy:bao-hanh'],
+  ['Bảo\n\nhành\n\n2 năm.', 'policy:bao-hanh'],
+  ['- Bảo\n- hành\n- 2 năm.', 'policy:bao-hanh'],
+  ['Bảo hành\n\n1 năm.', 'policy:bao-hanh'],
 ];
 
-test('known, waiting for a later PR: a policy phrase cut between two table cells still passes the build gate; the old topics still block it', async () => {
-  for (const [body, topic] of CUT_TABLE_CELLS) {
+test('known, waiting for a later PR: a policy phrase or question cut between blocks still passes the build gate; the old topics still block it', async () => {
+  for (const [body, topic] of CUT_BY_BLOCKS) {
     const r = await compare(body);
     assert.deepEqual(r.newRules, [], `${describe(body)} passes the build gate`);
-    assert.ok(r.oldRules.includes(topic), `${describe(body)} is blocked by the old topics`);
+    assert.ok(r.oldRules.includes(topic), `${describe(body)} is blocked by the old topics: ${JSON.stringify(r.oldRules)}`);
+  }
+});
+
+/**
+ * A question whose answer is cut between two blocks is not answered: the next block alone is not the
+ * claim, so the build's gate blocks it (stricter than a post that writes the answer in one block).
+ */
+test('a policy question answered by a claim cut between two blocks is blocked: the answer must be one block', async () => {
+  for (const body of ['Bảo hành bao lâu?\n\nBảo hành\n\n1 năm.', '- Bảo hành bao lâu?\n- Bảo hành\n- 1 năm.']) {
+    assert.ok((await compare(body)).newRules.includes('policy-claim'), describe(body));
   }
 });
