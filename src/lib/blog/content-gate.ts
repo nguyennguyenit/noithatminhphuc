@@ -1,6 +1,6 @@
 // The build calls `checkPublishedPost` (below): placeholders and the shared `findFabricated` matcher as
-// described here, and policy and price claims compared with src/data/shop-policy.json by
-// policy-claims.ts instead of the BLOG_POLICY_TOPICS patterns. `checkPostContent`, the topic
+// described here, and policy and price claims compared with src/data/shop-policy.json and the
+// catalog's prices by policy-claims.ts instead of the BLOG_POLICY_TOPICS patterns. `checkPostContent`, the topic
 // patterns, the sentence units and the allowlist described below are no longer called by the build;
 // they stay until their removal.
 //
@@ -78,7 +78,7 @@
 import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
 import { confirmedClaimTexts, policyPageTitles } from '../shop-policy/shop-policy.ts';
 import { otherClaimWordings } from '../shop-policy/nationwide-delivery.ts';
-import { compileClaims, findClaimMentions, type PolicyClaim } from './policy-claims.ts';
+import { compileClaims, findClaimMentions, findForeignServiceValues, type PolicyClaim } from './policy-claims.ts';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
 export interface SharedMatcher {
@@ -100,12 +100,12 @@ export interface GateInput {
 
 export interface GateIssue {
   file: string;
-  rule: 'placeholder' | 'fabricated' | 'gate-error' | 'policy-claim' | `policy:${string}`;
+  rule: 'placeholder' | 'fabricated' | 'gate-error' | 'policy-claim' | 'policy-number' | `policy:${string}`;
   /** The matched text (the error message for `gate-error`). */
   match: string;
   /** The sentence unit it was found in, or the text around a match that spans units. */
   text: string;
-  /** For `policy-claim`: the claim of src/data/shop-policy.json the text mentions without stating it. */
+  /** For `policy-claim`: the claim of src/data/shop-policy.json the text mentions without stating it; for `policy-number`: the service word of the sentence. */
   claim?: string;
 }
 
@@ -286,14 +286,16 @@ const SHOP_CLAIMS = compileClaims(confirmedClaimTexts(), policyPageTitles(), oth
 
 /**
  * The gate the build runs on a published post: a placeholder (in a block, across blocks, in the
- * Markdown source), a `findFabricated` phrase (in a block or across blocks), and a mention of a
- * claim of src/data/shop-policy.json that is not the claim as stated (policy-claims.ts), each block
- * read in both normalized forms. `claimTexts` replaces the data's claims (tests).
+ * Markdown source), a `findFabricated` phrase (in a block or across blocks), a mention of a claim of
+ * src/data/shop-policy.json that is not the claim as stated (`policy-claim`), and a value in a
+ * sentence with a shop service word that neither the data nor the catalog writes (`policy-number`),
+ * see policy-claims.ts; each block read in both normalized forms. `prices` are the catalog's prices
+ * in đồng; `claimTexts` replaces the data's claims (tests).
  */
 export function checkPublishedPost(
   { file, html, frontmatter, source }: GateInput,
   matcher: Pick<SharedMatcher, 'findFabricated'>,
-  claimTexts?: readonly string[],
+  { claimTexts, prices = [] }: { claimTexts?: readonly string[]; prices?: readonly number[] } = {},
 ): GateIssue[] {
   try {
     if (html === undefined) return [{ file, rule: 'gate-error', match: 'no rendered HTML', text: 'Astro could not render the post body' }];
@@ -309,7 +311,8 @@ export function checkPublishedPost(
     for (const block of forms.flat()) {
       for (const m of block.matchAll(PLACEHOLDER)) add({ rule: 'placeholder', match: m[0], text: block });
       for (const match of matcher.findFabricated(block)) add({ rule: 'fabricated', match, text: block });
-      for (const m of findClaimMentions(block, claims)) add({ rule: 'policy-claim', match: m.match, text: m.context, claim: m.claim });
+      for (const m of findClaimMentions(block, claims, prices)) add({ rule: 'policy-claim', match: m.match, text: m.context, claim: m.claim });
+      for (const v of findForeignServiceValues(block, claims, prices)) add({ rule: 'policy-number', match: v.match, text: v.context, claim: v.service });
     }
     // A fabricated phrase cut between blocks: the blocks of one form joined with a space.
     for (const f of [0, 1]) {
@@ -331,7 +334,10 @@ export function checkPublishedPost(
   }
 }
 
-/** One line per issue: `<file>: <rule> "<match>" in: <sentence>`, then the data claim it mentions. */
+/** One line per issue: `<file>: <rule> "<match>" in: <sentence>`, then the data claim it mentions or the service word of the sentence. */
 export function formatGateIssues(issues: GateIssue[]): string[] {
-  return issues.map((i) => `${i.file}: ${i.rule} "${i.match}" in: ${i.text}${i.claim ? ` (src/data/shop-policy.json: "${i.claim}")` : ''}`);
+  return issues.map((i) => {
+    const about = i.rule === 'policy-number' ? ` (service word "${i.claim}"; not in src/data/shop-policy.json nor a catalog price)` : i.claim ? ` (src/data/shop-policy.json: "${i.claim}")` : '';
+    return `${i.file}: ${i.rule} "${i.match}" in: ${i.text}${about}`;
+  });
 }

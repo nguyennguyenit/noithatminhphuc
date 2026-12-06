@@ -143,6 +143,9 @@ test('a sentence with a shop service word blocks every period, hour, share, sum 
     'Giảm 10%.',
     'Miễn cước 5km.',
     'Giao hàng lúc 8 giờ.',
+    'Nhận ưu đãi 10% khi mua 4 ghế.',
+    'Phí lắp đặt 50k.',
+    'Hoàn thiện trong 3 ngày.',
   ]) {
     await assertGateBlocks(body);
   }
@@ -152,13 +155,13 @@ test('a price passes only when it is a price of the catalog the build reads', as
   const price = MODELS[0].priceFrom;
   const written = price.toLocaleString('de-DE');
   assert.ok(MODELS.length > 0 && price > 0, 'positive control: the snapshot has priced models');
-  for (const body of [`Giá từ ${written} đồng.`, `Ghế ${MODELS[0].title} giá từ ${written}đ, bảo hành 1 năm.`]) {
+  for (const body of [`Giá từ ${written} đồng.`, `Ghế ${MODELS[0].title} giá từ ${written}đ. Bảo hành 1 năm.`, `Ghế giá từ ${written} đồng, chân sắt sơn tĩnh điện.`]) {
     assert.deepEqual(await problems(body), [], body);
   }
   const prices = new Set(MODELS.flatMap((m) => [m.priceFrom, ...m.options.map((o) => o.priceFrom)]));
   let other = price + 1000;
   while (prices.has(other)) other += 1000;
-  for (const body of [`Giá từ ${other.toLocaleString('de-DE')} đồng.`, `Giá chỉ ${other / 1000}k.`]) await assertGateBlocks(body);
+  for (const body of [`Giá từ ${other.toLocaleString('de-DE')} đồng.`, `Giá chỉ ${other / 1000}k.`, `Tiền cọc ${written} đồng.`, `Phí ship ${written}đ.`]) await assertGateBlocks(body);
   // The same real price is blocked when the catalog does not have it.
   await assertGateBlocks(`Giá từ ${written} đồng.`, { models: [] });
 });
@@ -183,7 +186,7 @@ test('nationwide delivery: the claim and its other wordings pass; another phrase
   }
   // ...a number the data does not write (no fabricated phrase in it)...
   const numbered = await problems('Giao hàng toàn quốc trong 3 ngày.');
-  assert.ok(numbered.length > 0 && numbered.every((l) => ruleOf(l) === 'policy-claim'), JSON.stringify(numbered));
+  assert.ok(numbered.length > 0 && numbered.every((l) => ['policy-claim', 'policy-number'].includes(ruleOf(l))), JSON.stringify(numbered));
   // ...and the claim's words with something else around them.
   for (const body of ['Shop không ship toàn quốc.', 'Lưu ý: ship toàn quốc.', 'Giao toàn quốc.', 'Giao hàng toàn quốc miễn phí.']) await assertBlocked(body, claim);
 });
@@ -213,7 +216,6 @@ test('the data\'s numbers in any notation, policy sentences without a number and
     // A policy-kind number in a sentence without a service word, or a price of the catalog.
     'Ghế giá từ 95.000 đồng, bảo hành tốt.',
     'Đơn giá từ 88.000 đồng.',
-    'Nhận ưu đãi 10% khi mua 4 ghế.',
     'Ghế xếp gọn 30% diện tích.',
     'Quán bán 200 ly mỗi ngày.',
   ]) {
