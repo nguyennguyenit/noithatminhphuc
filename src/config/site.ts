@@ -29,8 +29,9 @@ export function warrantyPeriod(claim: string, prefix = 'Bảo hành '): string {
   return period;
 }
 
-/** Confirmed shop claims. Delivery, assembly and showrooms are not offered: products ship
- *  pre-assembled, and the shop has no showroom, so those facts are not kept here. */
+/** Confirmed shop claims. No "giao lắp" (delivery with installation): the shop delivers nationwide,
+ *  products ship pre-assembled, there is no assembly service and no showroom, so no assembly or
+ *  showroom fact is kept here. */
 export const storeFacts = {
   /** Warranty period for the header's utility bar, read from the warranty claim. */
   warranty: { value: warrantyPeriod(claimText('warranty')), confirmed: true } as StoreFact<string>,
@@ -126,7 +127,8 @@ export const warrantyHighlight = (): { title: string; text: string } => ({ title
 
 /**
  * Service band items (home page and product pages): the warranty claims, "Báo giá qua Zalo" and
- * the hotline. No delivery, assembly or showroom items.
+ * the hotline. No "giao lắp" or showroom items: the shop delivers nationwide, pre-assembled, with
+ * no assembly service and no showroom.
  */
 export function serviceHighlights(): { icon: ServiceIcon; title: string; text: string }[] {
   return [

@@ -26,10 +26,13 @@ const PRICES = {
 const CATEGORY_NAMES = { 'ghe-cafe': 'Ghế cafe', 'ban-cafe': 'Bàn cafe', 'xe-quay-cafe': 'Xe quầy cafe', 'phu-kien': 'Phụ kiện' };
 // Breadcrumb parent of each category: the cafe hub.
 const CATEGORY_PARENT = { 'ghe-cafe': 'Bàn ghế cafe', 'ban-cafe': 'Bàn ghế cafe', 'xe-quay-cafe': 'Bàn ghế cafe', 'phu-kien': 'Bàn ghế cafe' };
+/** Where the shop sells, written by hand: on the Organization and the workshop FurnitureStores only. */
+const VIETNAM = { '@type': 'Country', name: 'Việt Nam' };
 // FurnitureStore and PostalAddress are forbidden except in the two workshop blocks (WORKSHOP_LD),
 // which must equal these nodes exactly; every other block is checked against the whole list.
 const FORBIDDEN_LD = /AggregateOffer|"availability"|"brand"|aggregateRating|"review"|"sku"|"mpn"|"gtin|FurnitureStore|LocalBusiness|PostalAddress|openingHours/;
-// The workshops as the shop gave them (src/config/site.ts), written by hand: no geo, hours, postal code.
+// The workshops as the shop gave them (src/config/site.ts), written by hand: no geo, hours, postal code;
+// areaServed is the Country Việt Nam (the shop delivers nationwide).
 const workshopLd = (name, streetAddress, addressLocality, addressRegion, hasMap) => ({
   '@context': 'https://schema.org',
   '@type': 'FurnitureStore',
@@ -38,6 +41,7 @@ const workshopLd = (name, streetAddress, addressLocality, addressRegion, hasMap)
   telephone: '+84799169486',
   url: `${SITE}/lien-he/`,
   hasMap,
+  areaServed: VIETNAM,
 });
 const WORKSHOP_LD = [
   workshopLd('Xưởng Hồ Chí Minh', 'Đường 1A, Vĩnh Lộc B', 'Bình Chánh', 'Hồ Chí Minh', 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8'),
@@ -148,7 +152,7 @@ test('category breadcrumbs: every category under "Bàn ghế cafe"; visible and 
   }
 });
 
-test('one Organization block, on the home page only, with name, url, logo and telephone; elsewhere only as a blog post author and publisher', () => {
+test('one Organization block, on the home page only, with name, url, logo, telephone and areaServed; elsewhere only as a blog post author and publisher', () => {
   for (const f of htmlPages()) {
     const blocks = jsonLdBlocks(page(f));
     const home = f === 'index.html' ? 1 : 0;
@@ -164,9 +168,30 @@ test('one Organization block, on the home page only, with name, url, logo and te
     url: `${SITE}/`,
     logo: `${SITE}/images/logo.png`,
     telephone: '+84799169486',
+    areaServed: VIETNAM,
   });
   // Opening hours stay as visible page text only, never in the home page JSON-LD.
   assert.doesNotMatch(JSON.stringify(jsonLdBlocks(page('index.html'))), /openingHours/);
+});
+
+test('areaServed is Việt Nam on every Organization (home, blog author and publisher) and workshop FurnitureStore, and nowhere else', async () => {
+  const { '@context': _, ...org } = ofType(page('index.html'), 'Organization')[0];
+  let carriers = 0;
+  // Every built page, the on-demand /lien-he included.
+  for (const [route, html] of await builtPages()) {
+    for (const b of jsonLdBlocks(parse(html))) {
+      if (['Product', 'ItemList', 'BreadcrumbList'].includes(b['@type'])) assert.doesNotMatch(JSON.stringify(b), /areaServed/, `${route}: ${b['@type']}`);
+      for (const n of jsonLdNodes(b)) {
+        if (n['@type'] === 'Organization' || n['@type'] === 'FurnitureStore') {
+          assert.deepEqual(n.areaServed, VIETNAM, `${route}: ${n['@type']}`);
+          if (n['@type'] === 'Organization') assert.deepEqual((({ '@context': _c, ...rest }) => rest)(n), org, `${route}: the same Organization`);
+          carriers++;
+        } else assert.equal('areaServed' in n, false, `${route}: areaServed on ${n['@type']}`);
+      }
+    }
+  }
+  // Positive control: the home Organization and the two workshops on / and /lien-he/.
+  assert.ok(carriers >= 1 + 2 * WORKSHOP_ROUTES.length, `areaServed carriers: ${carriers}`);
 });
 
 test('every page has exactly one canonical pointing at itself on the www host; og:url matches', () => {

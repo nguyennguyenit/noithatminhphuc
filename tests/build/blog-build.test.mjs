@@ -117,6 +117,9 @@ test('a published post is built with its parts and listed; the draft is built no
   assert.equal(posting[0].dateModified, '2026-12-02T00:00:00.000Z');
   assert.equal(posting[0].inLanguage, 'vi');
   assert.equal(posting[0].publisher['@type'], 'Organization');
+  // The shop's Organization as author and publisher serves Việt Nam; the breadcrumb does not.
+  for (const who of ['author', 'publisher']) assert.deepEqual(posting[0][who].areaServed, { '@type': 'Country', name: 'Việt Nam' }, who);
+  assert.doesNotMatch(JSON.stringify(blocks.filter((b) => b['@type'] !== 'BlogPosting')), /areaServed/);
   const crumbs = blocks.filter((b) => b['@type'] === 'BreadcrumbList');
   assert.equal(crumbs.length, 1);
   assert.deepEqual(crumbs[0].itemListElement.map((i) => i.item), [`${SITE}/`, `${SITE}/blog/`, url]);
