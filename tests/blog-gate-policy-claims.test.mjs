@@ -460,6 +460,57 @@ test('a question mark after a space, a no-break space, a tab or several spaces, 
   assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), JSON.stringify(lines));
 });
 
+test('an ellipsis or another end mark before the question mark, glued or spaced, still asks: the question is checked and the claim is not stated', async () => {
+  // The API the gate calls: "…" spaced from the word and from "?" is still a question.
+  const claims = compileClaims(['Bảo hành 1 năm.']);
+  assert.notDeepEqual(findUnansweredPolicyQuestions(['Bảo hành bao lâu … ?'], claims), []);
+  assert.notDeepEqual(findUnansweredPolicyQuestions(['Bảo hành bao lâu... ?'], claims), []);
+  /** Asserts `body` is blocked as a policy-claim. */
+  const blocked = async (body) => {
+    const lines = await problems(body);
+    assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
+  };
+  const marks = [];
+  for (const dots of ['…', '...', '..']) {
+    for (const before of ['', ' ', '\u00a0']) {
+      for (const after of ['', ' ', '\u00a0']) {
+        for (const q of ['?', '？']) marks.push(`${before}${dots}${after}${q}`);
+      }
+    }
+  }
+  marks.push(' ?!', ' !?', ' ??', '!?', ' ？！', ' ！？', '？？', ' ? !', '… ?!');
+  for (const mark of marks) {
+    await blocked(`Bảo hành bao lâu${mark}`);
+    await blocked(`Đổi trả thế nào${mark}`);
+    await blocked(`Bảo hành bao lâu${mark} Đổi mới trong 7 ngày.`);
+    await blocked(`## Bảo hành bao lâu${mark}\n\nĐổi mới trong 7 ngày.`);
+    // The claim asked as a question is not the claim, alone or after a policy question.
+    await blocked(`Bảo hành 1 năm${mark}`);
+    await blocked(`## Bảo hành bao lâu?\n\nBảo hành 1 năm${mark}`);
+    await blocked(`Bảo hành bao lâu? Bảo hành 1 năm${mark}`);
+    // Answered right after by the stated claim, in the next block or the same one.
+    assert.deepEqual(await problems(`## Bảo hành bao lâu${mark}\n\nBảo hành 1 năm.`), [], `answered: ${JSON.stringify(mark)}`);
+    assert.deepEqual(await problems(`Bảo hành bao lâu${mark} Bảo hành 1 năm.`), [], `answered in the block: ${JSON.stringify(mark)}`);
+    // A question on no policy and the known one-word gap keep passing.
+    assert.deepEqual(await problems(`Chọn ghế nào cho quán nhỏ${mark}`), [], `no policy: ${JSON.stringify(mark)}`);
+    assert.deepEqual(await problems(`Hoàn tiền không${mark}`), [], `known gap: ${JSON.stringify(mark)}`);
+  }
+  // The cases of the review, word for word.
+  await blocked('Bảo hành bao lâu … ?');
+  await blocked('Bảo hành bao lâu... ?');
+  await blocked('Bảo hành bao lâu… ?');
+  await blocked('Bảo hành 1 năm … ?');
+  await blocked('## Bảo hành bao lâu?\n\nBảo hành 1 năm … ?');
+  await blocked('Bảo hành bao lâu … ? Đổi mới trong 7 ngày.');
+  const lines = await problems('Mua ghế cho quán.', { faq: [{ q: 'Bảo hành bao lâu … ？', a: 'Xem bên dưới.' }] });
+  assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim'), JSON.stringify(lines));
+  assert.deepEqual(await problems('Mua ghế cho quán.', { faq: [{ q: 'Bảo hành bao lâu … ?', a: 'Bảo hành 1 năm.' }] }), []);
+  // An ellipsis with no question mark is no question: the claim before it is stated.
+  assert.deepEqual(await problems('## Bảo hành bao lâu?\n\nBảo hành 1 năm.'), []);
+  assert.deepEqual(await problems('Bảo hành bao lâu?\n\nBảo hành 1 năm.'), []);
+  assert.deepEqual(await problems('Bảo hành bao lâu? Bảo hành 1 năm …'), []);
+});
+
 test('no regression: the sentences of the PR #48 review table keep their result', async () => {
   // B01–B07 and the owner's variants: blocked.
   for (const body of [
