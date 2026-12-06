@@ -49,10 +49,18 @@
 //    "giá", "phí", "ưu đãi", "khuyến mãi") may give no value but one a claim writes, compared
 //    strictly: the same amount or the same open-close hours, never a lone hour ("Giao hàng lúc
 //    8 giờ." is blocked). Every other value of that sentence is blocked, whatever clause it stands
-//    in ("Đổi trả, trong 30 ngày.", "Hoàn tiền 100%.", "Giao trong 2 tuần."). The list is written by
-//    hand because the data cannot give it: the claims name what the shop promises, not the words a
-//    writer uses for what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and
-//    the other claim words ("kho", "nhận", "đơn") are not services.
+//    in ("Đổi trả, trong 30 ngày.", "Hoàn tiền 100%.", "Giao trong 2 tuần."). The value is matched
+//    claim by claim: it passes only when one claim writes it and that claim holds, as its own
+//    words, every service word of the value's clause (of the value's sentence when the clause has
+//    none). The exchange claim (`exchange7Days`) gives its period to "Đổi hàng trong …" ("hàng" is
+//    no service word) but not to "Đổi trả trong …" ("trả" is not in that claim), "Hoàn tiền trong
+//    …" or "Bảo hành …" with that period; the warranty claim (`warranty`) does not give its period
+//    to "Đổi mới trong …". A claim with no service word of its own (the hours of `warehouseHours`
+//    and `consultationHours`) gives its value to any service sentence, as before. The topic is the
+//    claim's own words, no list of topics. The service word list is written by hand because the
+//    data cannot give it: the claims name what the shop promises, not the words a writer uses for
+//    what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and the other claim
+//    words ("kho", "nhận", "đơn") are not services.
 // Prices (3 and 4): a sum equal to a catalog price the caller passes (the build's catalog, every
 // model's and option's "từ" price) is no foreign value when the word "giá" stands in its clause and
 // the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
@@ -319,22 +327,52 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[],
  */
 export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ForeignValue[] {
   const read = readBlock(block, claims);
-  const { tokens, stated, sentence, shown, data } = read;
+  const { tokens, stated, sentence, clause, shown } = read;
   const serviceIn = new Map<number, string>();
+  /** Every service word outside stated claims: its words and its first token. */
+  const hits: { words: string[]; at: number }[] = [];
   for (const words of SERVICE_WORDS) {
     for (let i = 0; i + words.length <= tokens.length; i++) {
-      if (serviceIn.has(sentence[i]) || sentence[i + words.length - 1] !== sentence[i]) continue;
-      if (words.every((w, k) => !stated[i + k] && tokens[i + k].word === w)) serviceIn.set(sentence[i], words.join(' '));
+      if (sentence[i + words.length - 1] !== sentence[i]) continue;
+      if (!words.every((w, k) => !stated[i + k] && tokens[i + k].word === w)) continue;
+      hits.push({ words, at: i });
+      if (!serviceIn.has(sentence[i])) serviceIn.set(sentence[i], words.join(' '));
     }
   }
   const out: ForeignValue[] = [];
   tokens.forEach((t, j) => {
     const service = serviceIn.get(sentence[j]);
     if (!t.value || stated[j] || service === undefined) return;
-    if (data.some((d) => sameValue(t.value!, d)) || isCatalogPrice(read, j, prices)) return;
+    if (isCatalogPrice(read, j, prices)) return;
+    // The service words of the value's clause, or of its sentence when the clause has none.
+    const inClause = hits.filter((h) => clause[h.at] === clause[j]);
+    const scope = (inClause.length > 0 ? inClause : hits.filter((h) => sentence[h.at] === sentence[j])).map((h) => h.words);
+    if (claims.some((c) => claimGives(c, t.value!, scope))) return;
     out.push({ match: shown.slice(t.start, t.end), service, context: shown.slice(Math.max(0, t.start - 60), t.end + 60).trim() });
   });
   return out;
+}
+
+/** The word lists of `claim`: the claim sentence and each other wording of it. */
+function claimForms(claim: PolicyClaim): string[][] {
+  return [claim.tokens, ...claim.wordings].map((form) => form.flatMap((t) => (t.word === undefined ? [] : [t.word])));
+}
+
+/** Whether `words` stand one after another in one of `forms`. */
+function inForms(forms: readonly string[][], words: readonly string[]): boolean {
+  return forms.some((f) => f.some((_, i) => words.every((w, k) => f[i + k] === w)));
+}
+
+/**
+ * Whether `claim` gives `value` to a sentence whose service words are `scope` (see the header, 4):
+ * the claim writes the same value, and either has no service word itself (hours) or holds every
+ * word of `scope`.
+ */
+function claimGives(claim: PolicyClaim, value: Value, scope: readonly string[][]): boolean {
+  if (!claim.tokens.some((t) => t.value && sameValue(t.value, value))) return false;
+  const forms = claimForms(claim);
+  if (!SERVICE_WORDS.some((w) => inForms(forms, w))) return true;
+  return scope.every((w) => inForms(forms, w));
 }
 
 /**

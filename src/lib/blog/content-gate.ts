@@ -337,7 +337,7 @@ export function checkPublishedPost(
 /** One line per issue: `<file>: <rule> "<match>" in: <sentence>`, then the data claim it mentions or the service word of the sentence. */
 export function formatGateIssues(issues: GateIssue[]): string[] {
   return issues.map((i) => {
-    const about = i.rule === 'policy-number' ? ` (service word "${i.claim}"; not in src/data/shop-policy.json nor a catalog price)` : i.claim ? ` (src/data/shop-policy.json: "${i.claim}")` : '';
+    const about = i.rule === 'policy-number' ? ` (service word "${i.claim}"; no claim of src/data/shop-policy.json holding the sentence's service words writes it, nor a catalog price)` : i.claim ? ` (src/data/shop-policy.json: "${i.claim}")` : '';
     return `${i.file}: ${i.rule} "${i.match}" in: ${i.text}${about}`;
   });
 }
