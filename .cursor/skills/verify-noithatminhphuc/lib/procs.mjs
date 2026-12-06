@@ -13,23 +13,41 @@ export function alive(pid) {
   }
 }
 
-// macOS ships lsof in /usr/sbin, which is often missing from a minimal PATH.
-// Resolving an absolute path avoids treating a missing binary as "port free".
-const LSOF_FALLBACKS = ['/usr/sbin/lsof', '/usr/bin/lsof'];
-function resolveLsof() {
-  for (const candidate of LSOF_FALLBACKS) {
-    if (fs.existsSync(candidate)) return candidate;
+// macOS ships lsof in /usr/sbin, Ubuntu in /usr/bin; both are often missing
+// from a minimal PATH. Candidate paths are injectable so tests do not depend
+// on the real binary's location. A missing lsof is an error, not "port free".
+export const DEFAULT_LSOF_CANDIDATES = ['/usr/sbin/lsof', '/usr/bin/lsof'];
+
+export function resolveLsof(options = {}) {
+  if (typeof options.resolve === 'function') return options.resolve();
+  const explicit = Object.hasOwn(options, 'candidates');
+  const candidates = explicit ? (options.candidates ?? []) : DEFAULT_LSOF_CANDIDATES;
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) return candidate;
   }
+  if (explicit) return null;
   return 'lsof';
 }
 
+function missingLsofError(port, bin) {
+  const where = bin ? ` at ${bin}` : '';
+  return new Error(`lsof not found${where}; cannot tell who is listening on port ${port}`);
+}
+
 // PIDs listening on a TCP port (empty array when the port is free).
-export function listenerPids(port) {
+// Throws if lsof cannot be resolved or executed — never treat a missing
+// binary as an empty listener list.
+export function listenerPids(port, options = {}) {
+  const bin = resolveLsof(options);
+  if (!bin) throw missingLsofError(port);
   try {
-    const out = execFileSync(resolveLsof(), ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' });
+    const out = execFileSync(bin, ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' });
     return [...new Set(out.split('\n').filter(Boolean).map(Number))];
-  } catch {
-    return [];
+  } catch (err) {
+    if (err && err.code === 'ENOENT') throw missingLsofError(port, bin);
+    // lsof exits 1 when nothing matches (port is free).
+    if (err && err.status === 1) return [];
+    throw err;
   }
 }
 
