@@ -21,9 +21,7 @@
 //    (". ! ? ？ …" then a space) and ending at the block's end or right before the next sentence are
 //    the claim as the data states it (a claim is one sentence, the schema says), or one of its other
 //    wordings, and are left out whole, unless a "?" or "？" ends that sentence, glued or after a
-//    space (the claim asked as a question does not state it). Before any check, a run of end marks
-//    holding a question mark, spaced or not (" … ?", "... ？", " !?"), is read as one glued "?".
-//    Anything glued to it in the same
+//    space (the claim asked as a question does not state it). Anything glued to it in the same
 //    sentence ("Không " before, ", 2 năm cho nệm" after, "Lưu ý: " before) keeps it a mention of
 //    the claim, not the claim.
 // 2. Mentions, derived from each claim sentence, looked for in what is left, never across a
@@ -163,19 +161,6 @@ const WORD = /[\p{L}\p{N}]+/gu;
 const SENTENCE_END = /[.!?？…]\S*\s/u;
 /** A question mark right after a token: glued to it with marks between ("?", ")?") or after spaces ("năm ?"), ASCII or full-width. */
 const QUESTION_MARK = /^\S*?\s*[?？]/u;
-/** A run of end marks ("…", "...", "!", "?", "？", "！"), spaced or glued, holding a question mark. */
-const QUESTION_END = /(?:\s*[.…!！?？])*\s*[?？](?:\s*[.…!！?？])*/gu;
-
-/**
- * `normal` (already through `normalize`) with each run of end marks holding a question mark written
- * as spaces then one "?" (" … ?", "... ？", " !?" → "   ?"), so the sentence split and both question
- * checks read every typography of a question the same way. The length is kept: offsets still point
- * into the block.
- */
-function questionEnds(normal: string): string {
-  return normal.replace(QUESTION_END, (run) => `${' '.repeat(run.length - 1)}?`);
-}
-
 const CLAUSE_MARK = /[,;]/u;
 /** The word that makes a sum a product price when a catalog price is written with it. */
 const PRICE_WORD = 'giá';
@@ -310,8 +295,6 @@ export function compileClaims(texts: readonly string[], topics: readonly string[
 interface ReadBlock {
   /** The block normalized, with the original letters whenever lower-casing kept the length (offsets are in the normalized text). */
   shown: string;
-  /** The block normalized, question ends written as one "?" (questionEnds). */
-  normal: string;
   tokens: Token[];
   stated: boolean[];
   /** The claim each stated token belongs to. */
@@ -323,9 +306,8 @@ interface ReadBlock {
 }
 
 function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
-  const base = normalize(block);
-  const normal = questionEnds(base);
-  const shown = base.length === block.length ? block : base;
+  const normal = normalize(block);
+  const shown = normal.length === block.length ? block : normal;
   const tokens = tokenize(normal);
   const stated = tokens.map(() => false);
   const statedBy: (PolicyClaim | undefined)[] = tokens.map(() => undefined);
@@ -350,7 +332,7 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
     sentence.push(i === 0 ? 0 : sentence[i - 1] + (t.sentenceStart ? 1 : 0));
   });
   const data = claims.flatMap((c) => c.tokens.flatMap((t) => (t.value ? [t.value] : [])));
-  return { shown, normal, tokens, stated, statedBy, clause, sentence, data };
+  return { shown, tokens, stated, statedBy, clause, sentence, data };
 }
 
 /** Whether token `j` is a sum equal to a catalog price with the word "giá" in its clause and no delivery, installation, deposit or fee word in its sentence ("Ghế giá từ X đồng"). */
@@ -483,8 +465,8 @@ export function findUnansweredPolicyQuestions(blocks: readonly string[], claims:
   }
   const out: PolicyQuestion[] = [];
   sentences.forEach(({ read, from, to }, k) => {
-    const { tokens, shown, normal } = read;
-    const mark = QUESTION_MARK.exec(normal.slice(tokens[to].end));
+    const { tokens, shown } = read;
+    const mark = QUESTION_MARK.exec(shown.slice(tokens[to].end));
     if (!mark) return;
     const words = tokens.slice(from, to + 1).map((t) => t.word);
     const anchored = claims.filter((c) => c.anchors.some((a) => isPolicyPhrase(a) && inForms([words], a)));
