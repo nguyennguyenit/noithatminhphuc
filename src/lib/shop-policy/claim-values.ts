@@ -1,17 +1,23 @@
 // Values written in shop policy claims (src/data/shop-policy.json) and in any text compared with
-// them: quantities ("N năm", "N tháng", "N tuần", "N ngày", in digits or words) and clock times or
-// open-close ranges in any notation (9h, 9g, 9 giờ, 9:00, 09:00, 9h00, 9am / 5pm, 9 giờ sáng / 5 giờ
-// chiều, joined by –, -, —, ~, "đến", "tới", or two marked values close together). Used by the blog
-// content gate (src/lib/blog/policy-claims.ts) and by tests/helpers/policy-claim-needles.mjs, which
-// scans src/ for claim values written outside the JSON (so no example here may equal a claim value).
-// Every function takes text already passed through `normalize`.
+// them: quantities ("N năm", "N tháng", "N tuần", "N ngày", "N giờ", in digits or words), clock times
+// or open-close ranges in any notation (9h, 9g, 9 giờ, 9:00, 09:00, 9h00, 9am / 5pm, 9 giờ sáng / 5
+// giờ chiều, joined by –, -, —, ~, "đến", "tới", or two marked values close together), percentages
+// and sums of money. Used by the blog content gate (src/lib/blog/policy-claims.ts) and by
+// tests/helpers/policy-claim-needles.mjs, which scans src/ for claim values written outside the JSON
+// (so no example here may equal a claim value). Every function takes text already passed through
+// `normalize`.
+//
+// The units are the one hand-written list of the gate: they say which numbers are the kind a policy
+// states (a period, an hour, a share, a sum), so a number with another unit (120 cm, 25 mm, inox 304,
+// 4 ghế) is never compared with the data. They cannot be derived from the claims: no claim carries a
+// percentage or a sum, yet "Đặt cọc 30%." states a policy the data does not have.
 
 /** NFC, lower case, every whitespace run (no-break and zero-width spaces included) as one space. */
 export const normalize = (text: string): string =>
   text.normalize('NFC').replace(/[\u00a0\u2000-\u200b\u202f\u2060\ufeff]/gu, ' ').replace(/\s+/gu, ' ').toLowerCase();
 
 const NUMBER_WORDS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín', 'mười'];
-const UNITS = ['năm', 'tháng', 'tuần', 'ngày'];
+const UNITS = ['năm', 'tháng', 'tuần', 'ngày', 'giờ'];
 const NOT_WORD_BEFORE = '(?<![\\p{L}\\p{N}])';
 const NOT_WORD_AFTER = '(?![\\p{L}\\p{N}])';
 const QUANTITY = new RegExp(`${NOT_WORD_BEFORE}(\\d+|${NUMBER_WORDS.join('|')})\\s*(${UNITS.join('|')})${NOT_WORD_AFTER}`, 'gu');
@@ -21,11 +27,17 @@ const QUANTITY = new RegExp(`${NOT_WORD_BEFORE}(\\d+|${NUMBER_WORDS.join('|')})\
 const TIME = /(?<![\p{L}\p{N}.:,])(\d{1,2})(?:(\s*:\s*|\.)(\d{2})|(\s*giờ\s*|h|g)(\d{2})?)?(?:\s*(am|pm|sáng|chiều|tối))?(?![\p{L}\p{N}])/gu;
 const RANGE_JOIN = /^\s*(?:[-–—~]|->|đến|tới|to)\s*$/u;
 const PAIR_MAX_GAP = 40;
+// A share ("30%", "12,5 %") and a sum of money ("500.000đ", "88.000 đồng", "1,5 triệu", "500k").
+const PERCENT = /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)\s*%/gu;
+const MONEY = /(?<![\p{L}\p{N}.,])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(đồng|vnđ|vnd|đ|k|nghìn|ngàn|triệu|tr|tỷ)(?![\p{L}\p{N}])/gu;
+const MONEY_FACTOR: Record<string, number> = { k: 1e3, nghìn: 1e3, ngàn: 1e3, triệu: 1e6, tr: 1e6, tỷ: 1e9 };
 
 export interface Span { start: number; end: number }
 export interface Quantity { n: number; unit: string }
 export interface TimeToken extends Span { minutes: number; marked: boolean }
 export interface TimeRange extends Span { open: number; close: number }
+/** A percentage (`unit` "%") or a sum of money in đồng (`unit` "đồng"). */
+export interface Amount extends Span { n: number; unit: '%' | 'đồng' }
 
 const numberValue = (token: string) => (/^\d+$/u.test(token) ? Number(token) : NUMBER_WORDS.indexOf(token));
 
@@ -76,3 +88,17 @@ function equivalents({ n, unit }: Quantity): Quantity[] {
 
 /** Whether two quantities are the same amount ("hai năm" and "24 tháng" are). */
 export const sameAmount = (a: Quantity, b: Quantity): boolean => equivalents(a).some((e) => e.n === b.n && e.unit === b.unit);
+
+/** Percentages and sums of money of `text`; a sum in đồng whatever its unit ("1,5 triệu" is 1500000). */
+export function amounts(text: string): Amount[] {
+  const out: Amount[] = [];
+  for (const m of text.matchAll(PERCENT)) out.push({ n: Number(m[1].replace(',', '.')), unit: '%', start: m.index, end: m.index + m[0].length });
+  for (const m of text.matchAll(MONEY)) {
+    const factor = MONEY_FACTOR[m[2]] ?? 1;
+    // "500.000" groups thousands; a single short group after a separator ("1,5 triệu") is a decimal.
+    const grouped = /^\d{1,3}(?:[.,]\d{3})+$/u.test(m[1]) && (factor === 1 || /[.,]\d{3}[.,]/u.test(m[1]));
+    const n = grouped ? Number(m[1].replace(/[.,]/gu, '')) : Number(m[1].replace(',', '.'));
+    out.push({ n: n * factor, unit: 'đồng', start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}

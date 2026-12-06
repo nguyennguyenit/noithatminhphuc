@@ -76,7 +76,7 @@
 // Pure: the caller passes the matcher module (load-posts.ts imports it at build time, tests import
 // it directly) and may pass `allowedSentences` to check the exemption rule.
 import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
-import { confirmedClaimTexts } from '../shop-policy/shop-policy.ts';
+import { confirmedClaimTexts, policyPageTitles } from '../shop-policy/shop-policy.ts';
 import { compileClaims, findClaimMentions, type PolicyClaim } from './policy-claims.ts';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
@@ -280,8 +280,8 @@ export function checkPostContent(
   }
 }
 
-/** The shop's confirmed claims, compiled once per build. */
-const SHOP_CLAIMS = compileClaims(confirmedClaimTexts());
+/** The shop's confirmed claims and policy page topics, compiled once per build. */
+const SHOP_CLAIMS = compileClaims(confirmedClaimTexts(), policyPageTitles());
 
 /**
  * The gate the build runs on a published post: a placeholder (in a block, across blocks, in the

@@ -66,6 +66,60 @@ test('a policy or price sentence with another value or wording than the data is 
   for (const claim of numbered) await assertBlocked(claim.replace(/\d+/gu, (d) => String(Number(d) + 1)), claim);
 });
 
+test('a policy sentence with a period, an hour, a share or a sum the data does not write is blocked, naming the claim', async () => {
+  // [sentence, claim or policy page title it is on]; the words come from the claim, the number does not.
+  for (const [body, claim] of [
+    ['Đổi trả trong 30 ngày.', 'Đổi mới trong 7 ngày.'],
+    ['Đổi hàng trong 2 tuần.', 'Đổi mới trong 7 ngày.'],
+    ['Tiền cọc 30%.', 'Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.'],
+    ['Cọc trước 1 triệu.', 'Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.'],
+    ['Đặt cọc 500.000đ.', 'Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.'],
+    ['Bảo hành 24 tháng.', 'Bảo hành 1 năm.'],
+    ['Giao hàng trong 3 ngày.', 'Chính sách giao hàng'],
+    ['Giao hàng trong 48 giờ.', 'Chính sách giao hàng'],
+    ['Mở cửa 7h–22h.', 'Kho mở cửa 8h–20h.'],
+    ['Quán mở cửa từ 6h đến 22h nên chọn ghế dễ xếp.', 'Kho mở cửa 8h–20h.'],
+    ['Ghé showroom lúc 9h.', 'Không có showroom.'],
+    ['Quán nên đổi mới bàn ghế sau 2 năm.', 'Đổi mới trong 7 ngày.'],
+  ]) {
+    await assertBlocked(body, claim);
+  }
+});
+
+test('the data\'s numbers in any notation, policy sentences without a number and technical numbers pass', async () => {
+  for (const body of [
+    // The data's values, written otherwise or in other words.
+    'Đổi trả trong 7 ngày.',
+    'Đổi hàng trong 1 tuần.',
+    'Mở cửa 8h–20h.',
+    'Mở cửa 8 giờ sáng đến 8 giờ tối.',
+    'Ghé kho lúc 8h.',
+    // No number: not this check (a known leftover, see policy-claims.ts).
+    'Đổi trả dễ dàng.',
+    'Giao hàng tận nơi.',
+    'Tiền cọc tuỳ đơn.',
+    // A number of another unit, next to the words of a claim or not.
+    'Bàn rộng 120 cm.',
+    'Mặt dày 25 mm.',
+    'Khung inox 304 bền.',
+    'Bộ 4 ghế cho quán 20 chỗ.',
+    'Ghế cao 45 cm, bảo hành tốt.',
+    'Khung inox 304 dễ bảo hành.',
+    'Bàn 120 cm dễ đổi chỗ.',
+    'Cọc tre cao 2 m.',
+    'Ghế chịu tải 150 kg, đổi màu theo yêu cầu.',
+    // A policy-kind number away from the claim's words: another clause, or a word several claims share.
+    'Sau 2 năm, quán nên đổi mới bàn ghế.',
+    'Ghế giá từ 95.000 đồng, bảo hành tốt.',
+    'Đơn giá từ 88.000 đồng.',
+    'Nhận ưu đãi 10% khi mua 4 ghế.',
+    'Ghế xếp gọn 30% diện tích.',
+    'Quán bán 200 ly mỗi ngày.',
+  ]) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+});
+
 test('a claim with a negation, a lead-in or added words is not the claim and is blocked', async () => {
   for (const claim of CLAIMS) {
     await assertBlocked(`Không ${lower(claim)}`, claim);
@@ -98,7 +152,9 @@ test('sentences blocked by the old policy keywords pass with no hand-written exe
     '| Vị trí đặt | Cọc trang trí |\n|---|---|\n| Góc | Tre |',
     'Quy trình kiểm\n\nhàng nhập kho mỗi sáng.',
     'Nhắn Zalo để được tư vấn.',
-    'Quán mở cửa từ 6h đến 22h nên chọn ghế dễ xếp.',
+    // "Quán mở cửa từ 6h đến 22h …" is now blocked: "mở cửa" with hours the data does not write
+    // (see the number test above); the café's hours worded without the claim's words still pass.
+    'Quán bán từ 6h đến 22h nên chọn ghế dễ xếp.',
     'Nhận báo giá cho quán.',
     'Ghế có giá từ 88.000 đồng.',
   ]) {

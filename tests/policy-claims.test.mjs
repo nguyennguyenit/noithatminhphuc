@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compileClaims, findClaimMentions } from '../src/lib/blog/policy-claims.ts';
-import { confirmedClaimTexts } from '../src/lib/shop-policy/shop-policy.ts';
+import { normalize, quantities, timeRanges } from '../src/lib/shop-policy/claim-values.ts';
+import { confirmedClaimTexts, policyPageTitles } from '../src/lib/shop-policy/shop-policy.ts';
 
 const CLAIMS = compileClaims(confirmedClaimTexts());
 const mentionsOf = (sentence) => findClaimMentions(sentence, CLAIMS);
@@ -14,6 +15,12 @@ const valued = (claim) => claim.mentions.filter((m) => m.valueKind !== undefined
 /** A value of each kind: any value of the kind near the words makes a mention, whatever the claim's own value. */
 const VALUE = { quantity: '3 tháng', clock: '9h–17h' };
 const OTHER = { quantity: 'clock', clock: 'quantity' };
+/** A value of each kind the data writes, read from the claims. */
+const ALL_CLAIMS = normalize(confirmedClaimTexts().join(' '));
+const IN_DATA = {
+  quantity: ALL_CLAIMS.slice(quantities(ALL_CLAIMS)[0].start, quantities(ALL_CLAIMS)[0].end),
+  clock: ALL_CLAIMS.slice(timeRanges(ALL_CLAIMS)[0].start, timeRanges(ALL_CLAIMS)[0].end),
+};
 
 test('every claim of the data yields something to look for and passes as written, alone or with the others', () => {
   assert.ok(CLAIMS.length > 0, 'positive control: the data has claims');
@@ -38,7 +45,7 @@ test('a plain mention (three words of a claim, the last words of a part, a brack
   }
 });
 
-test('a mention tied to a value is blocked with a value of its kind nearby, and passes without one, too far, or of the other kind', () => {
+test('a mention tied to a value is blocked with a value of its kind nearby, and passes without one, or with a data value too far or of the other kind', () => {
   for (const claim of CLAIMS) {
     const plainPhrases = new Set(plain(claim).map((m) => m.words.join(' ')));
     for (const { words, valueKind, window } of valued(claim)) {
@@ -46,11 +53,41 @@ test('a mention tied to a value is blocked with a value of its kind nearby, and 
       assert.ok(mentionsClaim(`${phrase} ${VALUE[valueKind]}.`, claim), `${claim.text}: "${phrase}" + value`);
       assert.ok(mentionsClaim(`${VALUE[valueKind]} là ${phrase}.`, claim), `${claim.text}: value before "${phrase}"`);
       if (plainPhrases.has(phrase)) continue; // the words alone are a plain mention too
-      for (const sentence of [`Nhắn Zalo để ${phrase}.`, `${phrase} ${'thêm '.repeat(window + 1)}${VALUE[valueKind]}.`, `${phrase} ${VALUE[OTHER[valueKind]]}.`]) {
+      // A value the data does not write in the same clause is blocked by the number check (next test),
+      // so the far and other-kind values here are values the data writes.
+      for (const sentence of [`Nhắn Zalo để ${phrase}.`, `${phrase} ${'thêm '.repeat(window + 1)}${IN_DATA[valueKind]}.`, `${phrase} ${IN_DATA[OTHER[valueKind]]}.`]) {
         assert.ok(!mentionsClaim(sentence, claim), `${claim.text}: ${sentence}`);
       }
     }
   }
+});
+
+test('an anchor of a claim or policy page with a period, an hour, a share or a sum the data does not write in its clause is blocked; another clause, another unit or a shared word is not', () => {
+  const all = compileClaims(confirmedClaimTexts(), policyPageTitles());
+  const foreign = ['3 tháng', '48 giờ', '9h–17h', '7h', '30%', '500.000đ', '1,5 triệu'];
+  const technical = ['120 cm', '25 mm', 'inox 304', '4 ghế'];
+  const withNumber = (sentence, number) => findClaimMentions(sentence, all).filter((m) => m.match.includes(number));
+  assert.ok(all.length > CLAIMS.length && all.every((c) => c.anchors.length > 0), 'positive control: page topics are added and every entry has an anchor');
+  for (const claim of all) {
+    for (const words of claim.anchors) {
+      const anchor = words.join(' ');
+      for (const number of foreign) {
+        // Blocked naming the claim (by the number, or by the words when they are a mention themselves).
+        assert.ok(findClaimMentions(`${anchor} ${number}.`, all).some((m) => m.claim === claim.text), `${claim.text}: "${anchor} ${number}"`);
+        assert.ok(findClaimMentions(`${number} là ${anchor}.`, all).some((m) => m.claim === claim.text), `${claim.text}: "${number} là ${anchor}"`);
+        // Another clause or sentence passes, shown with shares and sums: no claim has one, so no
+        // mention tied to a value (above, which looks a claim's length around its words) finds them.
+        if (!/[%đ]|triệu/u.test(number)) continue;
+        for (const apart of [`${anchor}, mua ${number}.`, `${anchor}. Mua ${number}.`]) assert.deepEqual(withNumber(apart, number), [], apart);
+      }
+      for (const number of technical) assert.deepEqual(withNumber(`${anchor} ${number}.`, number), [], `${anchor} ${number}`);
+    }
+  }
+  // A word two claims share is no claim's anchor on its own.
+  const words = CLAIMS.flatMap((c) => [...new Set(normalize(c.text).match(/[\p{L}\p{N}]+/gu))]);
+  const shared = [...new Set(words.filter((w, i) => words.indexOf(w) !== i))].filter((w) => !/\d/u.test(w));
+  assert.ok(shared.length > 0, 'positive control: some words are shared by claims');
+  for (const w of shared) assert.deepEqual(withNumber(`Ghế ${w} 30%.`, '30%'), [], w);
 });
 
 test('a claim counts as stated only from a sentence start to a sentence end; a value in another notation of the same amount is the same claim', () => {

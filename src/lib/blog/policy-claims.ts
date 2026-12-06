@@ -1,13 +1,15 @@
 // Policy and price claims of a blog post, compared with the shop's confirmed claims
-// (src/data/shop-policy.json, read through confirmedClaimTexts()). Pure: the caller passes the claim
-// sentences, so tests can use the real data or their own. Nothing here names a policy topic: every
-// word looked for comes from the claim sentences, so a claim added to the JSON is guarded with no
-// change to this file.
+// (src/data/shop-policy.json, read through confirmedClaimTexts() and policyPageTitles()). Pure: the
+// caller passes the claim sentences and page titles, so tests can use the real data or their own.
+// Nothing here names a policy topic: every word looked for comes from the claim sentences and the
+// policy page titles, so a claim added to the JSON is guarded with no change to this file.
 //
 // Text is read as tokens: words (runs of letters and digits, compared lower case) and values read by
-// src/lib/shop-policy/claim-values.ts (a quantity "N năm/tháng/tuần/ngày", a clock time or an
-// open-close range in any notation). Two values are equal when they are the same amount or the same
-// hours, so a claim may be written with its value in another notation and still be the claim.
+// src/lib/shop-policy/claim-values.ts (a quantity "N năm/tháng/tuần/ngày/giờ", a clock time or an
+// open-close range in any notation, a percentage, a sum of money). Two values are equal when they
+// are the same amount or the same hours, so a claim may be written with its value in another
+// notation and still be the claim. The units of those values are the gate's one hand-written list
+// (claim-values.ts says why); the words are all derived.
 //
 // 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
 //    cell, frontmatter string) starting at the block's start or right after a sentence end
@@ -25,12 +27,31 @@
 //      claim is long. The words alone ("để được tư vấn") are not a claim; the words with a value
 //      are, whatever the value.
 //    A mention is reported with the claim it touches; the post passes only by stating the claim.
+// 3. Numbers the data does not write. A value (any kind above) outside stated claims that no claim
+//    writes (same amount; same hours; a lone hour equal to an opening or closing hour of the data)
+//    is blocked when an anchor of a claim stands in the same clause (no ". ! ? …", "," or ";"
+//    between them), reported with that claim. Anchors, derived from the data:
+//    - for a claim with a value: every two consecutive words of the run next to the value ("bảo
+//      hành", "đổi mới", "mở cửa"), and the word opening the run before it ("đổi": "Đổi trả trong
+//      30 ngày.");
+//    - for a claim without a value: the last two words of each part and its last word ("đặt cọc",
+//      "cọc": "Tiền cọc 30%."), and each word in its brackets;
+//    - for each policy page title: its last two words ("giao hàng"), reported with the title;
+//    - a one-word anchor only when no other claim sentence has the word ("đơn", "nhận" are not).
+//    A number of any other unit (120 cm, 25 mm, inox 304, 4 ghế) is not a value and never compared.
 // Known leftovers: a policy topic the claims share none of these word runs with (a synonym, a lone
-// word such as "showroom" without the words the claim puts before it, a topic the data has no claim
-// for) passes; so does a mention cut between two blocks.
-import { normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
+// word such as "showroom" with no number and without the words the claim puts before it, a topic
+// the data has no claim for, "Hoàn tiền 100%.", "Giao trong 24 giờ." without "hàng") passes; so does
+// a mention cut between two blocks. A policy sentence with no number ("Đổi trả dễ dàng.") passes
+// unless it holds a mention (2): rule 3 only compares numbers. Rule 3 cannot tell whose hours or
+// period a sentence gives, so "Quán mở cửa từ 6h đến 22h" (the reader's café) is blocked like the
+// shop's own hours.
+import { amounts, normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
 
-type Value = { kind: 'quantity'; amount: Quantity } | { kind: 'clock'; open: number; close: number };
+type Value =
+  | { kind: 'quantity'; amount: Quantity }
+  | { kind: 'clock'; open: number; close: number }
+  | { kind: 'amount'; amount: Quantity };
 
 interface Token extends Span {
   /** The word, lower case; undefined for a value. */
@@ -51,9 +72,13 @@ interface Mention {
 }
 
 export interface PolicyClaim {
+  /** The claim sentence, or the title of a policy page for a topic that only has anchors. */
   text: string;
+  /** Empty for a topic: a title is never stated, it only names what the page's claims are about. */
   tokens: Token[];
   mentions: Mention[];
+  /** Word runs that put a number in the same clause on this claim's topic (see the header, 3). */
+  anchors: string[][];
 }
 
 export interface ClaimMention {
@@ -69,13 +94,14 @@ const WORD = /[\p{L}\p{N}]+/gu;
 const SENTENCE_END = /[.!?…]\S*\s/u;
 const CLAUSE_MARK = /[,;]/u;
 
-/** Tokens of normalized `text`: its values first (ranges, then marked times, then quantities), then the words outside them. */
+/** Tokens of normalized `text`: its values first (ranges, marked times, quantities, shares and sums), then the words outside them. */
 function tokenize(text: string): Token[] {
   const spans: (Span & { value?: Value; word?: string })[] = [];
   const free = (s: Span) => !spans.some((v) => s.start < v.end && v.start < s.end);
   for (const r of timeRanges(text)) if (free(r)) spans.push({ start: r.start, end: r.end, value: { kind: 'clock', open: r.open, close: r.close } });
   for (const t of timeTokens(text)) if (t.marked && free(t)) spans.push({ start: t.start, end: t.end, value: { kind: 'clock', open: t.minutes, close: t.minutes } });
   for (const q of quantities(text)) if (free(q)) spans.push({ start: q.start, end: q.end, value: { kind: 'quantity', amount: { n: q.n, unit: q.unit } } });
+  for (const a of amounts(text)) if (free(a)) spans.push({ start: a.start, end: a.end, value: { kind: 'amount', amount: { n: a.n, unit: a.unit } } });
   const values = spans.length;
   for (const m of text.matchAll(WORD)) {
     const span = { start: m.index, end: m.index + m[0].length };
@@ -88,11 +114,21 @@ function tokenize(text: string): Token[] {
   });
 }
 
+function sameValue(x: Value, y: Value): boolean {
+  if (x.kind === 'quantity' && y.kind === 'quantity') return sameAmount(x.amount, y.amount);
+  if (x.kind === 'amount' && y.kind === 'amount') return x.amount.n === y.amount.n && x.amount.unit === y.amount.unit;
+  return x.kind === 'clock' && y.kind === 'clock' && x.open === y.open && x.close === y.close;
+}
+
 function sameToken(a: Token, b: Token): boolean {
   if (a.word !== undefined || b.word !== undefined) return a.word === b.word;
-  const [x, y] = [a.value!, b.value!];
-  if (x.kind === 'quantity' && y.kind === 'quantity') return sameAmount(x.amount, y.amount);
-  return x.kind === 'clock' && y.kind === 'clock' && x.open === y.open && x.close === y.close;
+  return sameValue(a.value!, b.value!);
+}
+
+/** Whether `v` is a value the data writes: the same amount, the same hours, or one hour of the data's hours. */
+function inData(v: Value, data: readonly Value[]): boolean {
+  if (v.kind === 'clock' && v.open === v.close) return data.some((d) => d.kind === 'clock' && (d.open === v.open || d.close === v.open));
+  return data.some((d) => sameValue(v, d));
 }
 
 /** Words of `tokens` from `from` while they are words of one clause, going by `step` (+1 / -1). */
@@ -105,13 +141,17 @@ function wordRun(tokens: Token[], from: number, step: 1 | -1): string[] {
   return step === 1 ? run : run.reverse();
 }
 
-/** A claim sentence with the mentions derived from it. */
+/** A claim sentence with the mentions and anchors derived from it. */
 export function compileClaim(text: string): PolicyClaim {
   const normal = normalize(text);
   const tokens = tokenize(normal);
   const mentions = new Map<string, Mention>();
+  const anchors = new Map<string, string[]>();
   const add = (m: Mention) => {
     if (m.words.length > 0) mentions.set(`${m.valueKind ?? ''}:${m.words.join(' ')}`, m);
+  };
+  const anchor = (words: string[]) => {
+    if (words.length > 0) anchors.set(words.join(' '), words);
   };
   for (let i = 0; i + 3 <= tokens.length; i++) {
     const run = tokens.slice(i, i + 3);
@@ -124,19 +164,50 @@ export function compileClaim(text: string): PolicyClaim {
       if (t.clauseStart) clauses.push([]);
       clauses.at(-1)!.push(t.word!);
     }
-    for (const words of clauses) add({ words: words.slice(-2), window: 0 });
-    for (const m of normal.matchAll(/\(([^)]*)\)/gu)) for (const w of m[1].match(WORD) ?? []) add({ words: [w], window: 0 });
+    for (const words of clauses) {
+      add({ words: words.slice(-2), window: 0 });
+      anchor(words.slice(-2));
+      anchor(words.slice(-1));
+    }
+    for (const m of normal.matchAll(/\(([^)]*)\)/gu)) {
+      for (const w of m[1].match(WORD) ?? []) {
+        add({ words: [w], window: 0 });
+        anchor([w]);
+      }
+    }
   } else {
     for (const i of valueAt) {
       const kind = tokens[i].value!.kind;
-      if (!tokens[i].clauseStart) add({ words: wordRun(tokens, i - 1, -1), valueKind: kind, window: tokens.length });
-      if (!tokens[i + 1]?.clauseStart) add({ words: wordRun(tokens, i + 1, 1), valueKind: kind, window: tokens.length });
+      const before = tokens[i].clauseStart ? [] : wordRun(tokens, i - 1, -1);
+      const after = tokens[i + 1]?.clauseStart ? [] : wordRun(tokens, i + 1, 1);
+      add({ words: before, valueKind: kind, window: tokens.length });
+      add({ words: after, valueKind: kind, window: tokens.length });
+      // Every two consecutive words of the runs (the word itself for a one-word run), and the
+      // word that opens the run before the value.
+      for (const run of [before, after]) for (let k = 0; k < Math.max(1, run.length - 1); k++) anchor(run.slice(k, k + 2));
+      anchor(before.slice(0, 1));
     }
   }
-  return { text, tokens, mentions: [...mentions.values()] };
+  return { text, tokens, mentions: [...mentions.values()], anchors: [...anchors.values()] };
 }
 
-export const compileClaims = (texts: readonly string[]): PolicyClaim[] => texts.map(compileClaim);
+/** The title of a policy page as a topic: its last two words are an anchor; it has no mention and is never stated. */
+export function compileTopic(title: string): PolicyClaim {
+  const words = normalize(title).match(WORD) ?? [];
+  return { text: title, tokens: [], mentions: [], anchors: words.length > 0 ? [words.slice(-2)] : [] };
+}
+
+/**
+ * The claims of `texts`, then the topics of the policy page titles `topics`. A one-word anchor is
+ * kept only when no other claim sentence has the word ("cọc", "showroom"): a word several claims
+ * share ("đơn", "nhận") is the topic of none of them.
+ */
+export function compileClaims(texts: readonly string[], topics: readonly string[] = []): PolicyClaim[] {
+  const claims = [...texts.map(compileClaim), ...topics.map(compileTopic)];
+  const claimsWith = new Map<string, number>();
+  for (const text of texts) for (const w of new Set(normalize(text).match(WORD))) claimsWith.set(w, (claimsWith.get(w) ?? 0) + 1);
+  return claims.map((c) => ({ ...c, anchors: c.anchors.filter((a) => a.length > 1 || (claimsWith.get(a[0]) ?? 0) <= 1) }));
+}
 
 /** Mentions of `claims` in one block of text that are not the claim as stated (see the header). */
 export function findClaimMentions(block: string, claims: readonly PolicyClaim[]): ClaimMention[] {
@@ -147,19 +218,41 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[])
   const stated = tokens.map(() => false);
   for (const claim of claims) {
     const n = claim.tokens.length;
-    for (let i = 0; i + n <= tokens.length; i++) {
+    for (let i = 0; n > 0 && i + n <= tokens.length; i++) {
       if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
       if (claim.tokens.every((t, k) => sameToken(t, tokens[i + k]))) stated.fill(true, i, i + n);
     }
   }
+  const data = claims.flatMap((c) => c.tokens.flatMap((t) => (t.value ? [t.value] : [])));
   const out: ClaimMention[] = [];
   for (const claim of claims) {
-    const hit = firstMention(tokens, stated, claim);
+    const hit = firstMention(tokens, stated, claim) ?? firstForeignNumber(tokens, stated, claim, data);
     if (!hit) continue;
     const [start, end] = [tokens[hit[0]].start, tokens[hit[1]].end];
     out.push({ claim: claim.text, match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim() });
   }
   return out;
+}
+
+/**
+ * First and last token index of the first anchor of `claim` in the same clause as a value the data
+ * does not write, both outside stated claims (see the header, 3).
+ */
+function firstForeignNumber(tokens: Token[], stated: boolean[], claim: PolicyClaim, data: readonly Value[]): [number, number] | undefined {
+  const clause: number[] = [];
+  tokens.forEach((t, i) => clause.push(i === 0 ? 0 : clause[i - 1] + (t.sentenceStart || t.clauseStart ? 1 : 0)));
+  for (let j = 0; j < tokens.length; j++) {
+    const v = tokens[j].value;
+    if (!v || stated[j] || inData(v, data)) continue;
+    for (const words of claim.anchors) {
+      const n = words.length;
+      for (let i = 0; i + n <= tokens.length; i++) {
+        if (clause[i] !== clause[j] || clause[i + n - 1] !== clause[j]) continue;
+        if (words.every((w, k) => !stated[i + k] && tokens[i + k].word === w)) return [Math.min(i, j), Math.max(i + n - 1, j)];
+      }
+    }
+  }
+  return undefined;
 }
 
 /** First and last token index of the first mention of `claim` in `tokens` outside stated claims. */

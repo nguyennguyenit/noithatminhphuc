@@ -76,3 +76,6 @@ export const policyHref = (topic: PolicyTopic): string => `/chinh-sach-${topic}/
 
 /** Every confirmed claim sentence, exactly as the site shows it. */
 export const confirmedClaimTexts = (): string[] => Object.values(policy.claims).map((c) => c.text);
+
+/** The title of every policy page ("Chính sách giao hàng"): the topic its claims are about. */
+export const policyPageTitles = (): string[] => Object.values(policy.pages).map((p) => p.title);
