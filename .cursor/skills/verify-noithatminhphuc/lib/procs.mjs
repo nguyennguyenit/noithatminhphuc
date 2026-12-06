@@ -13,10 +13,20 @@ export function alive(pid) {
   }
 }
 
+// macOS ships lsof in /usr/sbin, which is often missing from a minimal PATH.
+// Resolving an absolute path avoids treating a missing binary as "port free".
+const LSOF_FALLBACKS = ['/usr/sbin/lsof', '/usr/bin/lsof'];
+function resolveLsof() {
+  for (const candidate of LSOF_FALLBACKS) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return 'lsof';
+}
+
 // PIDs listening on a TCP port (empty array when the port is free).
 export function listenerPids(port) {
   try {
-    const out = execFileSync('lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' });
+    const out = execFileSync(resolveLsof(), ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf8' });
     return [...new Set(out.split('\n').filter(Boolean).map(Number))];
   } catch {
     return [];
