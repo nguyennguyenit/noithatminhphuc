@@ -54,8 +54,10 @@
 //    writer uses for what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and
 //    the other claim words ("kho", "nhận", "đơn") are not services.
 // Prices (3 and 4): a sum equal to a catalog price the caller passes (the build's catalog, every
-// model's and option's "từ" price) is no foreign value when the word "giá" stands in its clause
-// ("Ghế giá từ X đồng."); the same sum as a deposit or a fee ("Tiền cọc X đồng.") is still blocked.
+// model's and option's "từ" price) is no foreign value when the word "giá" stands in its clause and
+// the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
+// ("vận chuyển", "giao", "ship", "lắp đặt", "cọc", "phí", "cước") in it. "Ghế giá từ X đồng." passes;
+// the same sum as a deposit or a fee ("Tiền cọc X đồng.", "Giá vận chuyển X đồng.") is still blocked.
 // Known leftovers: a policy topic with no number, none of the claims' word runs and no service word
 // passes (a synonym, a lone word such as "showroom"); so does a mention cut between two blocks. A
 // policy sentence with no number ("Đổi trả dễ dàng.") passes unless it holds a mention (2): rules 3
@@ -123,6 +125,8 @@ const SENTENCE_END = /[.!?…]\S*\s/u;
 const CLAUSE_MARK = /[,;]/u;
 /** The word that makes a sum a product price when a catalog price is written with it. */
 const PRICE_WORD = 'giá';
+/** Words of a delivery, an installation, a deposit or a fee: a sentence with one is no product price, whatever sum it gives. */
+const NOT_PRODUCT_WORDS: readonly string[][] = ['vận chuyển', 'giao', 'ship', 'lắp đặt', 'cọc', 'phí', 'cước'].map((w) => w.split(' '));
 /** Shop service words (see the header, 4): a sentence with one gives no value the data or the catalog does not. */
 const SERVICE_WORDS: readonly string[][] = [
   'giao', 'ship', 'vận chuyển', 'cước', 'đổi', 'trả', 'hoàn', 'bảo hành', 'cọc', 'thanh toán', 'giảm', PRICE_WORD, 'phí', 'ưu đãi', 'khuyến mãi',
@@ -286,11 +290,13 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
   return { shown, tokens, stated, clause, sentence, data };
 }
 
-/** Whether token `j` is a sum equal to a catalog price with the word "giá" in its clause ("Ghế giá từ X đồng"): a price, not a fee or a deposit. */
+/** Whether token `j` is a sum equal to a catalog price with the word "giá" in its clause and no delivery, installation, deposit or fee word in its sentence ("Ghế giá từ X đồng"). */
 function isCatalogPrice(read: ReadBlock, j: number, prices: readonly number[]): boolean {
-  const v = read.tokens[j].value;
+  const { tokens, clause, sentence } = read;
+  const v = tokens[j].value;
   if (v?.kind !== 'amount' || v.amount.unit !== 'đồng' || !prices.includes(v.amount.n)) return false;
-  return read.tokens.some((t, i) => read.clause[i] === read.clause[j] && t.word === PRICE_WORD);
+  if (!tokens.some((t, i) => clause[i] === clause[j] && t.word === PRICE_WORD)) return false;
+  return !NOT_PRODUCT_WORDS.some((words) => tokens.some((_, i) => words.every((w, k) => sentence[i + k] === sentence[j] && tokens[i + k]?.word === w)));
 }
 
 /** Mentions of `claims` in one block of text that are not the claim as stated (see the header, 1–3); `prices` are the catalog's prices in đồng. */

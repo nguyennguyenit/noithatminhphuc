@@ -17,10 +17,11 @@ import { numberTokens } from './number-tokens.ts';
 export const normalize = (text: string): string =>
   text.normalize('NFC').replace(/[\u00a0\u2000-\u200b\u202f\u2060\ufeff]/gu, ' ').replace(/\s+/gu, ' ').toLowerCase();
 
-// A clock value: hour, then an optional unit (":mm", ".mm", or "h" / "g" glued to the hour, or
-// "giờ", each with optional minutes) and an optional part of the day. The hour may not continue a
-// number, a word, a decimal or a time. A spaced "8 h" is not a time: Tailwind writes "gap-8 h-20".
-const TIME = /(?<![\p{L}\p{N}.:,])(\d{1,2})(?:(\s*:\s*|\.)(\d{2})|(\s*giờ\s*|h|g)(\d{2})?)?(?:\s*(am|pm|sáng|chiều|tối))?(?![\p{L}\p{N}])/gu;
+// A clock value: hour, then an optional unit (":mm", ".mm", or "h" / "g" glued to the hour, "h"
+// after a space as glued ("8 h" is "8h"), or "giờ", each with optional minutes) and an optional
+// part of the day. The hour may not continue a number, a word, a decimal or a time. A spaced "h"
+// with "-" right after it is not a time: Tailwind writes "gap-8 h-20".
+const TIME = /(?<![\p{L}\p{N}.:,])(\d{1,2})(?:(\s*:\s*|\.)(\d{2})|(\s*giờ\s*|h|g|\s+h(?!-))(\d{2})?)?(?:\s*(am|pm|sáng|chiều|tối))?(?![\p{L}\p{N}])/gu;
 const RANGE_JOIN = /^\s*(?:[-–—~]|->|đến|tới|to)\s*$/u;
 const PAIR_MAX_GAP = 40;
 

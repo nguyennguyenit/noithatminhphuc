@@ -6,11 +6,13 @@
 // Numbers: digits ("3", "250"), digits with a thousands separator ("250.000", "2,500,000") or a
 // decimal one ("2,5"), and numbers written in words ("ba", "mười hai", "hai mươi mốt", "ba mươi
 // lăm", "sáu trăm", "hai trăm linh năm"). Units, each with its canonical unit:
-//   giờ, h (glued, above 24: "36h"; up to 24 "Nh" is a clock time, read by claim-values.ts) → giờ
+//   giờ, h (above 24: "36h", "36 h"; up to 24 "Nh" / "N h" is a clock time, read by claim-values.ts) → giờ
 //   ngày, tuần, tháng, năm                                                     → itself
 //   %, phần trăm                                                               → %
 //   ₫, đ, đồng, vnđ, vnd (×1), k, nghìn, ngàn (×1 000), tr, triệu (×1 000 000), tỷ → đồng
 //   km                                                                         → km
+// A space between a digit number and its unit reads the same as none ("48 h", "500.000 ₫", "30 %",
+// "5 km"), except a spaced "h" with "-" right after it: CSS ("gap-8 h-20"), not an hour.
 // A number in words takes only a unit written as a word ("ba phần trăm", "năm trăm nghìn"), never
 // "h", "k", "tr", "đ", "%" or "₫". A number with a thousands separator and no unit ("250.000.") is a
 // sum in đồng, unless a length or weight unit follows it ("1.200 mm"). Any other number (25 mm,
@@ -104,8 +106,8 @@ export function numberTokens(text: string): NumberToken[] {
     const written = m[3].replace(/\s/gu, ' ');
     const [unit, factor] = UNITS[written];
     const n = digitsNumber(m[1], factor) * factor;
-    // "h" is a period only glued to the number and past a day's last hour; "8 h" is CSS ("gap-8 h-20").
-    if (written === 'h' && (m[2] !== '' || n <= 24)) continue;
+    // Up to 24, "Nh" / "N h" is a clock time (claim-values.ts); a spaced "h" before "-" is CSS ("gap-8 h-20").
+    if (written === 'h' && (n <= 24 || (m[2] !== '' && text[m.index + m[0].length] === '-'))) continue;
     out.push({ n, unit, start: m.index, end: m.index + m[0].length });
   }
   for (const m of text.matchAll(WORD_NUMBER)) {

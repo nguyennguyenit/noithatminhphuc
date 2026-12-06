@@ -17,11 +17,20 @@ import { NATIONWIDE_DELIVERY } from '../../src/lib/shop-policy/nationwide-delive
 
 const NATIONWIDE = /toàn quốc/iu;
 
+// A shop service word (warranty, exchange, return, refund) as a whole word: "đổi" not in "thay
+// đổi" / "biến đổi" / "chuyển đổi" / "hoán đổi" / "trao đổi", "trả" not in "chi trả" / "trả lời",
+// "hoàn" only before tiền / trả / lại / phí (not "hoàn toàn", "hoàn thiện").
+const SHOP_SERVICE = String.raw`(?<![\p{L}\p{N}])(?:bảo hành|(?<!(?:thay|biến|chuyển|hoán|trao) )đổi|(?<!chi )trả(?! lời)|hoàn (?:tiền|trả|lại|phí))(?![\p{L}\p{N}])`;
+// Characters of one sentence: none ends a sentence (". ! ? …" or ";" then a space or the end).
+const SAME_SENTENCE = String.raw`(?:(?![.!?…;](?:\s|$))[^])*`;
+
 export const FABRICATED_PATTERNS = [
   /bảo hành\s*5\s*năm/iu,
   /trọn đời/iu,
-  // Same claim as "trọn đời", in other words.
-  /vĩnh viễn/iu,
+  // Same claim as "trọn đời", in other words, when the sentence is about a shop service ("Bảo hành
+  // vĩnh viễn.", "Đổi trả vĩnh viễn."). A technical sentence ("nỉ và nút bám chặt vĩnh viễn",
+  // "làm hỏng vĩnh viễn cấu trúc bề mặt") states no service and is not caught.
+  new RegExp(`(?<=${SHOP_SERVICE}${SAME_SENTENCE})vĩnh viễn|vĩnh viễn(?=${SAME_SENTENCE}${SHOP_SERVICE})`, 'iu'),
   /miễn phí/iu,
   /gỗ (thật|tự nhiên)/iu,
   /\d+\s*năm kinh nghiệm/iu,
