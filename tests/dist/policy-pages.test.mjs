@@ -3,7 +3,7 @@
 // description is derived from the same claims, and every page's footer links both pages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { policyHref, policyPage, policyTopics } from '../../src/lib/shop-policy/shop-policy.ts';
+import { claimText, policyHref, policyPage, policyTopics } from '../../src/lib/shop-policy/shop-policy.ts';
 import { policyArticleReport } from '../helpers/policy-article.mjs';
 import { SITE, assertFreshBuild, htmlPages, page, readStatic } from './dist-helpers.mjs';
 
@@ -32,6 +32,12 @@ for (const topic of policyTopics) {
     assert.equal(root.querySelector('link[rel="canonical"]')?.getAttribute('href'), `${SITE}${policyHref(topic)}`);
   });
 }
+
+test('/chinh-sach-giao-hang/ shows the nationwide delivery claim as one item, word for word', () => {
+  const report = policyArticleReport(readStatic(fileOf('giao-hang')), policyPage('giao-hang'));
+  assert.equal(claimText('nationwideDelivery'), 'Giao hàng toàn quốc.');
+  assert.deepEqual(report.got.filter((t) => /toàn quốc/u.test(t)), ['Giao hàng toàn quốc.']);
+});
 
 test('every page footer links each policy page, labelled with its title', () => {
   const withFooter = htmlPages().filter((f) => page(f).querySelector('footer'));

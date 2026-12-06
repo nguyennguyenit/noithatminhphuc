@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'node-html-parser';
 import { OUTPUT_DIR, STATIC_DIR } from '../helpers/build-output.mjs';
 import * as fab from '../helpers/fabricated-content.mjs';
-import { checkPostContent } from '../../src/lib/blog/content-gate.ts';
+import { checkPublishedPost } from '../../src/lib/blog/content-gate.ts';
+import { claimText } from '../../src/lib/shop-policy/shop-policy.ts';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const SITE = 'https://www.noithatminhphuc.com';
@@ -131,9 +132,9 @@ test('a published post is built with its parts and listed; the draft is built no
 
   // The gate on the built post body: clean, and a forbidden sentence added to it is flagged.
   const body = doc.querySelector('[data-post-body]').innerHTML;
-  const builtGate = (html) => checkPostContent({ file: `dist/blog/${POST}/index.html`, html, frontmatter: [] }, fab);
+  const builtGate = (html) => checkPublishedPost({ file: `dist/blog/${POST}/index.html`, html, frontmatter: [] }, fab);
   assert.deepEqual(builtGate(body), []);
-  assert.deepEqual(builtGate(`${body}<p>Shop có show<span>room</span>.</p>`).map((i) => [i.rule, i.text]), [['policy:showroom', 'Shop có showroom.']]);
+  assert.deepEqual(builtGate(`${body}<p>Shop có show<span>room</span>.</p>`).map((i) => [i.rule, i.text, i.claim]), [['policy-claim', 'Shop có showroom.', claimText('noShowroom')]]);
 
   const list = html('blog/index.html');
   assert.equal(list.querySelector('meta[name="robots"]'), null, '/blog/ is indexable once a post is published');
@@ -165,14 +166,16 @@ test('only drafts: no post page, /blog/ stays noindex and out of the sitemap', a
 
 test('a published post with a placeholder or a policy sentence fails the build, naming file and text', async () => {
   const published = fixture(`${DRAFT}.md`).replace('draft: true', 'draft: false').replace('  - mau-khong-co-trong-catalog', '  - ghe-la')
-    + '\nĐặt <em>cọc</em> 30%.\n\nĐổi&NewLine;trả trong 7 ngày.\n';
+    + '\nĐặt <em>cọc</em> 30%.\n\nBảo hành&NewLine;2 năm.\n';
   const run = await build({ [`${DRAFT}.md`]: published });
   assert.notEqual(run.code, 0);
   assert.match(run.log, /blog posts invalid/);
   assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: placeholder "\[CẦN XÁC NHẬN: phí giao hàng\]"/);
-  assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:showroom "showroom" in: Shop có showroom ở Hà Nội\./);
-  assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:dat-coc "Đặt cọc" in: Đặt cọc 30%\./);
-  assert.match(run.log, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:doi-tra "Đổi trả" in: Đổi trả trong 7 ngày\./);
+  for (const line of [
+    `src/content/blog/bai-nhap-kiem-thu.md: policy-claim "có showroom" in: Phí giao hàng: [CẦN XÁC NHẬN: phí giao hàng]. Shop có showroom ở Hà Nội. (src/data/shop-policy.json: "${claimText('noShowroom')}")`,
+    `src/content/blog/bai-nhap-kiem-thu.md: policy-claim "Đặt cọc" in: Đặt cọc 30%. (src/data/shop-policy.json: "${claimText('depositLargeOrCustom')}")`,
+    `src/content/blog/bai-nhap-kiem-thu.md: policy-claim "Bảo hành 2 năm" in: Bảo hành 2 năm. (src/data/shop-policy.json: "${claimText('warranty')}")`,
+  ]) assert.ok(run.log.includes(line), `${line}\n---\n${run.log.slice(-3000)}`);
   assert.doesNotMatch(run.log, /gate-error/, 'the gate read entry.rendered.html');
 });
 

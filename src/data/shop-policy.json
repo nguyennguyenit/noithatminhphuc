@@ -9,12 +9,13 @@
     "onePrice": { "text": "Một giá cho mọi đơn, không có giá sỉ.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "noShowroom": { "text": "Không có showroom.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "warehouseHours": { "text": "Kho mở cửa 8h–20h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
-    "consultationHours": { "text": "Tư vấn 8h–21h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" }
+    "consultationHours": { "text": "Tư vấn 8h–21h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
+    "nationwideDelivery": { "text": "Giao hàng toàn quốc.", "confirmedAt": "2026-12-06", "confirmedBy": "anh Nguyên" }
   },
   "pages": {
     "giao-hang": {
       "title": "Chính sách giao hàng",
-      "claims": ["preAssembled", "inspectOnDelivery", "cashOnDelivery", "depositLargeOrCustom", "onePrice", "noShowroom", "warehouseHours", "consultationHours"]
+      "claims": ["nationwideDelivery", "preAssembled", "inspectOnDelivery", "cashOnDelivery", "depositLargeOrCustom", "onePrice", "noShowroom", "warehouseHours", "consultationHours"]
     },
     "bao-hanh": {
       "title": "Chính sách bảo hành",

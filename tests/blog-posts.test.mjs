@@ -12,6 +12,7 @@ import { parsePost, readFixture } from './helpers/blog-fixtures.mjs';
 import { renderMarkdown } from './helpers/render-markdown.mjs';
 import { blogPostSchema } from '../src/lib/blog/schema.ts';
 import { selectPublishedPosts } from '../src/lib/blog/select-posts.ts';
+import { claimText } from '../src/lib/shop-policy/shop-policy.ts';
 
 const models = ['ghe-camping', 'ban-tra-chanh', 'ghe-la'].map((slug) => ({ slug, title: slug, category: 'ghe-cafe', priceFrom: 1, options: [], images: [], variationIds: [] }));
 const entry = async (name, data, body = '') => ({ id: data.slug, filePath: `src/content/blog/${name}.md`, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse(data) });
@@ -116,7 +117,8 @@ test('a published post failing the gate stops the selection with file, rule and 
   const published = { ...draft.frontmatter, draft: false, relatedProducts: [] };
   await assert.rejects(select([entry('bai-nhap-kiem-thu', published, draft.body)]), (err) => {
     assert.match(err.message, /src\/content\/blog\/bai-nhap-kiem-thu\.md: placeholder "\[CẦN XÁC NHẬN: phí giao hàng\]"/);
-    assert.match(err.message, /src\/content\/blog\/bai-nhap-kiem-thu\.md: policy:showroom "showroom" in: Shop có showroom ở Hà Nội\./);
+    const line = `src/content/blog/bai-nhap-kiem-thu.md: policy-claim "có showroom" in: Phí giao hàng: [CẦN XÁC NHẬN: phí giao hàng]. Shop có showroom ở Hà Nội. (src/data/shop-policy.json: "${claimText('noShowroom')}")`;
+    assert.ok(err.message.includes(line), err.message);
     return true;
   });
 });
