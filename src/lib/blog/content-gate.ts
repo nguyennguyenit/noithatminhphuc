@@ -78,7 +78,7 @@
 import { HTMLElement, parse, TextNode, type Node } from 'node-html-parser';
 import { confirmedClaimTexts, policyPageTitles } from '../shop-policy/shop-policy.ts';
 import { otherClaimWordings } from '../shop-policy/nationwide-delivery.ts';
-import { compileClaims, findClaimMentions, findForeignServiceValues, type PolicyClaim } from './policy-claims.ts';
+import { compileClaims, findClaimMentions, findForeignServiceValues, findUnansweredPolicyQuestions, type PolicyClaim } from './policy-claims.ts';
 
 /** The parts of tests/helpers/fabricated-content.mjs the gate reads (the last two from PR #4 on). */
 export interface SharedMatcher {
@@ -287,8 +287,9 @@ const SHOP_CLAIMS = compileClaims(confirmedClaimTexts(), policyPageTitles(), oth
 /**
  * The gate the build runs on a published post: a placeholder (in a block, across blocks, in the
  * Markdown source), a `findFabricated` phrase (in a block or across blocks), a mention of a claim of
- * src/data/shop-policy.json that is not the claim as stated (`policy-claim`), and a value in a
- * sentence with a shop service word that neither the data nor the catalog writes (`policy-number`),
+ * src/data/shop-policy.json that is not the claim as stated or a policy question the next sentence
+ * does not answer with a stated claim on its topic (`policy-claim`), and a value in a sentence with
+ * a shop service word that no claim on that service and no catalog price writes (`policy-number`),
  * see policy-claims.ts; each block read in both normalized forms. `prices` are the catalog's prices
  * in đồng; `claimTexts` replaces the data's claims (tests).
  */
@@ -314,14 +315,17 @@ export function checkPublishedPost(
       for (const m of findClaimMentions(block, claims, prices)) add({ rule: 'policy-claim', match: m.match, text: m.context, claim: m.claim });
       for (const v of findForeignServiceValues(block, claims, prices)) add({ rule: 'policy-number', match: v.match, text: v.context, claim: v.service });
     }
-    // A fabricated phrase cut between blocks: the blocks of one form joined with a space.
+    // A fabricated phrase cut between blocks: the blocks of one form joined with a space. A policy
+    // question answered (or not) by the next sentence, which may be the next block's first.
     for (const f of [0, 1]) {
-      const joined = forms.map((pair) => pair[f]).join(' ');
+      const blocks = forms.map((pair) => pair[f]);
+      const joined = blocks.join(' ');
       for (const match of matcher.findFabricated(joined)) {
         if (issues.some((i) => i.rule === 'fabricated' && i.match === match)) continue;
         const start = joined.indexOf(match);
         add({ rule: 'fabricated', match, text: around(joined, start, start + match.length) });
       }
+      for (const q of findUnansweredPolicyQuestions(blocks, claims)) add({ rule: 'policy-claim', match: q.match, text: q.context, claim: q.claim });
     }
     if (!issues.some((i) => i.rule === 'placeholder')) {
       const hidden = flatPlaceholder(texts.join(''), 'post text')

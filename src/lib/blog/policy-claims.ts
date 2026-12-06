@@ -61,6 +61,22 @@
 //    data cannot give it: the claims name what the shop promises, not the words a writer uses for
 //    what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and the other claim
 //    words ("kho", "nhận", "đơn") are not services.
+// 5. Policy questions. A sentence ending with "?" is a policy question when it holds a policy
+//    phrase of two words or more, matched word by word: a service word of 4 of several words
+//    ("bảo hành", "vận chuyển", "thanh toán"), two one-word service words of 4 side by side ("đổi
+//    trả", "giảm giá"), or an anchor of a claim (3) of two words or more that holds a service word
+//    or none of the joining words "trong", "mới", "cho", "và", "hoặc", "khi" ("giá sỉ", "đổi mới",
+//    "đặt cọc", "giao hàng", "có showroom"; not "mới trong"). One word alone is no policy: it is
+//    also part of other compounds ("bảo vệ", "hoàn toàn", "thay đổi", "trao đổi", "kho", "sẵn"), so
+//    "Hoàn tiền không?", "Ship bao lâu?", "Cọc bao nhiêu?" pass (a known gap). A policy question
+//    passes only when the very next sentence is a claim stated whole (1, or one of its other
+//    wordings) holding every policy phrase of the question. The next sentence is the next one in
+//    the block, or the first sentence of the next block with words (a heading then its paragraph,
+//    the next table cell, the next list item, an FAQ question then its answer: the frontmatter
+//    strings come first, title, seoTitle, description, then each q and its a). "## Bảo hành bao
+//    lâu?" then the warranty claim as the data writes it passes; the question alone, or answered
+//    by the exchange claim or by "Bảo hành" with another period, is blocked (`policy-claim`, with
+//    the claim whose anchor it holds).
 // Prices (3 and 4): a sum equal to a catalog price the caller passes (the build's catalog, every
 // model's and option's "từ" price) is no foreign value when the word "giá" stands in its clause and
 // the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
@@ -266,6 +282,8 @@ interface ReadBlock {
   shown: string;
   tokens: Token[];
   stated: boolean[];
+  /** The claim each stated token belongs to. */
+  statedBy: (PolicyClaim | undefined)[];
   clause: number[];
   sentence: number[];
   /** Values the claims write. */
@@ -277,6 +295,7 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
   const shown = normal.length === block.length ? block : normal;
   const tokens = tokenize(normal);
   const stated = tokens.map(() => false);
+  const statedBy: (PolicyClaim | undefined)[] = tokens.map(() => undefined);
   for (const claim of claims) {
     for (const form of [claim.tokens, ...claim.wordings]) {
       const n = form.length;
@@ -284,7 +303,10 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
         if (!tokens[i].sentenceStart || (i + n < tokens.length && !tokens[i + n].sentenceStart)) continue;
         // A claim is a statement: the same words asked as a question are not it.
         if (/^\S*\?/u.test(normal.slice(tokens[i + n - 1].end))) continue;
-        if (form.every((t, k) => sameToken(t, tokens[i + k]))) stated.fill(true, i, i + n);
+        if (form.every((t, k) => sameToken(t, tokens[i + k]))) {
+          stated.fill(true, i, i + n);
+          statedBy.fill(claim, i, i + n);
+        }
       }
     }
   }
@@ -295,7 +317,7 @@ function readBlock(block: string, claims: readonly PolicyClaim[]): ReadBlock {
     sentence.push(i === 0 ? 0 : sentence[i - 1] + (t.sentenceStart ? 1 : 0));
   });
   const data = claims.flatMap((c) => c.tokens.flatMap((t) => (t.value ? [t.value] : [])));
-  return { shown, tokens, stated, clause, sentence, data };
+  return { shown, tokens, stated, statedBy, clause, sentence, data };
 }
 
 /** Whether token `j` is a sum equal to a catalog price with the word "giá" in its clause and no delivery, installation, deposit or fee word in its sentence ("Ghế giá từ X đồng"). */
@@ -359,7 +381,7 @@ function claimForms(claim: PolicyClaim): string[][] {
 }
 
 /** Whether `words` stand one after another in one of `forms`. */
-function inForms(forms: readonly string[][], words: readonly string[]): boolean {
+function inForms(forms: readonly (readonly (string | undefined)[])[], words: readonly string[]): boolean {
   return forms.some((f) => f.some((_, i) => words.every((w, k) => f[i + k] === w)));
 }
 
@@ -373,6 +395,75 @@ function claimGives(claim: PolicyClaim, value: Value, scope: readonly string[][]
   const forms = claimForms(claim);
   if (!SERVICE_WORDS.some((w) => inForms(forms, w))) return true;
   return scope.every((w) => inForms(forms, w));
+}
+
+export interface PolicyQuestion {
+  /** The question as written. */
+  match: string;
+  /** Up to 60 characters around it. */
+  context: string;
+  /** The claim (or policy page title) whose anchor the question holds; undefined when it only holds a service word. */
+  claim?: string;
+}
+
+/** One-word service words: in a question, a policy topic only when two stand together ("đổi trả"), never alone ("thay đổi", "hoàn toàn"). */
+const ONE_WORD_SERVICES = new Set(SERVICE_WORDS.filter((w) => w.length === 1).map((w) => w[0]));
+/** Words that join a phrase without naming anything: an anchor holding one and no service word names no policy in a question ("mới trong"). */
+const FUNCTION_WORDS = new Set(['trong', 'mới', 'cho', 'và', 'hoặc', 'khi']);
+
+/** Whether a claim anchor names a policy in a question (see the header, 5): two words or more, with a service word or no function word. */
+function isPolicyPhrase(anchor: readonly string[]): boolean {
+  if (anchor.length < 2) return false;
+  return SERVICE_WORDS.some((w) => inForms([anchor], w)) || !anchor.some((w) => FUNCTION_WORDS.has(w));
+}
+
+/**
+ * The policy phrases of a question's tokens `words` (undefined for a value), each of two words or
+ * more: a service word of several words ("bảo hành"), two one-word service words side by side
+ * ("đổi trả"), and a policy anchor of the claims `anchored` ("giá sỉ", "đổi mới").
+ */
+function policyPhrases(words: readonly (string | undefined)[], anchored: readonly PolicyClaim[]): string[][] {
+  const found = new Map<string, string[]>();
+  const add = (phrase: string[]) => found.set(phrase.join(' '), phrase);
+  for (const w of SERVICE_WORDS) if (w.length > 1 && inForms([words], w)) add([...w]);
+  words.forEach((w, i) => {
+    const next = words[i + 1];
+    if (w !== undefined && next !== undefined && ONE_WORD_SERVICES.has(w) && ONE_WORD_SERVICES.has(next)) add([w, next]);
+  });
+  for (const c of anchored) for (const a of c.anchors) if (isPolicyPhrase(a) && inForms([words], a)) add(a);
+  return [...found.values()];
+}
+
+/**
+ * Questions about a policy that the very next sentence does not answer with a stated claim on the
+ * same topic (see the header, 5). `blocks` are the post's blocks in reading order (frontmatter
+ * strings, then the body); the next sentence may be the first of the next block that has words.
+ */
+export function findUnansweredPolicyQuestions(blocks: readonly string[], claims: readonly PolicyClaim[]): PolicyQuestion[] {
+  const sentences: { read: ReadBlock; from: number; to: number }[] = [];
+  for (const block of blocks) {
+    const read = readBlock(block, claims);
+    read.tokens.forEach((t, i) => {
+      if (i === 0 || t.sentenceStart) sentences.push({ read, from: i, to: i });
+      else sentences.at(-1)!.to = i;
+    });
+  }
+  const out: PolicyQuestion[] = [];
+  sentences.forEach(({ read, from, to }, k) => {
+    const { tokens, shown } = read;
+    const mark = /^\S*\?/u.exec(shown.slice(tokens[to].end));
+    if (!mark) return;
+    const words = tokens.slice(from, to + 1).map((t) => t.word);
+    const anchored = claims.filter((c) => c.anchors.some((a) => isPolicyPhrase(a) && inForms([words], a)));
+    const topic = policyPhrases(words, anchored);
+    if (topic.length === 0) return;
+    const next = sentences[k + 1];
+    const answer = next?.read.statedBy[next.from];
+    if (answer && topic.every((w) => inForms(claimForms(answer), w))) return;
+    const [start, end] = [tokens[from].start, tokens[to].end + mark[0].length];
+    out.push({ match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim(), claim: anchored[0]?.text });
+  });
+  return out;
 }
 
 /**
