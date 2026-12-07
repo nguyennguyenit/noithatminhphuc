@@ -1,0 +1,105 @@
+// Browser side of the conversion events (conversion-events.ts), loaded on every page by
+// BaseLayout: call and Zalo link clicks, the /lien-he/ form's first focus, and the two quote forms'
+// submits. Events are sent only through trackConversion(), so they carry fixed values only and do
+// nothing without the GA4 tag.
+//
+// The quote forms (when they post to Formspree, the endpoint the CSP lets fetch reach) are sent with
+// fetch (Accept: application/json) so the site can see the lead
+// endpoint's answer: `generate_lead` fires only when it says the lead was stored, never on the click
+// (`quote_submit`), a repeated click while a request is in flight, or a page reload. When the answer
+// is anything else (an error status, a network or CSP error, a body that is not `{ ok: true }`), the
+// form is posted the classic way, as before this script existed, so the lead is never lost; the
+// endpoint then shows its own page (captcha, errors). Without JavaScript the forms post as they
+// always did. The cost of the fallback: an endpoint that stored the lead but answered otherwise, or a
+// connection lost after delivery, gets the lead twice, which beats losing it.
+import { QUOTE_FORM_IDS, leadAccepted, leadFetchAllowed, linkConversion, trackConversion, type LinkLocation, type QuoteFormId } from './conversion-events.ts';
+
+function linkLocation(link: Element): LinkLocation {
+  if (link.closest('#quote-dialog')) return 'quote_dialog';
+  if (link.closest('header')) return 'header';
+  if (link.closest('footer')) return 'footer';
+  return 'main';
+}
+
+/** The form's text fields as the browser would post them (no file inputs on these forms). */
+function formBody(form: HTMLFormElement): URLSearchParams {
+  const body = new URLSearchParams();
+  for (const [key, value] of new FormData(form)) {
+    if (typeof value === 'string') body.append(key, value);
+  }
+  return body;
+}
+
+async function postLead(action: string, form: HTMLFormElement): Promise<boolean> {
+  try {
+    const response = await fetch(action, { method: 'POST', body: formBody(form), headers: { Accept: 'application/json' } });
+    const body: unknown = await response.json().catch(() => null);
+    return leadAccepted(response.status, body);
+  } catch {
+    // Network failure or a CSP block: nothing confirmed the lead.
+    return false;
+  }
+}
+
+function enhanceQuoteForm(form: HTMLFormElement, formId: QuoteFormId): void {
+  const action = form.getAttribute('action');
+  // No endpoint: the form is rendered disabled with a hotline notice, nothing to send. An endpoint
+  // the CSP does not let fetch reach keeps the classic post (no success event then).
+  if (!action || !leadFetchAllowed(action)) return;
+  const sent = form.querySelector<HTMLElement>('[data-lead-sent]');
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  let inFlight = false;
+
+  form.addEventListener('input', () => {
+    if (sent) sent.hidden = true;
+  });
+
+  // `submit` fires only after the browser's own checks (required fields) pass.
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (inFlight) return;
+    inFlight = true;
+    if (button) button.disabled = true;
+    trackConversion('quote_submit', { form_id: formId });
+    const accepted = await postLead(action, form);
+    inFlight = false;
+    if (button) button.disabled = false;
+    if (!accepted) {
+      // Classic post to the endpoint; does not fire `submit` again.
+      form.submit();
+      return;
+    }
+    trackConversion('generate_lead', { form_id: formId });
+    form.reset();
+    if (sent) sent.hidden = false;
+  });
+}
+
+export function initConversionTracking(doc: Document): void {
+  // QuoteDialog's own script opens the dialog on the same click (any `data-quote-open` element).
+  const hasQuoteDialog = doc.getElementById('quote-dialog') instanceof HTMLDialogElement;
+  doc.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (hasQuoteDialog && target?.closest('[data-quote-open]')) {
+      trackConversion('quote_form_open', { form_id: 'quote-form' });
+      return;
+    }
+    const link = target?.closest('a[href]') ?? null;
+    const conversion = link ? linkConversion(link.getAttribute('href') ?? '') : null;
+    if (link && conversion) trackConversion(conversion, { link_location: linkLocation(link) });
+  });
+
+  for (const formId of QUOTE_FORM_IDS) {
+    const form = doc.getElementById(formId);
+    if (form instanceof HTMLFormElement) enhanceQuoteForm(form, formId);
+  }
+
+  // /lien-he/ shows its form in the page: it "opens" when the visitor first focuses a field.
+  doc.getElementById('contact-form')?.addEventListener(
+    'focusin',
+    () => {
+      trackConversion('quote_form_open', { form_id: 'contact-form' });
+    },
+    { once: true },
+  );
+}

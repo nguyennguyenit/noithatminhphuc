@@ -391,6 +391,8 @@ placeholder: Mẫu quan tâm, kiểu quán (vỉa hè, trà sữa, mini…), di�
 placeholder: Nguyễn Văn A
 placeholder: Ví dụ: 20
 placeholder: Ví dụ: 30 ghế nhựa, 8 bàn tròn
+script: #quote-dialog
+script: POST
 script: Tư vấn chọn mẫu cho quán
 script: Vui lòng nhập thông tin, không chỉ khoảng trắng
 script: [data-filter-all]
@@ -399,6 +401,7 @@ script: [data-filter-reset]
 script: [data-gallery-main]
 script: [data-gallery-thumb]
 script: [data-gallery]
+script: [data-lead-sent]
 script: [data-product-count]
 script: [data-product-item]
 script: [data-project-filter]
@@ -408,26 +411,51 @@ script: [data-quote-open]
 script: [data-quote-product-input]
 script: [data-quote-product-label]
 script: [data-sort]
+script: a[href]
+script: action
+script: application/json
 script: aria-expanded
 script: aria-pressed
+script: button[type="submit"]
 script: change
 script: click
+script: click_call
+script: click_zalo
 script: close-icon
 script: contact-form
 script: empty-state
+script: event
 script: false
+script: focusin
+script: footer
 script: form
+script: function
+script: generate_lead
+script: header
 script: hidden
+script: href
+script: https:
+script: https://formspree.io
 script: input
+script: main
 script: menu-icon
 script: mobile-menu
 script: mobile-menu-toggle
 script: newest
+script: object
 script: price-asc
 script: price-desc
 script: product-grid
 script: quote-dialog
+script: quote-form
+script: quote_dialog
+script: quote_form_open
+script: quote_submit
+script: string
+script: submit
+script: tel:
 script: true
+script: zalo.me
 title: Blog | Nội Thất Minh Phúc
 title: Bàn cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 title: Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
@@ -476,6 +504,7 @@ twitter:title: Theo kiểu quán | Nội Thất Minh Phúc
 twitter:title: Xe quầy cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: [catalog] | Nội Thất Minh Phúc
 © [năm build] Nội Thất Minh Phúc
+Đã nhận yêu cầu báo giá. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
 Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.
 Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh
 Đường liên thôn, Phượng Dực, Phú Xuyên, Hà Nội

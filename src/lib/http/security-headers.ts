@@ -2,14 +2,15 @@
 // from public/_headers; Cloudflare applies that file only to static assets, never to a Worker
 // response, so src/middleware.ts adds these. They must equal what public/_headers attaches to
 // those paths: tests/security-headers.test.mjs reads the file (tests/helpers/cloudflare-rules.mjs)
-// and fails on any difference, so change both together.
+// and fails on any difference, so change both together. Why each connect-src host is there: the
+// comment at the top of public/_headers.
 export const SECURITY_HEADERS: ReadonlyArray<readonly [name: string, value: string]> = [
   ['X-Content-Type-Options', 'nosniff'],
   ['X-Frame-Options', 'DENY'],
   ['X-XSS-Protection', '1; mode=block'],
   [
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://content.pancake.vn https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none';",
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://content.pancake.vn https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://formspree.io; frame-ancestors 'none';",
   ],
 ];
 

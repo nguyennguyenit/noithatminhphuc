@@ -1,11 +1,14 @@
 # Response headers for Cloudflare static assets. Rules apply in file order and a repeated
 # header is joined with ", ", so the narrow /images/* rule comes after /* and detaches
 # Cache-Control before setting it. Checked by tests/dist/dist-csp.test.mjs.
+# connect-src: the GA4 hosts (gtag.js sends its hits there, only when PUBLIC_GA4_ID is set) and
+# https://formspree.io, the lead endpoint the quote forms post to with fetch so the site sees the
+# answer and counts a lead only when it was stored (src/lib/analytics/conversion-tracking-client.ts).
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   X-XSS-Protection: 1; mode=block
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://content.pancake.vn https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none';
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://content.pancake.vn https://*.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://formspree.io; frame-ancestors 'none';
 
 /images/*
   ! Cache-Control

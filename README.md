@@ -57,7 +57,7 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 | `PANCAKE_POS_SHOP_ID` | build | Production | |
 | `DEPLOY_ENV` | build, `production` on Production only | Production | `src/lib/deploy-env.ts` |
 | `CATALOG_SOURCE` | build | no | `snapshot` forces the committed snapshot |
-| `PUBLIC_GA4_ID` | build | no | |
+| `PUBLIC_GA4_ID` | build | no | GA4 Measurement ID; empty = no tag. Events and DebugView check: `docs/deployment-guide.md` |
 | `FORMSPREE_ENDPOINT` | build **and** runtime (plain variable, same value) | yes | build: footer newsletter on every prerendered page; runtime: `/lien-he` (Worker, `process.env`, falls back to the build value). Missing build value hides the newsletter; missing both disables the contact form |
 | `POS_WEBHOOK_SECRET` | runtime secret | Production | ≥ 32 characters |
 | `DEPLOY_HOOK_URL` | runtime secret | Production | Workers Builds Deploy Hook (`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>`; only Cloudflare or Vercel hook URLs are accepted, see "Rebuild and freshness"); `VERCEL_DEPLOY_HOOK_URL` is read when it is empty |

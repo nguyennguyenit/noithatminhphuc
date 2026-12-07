@@ -62,16 +62,30 @@ Add the GA4 Measurement ID to your deployment platform:
 PUBLIC_GA4_ID=G-XXXXXXXXXX
 ```
 
-### 3. Verify Installation
-- Deploy your changes
-- Open your website and check browser DevTools Network tab
-- Look for requests to `googletagmanager.com`
-- Verify events appear in GA4 Realtime reports
+### 3. Events
+
+The tag (`src/lib/analytics/ga4-tag.ts`) sends the default page views. The site adds five events (`src/lib/analytics/conversion-events.ts`); each carries only the parameter below, with one of the fixed values listed there, never what a visitor typed (name, phone, email, message, quantity, product):
+
+| Event | When | Parameter |
+| :-- | :-- | :-- |
+| `click_call` | a `tel:` link is clicked | `link_location`: `header`, `footer`, `quote_dialog`, `main` |
+| `click_zalo` | a `https://zalo.me/…` link is clicked (the site links no other chat channel) | `link_location` |
+| `quote_form_open` | the "Nhận báo giá" dialog opens, or the `/lien-he/` form gets its first focus | `form_id`: `quote-form`, `contact-form` |
+| `quote_submit` | a quote form passes the browser checks and is being sent (the click) | `form_id` |
+| `generate_lead` | Formspree answered that it stored the request (2xx with `{"ok": true}`) | `form_id` |
+
+When `FORMSPREE_ENDPOINT` is on `https://formspree.io`, the quote forms post with `fetch` (`Accept: application/json`, `src/lib/analytics/conversion-tracking-client.ts`) so the site sees Formspree's answer: `generate_lead` fires once per stored request, not on a repeated click while one is in flight, not on reload. Any other answer (error status, network or CSP error) posts the form the classic way, as before, so no lead is lost; Formspree then shows its own page and no `generate_lead` is sent. The CSP `connect-src` allows `https://formspree.io` for this (`public/_headers`); an endpoint on another host keeps the classic post and has no `generate_lead`. In GA4 (Admin > Events), mark `generate_lead` as a key event; `click_call` and `click_zalo` too if wanted.
+
+### 4. Verify with DebugView
+1. Set `PUBLIC_GA4_ID` (step 2) and rebuild. Open the site through [Tag Assistant](https://tagassistant.google.com/) (or with Google's "Google Analytics Debugger" Chrome extension on): DebugView lists only devices in debug mode.
+2. GA4 > Admin > DebugView: pick the device, then click the hotline, a "Nhắn Zalo" button, open "Nhận báo giá" and send a test request.
+3. Check each event's parameters: only `link_location` or `form_id` besides GA4's own (`page_location`, `page_title`, …). A failed send must show `quote_submit` without `generate_lead`.
+4. Delete the test lead in Formspree.
 
 ### Notes
-- Analytics only loads when `PUBLIC_GA4_ID` is set
-- If the variable is empty or missing, no tracking scripts are injected
-- This prevents errors in development environments without GA4 configured
+- Analytics only loads when `PUBLIC_GA4_ID` is set: with it unset or blank no script is injected and no request goes to Google (`tests/ga4-conversion-events.test.mjs`).
+- A value that is not a Measurement ID (`G-` then letters and digits) fails the build.
+- Page URLs carry no form data (both quote forms use `POST`), so `page_location` holds none.
 
 ## Cloudflare Workers Deployment
 

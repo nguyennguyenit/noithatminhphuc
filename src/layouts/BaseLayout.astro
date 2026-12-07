@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
 import { copyText, templateOf, type Copy } from '@lib/copy-text';
+import { ga4HeadHtml, resolveGa4Id } from '@lib/analytics/ga4-tag';
 
 interface Props {
   /** Copy with a catalog value (a model title, a count, a price) is built with copyText()
@@ -44,7 +45,8 @@ const site = String(Astro.site);
 const canonical = canonicalUrl(site, Astro.url.pathname);
 const imageUrl = new URL(image, site).href;
 
-const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
+// Google Analytics 4: nothing in the head unless PUBLIC_GA4_ID is a Measurement ID (src/lib/analytics/ga4-tag.ts).
+const ga4Head = ga4HeadHtml(resolveGa4Id(import.meta.env.PUBLIC_GA4_ID));
 ---
 
 <!doctype html>
@@ -93,18 +95,7 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <!-- Slot for additional head content (JSON-LD) -->
     <slot name="head" />
 
-    <!-- Google Analytics 4 -->
-    {GA4_ID && (
-      <>
-        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`}></script>
-        <script is:inline define:vars={{ GA4_ID }}>
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', GA4_ID);
-        </script>
-      </>
-    )}
+    {ga4Head && <Fragment set:html={ga4Head} />}
   </head>
   <body class="flex min-h-screen flex-col">
     <slot name="header" />
@@ -117,3 +108,11 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <QuoteDialog />
   </body>
 </html>
+
+<script>
+  // GA4 events for call / Zalo clicks and the quote forms (no-op without the GA4 tag), and the quote
+  // forms sent with fetch so a lead counts only once Formspree stored it.
+  import { initConversionTracking } from '@lib/analytics/conversion-tracking-client';
+
+  initConversionTracking(document);
+</script>
