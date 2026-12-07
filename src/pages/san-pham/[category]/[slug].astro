@@ -35,7 +35,7 @@ const related = (await getBuiltCatalog()).byCategory[model.category].filter((m) 
 const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
 ---
 
-<BaseLayout title={catalog(model.title)} description={schema.description} image={model.images[0]}>
+<BaseLayout title={catalog(model.title)} description={schema.description} image={model.images[0]} preconnectPosImages={model.images.length > 0}>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} data-copy-template={jsonLdTemplate(schema)} />
 
   <Header slot="header" active={`/san-pham/${model.category}/`} />
