@@ -20,21 +20,22 @@ export function confirmedFact<T>(fact: StoreFact<T>): T | null {
 }
 
 /**
- * The warranty period of a warranty claim sentence: "<prefix> <period>." gives "<period>". Any
- * other shape throws, so a reworded claim fails the build instead of showing a broken period.
+ * The warranty terms of a warranty claim sentence: "<prefix> <terms>." gives "<terms>" (the period
+ * and what it covers). Any other shape throws, so a reworded claim fails
+ * the build instead of showing broken terms.
  */
-export function warrantyPeriod(claim: string, prefix = 'Bảo hành '): string {
-  const period = claim.startsWith(prefix) && claim.endsWith('.') ? claim.slice(prefix.length, -1).trim() : '';
-  if (!period) throw new Error(`warranty claim "${claim}" must read "${prefix}<period>."`);
-  return period;
+export function warrantyTerms(claim: string, prefix = 'Bảo hành '): string {
+  const terms = claim.startsWith(prefix) && claim.endsWith('.') ? claim.slice(prefix.length, -1).trim() : '';
+  if (!terms) throw new Error(`warranty claim "${claim}" must read "${prefix}<terms>."`);
+  return terms;
 }
 
 /** Confirmed shop claims. No "giao lắp" (delivery with installation): the shop delivers nationwide,
  *  products ship pre-assembled, there is no assembly service and no showroom, so no assembly or
  *  showroom fact is kept here. */
 export const storeFacts = {
-  /** Warranty period for the header's utility bar, read from the warranty claim. */
-  warranty: { value: warrantyPeriod(claimText('warranty')), confirmed: true } as StoreFact<string>,
+  /** Warranty terms for the header's utility bar, read from the warranty claim. */
+  warranty: { value: warrantyTerms(claimText('warranty')), confirmed: true } as StoreFact<string>,
 };
 
 /** One line about the shop: the footer's brand line and the summary of /llms.txt. */
@@ -83,8 +84,8 @@ export const workshops: readonly Workshop[] = [
   },
   {
     name: 'Xưởng Hà Nội',
-    streetAddress: 'Đường liên thôn, Phượng Dực',
-    addressLocality: 'Phú Xuyên',
+    streetAddress: 'Đường liên thôn',
+    addressLocality: 'xã Phượng Dực',
     addressRegion: 'Hà Nội',
     mapUrl: 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5',
   },
@@ -107,23 +108,26 @@ export const secondaryLinks = [
  *  and is required, so no area is ever sent that the customer did not pick. */
 export const quoteAreas = ['TP. Hồ Chí Minh', 'Hà Nội', 'Tỉnh khác'] as const;
 
-/** Questions shown on the contact page. The warranty answer is the warranty policy page's claims. */
+/**
+ * Questions shown on the contact page. The price answer quotes the `onePrice` claim; the exchange
+ * and warranty answer is the claims of the exchange and warranty policy page.
+ */
 export const faqs: { q: string; a: string }[] = [
   {
     q: 'Giá trên web là giá gì?',
-    a: 'Giá hiển thị dạng “Từ X đ” là giá thấp nhất của mẫu. Giá chính xác theo màu và số lượng sẽ có trong báo giá gửi bạn.',
+    a: `Giá hiển thị dạng “Từ X đ” là giá thấp nhất của mẫu. ${claimText('onePrice')} Báo giá gửi bạn ghi tổng tiền theo số lượng.`,
   },
   {
     q: 'Báo giá gồm những gì?',
-    a: 'Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.',
+    a: 'Đơn giá từng mẫu, tổng tiền theo số lượng bạn cần, thời gian có hàng.',
   },
-  { q: 'Bảo hành bao lâu?', a: policyPage('bao-hanh').items.map((item) => item.text).join(' ') },
+  { q: 'Đổi trả và bảo hành thế nào?', a: policyPage('bao-hanh').items.map((item) => item.text).join(' ') },
 ];
 
 export type ServiceIcon = 'shield' | 'message' | 'phone';
 
-/** The warranty item of the home page's reasons and of the service band: two claims, word for word. */
-export const warrantyHighlight = (): { title: string; text: string } => ({ title: claimText('warranty'), text: claimText('exchange7Days') });
+/** The warranty item of the home page's reasons and of the service band: the warranty and free exchange claims, word for word. */
+export const warrantyHighlight = (): { title: string; text: string } => ({ title: claimText('warranty'), text: claimText('freeDefectExchange') });
 
 /**
  * Service band items (home page and product pages): the warranty claims, "Báo giá qua Zalo" and

@@ -52,7 +52,7 @@ const schema = productJsonLd(model, { site: String(Astro.site), categoryName });
           <h1 class="heading-display text-[32px] leading-[1.12] md:text-[46px] md:leading-[1.1]" data-catalog>{model.title}</h1>
           <div class="flex flex-col gap-1">
             <span class="text-2xl font-semibold text-brand md:text-[28px]" {...copyAttribute('data-price-from', catalog(model.priceFrom))} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
-            <span class="text-[13px] text-ink-subtle">Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.</span>
+            <span class="text-[13px] text-ink-subtle">Bấm “Nhận báo giá” để nhận tổng tiền theo số lượng quán cần.</span>
           </div>
         </div>
 

@@ -9,7 +9,7 @@ import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
 
 const EXPECTED = [
   { name: 'Xưởng Hồ Chí Minh', address: 'Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh', mapUrl: 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8' },
-  { name: 'Xưởng Hà Nội', address: 'Đường liên thôn, Phượng Dực, Phú Xuyên, Hà Nội', mapUrl: 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5' },
+  { name: 'Xưởng Hà Nội', address: 'Đường liên thôn, xã Phượng Dực, Hà Nội', mapUrl: 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5' },
 ];
 
 test('exactly the two workshops, with the given address and map link, and nothing else', () => {
@@ -41,7 +41,7 @@ test('each workshop is one FurnitureStore built only from its data and areaServe
     areaServed: { '@type': 'Country', name: 'Việt Nam' },
   });
   assert.equal(nodes[1].name, 'Nội Thất Minh Phúc - Xưởng Hà Nội');
-  assert.deepEqual(nodes[1].address, { '@type': 'PostalAddress', streetAddress: 'Đường liên thôn, Phượng Dực', addressLocality: 'Phú Xuyên', addressRegion: 'Hà Nội', addressCountry: 'VN' });
+  assert.deepEqual(nodes[1].address, { '@type': 'PostalAddress', streetAddress: 'Đường liên thôn', addressLocality: 'xã Phượng Dực', addressRegion: 'Hà Nội', addressCountry: 'VN' });
   assert.equal(nodes[1].hasMap, 'https://maps.app.goo.gl/B9JwCa4grUPTy7Wz5');
   for (const n of nodes) {
     assert.deepEqual(Object.keys(n).sort(), ['@context', '@type', 'address', 'areaServed', 'hasMap', 'name', 'telephone', 'url']);

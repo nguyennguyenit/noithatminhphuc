@@ -17,6 +17,8 @@ import { parseSnapshot } from '../src/lib/catalog/snapshot.ts';
 
 const POLICY = JSON.parse(readFileSync(new URL('../src/data/shop-policy.json', import.meta.url), 'utf8'));
 const CLAIMS = Object.values(POLICY.claims).map((c) => c.text);
+/** The text of claim `id`. */
+const claim = (id) => POLICY.claims[id].text;
 /** The catalog models of the committed snapshot, grouped as the build groups them. */
 const MODELS = groupCatalog(parseSnapshot(readFileSync(new URL('../src/data/catalog-snapshot.json', import.meta.url), 'utf8')).variations).models;
 const FILE = 'src/content/blog/bai-kiem-thu-cong.md';
@@ -70,10 +72,11 @@ test('the claims in a writer\'s own words pass when their values are the data\'s
   for (const sentence of [
     'Chúng tôi tư vấn chọn mẫu và giao hàng toàn quốc từ hai xưởng.',
     'Bán và giao hàng toàn quốc, có kho miền Nam và miền Bắc để chọn điểm xuất gần bạn.',
-    'Sản phẩm được bảo hành 1 năm, lỗi do sản xuất được đổi mới trong 7 ngày.',
+    'Sản phẩm được bảo hành 1 năm cho lỗi sản xuất, hàng hỏng do sử dụng thì sửa có phí.',
     'Bảo hành 12 tháng cho lỗi sản xuất.',
-    'Đổi trả trong vòng 7 ngày nếu hàng lỗi do sản xuất, sửa chữa trong vòng 1 năm, phí vận chuyển do khách thanh toán.',
-    'Đổi hàng trong 1 tuần.',
+    'Đổi trả miễn phí nếu hàng lỗi do sản xuất, sửa chữa trong vòng 1 năm, phí vận chuyển do khách thanh toán.',
+    'Hàng khác mô tả được đổi miễn phí; trả hàng, hoàn tiền khi báo ngay lúc nhận.',
+    'Khách muốn xem hàng thì gọi trước rồi đến xưởng.',
     'Kho mở cửa 8 giờ đến 20 giờ, tư vấn qua Zalo 8h–21h.',
     'Kho mở cửa 8 giờ sáng đến 8 giờ tối.',
     'Hỗ trợ thanh toán khi nhận hàng (COD), được kiểm hàng rồi mới nhận.',
@@ -89,20 +92,21 @@ test('the claims in a writer\'s own words pass when their values are the data\'s
 
 test('in shop voice a policy value the data does not write is blocked, naming the claim or the service word; as trade knowledge it passes', async () => {
   // A number next to a claim's own words: `policy-claim`, with the claim (or the policy page title).
-  for (const [sentence, claim] of [
-    ['Bảo hành 2 năm.', 'Bảo hành 1 năm.'],
-    ['Bảo hành 24 tháng.', 'Bảo hành 1 năm.'],
-    ['Bảo hành hai mươi năm.', 'Bảo hành 1 năm.'],
-    ['Đổi mới trong 30 ngày.', 'Đổi mới trong 7 ngày.'],
-    ['Tiền cọc 30%.', 'Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.'],
-    ['Đặt cọc 500.000đ.', 'Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.'],
-    ['Giao hàng trong 3 ngày.', 'Chính sách giao hàng'],
-    ['Kho mở cửa 7h–22h.', 'Kho mở cửa 8h–20h.'],
-    ['Tư vấn 7h–22h.', 'Tư vấn 8h–21h.'],
-    ['Showroom mở lúc 9h.', 'Không có showroom.'],
+  for (const [sentence, id] of [
+    ['Bảo hành 2 năm.', 'warranty'],
+    ['Bảo hành 24 tháng.', 'warranty'],
+    ['Bảo hành hai mươi năm.', 'warranty'],
+    ['Trả hàng trong 30 ngày.', 'returnOnDelivery'],
+    ['Phí sửa 200.000đ.', 'paidRepair'],
+    ['Tiền cọc 30%.', 'depositLargeOrCustom'],
+    ['Đặt cọc 500.000đ.', 'depositLargeOrCustom'],
+    ['Kho mở cửa 7h–22h.', 'warehouseHours'],
+    ['Tư vấn 7h–22h.', 'consultationHours'],
+    ['Showroom mở lúc 9h.', 'noShowroom'],
   ]) {
-    await assertShopOnly(sentence, 'policy-claim', claim);
+    await assertShopOnly(sentence, 'policy-claim', claim(id));
   }
+  await assertShopOnly('Giao hàng trong 3 ngày.', 'policy-claim', POLICY.pages['giao-hang'].title);
   // A value in a sentence with a shop service word: `policy-number`.
   for (const sentence of [
     'Đổi trả trong 30 ngày.', 'Đổi trả, trong 30 ngày.', 'Đổi trả trong mười lăm ngày.', 'Hoàn tiền 100%.', 'Giao trong 24 giờ.', 'Giao hàng trong 48h.',
@@ -117,7 +121,7 @@ test('in shop voice a policy value the data does not write is blocked, naming th
 });
 
 test('bare terms: a sentence with no subject that opens with a policy term and a number the data does not write is blocked anywhere', async () => {
-  for (const [sentence, claim] of [['Đặt cọc 30%.', 'Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.'], ['Bảo hành 2 năm.', 'Bảo hành 1 năm.'], ['Giao hàng trong 3 ngày.', 'Chính sách giao hàng']]) {
+  for (const [sentence, claim] of [['Đặt cọc 30%.', POLICY.claims.depositLargeOrCustom.text], ['Bảo hành 2 năm.', POLICY.claims.warranty.text], ['Giao hàng trong 3 ngày.', POLICY.pages['giao-hang'].title]]) {
     for (const body of [sentence, `Bài viết về ghế. ${sentence}`, `## ${sentence.replace(/\.$/u, '')}`, `${sentence} Đó là cam kết của Minh Phúc.`]) {
       const lines = await problems(body);
       assert.ok(lines.some((l) => ruleOf(l) === 'policy-claim' && l.endsWith(`(src/data/shop-policy.json: "${claim}")`)), `${JSON.stringify(body)} → ${JSON.stringify(lines)}`);
@@ -134,27 +138,53 @@ test('bare terms: a sentence with no subject that opens with a policy term and a
 });
 
 test('a value of the data passes a service sentence only on its own topic', async () => {
-  // The exchange period is not a warranty, a refund or a delivery time; the warranty period is not an exchange period.
-  for (const sentence of ['Bảo hành 7 ngày.', 'Hoàn tiền trong 7 ngày.', 'Giao hàng trong 7 ngày.', 'Đổi trả trong 1 năm.', 'Giao hàng lúc 8 giờ.']) {
+  // The warranty period is not an exchange, a return, a refund or a delivery period; the data gives
+  // the exchange of faulty goods no period, so none passes.
+  for (const sentence of [
+    'Bảo hành 7 ngày.', 'Hoàn tiền trong 7 ngày.', 'Giao hàng trong 7 ngày.', 'Đổi trả trong 1 năm.', 'Hoàn tiền trong 12 tháng.', 'Giao hàng lúc 8 giờ.',
+    'Đổi trả trong 7 ngày.', 'Đổi hàng trong 1 tuần.', 'Lỗi sản xuất được đổi trong 7 ngày.',
+  ]) {
     await assertShopOnly(sentence, 'policy-number');
   }
-  for (const sentence of ['Đổi trả trong 7 ngày.', 'Bảo hành 1 năm, đổi mới trong 7 ngày.', 'Lỗi sản xuất được đổi trong 7 ngày, sửa chữa trong 1 năm.']) {
+  for (const sentence of ['Bảo hành 1 năm cho lỗi sản xuất.', 'Lỗi sản xuất được bảo hành 12 tháng, sửa chữa trong 1 năm.']) {
     await assertShopPasses(sentence);
   }
 });
 
+test('in shop voice "miễn phí" passes only as the free exchange claim, with its condition in the sentence', async () => {
+  for (const sentence of [
+    'Đổi trả miễn phí nếu hàng lỗi do Minh Phúc hoặc không giống mô tả.',
+    'Hàng khác mô tả thì được đổi miễn phí.',
+    'Hàng lỗi do sản xuất được đổi trả miễn phí, hàng hỏng do sử dụng được hỗ trợ sửa có phí.',
+  ]) {
+    await assertShopPasses(sentence);
+  }
+  for (const sentence of ['Đổi trả miễn phí.', 'Tư vấn miễn phí.', 'Giao hàng miễn phí cho hàng lỗi sản xuất.', 'Hàng sai mô tả được đổi trả miễn phí ship hai chiều.']) {
+    await assertShopOnly(sentence, 'fabricated');
+  }
+  // The claim's condition does not open "miễn phí" for another service in its sentence or its block.
+  for (const body of [
+    shop('Tư vấn miễn phí, hàng lỗi do Minh Phúc được đổi trả miễn phí.'),
+    shop('Hàng lỗi do Minh Phúc được đổi trả miễn phí, lắp đặt miễn phí.'),
+    `${shop(claim('freeDefectExchange'))} Tư vấn miễn phí.`,
+  ]) {
+    assert.ok((await problems(body)).some((l) => ruleOf(l) === 'fabricated'), body);
+  }
+});
+
 test('what the shop says it does not have is blocked without a negation, and passes with one', async () => {
-  for (const [sentence, claim] of [
+  for (const [sentence, denied] of [
     ['Có showroom ở Hà Nội.', 'Không có showroom.'],
     ['Mời bạn ghé xem, có showroom tại quận 1.', 'Không có showroom.'],
-    ['Có giá sỉ cho quán.', 'Một giá cho mọi đơn, không có giá sỉ.'],
-    ['Mua từ 10 ghế được giá sỉ.', 'Một giá cho mọi đơn, không có giá sỉ.'],
+    ['Có giá sỉ cho quán.', claim('onePrice')],
+    ['Mua từ 10 ghế được giá sỉ.', claim('onePrice')],
+    ['Mua nhiều được chiết khấu.', claim('onePrice')],
   ]) {
-    await assertShopOnly(sentence, 'policy-claim', claim);
+    await assertShopOnly(sentence, 'policy-claim', denied);
   }
   for (const sentence of [
     'Không có showroom, khách ghé xưởng xem hàng và nên gọi trước.', 'Chúng tôi chưa có showroom.',
-    'Bán giá xưởng cố định, không có giá sỉ.', 'Bán một giá, không phân biệt giá sỉ hay lẻ.',
+    'Bán giá xưởng cố định, không có giá sỉ.', 'Bán một giá, không phân biệt giá sỉ hay lẻ.', 'Đơn giá như nhau với mọi số lượng, không chiết khấu.',
     // A question affirms nothing: an FAQ may ask it.
     'Shop có showroom không? Không, khách ghé xưởng xem hàng.',
   ]) {
@@ -194,7 +224,7 @@ test('in shop voice a price passes when it is a catalog price of the build or a 
 
 test('a frontmatter FAQ naming the shop is shop voice, question and answer; one about the trade is not', async () => {
   const blocked = await problems('Bài viết.', { faq: [{ q: 'Minh Phúc bảo hành bao lâu?', a: 'Bảo hành 2 năm cho khung.' }] });
-  assert.ok(blocked.some((l) => ruleOf(l) === 'policy-claim' && l.endsWith('(src/data/shop-policy.json: "Bảo hành 1 năm.")')), JSON.stringify(blocked));
+  assert.ok(blocked.some((l) => ruleOf(l) === 'policy-claim' && l.endsWith(`(src/data/shop-policy.json: "${claim('warranty')}")`)), JSON.stringify(blocked));
   assert.deepEqual(await problems('Bài viết.', { faq: [{ q: 'Minh Phúc bảo hành bao lâu?', a: 'Bảo hành 1 năm cho lỗi sản xuất.' }] }), []);
   assert.deepEqual(await problems('Bài viết.', { faq: [{ q: 'Ghế sắt thường được bảo hành bao lâu?', a: 'Tuỳ nơi bán, phổ biến 6–12 tháng cho khung.' }] }), []);
 });

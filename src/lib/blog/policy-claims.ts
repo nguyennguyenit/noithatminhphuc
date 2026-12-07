@@ -34,7 +34,7 @@
 //    when an anchor of a claim stands in the same clause (no ". ! ? …", "," or ";" between them),
 //    reported with that claim. Anchors, derived from the data:
 //    - for a claim with a value: every two consecutive words of the run next to the value ("bảo
-//      hành", "đổi mới", "mở cửa"), the word itself for a one-word run;
+//      hành", "sản xuất", "mở cửa"), the word itself for a one-word run;
 //    - for a claim without a value: the last two words of each part and its last word ("đặt cọc",
 //      "cọc": "Tiền cọc 30%."), and each word in its brackets;
 //    - for each policy page title: its last two words ("giao hàng"), reported with the title;
@@ -48,11 +48,11 @@
 //    "giá", "phí", "ưu đãi", "khuyến mãi") may give no value but one a claim writes, compared
 //    strictly: the same amount or the same open-close hours, never a lone hour. The claim must be
 //    on the topic of the value's clause: it holds one of the clause's service words, or has no
-//    service word itself (the hours), or the clause has none. The period of `exchange7Days`
-//    passes "Đổi trả trong … nếu lỗi sản xuất" ("đổi" is the claim's word) and the period of
-//    `warranty` passes ", sửa chữa trong …" (a clause with no service word), while the exchange
-//    period as a warranty, a refund or a delivery time ("Bảo hành …", "Hoàn tiền trong …", "Giao
-//    hàng trong …"), "Đổi trả trong 30 ngày." and "Giao trong 24 giờ." are blocked
+//    service word itself (the hours), or the clause has none. The period of `warranty` passes
+//    "Bảo hành … cho lỗi sản xuất" ("bảo hành" is the claim's word) and ", sửa chữa trong …" (a
+//    clause with no service word), while the warranty period as an exchange, a refund or a
+//    delivery time ("Đổi trả trong …", "Hoàn tiền trong …", "Giao hàng trong …"), "Đổi trả trong
+//    7 ngày." (the data gives the exchange no period) and "Giao trong 24 giờ." are blocked
 //    (`policy-number`, with the service word). The service word list is written by hand: the data
 //    names what the shop promises, not the words a writer uses for what it does not.
 // 5. Services the shop does not offer. The caller passes a list of `{ id, phrases }` (the optional

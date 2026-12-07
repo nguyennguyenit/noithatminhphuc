@@ -1,8 +1,9 @@
 // Public categories (brief: Bàn ghế cafe hub > Ghế cafe, Bàn cafe, Xe quầy cafe, Phụ kiện).
 // POS has only one or two categories, so the site taxonomy lives here, not in POS.
 // Subgroups are sections on the category page, not URLs.
-// The shop sells no outdoor furniture: the old "Bàn ghế ngoài trời" category (never mapped to a
-// model) is not a page; its URLs 301 to /san-pham/ (public/_redirects, vercel.json). A POS product
+// The shop's outdoor furniture is its folding tables and chairs (usable outdoors), listed with the
+// other models: the old "Bàn ghế ngoài trời" category (never mapped to a model) is not a page; its
+// URLs 301 to /san-pham/ (public/_redirects, vercel.json). A POS product
 // no model alias knows is `unmapped` and fails the build guard, so it never creates a category.
 import { supplierFreeSlug } from './normalize.ts';
 import type { CategorySlug } from './types.ts';

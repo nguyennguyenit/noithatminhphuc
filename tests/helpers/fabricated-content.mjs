@@ -22,10 +22,16 @@
 // quốc": a count or a ranking after the verb is a boast, not a place). Every other pattern
 // reads the whole text, so "Ship toàn quốc 24/7." and a delivery sentence with "miễn phí" are
 // still caught.
+// "miễn phí" is the confirmed free exchange claim when it is "đổi trả miễn phí" in a sentence that
+// states the claim's condition (src/lib/shop-policy/free-defect-exchange.ts: "đổi trả miễn phí nếu
+// hàng lỗi do Minh Phúc", "khác mô tả thì được đổi miễn phí"); any other "miễn phí" is caught,
+// in the same sentence too ("tư vấn miễn phí", "giao hàng miễn phí", "đổi trả miễn phí" alone).
 import { confirmedClaimTexts } from '../../src/lib/shop-policy/shop-policy.ts';
 import { NATIONWIDE_DELIVERY } from '../../src/lib/shop-policy/nationwide-delivery.ts';
+import { withoutFreeExchange } from '../../src/lib/shop-policy/free-defect-exchange.ts';
 
 const NATIONWIDE = /toàn quốc/iu;
+const FREE = /miễn phí/iu;
 
 // A shop service word (warranty, exchange, return, refund) as a whole word: "đổi" not in "thay
 // đổi" / "biến đổi" / "chuyển đổi" / "hoán đổi" / "trao đổi", "trả" not in "chi trả" / "trả lời",
@@ -51,7 +57,7 @@ export const SHOP_VOICE_PATTERNS = [
   // vĩnh viễn.", "Đổi trả vĩnh viễn."). A technical sentence ("nỉ và nút bám chặt vĩnh viễn",
   // "làm hỏng vĩnh viễn cấu trúc bề mặt") states no service and is not caught.
   new RegExp(`(?<=${SHOP_SERVICE}${SAME_SENTENCE})vĩnh viễn|vĩnh viễn(?=${SAME_SENTENCE}${SHOP_SERVICE})`, 'iu'),
-  /miễn phí/iu,
+  FREE,
   // The same promise in shop slang: the customer pays the delivery.
   /free\s*ship|miễn\s*ship|bao\s*ship/iu,
   /gỗ (thật|tự nhiên)/iu,
@@ -87,8 +93,9 @@ export const withoutConfirmedClaims = (text) => CONFIRMED_CLAIMS.reduce((t, clai
 export function findFabricated(text, voice = 'shop') {
   const t = withoutConfirmedClaims(text);
   const outsideDelivery = t.replace(NATIONWIDE_DELIVERY, ' ');
+  const outsideExchange = withoutFreeExchange(t);
   return (voice === 'anywhere' ? ANYWHERE_PATTERNS : FABRICATED_PATTERNS).flatMap((re) => {
-    const m = (re === NATIONWIDE ? outsideDelivery : t).match(re);
+    const m = (re === NATIONWIDE ? outsideDelivery : re === FREE ? outsideExchange : t).match(re);
     return m ? [m[0]] : [];
   });
 }

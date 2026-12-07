@@ -50,7 +50,8 @@ test('matcher leaves real copy alone', () => {
 
 test('a claim confirmed in src/data/shop-policy.json passes the matcher; a deny-list word beside it is still caught', () => {
   const claims = confirmedClaimTexts();
-  assert.ok(claims.includes('Bảo hành 1 năm.'), 'positive control: the warranty claim is in the data');
+  assert.ok(claims.some((c) => c.startsWith('Bảo hành 1 năm')), 'positive control: the warranty claim is in the data');
+  assert.ok(claims.some((c) => /miễn phí/u.test(c)), 'positive control: a claim with "miễn phí" is in the data');
   for (const claim of claims) {
     assert.deepEqual(findFabricated(claim), [], claim);
     assert.deepEqual(findFabricated(`Chính sách của Nội Thất Minh Phúc: ${claim} Liên hệ đặt hàng`), [], claim);
@@ -108,6 +109,35 @@ test('"toàn quốc" after a delivery or sales verb of its clause is the nationw
     ['Cung cấp bàn ghế uy tín hàng đầu toàn quốc.', 'toàn quốc'],
     ['Phục vụ hơn 5000 quán cafe toàn quốc.', 'toàn quốc'],
     ['Freeship nội thành.', 'Freeship'],
+  ]) {
+    assert.ok(findFabricated(sentence).includes(phrase), `${sentence} → ${JSON.stringify(findFabricated(sentence))}`);
+  }
+});
+
+test('"đổi trả miễn phí" with the free exchange claim\'s condition in its sentence passes; any other "miễn phí" is caught, in the same sentence too', () => {
+  for (const sentence of [
+    'Hàng lỗi do Minh Phúc hoặc khác mô tả được đổi trả miễn phí',
+    'Minh Phúc đổi trả miễn phí nếu hàng lỗi do Minh Phúc.',
+    'Đổi trả miễn phí khi hàng lỗi do sản xuất hoặc không giống mô tả.',
+    'Hàng khác mô tả thì được đổi miễn phí.',
+    'Lỗi của shop được đổi trả hàng miễn phí; hỏng do sử dụng thì sửa có phí.',
+    'ĐỔI TRẢ MIỄN PHÍ NẾU SAI MÔ TẢ',
+  ]) {
+    assert.deepEqual(findFabricated(sentence), [], sentence);
+  }
+  for (const [sentence, phrase] of [
+    // No condition, or the condition in another sentence.
+    ['Minh Phúc đổi trả miễn phí.', 'miễn phí'],
+    ['Đổi trả miễn phí trong mọi trường hợp.', 'miễn phí'],
+    ['Hàng lỗi do Minh Phúc. Đổi trả miễn phí.', 'miễn phí'],
+    // Another free service beside the claim.
+    ['Tư vấn miễn phí, hàng lỗi do Minh Phúc được đổi trả miễn phí.', 'miễn phí'],
+    ['Hàng lỗi do Minh Phúc được đổi trả miễn phí, giao hàng miễn phí.', 'miễn phí'],
+    ['Hàng lỗi do Minh Phúc được đổi trả miễn phí ship hai chiều.', 'miễn phí'],
+    ['Giao hàng miễn phí cho hàng lỗi sản xuất.', 'miễn phí'],
+    // Another fabricated phrase beside the claim.
+    ['Hàng lỗi do Minh Phúc được đổi trả miễn phí trọn đời.', 'trọn đời'],
+    ['Hàng sai mô tả được đổi trả miễn phí, freeship nội thành.', 'freeship'],
   ]) {
     assert.ok(findFabricated(sentence).includes(phrase), `${sentence} → ${JSON.stringify(findFabricated(sentence))}`);
   }
