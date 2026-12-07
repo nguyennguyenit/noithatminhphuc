@@ -6,11 +6,14 @@
 // a snapshot read runs the hard layer only.
 // The same guarded catalog yields the two public files: /catalog-public.json (the snapshot
 // format, whitelisted) and /build-info.json (what this build was made from).
+// The pages get the models without the blocked images (image-blocklist.ts); the guard and the two
+// public files see the POS data as read.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createBuildInfo, parseSnapshotMeta, type BuildInfo } from './build-info.ts';
 import { groupCatalog, isOnSale } from './group.ts';
 import { checkCatalog } from './guard.ts';
+import { withoutBlockedImages } from './image-blocklist.ts';
 import { resolveSoftBaseline } from './live-baseline.ts';
 import { buildSnapshot, parseSnapshot, serializeSnapshot } from './snapshot.ts';
 import { loadCatalog } from './source.ts';
@@ -21,6 +24,7 @@ export const SNAPSHOT_PATH = path.join(process.cwd(), 'src/data/catalog-snapshot
 export const SNAPSHOT_META_PATH = path.join(process.cwd(), 'src/data/catalog-snapshot.meta.json');
 
 export interface BuiltCatalog {
+  /** The guarded models, blocked images removed: what every page shows. */
   models: PublicModel[];
   byCategory: Record<CategorySlug, PublicModel[]>;
   /** Bytes of /catalog-public.json. */
@@ -64,6 +68,7 @@ export async function buildCatalog(env: Record<string, string | undefined>): Pro
     variationCount: catalog.variations.filter(isOnSale).length,
     models: grouped.models,
   });
-  const byCategory = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, grouped.models.filter((m) => m.category === c)])) as Record<CategorySlug, PublicModel[]>;
-  return { models: grouped.models, byCategory, publicCatalogText, buildInfo };
+  const models = withoutBlockedImages(grouped.models);
+  const byCategory = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, models.filter((m) => m.category === c)])) as Record<CategorySlug, PublicModel[]>;
+  return { models, byCategory, publicCatalogText, buildInfo };
 }

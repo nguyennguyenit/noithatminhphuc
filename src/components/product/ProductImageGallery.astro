@@ -2,6 +2,8 @@
 // Product images from POS: the first one large (loaded eagerly), the rest as thumbnails that
 // swap into the large frame. The model title and the image numbers (how many images a model has
 // comes from POS) are catalog values in the alt and aria-label text (src/lib/copy-text.ts).
+// A model with no usable image (every POS image blocked, src/lib/catalog/image-blocklist.ts)
+// shows the site's image placeholder in the large frame, never another model's image.
 import { catalog, copyAttribute, copyText } from '@lib/copy-text';
 
 interface Props {
@@ -15,14 +17,18 @@ const name = catalog(productName);
 
 <div class="space-y-4" data-gallery>
   <div class="aspect-square rounded-2xl overflow-hidden bg-sand-100">
-    <img
-      src={images[0]}
-      {...copyAttribute('alt', name)}
-      class="w-full h-full object-cover"
-      width="800"
-      height="800"
-      data-gallery-main
-    />
+    {images[0] ? (
+      <img
+        src={images[0]}
+        {...copyAttribute('alt', name)}
+        class="w-full h-full object-cover"
+        width="800"
+        height="800"
+        data-gallery-main
+      />
+    ) : (
+      <div class="img-placeholder h-full w-full" aria-hidden="true" data-gallery-empty></div>
+    )}
   </div>
   {images.length > 1 && (
     <div class="grid grid-cols-4 sm:grid-cols-5 gap-3">

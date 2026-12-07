@@ -40,6 +40,11 @@ test('Product has exactly the allowed keys and one Offer priced as a number', ()
   assert.doesNotMatch(JSON.stringify(p), /AggregateOffer|availability|brand|aggregateRating|review|sku|mpn|gtin/);
 });
 
+test('Product of a model with no usable image has no image key (never an empty list or another image)', () => {
+  const p = JSON.parse(jsonLd(productJsonLd({ ...model, images: [] }, { site: SITE, categoryName: 'Ghế cafe' })));
+  assert.deepEqual(Object.keys(p).sort(), ['@context', '@type', 'description', 'name', 'offers', 'url']);
+});
+
 test('BreadcrumbList numbers its items 1..n with absolute URLs', () => {
   const b = breadcrumbJsonLd(SITE, [
     { name: 'Trang chủ', path: '/' },

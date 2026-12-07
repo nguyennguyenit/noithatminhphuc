@@ -38,7 +38,8 @@ export interface ProductLd {
   '@context': 'https://schema.org';
   '@type': 'Product';
   name: CopyText;
-  image: string[];
+  /** Absent when the model has no usable image (src/lib/catalog/image-blocklist.ts). */
+  image?: string[];
   /** Also the page's meta description. */
   description: CopyText;
   url: string;
@@ -51,7 +52,7 @@ export function productJsonLd(model: PublicModel, { site, categoryName }: { site
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: catalog(model.title),
-    image: model.images,
+    ...(model.images.length ? { image: model.images } : {}),
     description: copyText`${catalog(model.title)} (${categoryName}) giá từ ${catalog(formatPrice(model.priceFrom))} tại ${BRAND_NAME}. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.`,
     url,
     offers: {

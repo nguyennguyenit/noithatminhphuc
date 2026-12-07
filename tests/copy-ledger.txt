@@ -216,7 +216,6 @@ Zalo
 [catalog] mẫu, từ [catalog]
 alt: Bàn cafe
 alt: Ghế cafe
-alt: Phụ kiện
 alt: Xe quầy cafe
 alt: [catalog] - ảnh [catalog]
 aria-label: Breadcrumb
