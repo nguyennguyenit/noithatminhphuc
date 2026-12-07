@@ -129,8 +129,8 @@ Code đọc `DEPLOY_HOOK_URL`; trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Ch�
 
 ```bash
 S=https://www.noithatminhphuc.com
-curl -sI $S/ | head -20                        # 200; header CSP, X-Frame-Options (từ public/_headers)
-curl -s -D - -o /dev/null $S/lien-he | grep -i -E 'content-security|x-frame'   # header do Worker gắn (GET)
+curl -sI $S/ | head -20                        # 200; header CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy (từ public/_headers)
+curl -s -D - -o /dev/null $S/lien-he | grep -i -E 'content-security|x-frame|referrer-policy|permissions-policy'   # header do Worker gắn (GET)
 curl -s $S/lien-he | tr '\n' ' ' | grep -o '<form[^>]*id="contact-form"[^>]*>'  # action="https://formspree.io/…"
 curl -s $S/lien-he | grep -c 'Form tạm thời chưa nhận tin'                      # 0
 curl -s $S/build-info.json | head -c 300        # catalogSource "live", builtAt mới

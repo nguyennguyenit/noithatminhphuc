@@ -4,6 +4,7 @@
 // paths, so the middleware needs no redirect.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SECURITY_HEADERS, withSecurityHeaders } from '../src/lib/http/security-headers.ts';
 import { headersFor, redirectFor } from './helpers/cloudflare-rules.mjs';
 
@@ -21,6 +22,25 @@ test('the constants equal what public/_headers attaches to every on-demand path'
   assert.ok('cache-control' in headersFor('/images/x.jpg'));
 });
 
+test('the set itself: Referrer-Policy and Permissions-Policy, no obsolete X-XSS-Protection', () => {
+  const names = SECURITY_HEADERS.map(([k]) => k.toLowerCase());
+  for (const name of ['x-content-type-options', 'x-frame-options', 'referrer-policy', 'permissions-policy', 'content-security-policy']) {
+    assert.ok(names.includes(name), name);
+  }
+  assert.ok(!names.includes('x-xss-protection'));
+  assert.equal(new Set(names).size, names.length, 'each header once');
+});
+
+test('vercel.json (the rollback host) sets the same security headers site-wide', () => {
+  const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const siteWide = vercel.headers.find((rule) => rule.source === '/(.*)');
+  assert.ok(siteWide, 'the site-wide rule exists');
+  assert.deepEqual(
+    siteWide.headers.map(({ key, value }) => [key, value]).sort(),
+    SECURITY_HEADERS.map(([k, v]) => [k, v]).sort(),
+  );
+});
+
 test('no rule of public/_redirects matches an on-demand path', () => {
   for (const p of ON_DEMAND) {
     assert.equal(redirectFor(p), null, p);
@@ -32,6 +52,8 @@ test('no rule of public/_redirects matches an on-demand path', () => {
 test('adds every header to a response that has none', () => {
   const res = withSecurityHeaders(new Response('ok', { headers: { 'content-type': 'text/plain' } }));
   for (const [k, v] of SECURITY_HEADERS) assert.equal(res.headers.get(k), v, k);
+  assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  assert.equal(res.headers.get('x-xss-protection'), null);
   assert.equal(res.headers.get('content-type'), 'text/plain');
 });
 
