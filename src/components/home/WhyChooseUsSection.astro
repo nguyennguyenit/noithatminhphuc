@@ -1,7 +1,7 @@
 ---
 // "Vì sao chủ quán chọn Minh Phúc" followed by the service band.
 import ServiceBand from '@components/common/ServiceBand.astro';
-import { warrantyHighlight } from '@/config/site';
+import { shopPhoto, warrantyHighlight } from '@/config/site';
 
 const reasons = [
   { title: 'Mẫu dành cho quán', text: 'Ghế nhựa, ghế lò xo, ghế inox, bàn trà chanh: dễ lau, dễ xếp chồng.' },
@@ -13,7 +13,14 @@ const reasons = [
 
 <section class="bg-sand py-16 md:py-24">
   <div class="wrap grid grid-cols-1 items-center gap-10 md:grid-cols-2 md:gap-16">
-    <div class="img-placeholder aspect-[3/2] rounded-t-[120px] rounded-b-xl md:aspect-square md:rounded-t-[200px]" aria-hidden="true"></div>
+    <img
+      src={shopPhoto.src}
+      alt={shopPhoto.alt}
+      class="aspect-[3/2] w-full rounded-t-[120px] rounded-b-xl bg-oak object-cover md:aspect-square md:rounded-t-[200px]"
+      width={shopPhoto.width}
+      height={shopPhoto.height}
+      loading="lazy"
+    />
     <div class="flex flex-col gap-7">
       <span class="eyebrow">Vì sao chủ quán chọn Minh Phúc</span>
       <h2 class="heading-display text-[30px] md:text-[48px] md:leading-[1.1]">Làm cho quán, chịu được quán đông</h2>

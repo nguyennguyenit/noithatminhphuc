@@ -40,6 +40,15 @@ export const storeFacts = {
 /** One line about the shop: the footer's brand line and the summary of /llms.txt. */
 export const siteSummary = 'Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.';
 
+/** A photo of the shop's own goods (the "ghế kim cương" set, from its POS photos), cut to the
+ *  1200×630 Open Graph size: the default link-preview image and the photo of the home reasons. */
+export const shopPhoto = {
+  src: '/images/og-default.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng của Nội Thất Minh Phúc',
+} as const;
+
 /** Hotline (the same number for calls and Zalo), as used across the site. */
 export const contact = {
   hotline: '0799 169 486',

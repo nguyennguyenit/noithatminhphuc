@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
 import { copyText, templateOf, type Copy } from '@lib/copy-text';
+import { shopPhoto } from '@/config/site';
 
 interface Props {
   /** Copy with a catalog value (a model title, a count, a price) is built with copyText()
@@ -10,8 +11,10 @@ interface Props {
    *  visible-copy ledger (tests/copy-ledger.txt). */
   title: Copy;
   description?: Copy;
-  /** Absolute or site-relative image for link previews. */
+  /** Absolute or site-relative image for link previews; the shop's default photo when absent. */
   image?: string;
+  /** What `image` shows, for og:image:alt / twitter:image:alt; left out when unknown. */
+  imageAlt?: Copy;
   /** Keep placeholder pages (the blog before its first post, a category with no model yet) out of
    *  search results; their links are still followed (`noindex,follow`). */
   noindex?: boolean;
@@ -25,7 +28,8 @@ interface Props {
 const {
   title,
   description = 'Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.',
-  image = '/images/logo.png',
+  image,
+  imageAlt,
   noindex = false,
   ogType = 'website',
   publishedTime,
@@ -42,7 +46,12 @@ const descriptionText = String(description);
 const descriptionTemplate = templateOf(description);
 const site = String(Astro.site);
 const canonical = canonicalUrl(site, Astro.url.pathname);
-const imageUrl = new URL(image, site).href;
+// Link-preview image: the page's own image, or the shop photo. The size is only written for the
+// shop photo, the one image whose size is known.
+const ogImage: { src: string; width?: number; height?: number; alt?: Copy } = image ? { src: image, alt: imageAlt } : shopPhoto;
+const imageUrl = new URL(ogImage.src, site).href;
+const imageAltText = ogImage.alt === undefined ? undefined : String(ogImage.alt);
+const imageAltTemplate = ogImage.alt === undefined ? undefined : templateOf(ogImage.alt);
 
 const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
 ---
@@ -72,15 +81,20 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={titleText} data-copy-template={titleTemplate} />
     <meta property="og:description" content={descriptionText} data-copy-template={descriptionTemplate} />
+    <meta property="og:site_name" content={siteTitle} />
     <meta property="og:image" content={imageUrl} />
+    {ogImage.width && <meta property="og:image:width" content={String(ogImage.width)} />}
+    {ogImage.height && <meta property="og:image:height" content={String(ogImage.height)} />}
+    {imageAltText && <meta property="og:image:alt" content={imageAltText} data-copy-template={imageAltTemplate} />}
     <meta property="og:locale" content="vi_VN" />
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={canonical} />
-    <meta property="twitter:title" content={titleText} data-copy-template={titleTemplate} />
-    <meta property="twitter:description" content={descriptionText} data-copy-template={descriptionTemplate} />
-    <meta property="twitter:image" content={imageUrl} />
+    <!-- Twitter (name=, not property=): every preview image is a photo, shown large -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonical} />
+    <meta name="twitter:title" content={titleText} data-copy-template={titleTemplate} />
+    <meta name="twitter:description" content={descriptionText} data-copy-template={descriptionTemplate} />
+    <meta name="twitter:image" content={imageUrl} />
+    {imageAltText && <meta name="twitter:image:alt" content={imageAltText} data-copy-template={imageAltTemplate} />}
 
     <!-- Fonts: Be Vietnam Pro (text) + Playfair Display (headings), both with Vietnamese glyphs -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

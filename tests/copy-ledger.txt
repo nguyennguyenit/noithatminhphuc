@@ -215,6 +215,7 @@ Zalo
 [catalog] mẫu ghế và bàn cho quán cafe, trà sữa, quán vỉa hè, có giá từng mẫu. Lọc theo loại, bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng quán cần.
 [catalog] mẫu, từ [catalog]
 alt: Bàn cafe
+alt: Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng của Nội Thất Minh Phúc
 alt: Ghế cafe
 alt: Phụ kiện
 alt: Xe quầy cafe
@@ -369,7 +370,11 @@ og:description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thất Min
 og:description: [catalog] (Ghế cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 og:description: [catalog] (Phụ kiện) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 og:description: [catalog] (Xe quầy cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
+og:image:alt: Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng của Nội Thất Minh Phúc
+og:image:height: 630
+og:image:width: 1200
 og:locale: vi_VN
+og:site_name: Nội Thất Minh Phúc
 og:title: Blog | Nội Thất Minh Phúc
 og:title: Bàn cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 og:title: Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
@@ -461,6 +466,7 @@ twitter:description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thấ
 twitter:description: [catalog] (Ghế cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 twitter:description: [catalog] (Phụ kiện) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 twitter:description: [catalog] (Xe quầy cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
+twitter:image:alt: Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng của Nội Thất Minh Phúc
 twitter:title: Blog | Nội Thất Minh Phúc
 twitter:title: Bàn cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
