@@ -314,6 +314,7 @@ jsonld: Product.description: [catalog] (Bàn cafe) giá từ [catalog] tại N�
 jsonld: Product.description: [catalog] (Ghế cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 jsonld: Product.description: [catalog] (Phụ kiện) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 jsonld: Product.description: [catalog] (Xe quầy cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
+jsonld: Product.offers.@type: AggregateOffer
 jsonld: Product.offers.@type: Offer
 jsonld: Product.offers.itemCondition: https://schema.org/NewCondition
 jsonld: Product.offers.priceCurrency: VND

@@ -1,9 +1,12 @@
-// Structured data builders: Product + single Offer, BreadcrumbList, ItemList, Organization, BlogPosting,
+// Structured data builders: Product + Offer or AggregateOffer (the prices the page shows), BreadcrumbList, ItemList, Organization, BlogPosting,
 // FurnitureStore areaServed, and the <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md
 // B13–B15 (plan Q6, Q11).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { workshops } from '../src/config/site.ts';
+import { groupCatalog } from '../src/lib/catalog/group.ts';
+import { parseSnapshot } from '../src/lib/catalog/snapshot.ts';
 import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
 import { jsonLdTemplate } from '../src/lib/copy-text.ts';
 import { blogPostingJsonLd, breadcrumbJsonLd, itemListJsonLd, organizationJsonLd, productJsonLd, workshopJsonLd } from '../src/lib/seo/json-ld.ts';
@@ -20,7 +23,7 @@ const model = {
   variationIds: ['x'],
 };
 
-test('Product has exactly the allowed keys and one Offer priced as a number', () => {
+test('Product with one price shown: exactly the allowed keys and one Offer priced as a number', () => {
   // What the page writes: catalog values are marked in the object (src/lib/copy-text.ts), JSON has the values.
   const p = JSON.parse(jsonLd(productJsonLd(model, { site: SITE, categoryName: 'Ghế cafe' })));
   assert.deepEqual(Object.keys(p).sort(), ['@context', '@type', 'description', 'image', 'name', 'offers', 'url']);
@@ -38,6 +41,57 @@ test('Product has exactly the allowed keys and one Offer priced as a number', ()
   assert.equal(p.offers.url, p.url);
   assert.match(p.description, /155\.000/);
   assert.doesNotMatch(JSON.stringify(p), /AggregateOffer|availability|brand|aggregateRating|review|sku|mpn|gtin/);
+});
+
+const option = (label, priceFrom) => ({ label, priceFrom, images: ['https://content.pancake.vn/a.jpg'] });
+const offersOf = (m) => JSON.parse(jsonLd(productJsonLd(m, { site: SITE, categoryName: 'Ghế cafe' }))).offers;
+
+test('options at different prices: one AggregateOffer from the "từ" price to the highest option price', () => {
+  const ranged = { ...model, options: [option('Tiêu chuẩn', 155000), option('Màu sáng', 155000), option('Size L', 175000)] };
+  const schema = productJsonLd(ranged, { site: SITE, categoryName: 'Ghế cafe' });
+  assert.deepEqual(JSON.parse(jsonLd(schema)).offers, {
+    '@type': 'AggregateOffer',
+    lowPrice: 155000,
+    highPrice: 175000,
+    offerCount: 3,
+    priceCurrency: 'VND',
+    url: `${SITE}/san-pham/ghe-cafe/ghe-camping/`,
+    itemCondition: 'https://schema.org/NewCondition',
+  });
+  // The three numbers are catalog values: the copy ledger reads [catalog] in their place.
+  const t = JSON.parse(jsonLdTemplate(schema)).offers;
+  assert.deepEqual([t.lowPrice, t.highPrice, t.offerCount, t['@type']], ['[catalog]', '[catalog]', '[catalog]', 'AggregateOffer']);
+});
+
+test('options that all cost the same: one Offer at that price, no range', () => {
+  const offers = offersOf({ ...model, priceFrom: 140000, options: [option('Tiêu chuẩn', 140000), option('Màu trắng', 140000)] });
+  assert.deepEqual(Object.keys(offers).sort(), ['@type', 'itemCondition', 'price', 'priceCurrency', 'url']);
+  assert.equal(offers['@type'], 'Offer');
+  assert.equal(offers.price, 140000);
+});
+
+test('every model of the committed catalog: the schema states the prices its page shows, lowest = "Từ X"', () => {
+  const { variations } = parseSnapshot(readFileSync(new URL('../src/data/catalog-snapshot.json', import.meta.url), 'utf8'));
+  const { models } = groupCatalog(variations);
+  let ranges = 0;
+  for (const m of models) {
+    const offers = offersOf(m);
+    const shown = m.options.length ? m.options.map((o) => o.priceFrom) : [m.priceFrom];
+    if (offers['@type'] === 'Offer') {
+      assert.equal(offers.price, m.priceFrom, m.slug);
+      assert.deepEqual(new Set(shown), new Set([m.priceFrom]), `${m.slug}: one price shown`);
+    } else {
+      ranges += 1;
+      assert.equal(offers['@type'], 'AggregateOffer', m.slug);
+      assert.equal(offers.lowPrice, m.priceFrom, m.slug);
+      assert.equal(offers.lowPrice, Math.min(...shown), m.slug);
+      assert.equal(offers.highPrice, Math.max(...shown), m.slug);
+      assert.ok(offers.highPrice > offers.lowPrice, m.slug);
+      assert.equal(offers.offerCount, m.options.length, m.slug);
+    }
+  }
+  // ghe-3-manh, ghe-camping, ban-cnc-canh-vuong, ban-gia-day list options at different prices.
+  assert.equal(ranges, 4);
 });
 
 test('BreadcrumbList numbers its items 1..n with absolute URLs', () => {

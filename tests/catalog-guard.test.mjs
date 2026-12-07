@@ -66,10 +66,13 @@ test('A10 price-jump: |now - base| * 100 > base * 30, both directions; base 100.
   assert.equal(jump(69999), true);
 });
 
-test('A10: a model missing from the baseline is not price-checked; a baseline slug no longer mapped is ignored', () => {
+test('A10: a model missing from the baseline is not price-checked; a baseline slug no longer mapped fails until retired', () => {
   const { 'ghe-sport': _dropped, ...rest } = baseline.priceFrom;
+  assert.deepEqual(codes(withPrice(variations, idsOf('ghe-sport'), 500000), { ...baseline, priceFrom: rest }), []);
   const base = { ...baseline, priceFrom: { ...rest, 'ghe-da-bo': 50000 } };
-  assert.deepEqual(codes(withPrice(variations, idsOf('ghe-sport'), 500000), base), []);
+  assert.deepEqual(codes(variations, base), ['model-removed']);
+  const retired = [{ slug: 'ghe-da-bo', category: 'ghe-cafe', redirectTo: null }];
+  assert.deepEqual(checkCatalog({ variations, grouped: groupCatalog(variations), baseline: base, retired }).issues, []);
 });
 
 test('A10 price-too-low is hard: 9.999 fails, 10.000 passes, also without a baseline', () => {

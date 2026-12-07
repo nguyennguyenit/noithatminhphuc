@@ -1,32 +1,13 @@
 // vercel.json `redirects` (the way back to Vercel) send every URL where public/_redirects sends it on
-// Cloudflare. Vercel compiles each source with path-to-regexp in strict mode (no optional trailing
-// slash, checked against @vercel/routing-utils getTransformedRoutes): `:name` is one segment, `:name+`
-// one or more, `:name*` zero or more; the first matching entry in array order wins.
+// Cloudflare. How Vercel matches a source: tests/helpers/vercel-rules.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { locationFor } from './helpers/cloudflare-rules.mjs';
+import { vercelLocation, vercelRedirects } from './helpers/vercel-rules.mjs';
 // The old outdoor category: no longer a page (the shop sells no outdoor furniture).
 const OUTDOOR = 'ban-ghe-ngoai-troi';
 
-const { redirects } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
-
-function sourceRegExp(source) {
-  const re = source
-    .replace(/[.]/g, '\\.')
-    .replace(/\/:(\w+)\+/g, '(?:/(?<$1>[^/]+(?:/[^/]+)*))')
-    .replace(/\/:(\w+)\*/g, '(?:/(?<$1>[^/]+(?:/[^/]+)*))?')
-    .replace(/:(\w+)/g, '(?<$1>[^/]+)');
-  return new RegExp(`^${re}$`);
-}
-
-function vercelLocation(pathname) {
-  for (const r of redirects) {
-    const m = sourceRegExp(r.source).exec(pathname);
-    if (m) return r.destination.replace(/:(\w+)/g, (s, name) => m.groups?.[name] ?? s);
-  }
-  return null;
-}
+const redirects = vercelRedirects();
 
 test('every vercel.json redirect is a 301 in Vercel syntax (no Cloudflare splat)', () => {
   for (const r of redirects) {

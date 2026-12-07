@@ -1,6 +1,8 @@
 // Structured data for search engines (plan phase 05).
-// - Product with a single Offer at the model's "từ" price (Q11: no AggregateOffer for variants,
-//   no availability: stock is not published, no brand: the shop resells several makers).
+// - Product with the prices its page shows, from the catalog: one Offer at the "từ" price when
+//   the page shows one price; an AggregateOffer (lowPrice = the "từ" price, highPrice = the
+//   highest option price, offerCount = the options) when its options table lists different
+//   prices. No availability: stock is not published; no brand: the shop resells several makers.
 // - BreadcrumbList with absolute URLs.
 // - Organization (Q6): name, url, logo, telephone and areaServed (the Country Việt Nam: the shop
 //   delivers nationwide) only. No address and no opening hours in its JSON-LD: the confirmed hours
@@ -33,7 +35,7 @@ export const PHONE_E164 = '+84799169486';
 /** Where the shop sells: it delivers nationwide. One schema.org Country, shared by Organization and FurnitureStore. */
 export const AREA_SERVED = { '@type': 'Country', name: 'Việt Nam' } as const satisfies Country;
 
-/** A schema.org Product (single Offer) whose catalog values are marked; JSON as schema-dts Product. */
+/** A schema.org Product (Offer or AggregateOffer) whose catalog values are marked; JSON as schema-dts Product. */
 export interface ProductLd {
   '@context': 'https://schema.org';
   '@type': 'Product';
@@ -42,7 +44,35 @@ export interface ProductLd {
   /** Also the page's meta description. */
   description: CopyText;
   url: string;
-  offers: { '@type': 'Offer'; price: CopyText; priceCurrency: 'VND'; url: string; itemCondition: string };
+  offers: ProductOfferLd;
+}
+
+interface OfferFields {
+  priceCurrency: 'VND';
+  url: string;
+  itemCondition: string;
+}
+
+/** One price (the page shows a single price), or the range of the option prices the page lists. */
+export type ProductOfferLd =
+  | ({ '@type': 'Offer'; price: CopyText } & OfferFields)
+  | ({ '@type': 'AggregateOffer'; lowPrice: CopyText; highPrice: CopyText; offerCount: CopyText } & OfferFields);
+
+/**
+ * The offer of a product page, from the same catalog values the page shows: lowPrice (or price)
+ * is the "Từ X" price, highPrice the highest price of the options table.
+ */
+export function productOffer(model: Pick<PublicModel, 'priceFrom' | 'options'>, url: string): ProductOfferLd {
+  const fields: OfferFields = { priceCurrency: 'VND', url, itemCondition: 'https://schema.org/NewCondition' };
+  const highPrice = Math.max(model.priceFrom, ...model.options.map((o) => o.priceFrom));
+  if (highPrice === model.priceFrom) return { '@type': 'Offer', price: catalog(model.priceFrom), ...fields };
+  return {
+    '@type': 'AggregateOffer',
+    lowPrice: catalog(model.priceFrom),
+    highPrice: catalog(highPrice),
+    offerCount: catalog(model.options.length),
+    ...fields,
+  };
 }
 
 export function productJsonLd(model: PublicModel, { site, categoryName }: { site: string; categoryName: string }): ProductLd {
@@ -54,13 +84,7 @@ export function productJsonLd(model: PublicModel, { site, categoryName }: { site
     image: model.images,
     description: copyText`${catalog(model.title)} (${categoryName}) giá từ ${catalog(formatPrice(model.priceFrom))} tại ${BRAND_NAME}. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.`,
     url,
-    offers: {
-      '@type': 'Offer',
-      price: catalog(model.priceFrom),
-      priceCurrency: 'VND',
-      url,
-      itemCondition: 'https://schema.org/NewCondition',
-    },
+    offers: productOffer(model, url),
   };
 }
 

@@ -3,12 +3,14 @@
 // whole VND > 0), an image outside the POS image host (the only image host the CSP allows),
 // unmapped names, a mapped model with nothing on sale (its page would 404), a
 // "từ" price below 10.000 đ. Soft layer (needs a baseline): on-sale count * 100 < baseline * 80,
-// |price - baseline| * 100 > baseline * 30 for a model present in both.
+// |price - baseline| * 100 > baseline * 30 for a model present in both, a baseline model that is
+// neither in the map nor retired (retired-models.ts: its URL would vanish with no decision).
 // Thresholds: Fable pre-plan §3 (plan Q4); boundaries: reports/fable-acceptance-dot1.md A8, A10;
 // image host: reports/fable-acceptance-dot2.md B11.
 import { groupCatalog, isOnSale } from './group.ts';
 import { MODEL_MAP, type ModelDefinition } from './model-map.ts';
 import { normalizeName } from './normalize.ts';
+import { RETIRED_MODELS, type RetiredModel } from './retired-models.ts';
 import type { CatalogVariation, GroupedCatalog } from './types.ts';
 
 export const MIN_VARIATION_PERCENT = 80;
@@ -22,6 +24,7 @@ export type GuardCode =
   | 'bad-field'
   | 'unmapped'
   | 'model-missing'
+  | 'model-removed'
   | 'variation-drop'
   | 'price-jump'
   | 'price-too-low';
@@ -41,6 +44,7 @@ export interface GuardInput {
   grouped: GroupedCatalog;
   baseline: CatalogBaseline | null;
   models?: ModelDefinition[];
+  retired?: RetiredModel[];
 }
 
 export function baselineFromVariations(variations: CatalogVariation[], models: ModelDefinition[] = MODEL_MAP): CatalogBaseline {
@@ -50,7 +54,7 @@ export function baselineFromVariations(variations: CatalogVariation[], models: M
   };
 }
 
-export function checkCatalog({ variations, grouped, baseline, models = MODEL_MAP }: GuardInput): { ok: boolean; issues: GuardIssue[] } {
+export function checkCatalog({ variations, grouped, baseline, models = MODEL_MAP, retired = RETIRED_MODELS }: GuardInput): { ok: boolean; issues: GuardIssue[] } {
   const issues: GuardIssue[] = [];
   const onSale = variations.filter(isOnSale);
 
@@ -79,7 +83,7 @@ export function checkCatalog({ variations, grouped, baseline, models = MODEL_MAP
 
   const present = new Set(grouped.models.map((m) => m.slug));
   for (const m of models) {
-    if (!present.has(m.slug)) issues.push({ code: 'model-missing', detail: `${m.slug} has no priced variation on sale; remove it from the map with a redirect, or fix POS` });
+    if (!present.has(m.slug)) issues.push({ code: 'model-missing', detail: `${m.slug} has no priced variation on sale; fix POS, or move it from model-map.ts to retired-models.ts (a redirect target or null for 404)` });
   }
 
   for (const m of grouped.models) {
@@ -89,6 +93,11 @@ export function checkCatalog({ variations, grouped, baseline, models = MODEL_MAP
   if (baseline) {
     if (onSale.length * 100 < baseline.variationCount * MIN_VARIATION_PERCENT) {
       issues.push({ code: 'variation-drop', detail: `${onSale.length} on sale vs baseline ${baseline.variationCount}` });
+    }
+    // The baseline's models are the published ones (in production: the live /build-info.json).
+    const known = new Set([...models.map((m) => m.slug), ...retired.map((r) => r.slug)]);
+    for (const slug of Object.keys(baseline.priceFrom)) {
+      if (!known.has(slug)) issues.push({ code: 'model-removed', detail: `${slug} is published but no longer in model-map.ts; add it to retired-models.ts (a redirect target or null for 404)` });
     }
     for (const m of grouped.models) {
       const before = baseline.priceFrom[m.slug];
