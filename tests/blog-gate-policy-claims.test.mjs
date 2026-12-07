@@ -275,8 +275,11 @@ test('drafts skip the gate: a draft with claims outside the data and a placehold
     const { frontmatter, body } = parsePost(readFileSync(`src/content/blog/${name}`, 'utf8'));
     return { id: frontmatter.slug, filePath: `src/content/blog/${name}`, rendered: { html: await renderMarkdown(body) }, data: blogPostSchema.parse(frontmatter) };
   }));
-  assert.ok(entries.every((e) => e.data.draft), 'every post of the repo is a draft');
-  assert.deepEqual(selectPublishedPosts(entries, { models: [], matcher: fab }), []);
+  // Published posts are checked by "every post of the repo, published, passes the gate"; here only
+  // the repo's drafts, which must select nothing even against an empty catalog.
+  const drafts = entries.filter((e) => e.data.draft);
+  assert.ok(drafts.length > 0, 'positive control: the repo has draft posts');
+  assert.deepEqual(selectPublishedPosts(drafts, { models: [], matcher: fab }), []);
 });
 
 test('a catalog price passes only in a sentence about a product: the same sum as a delivery, installation, deposit or fee is blocked', async () => {
@@ -297,6 +300,28 @@ test('a catalog price passes only in a sentence about a product: the same sum as
   }
   for (const body of ['Giá từ 130.000 đồng.', 'Giá từ 55.000 đồng.', 'Ghế giá từ 130.000 đồng.']) {
     assert.deepEqual(await problems(body), [], body);
+  }
+});
+
+test('a market reference price passes when its sentence says "tham khảo" or "thị trường"; a delivery, installation or deposit sum and other values are still blocked', async () => {
+  for (const body of [
+    'Bộ mini 1 bàn 2 ghế giá tham khảo 400.000–900.000 đồng.',
+    'Giá tham khảo năm 2026: ghế sắt khoảng 1,2–7,5 triệu/bộ.',
+    'Chi phí bàn ghế trên thị trường từ 15 triệu.',
+    'Trên thị trường, bộ sofa cafe giá 5–20 triệu đồng.',
+  ]) {
+    assert.deepEqual(await problems(body), [], body);
+  }
+  for (const body of [
+    'Bộ mini giá 400.000–900.000 đồng.',
+    'Phí ship tham khảo 200.000đ.',
+    'Giá vận chuyển tham khảo 300.000 đồng.',
+    'Tiền cọc thị trường 1 triệu.',
+    'Giá lắp đặt tham khảo 500.000 đồng.',
+    'Giá tham khảo 400.000 đồng, đổi trả trong 30 ngày.',
+    'Giá thị trường giảm 30%.',
+  ]) {
+    await assertGateBlocks(body);
   }
 });
 
