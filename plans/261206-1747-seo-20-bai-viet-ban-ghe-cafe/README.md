@@ -13,6 +13,14 @@ Trạng thái: **đã viết + audit + rút gọn xong 20/20 bài** (2026-12-06)
 - Giá xưởng, cố định. Đổi trả trong vòng 7 ngày nếu hàng lỗi do sản xuất, sửa chữa trong vòng 1 năm. Giao toàn quốc, phí vận chuyển do khách hàng thanh toán.
 - Không có showroom; khách đến xưởng/kho xem hàng trực tiếp, gọi trước để được tiếp đón. Không nêu địa chỉ văn phòng Thủ Đức. `audit-seo-articles.py` cảnh báo nếu bài nhắc showroom, địa chỉ cũ, chiết khấu của Minh Phúc hoặc thời hạn bảo hành khác.
 
+## Ảnh trong bài
+- Nguồn: 37 ảnh sản phẩm trong catalog công khai của site (`/catalog-public.json`, ảnh trên content.pancake.vn), bản gốc ở `images/raw/`.
+- Giữ 14 ảnh, đã đổi sang webp (tối đa 1200 px) ở `images/blog/`. Loại 23 ảnh: có logo, tên thương hiệu, website hoặc số điện thoại, ảnh quá nhỏ, trùng, hoặc có nhãn giá không cắt gọn được. Bốn ảnh có nhãn giá ở góc đã được cắt bỏ nhãn. Lý do từng ảnh ghi trong `images/image-manifest.json`.
+- Ảnh minh họa và concept quán: 28 ảnh CC0 hoặc public domain (dùng thương mại, không bắt buộc ghi nguồn) tìm qua Openverse (api.openverse.org) với 25 từ khóa. Soát 137 ảnh tải về, loại ảnh có logo, biển hiệu tên quán, chữ thương hiệu, nhãn sản phẩm, người là chủ thể chính, tranh vẽ và ảnh cũ. Hai ảnh được cắt bỏ áp phích hoặc đồ có in chữ ở mép. Tác giả, giấy phép và link gốc của từng ảnh ghi trong `images/image-manifest.json` (mục `stock`); danh sách ứng viên ở `images/stock-candidates/candidates.json`.
+- Tổng 42 ảnh, 56 lượt chèn; bài nào cũng có 1–4 ảnh, mỗi ảnh có alt mô tả. Bài `ban-ghe-nhua-gia-may` mới có 1 ảnh vì Openverse chặn các lượt tìm "rattan/wicker".
+- Ảnh gốc (`images/raw/`, `images/stock-candidates/orig/`, khoảng 110 MB) không đưa vào git (`images/.gitignore`); tải lại được từ link trong manifest.
+- Bài dẫn ảnh bằng đường dẫn `/images/blog/<tên>.webp`; khi đăng phải chép `images/blog/` vào `public/images/blog/` của site.
+
 ## Chuẩn số liệu thống nhất toàn site
 - Bàn cafe 72–75 cm, mặt ghế 42–46 cm, chênh 27–30 cm. Bộ thấp cóc/vỉa hè: bàn 50–55 cm, ghế 30–36 cm.
 - Mép bàn cách mép bàn 80–100 cm (tối thiểu 60 cm); lối đi chính 120–150 cm.
@@ -43,7 +51,7 @@ Trạng thái: **đã viết + audit + rút gọn xong 20/20 bài** (2026-12-06)
 | cach-bao-quan-ban-ghe-ngoai-troi | Cách bảo quản bàn ghế ngoài trời theo từng chất liệu | 3498 | 1.2% | 8 |
 
 ## Việc còn lại trước khi đăng
-- Thêm ảnh đại diện + ảnh minh họa (bài chưa có ảnh).
+- Chép `images/blog/` vào `public/images/blog/`.
 - Đăng cả cụm gần nhau để internal link không gãy.
 - Bài `chi-phi-mo-quan-cafe`: đối chiếu thuế hộ kinh doanh và lương tối thiểu vùng 2026 với văn bản gốc ngay trước khi đăng.
 

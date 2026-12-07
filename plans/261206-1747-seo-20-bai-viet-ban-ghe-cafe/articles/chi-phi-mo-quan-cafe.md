@@ -25,6 +25,8 @@ Trong năm 2026, chi phí mở quán cafe dao động từ khoảng 25–70 tri�
 
 Mở quán cafe cần bao nhiêu vốn phụ thuộc trực tiếp vào diện tích mặt bằng, mức đầu tư máy móc và tiêu chuẩn không gian phục vụ khách, dao động tham khảo năm 2026 từ 25–70 triệu đồng cho xe đẩy mang đi đến 150–500 triệu cho quán máy lạnh và trên 1 tỷ đồng với mô hình sân vườn.
 
+![Quán cafe phong cách công nghiệp với tường gạch trần, bàn gỗ chân sắt và ghế kim loại](/images/blog/quan-cafe-tuong-gach-ghe-kim-loai.webp)
+
 | Mô hình | Diện tích điển hình | Tổng vốn tham khảo 2026 | Thời gian thu hồi vốn thường gặp | Đặc điểm chi phí |
 |---|---|---|---|---|
 | Xe đẩy / take-away | Dưới 10–20 m² | 25–70 triệu | 6–12 tháng | Gần như không tốn bàn ghế |
@@ -48,6 +50,8 @@ Gợi ý thận trọng: có 300 triệu đồng thì chỉ dành khoảng một
 ## 3. Chi tiết các hạng mục chi phí mở quán cafe
 
 Khi lập dự toán chi phí mở quán cafe, chủ quán cần tách bạch 8 nhóm khoản mục chính từ tiền cọc mặt bằng, cải tạo không gian, nội thất bàn ghế, thiết bị pha chế đến nguyên liệu, nhân sự, marketing và giấy phép để không bỏ sót các khoản chi ẩn.
+
+![Bộ ghế xếp bọc lưới tay gỗ và bàn sắt đột lỗ](/images/blog/bo-ghe-xep-luoi-ban-sat.webp)
 
 ### 3.1. Mặt bằng và tiền cọc
 

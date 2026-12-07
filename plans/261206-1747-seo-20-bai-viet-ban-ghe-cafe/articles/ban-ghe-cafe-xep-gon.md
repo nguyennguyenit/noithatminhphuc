@@ -26,6 +26,8 @@ updatedAt: "2026-12-06"
 
 Bàn ghế cafe xếp gọn là nhóm nội thất được thiết kế để thu nhỏ kích thước khi không sử dụng, chia thành hai dòng chính là gấp gọn (folding) và xếp chồng (stacking). Loại gấp gọn dùng bản lề hoặc chốt trượt để gập dẹt thân khung, còn loại xếp chồng giữ khung cố định (thường là nhựa đúc hoặc chân sắt sơn tĩnh điện) nhưng vát góc để lồng thành cột; một số nhà sản xuất công bố chồng được khoảng 5–8 chiếc, tùy mẫu.
 
+![Hai ghế xếp sắt sơn đen mặt đột lỗ kim cương](/images/blog/ghe-xep-kim-cuong-den.webp)
+
 Với bàn, ngoài bàn chân gập phổ thông bằng sắt hoặc gỗ mini còn có bàn mặt lật, bàn chân gấp có chốt khóa hoặc chỉnh độ cao, giữ mặt bàn ổn định khi dùng mà vẫn tiết kiệm diện tích.
 
 | Tiêu chí | Gấp gọn (Folding) | Xếp chồng (Stacking) |
@@ -60,6 +62,8 @@ Bàn ghế xếp cafe mang lại lợi thế rõ rệt về khả năng tối ư
 
 Lựa chọn chất liệu bàn ghế cafe xếp gọn quyết định trực tiếp đến tuổi thọ sản phẩm, trọng lượng khi dọn và khả năng thích nghi với môi trường nắng mưa. Thị trường có 5 nhóm chính: gỗ, sắt sơn tĩnh điện, inox, nhựa và vải khung nhôm (camping).
 
+![Bộ bàn ghế xếp khung sắt ống vuông lưng lưới tay gỗ](/images/blog/bo-ban-ghe-xep-ong-vuong.webp)
+
 ### 3.1 Gỗ (tràm, bạch đàn, cao su, me tây)
 
 Bộ mini gỗ tràm, cao su hoặc bạch đàn sơn 3 lớp PU mộc mạc, hợp quán cóc và ban công; mặt gỗ me tây chân sắt gấp được nhiều quán vỉa hè chọn nhờ vân đẹp. Khi chọn [bàn ghế cafe gỗ](/blog/ban-ghe-cafe-go) gấp gọn, ưu tiên sơn PU bóng dễ lau và tránh để gỗ dầm mưa.
@@ -91,6 +95,8 @@ Bộ camping rất nhẹ, gấp nhỏ như túi dã ngoại, hợp quán phong c
 ## 4. Thông số cần kiểm tra trước khi mua
 
 Trước khi đặt mua số lượng lớn cho quán, bạn cần kiểm tra 5 thông số kỹ thuật cốt lõi gồm chiều cao bàn ghế (72–75 cm cho bàn chuẩn hoặc 50 cm cho bộ mini), tải trọng ghế tối thiểu khoảng 120 kg, độ dày khung sắt khoảng 1,0–1,2 mm trở lên (tham khảo), kích thước khi gấp gọn và độ chắc của chốt khóa.
+
+![Ghế xếp khung inox lưng cao bọc vải đen](/images/blog/ghe-inox-lung-cao-vai.webp)
 
 - **Chiều cao:** Bàn chuẩn 72–75 cm (nhiều mẫu bàn gấp phổ thông cao 73 cm); bộ mini kiểu quán cóc có bàn khoảng 50 cm, mặt ghế 30–35 cm.
 - **Mặt bàn, mặt ghế:** Bộ gỗ mini thường dùng mặt bàn 45x60 cm hoặc 40x40 cm, mặt ghế khoảng 25x35 cm đến 35x50 cm. Lưng ghế thấp cao khoảng 68–83 cm, lưng cao 85–90 cm.

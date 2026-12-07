@@ -1,322 +1,322 @@
 [
   {
     "slug": "ban-ghe-ban-cong",
-    "words": 3215,
+    "words": 3250,
     "target": [
       2000,
       2300
     ],
-    "density": 1.99,
+    "density": 1.97,
     "h2": 11,
     "internal_links": 10,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3215 ngoài mục tiêu 2000–2300"
+      "số từ 3250 ngoài mục tiêu 2000–2300"
     ]
   },
   {
     "slug": "ban-ghe-cafe-coc",
-    "words": 3244,
+    "words": 3268,
     "target": [
       1900,
       2100
     ],
-    "density": 1.48,
+    "density": 1.47,
     "h2": 11,
     "internal_links": 14,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3244 ngoài mục tiêu 1900–2100"
+      "số từ 3268 ngoài mục tiêu 1900–2100"
     ]
   },
   {
     "slug": "ban-ghe-cafe-gia-re",
-    "words": 3059,
+    "words": 3082,
     "target": [
       2000,
       2200
     ],
-    "density": 1.8,
+    "density": 1.78,
     "h2": 10,
     "internal_links": 11,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3059 ngoài mục tiêu 2000–2200"
+      "số từ 3082 ngoài mục tiêu 2000–2200"
     ]
   },
   {
     "slug": "ban-ghe-cafe-go",
-    "words": 3394,
+    "words": 3419,
     "target": [
       2200,
       2500
     ],
-    "density": 1.77,
+    "density": 1.75,
     "h2": 10,
     "internal_links": 10,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3394 ngoài mục tiêu 2200–2500"
+      "số từ 3419 ngoài mục tiêu 2200–2500"
     ]
   },
   {
     "slug": "ban-ghe-cafe-ngoai-troi",
-    "words": 3836,
+    "words": 3873,
     "target": [
       2200,
       2500
     ],
-    "density": 1.3,
+    "density": 1.29,
     "h2": 11,
     "internal_links": 11,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3836 ngoài mục tiêu 2200–2500"
+      "số từ 3873 ngoài mục tiêu 2200–2500"
     ]
   },
   {
     "slug": "ban-ghe-cafe-san-vuon",
-    "words": 3809,
+    "words": 3863,
     "target": [
       2000,
       2400
     ],
-    "density": 1.18,
+    "density": 1.16,
     "h2": 13,
     "internal_links": 11,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3809 ngoài mục tiêu 2000–2400"
+      "số từ 3863 ngoài mục tiêu 2000–2400"
     ]
   },
   {
     "slug": "ban-ghe-cafe-sat",
-    "words": 3411,
+    "words": 3443,
     "target": [
       2200,
       2500
     ],
-    "density": 2.11,
+    "density": 2.09,
     "h2": 10,
     "internal_links": 12,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3411 ngoài mục tiêu 2200–2500"
+      "số từ 3443 ngoài mục tiêu 2200–2500"
     ]
   },
   {
     "slug": "ban-ghe-cafe-via-he",
-    "words": 3142,
+    "words": 3168,
     "target": [
       2000,
       2200
     ],
-    "density": 1.75,
+    "density": 1.74,
     "h2": 11,
     "internal_links": 12,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3142 ngoài mục tiêu 2000–2200"
+      "số từ 3168 ngoài mục tiêu 2000–2200"
     ]
   },
   {
     "slug": "ban-ghe-cafe-vintage",
-    "words": 3308,
+    "words": 3348,
     "target": [
       2000,
       2300
     ],
-    "density": 1.69,
+    "density": 1.67,
     "h2": 12,
     "internal_links": 10,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3308 ngoài mục tiêu 2000–2300"
+      "số từ 3348 ngoài mục tiêu 2000–2300"
     ]
   },
   {
     "slug": "ban-ghe-cafe-xep-gon",
-    "words": 3593,
+    "words": 3625,
     "target": [
       2000,
       2300
     ],
-    "density": 1.39,
+    "density": 1.38,
     "h2": 11,
     "internal_links": 13,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3593 ngoài mục tiêu 2000–2300"
+      "số từ 3625 ngoài mục tiêu 2000–2300"
     ]
   },
   {
     "slug": "ban-ghe-cafe",
-    "words": 4055,
+    "words": 4094,
     "target": [
       2500,
       2800
     ],
-    "density": 2.15,
+    "density": 2.13,
     "h2": 12,
     "internal_links": 25,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 4055 ngoài mục tiêu 2500–2800"
+      "số từ 4094 ngoài mục tiêu 2500–2800"
     ]
   },
   {
     "slug": "ban-ghe-nhom-duc",
-    "words": 3649,
+    "words": 3672,
     "target": [
       2300,
       2500
     ],
-    "density": 2.08,
+    "density": 2.07,
     "h2": 12,
     "internal_links": 9,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3649 ngoài mục tiêu 2300–2500"
+      "số từ 3672 ngoài mục tiêu 2300–2500"
     ]
   },
   {
     "slug": "ban-ghe-nhua-gia-may",
-    "words": 3465,
+    "words": 3480,
     "target": [
       2000,
       2400
     ],
-    "density": 1.73,
+    "density": 1.72,
     "h2": 10,
     "internal_links": 9,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3465 ngoài mục tiêu 2000–2400"
+      "số từ 3480 ngoài mục tiêu 2000–2400"
     ]
   },
   {
     "slug": "cach-bao-quan-ban-ghe-ngoai-troi",
-    "words": 3518,
+    "words": 3552,
     "target": [
       2000,
       2300
     ],
-    "density": 1.19,
+    "density": 1.18,
     "h2": 14,
     "internal_links": 8,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3518 ngoài mục tiêu 2000–2300"
+      "số từ 3552 ngoài mục tiêu 2000–2300"
     ]
   },
   {
     "slug": "cach-bo-tri-ban-ghe-quan-cafe",
-    "words": 3561,
+    "words": 3610,
     "target": [
       2200,
       2500
     ],
-    "density": 0.98,
+    "density": 0.97,
     "h2": 12,
     "internal_links": 9,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3561 ngoài mục tiêu 2200–2500"
+      "số từ 3610 ngoài mục tiêu 2200–2500"
     ]
   },
   {
     "slug": "chi-phi-mo-quan-cafe",
-    "words": 3948,
+    "words": 3978,
     "target": [
       2400,
       2600
     ],
-    "density": 0.76,
+    "density": 0.75,
     "h2": 11,
     "internal_links": 8,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3948 ngoài mục tiêu 2400–2600"
+      "số từ 3978 ngoài mục tiêu 2400–2600"
     ]
   },
   {
     "slug": "ghe-quay-bar",
-    "words": 2968,
+    "words": 3006,
     "target": [
       2000,
       2300
     ],
-    "density": 2.02,
+    "density": 2.0,
     "h2": 10,
     "internal_links": 9,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 2968 ngoài mục tiêu 2000–2300"
+      "số từ 3006 ngoài mục tiêu 2000–2300"
     ]
   },
   {
     "slug": "kich-thuoc-ban-ghe-cafe",
-    "words": 3366,
+    "words": 3414,
     "target": [
       2200,
       2500
     ],
-    "density": 0.74,
+    "density": 0.73,
     "h2": 15,
     "internal_links": 11,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3366 ngoài mục tiêu 2200–2500"
+      "số từ 3414 ngoài mục tiêu 2200–2500"
     ]
   },
   {
     "slug": "kinh-nghiem-chon-ban-ghe-quan-cafe",
-    "words": 3334,
+    "words": 3368,
     "target": [
       2000,
       2300
     ],
-    "density": 0.63,
+    "density": 0.62,
     "h2": 10,
     "internal_links": 8,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3334 ngoài mục tiêu 2000–2300"
+      "số từ 3368 ngoài mục tiêu 2000–2300"
     ]
   },
   {
     "slug": "sofa-cafe",
-    "words": 3291,
+    "words": 3340,
     "target": [
       2000,
       2300
     ],
-    "density": 1.76,
+    "density": 1.74,
     "h2": 13,
     "internal_links": 9,
     "has_takeaways": true,
     "has_table": true,
     "issues": [
-      "số từ 3291 ngoài mục tiêu 2000–2300"
+      "số từ 3340 ngoài mục tiêu 2000–2300"
     ]
   }
 ]

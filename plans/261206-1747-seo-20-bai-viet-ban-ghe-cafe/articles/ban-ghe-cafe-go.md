@@ -26,6 +26,8 @@ Bài viết tổng hợp bảng so sánh 6 loại gỗ, kích thước chuẩn, 
 
 Quán cafe ưu tiên bàn ghế cafe gỗ nhờ vân gỗ ấm áp, khả năng phối hợp linh hoạt từ phong cách mộc đến hiện đại và độ bền ổn định nếu được tẩm sấy, sơn PU đúng kỹ thuật, dù vẫn tồn tại nhược điểm dễ trầy ở gỗ mềm, nhạy ẩm và giá cao hơn nhựa hoặc sắt.
 
+![Ghế gỗ tự nhiên đặt cạnh bàn tròn mặt gỗ](/images/blog/ghe-go-ban-tron-mat-go.webp)
+
 **Ưu điểm:**
 
 - **Ấm cúng, dễ chụp ảnh:** Vân gỗ dễ phối với ánh sáng vàng, cây xanh, tường gạch thô hoặc nệm da/nỉ.
@@ -101,6 +103,8 @@ Hãy đo chính xác mặt bằng trước khi chia số bộ; chi tiết hơn t
 ## 4. Mẫu bàn ghế cafe gỗ đẹp theo không gian và phong cách
 
 Để chọn mẫu bàn ghế cà phê gỗ đẹp và tối ưu công năng, chủ quán nên căn cứ vào mô hình phục vụ và tệp khách hàng để phối giữa bộ mini gấp gọn, bàn mặt gỗ chân sắt, ghế vintage gỗ thông, bàn băng dài, sofa khung gỗ hoặc một vài góc gỗ độc lạ.
+
+![Nhà hàng nội thất gỗ với bàn gỗ và ghế gỗ bọc nệm hoa văn](/images/blog/nha-hang-ban-ghe-go-moc.webp)
 
 ### 4.1. Bộ bàn ghế gỗ cafe mini, gấp gọn (quán cóc, vỉa hè, ban công)
 

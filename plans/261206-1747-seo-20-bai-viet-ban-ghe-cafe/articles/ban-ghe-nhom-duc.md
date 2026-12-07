@@ -68,6 +68,8 @@ Nhược điểm lớn nhất của dòng nhôm đúc là chi phí đầu tư ba
 
 So với sắt sơn tĩnh điện, gỗ tự nhiên và nhựa giả mây, nhôm đúc vượt trội về độ bền ngoài trời và tạo hình cổ điển, nhưng giá đầu tư cao hơn sắt hay giả mây và không mang lại cảm giác êm ấm tự nhiên bằng mây đan.
 
+![Ghế băng sân vườn chân kim loại đúc hoa văn, mặt nan gỗ](/images/blog/ghe-bang-chan-kim-loai-duc-mat-go.webp)
+
 | Tiêu chí | Nhôm đúc | Sắt sơn tĩnh điện | Gỗ teak / gỗ ngoài trời | Mây nhựa (nhựa giả mây) |
 |---|---|---|---|---|
 | **Tuổi thọ ước tính*** | 10–20 năm | 3–7 năm | 10–15 năm | 5–8 năm |
@@ -83,6 +85,8 @@ Nhôm đúc hợp nhất với bộ đặt cố định ở sân vườn hoặc 
 ## 5. Cách phân biệt bàn ghế nhôm đúc tốt và kém
 
 Để phân biệt nhôm đúc chất lượng tốt với hàng mỏng kém bền, người mua cần kiểm tra đồng thời trọng lượng thực tế, độ dày thành nhôm theo thông số, độ mịn lớp sơn tĩnh điện, mối hàn, độ sắc nét hoa văn và giấy tờ bảo hành.
+
+![Ghế băng kim loại đúc hoa văn kiểu cổ điển](/images/blog/ghe-bang-kim-loai-duc-co-dien.webp)
 
 Checklist 6 bước trước khi chốt đơn:
 

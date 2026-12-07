@@ -49,6 +49,8 @@ Quán cafe sử dụng bàn ghế với cường độ cao mỗi ngày và thư�
 
 Bảo quản bàn ghế gỗ ngoài trời đúng cách đòi hỏi làm sạch nhẹ nhàng theo thớ gỗ, giữ bề mặt khô thoáng và quét dầu dưỡng định kỳ 1–2 lần mỗi năm để ngăn thấm nước và nứt nẻ. Trước khi dùng dầu hay dung dịch tẩy rửa, hãy xem khuyến cáo của nhà sản xuất để chọn hóa chất hợp loại gỗ.
 
+![Hiên gỗ ngoài trời với bàn nan gỗ và ghế gỗ có đệm sọc](/images/blog/hien-go-ban-ghe-go-dem-soc.webp)
+
 ### 3.1. Vệ sinh
 
 Khi thực hiện **cách vệ sinh bàn ghế ngoài trời** bằng gỗ, dùng khăn ẩm hoặc bàn chải lông mềm thấm xà phòng nhẹ chà dọc thớ, vừa đủ nước, lau lại bằng khăn sạch và để khô tự nhiên nơi thoáng gió. Không dùng bàn chải sắt, chất tẩy mạnh làm mất lớp dầu tự nhiên hay máy xịt áp lực cao.
@@ -110,6 +112,8 @@ Nhôm không gỉ đỏ trong hơi muối ẩm nên hợp quán cafe, biệt th�
 
 Chăm sóc và xử lý gỉ bàn ghế sắt sơn tĩnh điện tập trung vào việc giữ khung luôn khô ráo, kiểm tra mối hàn sau mưa và sơn dặm ngay khi phát hiện vết trầy lộ kim loại. Lớp sơn tĩnh điện là áo giáp chống oxy hóa; khi bị thủng, gỉ sẽ âm thầm lan dưới màng sơn nếu không chặn kịp.
 
+![Ghế xếp sắt sơn vàng cắt CNC, tay vịn gỗ](/images/blog/ghe-xep-cnc-vang-tay-go.webp)
+
 ### 6.1. Vệ sinh và phòng gỉ
 
 Lau khung bằng khăn mềm thấm xà phòng loãng, lau khô hoàn toàn, không để ướt sũng qua đêm. Sau mưa lớn, kiểm tra những chỗ dễ bong sơn nhất: mối hàn, đầu chân tiếp đất và mặt dưới gầm bàn; thấy trầy lộ lõi sắt thì xử lý ngay.
@@ -130,6 +134,8 @@ Nên thay mới khi khung gỉ ăn thủng ống, mối hàn nứt hoặc chân 
 ## 7. Đệm, nệm vải ngoài trời
 
 Vệ sinh đệm ghế ngoài trời hiệu quả nhất bằng cách tháo vỏ giặt riêng nếu có khóa kéo, hoặc chà nhẹ với nước ấm pha xà phòng và chỉ cất giữ khi ruột đệm đã khô hoàn toàn. Ẩm sót trong mút là nguyên nhân chính gây mùi hôi và mốc đen.
+
+![Ghế camping khung sắt đen bọc lưới, tay vịn gỗ](/images/blog/ghe-camping-luoi-den.webp)
 
 * **Đệm tháo được vỏ:** Giặt vỏ riêng (giặt máy nếu nhãn nhà sản xuất cho phép).
 * **Đệm liền vỏ:** Chải bụi → xịt nước ấm pha nước rửa chén (khoảng 60 ml cho khoảng 4 lít nước) → chà tròn bằng bàn chải mềm → chờ vài phút → xả hết bọt → dựng nghiêng cho khô.

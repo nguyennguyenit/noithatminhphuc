@@ -52,6 +52,8 @@ Nhiều quán còn cân nhắc giữa **sắt sơn tĩnh điện** và inox 201,
 
 Bàn ghế cafe sắt nổi bật nhờ kết cấu chịu lực tốt, kiểu dáng linh hoạt và dễ vệ sinh, nhưng vẫn tồn tại các hạn chế như trọng lượng nặng, hấp nhiệt ngoài nắng và nguy cơ gỉ sét nếu lớp sơn mỏng hoặc bị trầy xước trong quá trình vận hành quán.
 
+![Bàn gỗ mặt dài đặt cùng ghế kim loại sơn đen](/images/blog/ban-go-dai-ghe-kim-loai.webp)
+
 ### Ưu điểm
 
 **Ghế cafe sắt** và **bàn cafe chân sắt** ổn định khi khách ra vào liên tục:
@@ -74,6 +76,8 @@ Bàn ghế cafe sắt nổi bật nhờ kết cấu chịu lực tốt, kiểu d
 ## 5 thông số phải hỏi trước khi mua bàn ghế cafe sắt
 
 Trước khi đặt mua **bàn ghế cafe sắt** cho quán, chủ quán cần kiểm tra đủ 5 thông số cốt lõi gồm độ dày ống khoảng 1,0–1,2 mm trở lên (mức tham khảo), mối hàn liền nhẵn, lớp sơn tĩnh điện hoặc mạ kẽm, tải trọng tối thiểu khoảng 120 kg và mặt ghế cao 42–46 cm.
+
+![Cận cảnh mặt bàn sắt cắt CNC đột lỗ sơn đen](/images/blog/mat-ban-sat-cnc-dot-lo.webp)
 
 Nhiều mẫu trông giống hệt nhau qua ảnh nhưng độ bền chênh lệch lớn, nên hãy hỏi rõ và kiểm tra trực tiếp.
 
@@ -108,6 +112,8 @@ Bàn cafe chuẩn cao 72–75 cm, mặt ghế 42–46 cm, chênh 27–30 cm. Ví
 ## Các mẫu bàn ghế cafe sắt phổ biến theo phong cách
 
 Các mẫu bàn ghế cafe sắt hiện nay phát triển theo năm nhóm phong cách chủ đạo gồm tối giản hiện đại, công nghiệp, vintage bistro, sắt mỹ thuật tân cổ điển và dòng sắt lưới đan dây thoáng mát, giúp chủ quán dễ phối đồng bộ với kiến trúc mặt bằng.
+
+![Ghế xếp sắt sơn vàng cắt CNC, tay vịn gỗ](/images/blog/ghe-xep-cnc-vang-tay-go.webp)
 
 ### Tối giản, hiện đại
 

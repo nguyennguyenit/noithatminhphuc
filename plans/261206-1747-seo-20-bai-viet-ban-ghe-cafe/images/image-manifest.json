@@ -1,0 +1,581 @@
+{
+ "kept": [
+  {
+   "file": "blog/bo-ban-ghe-xep-nan-sat-den.webp",
+   "alt": "Bộ bàn ghế xếp nan sắt sơn đen đặt trên vỉa hè",
+   "source": "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png",
+   "products": [
+    "bàn lá",
+    "ghế lá"
+   ],
+   "cropped": true
+  },
+  {
+   "file": "blog/ban-tra-chanh-tron-vang.webp",
+   "alt": "Bàn trà chanh mặt tròn khung sắt sơn vàng cạnh ghế xếp inox",
+   "source": "https://content.pancake.vn/2-25/2025/3/11/6bc82794b6832a8c67aa1e9a8ab99444c7c1a576.jpg",
+   "products": [
+    "bàn trà chanh"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-xep-kim-cuong-den.webp",
+   "alt": "Hai ghế xếp sắt sơn đen mặt đột lỗ kim cương",
+   "source": "https://content.pancake.vn/2-25/2025/4/1/f5efaab83b45d08462e3d933f830a534d65782bd.jpg",
+   "products": [
+    "ghế kim cương"
+   ],
+   "cropped": true
+  },
+  {
+   "file": "blog/ghe-inox-lung-cao-vai.webp",
+   "alt": "Ghế xếp khung inox lưng cao bọc vải đen",
+   "source": "https://content.pancake.vn/2-25/2025/3/11/c061107b096b3fed14807ed722caf07ca11adbcb.jpg",
+   "products": [
+    "ghế inox cao vải"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-xep-khung-sat-tay-go.webp",
+   "alt": "Ghế xếp khung sắt đen lưng lưới, tay vịn gỗ",
+   "source": "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg",
+   "products": [
+    "ghế 3 mảnh xám",
+    "ghế 3 mảnh đen",
+    "ghế bắn lưới vuông chữ thập"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-camping-luoi-den.webp",
+   "alt": "Ghế camping khung sắt đen bọc lưới, tay vịn gỗ",
+   "source": "https://content.pancake.vn/2-25/2025/4/16/831986be2aa7d0a627ce2c21abd465aa462061ca.png",
+   "products": [
+    "ghế camping size l"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/bo-ghe-xep-luoi-ban-sat.webp",
+   "alt": "Bộ ghế xếp bọc lưới tay gỗ và bàn sắt đột lỗ",
+   "source": "https://content.pancake.vn/2-25/2025/8/22/653d71604cd37db0c97b99e3ff2cf602e7359186.jpg",
+   "products": [
+    "ghế sport"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/mat-ban-sat-cnc-dot-lo.webp",
+   "alt": "Cận cảnh mặt bàn sắt cắt CNC đột lỗ sơn đen",
+   "source": "https://content.pancake.vn/2-2602/2026/2/6/6bae58c15dd3ae5ccd1a1c9f2475bac9ee6ebfb5.jpg",
+   "products": [
+    "bàn cnc cạnh vuông"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-lo-xo-thap-luoi-den.webp",
+   "alt": "Ghế lò xo thấp khung sắt đen lưng lưới cạnh bàn tròn",
+   "source": "https://content.pancake.vn/2-25/2025/3/11/310409e356cdd0d576b6354db61d747f2db55b05.jpg",
+   "products": [
+    "ghế lò xo thấp"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-xep-cnc-vang-tay-go.webp",
+   "alt": "Ghế xếp sắt sơn vàng cắt CNC, tay vịn gỗ",
+   "source": "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg",
+   "products": [
+    "ghế cnc"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-bar-mat-go-chan-sat.webp",
+   "alt": "Ghế bar chân sắt mặt gỗ nhiều chiều cao, có và không tựa lưng",
+   "source": "https://content.pancake.vn/2-25/2025/8/23/97e2554ba1c1d6f25a6724a40c6d9e644e8d82d1.jpg",
+   "products": [
+    "ghế bar 90cm"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/bo-ban-ghe-xep-ong-vuong.webp",
+   "alt": "Bộ bàn ghế xếp khung sắt ống vuông lưng lưới tay gỗ",
+   "source": "https://content.pancake.vn/2-25/2025/4/28/e9babf6c0c4bd8acd70114b33dd96b6656e554c8.png",
+   "products": [
+    "ghế 3 mảnh ống vuông"
+   ],
+   "cropped": true
+  },
+  {
+   "file": "blog/bo-ban-ghe-kim-cuong-den.webp",
+   "alt": "Bộ bàn ghế xếp sắt đột lỗ kim cương màu đen",
+   "source": "https://content.pancake.vn/2-25/2025/8/22/02a68e62c0f301f312b553b03fddfc5a8dbaa645.jpg",
+   "products": [
+    "ghế kim cương"
+   ],
+   "cropped": false
+  },
+  {
+   "file": "blog/bo-ban-ghe-kim-cuong-vang.webp",
+   "alt": "Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng trên vỉa hè",
+   "source": "https://content.pancake.vn/2-25/2025/8/22/1a36aff2c350a3fac7dd2591cc5f9db4a64293c4.png",
+   "products": [
+    "ghế kim cương"
+   ],
+   "cropped": true
+  }
+ ],
+ "rejected": [
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/f01eceee61ddf5ba5fd67964f4d44ac9cecb0b9c.jpg",
+   "products": [
+    "ghế bắn nệm"
+   ],
+   "reason": "logo và số điện thoại nhà bán khác"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/12/8e0f3fd3cfad21b3ba2e6a913be7697dc5f1ae5d.png",
+   "products": [
+    "bàn giả dày",
+    "bàn giả dày màu lạ( cam, xanh, trắng, hồng)"
+   ],
+   "reason": "ảnh quá nhỏ (179×271)"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/09b5e7c5022930885e2a1c364a7790fec415c7dc.jpg",
+   "products": [
+    "ghế inox lưng thấp vải"
+   ],
+   "reason": "logo Lan Anh Inc"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/c6fe4b503e882a8d6ce6e9c6a74ba1d3fa55cff0.jpg",
+   "products": [
+    "bàn cnc"
+   ],
+   "reason": "chữ thương hiệu dập trên mặt bàn"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/04a08abfaccecc2b223f086a2961cabb8e10acb2.jpg",
+   "products": [
+    "ghế sắt vải bố"
+   ],
+   "reason": "ảnh quá nhỏ (300×300)"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/33521961ffb7e55c0233a6c86f7a145741669aa9.jpg",
+   "products": [
+    "ghế inox cao lưới"
+   ],
+   "reason": "tem nhãn hiệu trên khung"
+  },
+  {
+   "source": "https://content.pancake.vn/2-2607/2026/7/14/e9e1482de253524821a0bff150956ae4c4efada2.png",
+   "products": [
+    "ghế cnc lỗ oval"
+   ],
+   "reason": "số điện thoại"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/4/18/30f99ce97742277f540bee5a82d48da40f14ea65.png",
+   "products": [
+    "bàn trà chanh"
+   ],
+   "reason": "nhãn giá đè lên ghế, cắt không gọn"
+  },
+  {
+   "source": "https://content.pancake.vn/2-2512/2025/12/27/14396e30b8264e2a8f4a1d93f57233a8277f718a.jpg",
+   "products": [
+    "bàn đa giác"
+   ],
+   "reason": "số điện thoại"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/48f88869f77dd0267bac511591d7b4f894a95f2c.jpg",
+   "products": [
+    "ghế lò xo cao"
+   ],
+   "reason": "hình nhân vật có thương hiệu ở nền"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/8/22/0aa68d5905796538264543119fff3daa7fb74ab9.png",
+   "products": [
+    "bàn giả dày"
+   ],
+   "reason": "nhãn giá giữa ảnh, cắt không gọn"
+  },
+  {
+   "source": "https://content.pancake.vn/2-2511/2025/11/25/1ddc3451803c40395a5e93353d6103bf0fab6e5d.png",
+   "products": [
+    "ghế lò xo cao có tay tựa"
+   ],
+   "reason": "số điện thoại"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/24/a4739fc50acd80e9ec348ebb69bb786322b34df7.png",
+   "products": [
+    "ghế camping màu sáng"
+   ],
+   "reason": "chữ thương hiệu trên thùng hàng và nhãn giá"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/e1c1ef66c9d404c3abd14e6ff97de6069096455b.png",
+   "products": [
+    "ghế camping"
+   ],
+   "reason": "logo và hotline nhà bán khác"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/4/18/a4739fc50acd80e9ec348ebb69bb786322b34df7.png",
+   "products": [
+    "bàn lá",
+    "ghế camping"
+   ],
+   "reason": "trùng ảnh 21"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/aea1ed2b23b81cee1e6e84cba99e95e309f6b895.jpg",
+   "products": [
+    "ghế 1 mảnh",
+    "ghế bắn lưới"
+   ],
+   "reason": "website và hotline nhà bán khác"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/18/ecc5dffa0253bd60903f87e26c496f6587e4188b.png",
+   "products": [
+    "ghế bắn lưới màu trắng"
+   ],
+   "reason": "nhãn giá sát khung ghế, cắt không gọn"
+  },
+  {
+   "source": "https://content.pancake.vn/2-2607/2026/7/14/1db89d7b8d918897ee961476646eb21a5fa4f371.png",
+   "products": [
+    "bàn cnc cạnh vuông"
+   ],
+   "reason": "ảnh quá nhỏ (188×194)"
+  },
+  {
+   "source": "https://content.pancake.vn/2-2511/2025/11/25/59f8edcc08f280409276575cafd1ebe82661a2fd.jpg",
+   "products": [
+    "lưới ghế lò xo cao"
+   ],
+   "reason": "chữ thương hiệu trên vải"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/4/15/34728e88167f8d2f74411a6b905eafd1fce8abdb.jpg",
+   "products": [
+    "xe quầy cafe"
+   ],
+   "reason": "tên thương hiệu quán trên xe"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/4/21/47cd22dc80d0062921c678e5a72c0b657c1130d8.png",
+   "products": [
+    "ghế inox thấp lưới"
+   ],
+   "reason": "nhãn giá đè lên ghế, cắt không gọn"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/3/11/54a4b2b49107c4f9f00d1ea0c8c8eb70a0377c43.jpg",
+   "products": [
+    "ghế inox thấp lưới"
+   ],
+   "reason": "tem nhãn hiệu và watermark website"
+  },
+  {
+   "source": "https://content.pancake.vn/2-25/2025/4/27/44c2e694c8de6d60d9ed46992e2f3dbd59ef2c2a.png",
+   "products": [
+    "ghế inox cao vải"
+   ],
+   "reason": "nhãn giá sát ghế, cắt không gọn"
+  }
+ ],
+ "stock": [
+  {
+   "file": "blog/sofa-goc-cafe-ban-tron.webp",
+   "alt": "Góc quán cafe với sofa góc bọc nệm và bàn tròn mặt đá",
+   "license": "cc0",
+   "creator": null,
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/3303531/free-photo-image-zoom-background-cafe-beverage",
+   "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA0L3Vwd2s2MTcwOTE2NC13aWtpbWVkaWEtaW1hZ2Uta293cXprcGEuanBn.jpg",
+   "cropped": true
+  },
+  {
+   "file": "blog/quan-cafe-vach-kinh-ban-ghe.webp",
+   "alt": "Quán cafe vách kính lớn, bàn vuông và ghế xếp theo hàng",
+   "license": "cc0",
+   "creator": null,
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/3289700/free-photo-image-cafe-building-cafeteria",
+   "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxOTExOTY2LXdpa2ltZWRpYS1pbWFnZS1rb3dqY3pvZC5qcGc.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/quan-cafe-vintage-ghe-go-co.webp",
+   "alt": "Quán cafe phong cách vintage với ghế gỗ cổ, đèn chùm và kệ đồ xưa",
+   "license": "cc0",
+   "creator": "Tolga Bakı",
+   "source": "wikimedia",
+   "landing": "https://commons.wikimedia.org/w/index.php?curid=184602425",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Balat_Antique_Cafe_Interior_Traditional_Decor_Istanbul.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/quan-cafe-tuong-gach-ghe-kim-loai.webp",
+   "alt": "Quán cafe phong cách công nghiệp với tường gạch trần, bàn gỗ chân sắt và ghế kim loại",
+   "license": "cc0",
+   "creator": null,
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/3283405/free-photo-image-room-coffee-bar-cafe",
+   "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxNzE4MTAxLXdpa2ltZWRpYS1pbWFnZS1rb3diaXRoNC5qcGc.jpg",
+   "cropped": true
+  },
+  {
+   "file": "blog/ghe-dau-chan-go-tuong-do.webp",
+   "alt": "Ghế đẩu mặt nhựa chân gỗ đặt sát tường đỏ",
+   "license": "cc0",
+   "creator": "Burst",
+   "source": "stocksnap",
+   "landing": "https://stocksnap.io/photo/modern-stools-0IIMIAKHT7",
+   "url": "https://cdn.stocksnap.io/img-thumbs/960w/0IIMIAKHT7.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/quan-cafe-ghe-banh-boc-nhung.webp",
+   "alt": "Góc quán cafe ghế bành bọc nhung, đèn mây và cửa kính nhìn ra vườn",
+   "license": "cc0",
+   "creator": "Robert-brook",
+   "source": "wikimedia",
+   "landing": "https://commons.wikimedia.org/w/index.php?curid=162986228",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Interior_of_The_Onion_Garden_cafe.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/san-vuon-gian-hoa-ban-ghe-dai.webp",
+   "alt": "Khu sân vườn với giàn hoa gỗ và bàn ghế dài đặt trên bãi cỏ",
+   "license": "cc0",
+   "creator": "SRIWAHYUNI65",
+   "source": "wikimedia",
+   "landing": "https://commons.wikimedia.org/w/index.php?curid=164954991",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/8/86/Secret_Garden_Cafe.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ban-cong-ban-go-ghe-go.webp",
+   "alt": "Bàn gỗ nan và ghế gỗ đặt ở ban công vách kính",
+   "license": "cc0",
+   "creator": "Harry Tang",
+   "source": "stocksnap",
+   "landing": "https://stocksnap.io/photo/wood-table-AKGBFV2SLU",
+   "url": "https://cdn.stocksnap.io/img-thumbs/960w/AKGBFV2SLU.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ban-cong-ghe-gia-may-ban-tron.webp",
+   "alt": "Ban công nhìn ra núi với bàn tròn và ghế đan sợi nhựa giả mây",
+   "license": "cc0",
+   "creator": "Travel Adventures",
+   "source": "stocksnap",
+   "landing": "https://stocksnap.io/photo/balcony-apartment-UM8CIPCXHR",
+   "url": "https://cdn.stocksnap.io/img-thumbs/960w/UM8CIPCXHR.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/hien-go-ban-ghe-go-dem-soc.webp",
+   "alt": "Hiên gỗ ngoài trời với bàn nan gỗ và ghế gỗ có đệm sọc",
+   "license": "pdm",
+   "creator": "evergladesnps",
+   "source": "flickr",
+   "landing": "https://www.flickr.com/photos/56295925@N07/53468120609",
+   "url": "https://live.staticflickr.com/65535/53468120609_430ba81ed5_b.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-bar-lung-nan-hien-go.webp",
+   "alt": "Ghế bar lưng nan đặt cạnh quầy ngoài hiên gỗ",
+   "license": "cc0",
+   "creator": "Nilo Velez",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/616677c584/",
+   "url": "https://pd.w.org/2025/01/616677c5847c5e9b4.94876451-1365x2048.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/san-cafe-ghe-trang-ban-tron.webp",
+   "alt": "Sân quán cafe với bàn tròn chân gang và ghế gỗ uốn sơn trắng",
+   "license": "cc0",
+   "creator": "Mohammed Kateregga",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/75369d1d3c/",
+   "url": "https://pd.w.org/2026/04/75369d1d3c26ab6a4.12095180-2048x1536.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/nha-hang-ban-ghe-go-moc.webp",
+   "alt": "Nhà hàng nội thất gỗ với bàn gỗ và ghế gỗ bọc nệm hoa văn",
+   "license": "pdm",
+   "creator": "YellowstoneNPS",
+   "source": "flickr",
+   "landing": "https://www.flickr.com/photos/80223459@N05/9408598631",
+   "url": "https://live.staticflickr.com/7451/9408598631_8954c9852e_b.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ban-go-dai-ghe-kim-loai.webp",
+   "alt": "Bàn gỗ mặt dài đặt cùng ghế kim loại sơn đen",
+   "license": "cc0",
+   "creator": "Kristin Hardwick",
+   "source": "stocksnap",
+   "landing": "https://stocksnap.io/photo/wood-table-NI939SAQMA",
+   "url": "https://cdn.stocksnap.io/img-thumbs/960w/NI939SAQMA.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/quay-bar-gach-the-ghe-bar.webp",
+   "alt": "Quầy bar ốp gạch thẻ trắng với dãy ghế bar mặt gỗ chân sắt",
+   "license": "cc0",
+   "creator": null,
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/5903531/tall-wooden-chairs-free-public-domain-cc0-photo",
+   "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3B4OTQ2OTg0LWltYWdlLWt3dnVxM2o4LmpwZw.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-go-ban-tron-mat-go.webp",
+   "alt": "Ghế gỗ tự nhiên đặt cạnh bàn tròn mặt gỗ",
+   "license": "cc0",
+   "creator": null,
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/3283396/free-photo-image-coffee-home-minimal-chair",
+   "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdXB3azYxNzE1NTkzLXdpa2ltZWRpYS1pbWFnZS1rb3diZ25wbS5qcGc.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-bang-boc-da-ban-tron-go.webp",
+   "alt": "Ghế băng bọc da dọc tường kết hợp bàn tròn mặt gỗ",
+   "license": "cc0",
+   "creator": "Sabri Tuzcu",
+   "source": "stocksnap",
+   "landing": "https://stocksnap.io/photo/wooden-table-ZJTLF2SGUN",
+   "url": "https://cdn.stocksnap.io/img-thumbs/960w/ZJTLF2SGUN.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/nha-hang-vach-kinh-view-bien.webp",
+   "alt": "Nhà hàng vách kính nhìn ra biển, bàn ghế xếp thành hàng",
+   "license": "cc0",
+   "creator": "Nilo Velez",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/506679562b/",
+   "url": "https://pd.w.org/2025/01/506679562b1763f07.96167985-2048x1365.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/quan-cafe-tuong-da-ban-go-dai.webp",
+   "alt": "Quán cafe tường đá, bàn gỗ dài và ghế gỗ sơn nhiều màu",
+   "license": "cc0",
+   "creator": "Bijay Kumal",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/74069319ca/",
+   "url": "https://pd.w.org/2025/12/74069319cab989cf1.59462109-2048x1536.jpeg",
+   "cropped": false
+  },
+  {
+   "file": "blog/hien-cafe-ghe-nhom-o-du.webp",
+   "alt": "Hiên quán cafe với bàn gỗ, ghế nhôm nan gỗ và ô dù che nắng",
+   "license": "cc0",
+   "creator": "Nilo Velez",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/830679feca/",
+   "url": "https://pd.w.org/2025/02/830679fecad701961.88664964-2048x1365.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/quan-cafe-ghe-go-uon-ban-trang.webp",
+   "alt": "Quán cafe với ghế gỗ uốn và bàn mặt trắng chân gỗ",
+   "license": "cc0",
+   "creator": "Manjil Aryal",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/8236a11dc7/",
+   "url": "https://pd.w.org/2026/05/8236a11dc7a86ae10.27273877-1536x2048.jpeg",
+   "cropped": false
+  },
+  {
+   "file": "blog/sofa-bang-ghe-banh-ban-tron.webp",
+   "alt": "Khu ngồi chờ với sofa băng, ghế bành và bàn tròn thấp",
+   "license": "cc0",
+   "creator": "Wonderlane",
+   "source": "flickr",
+   "landing": "https://www.flickr.com/photos/71401718@N00/5510326235",
+   "url": "https://live.staticflickr.com/5018/5510326235_6e8e0490cf_b.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/san-co-cafe-ban-ghe-o-du.webp",
+   "alt": "Sân cỏ quán cafe với bàn ghế ngoài trời và ô dù",
+   "license": "cc0",
+   "creator": "jasonorozco",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/2836a69519/",
+   "url": "https://pd.w.org/2026/07/2836a695192099c38.99547504-1536x2048.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-bang-chan-kim-loai-duc-mat-go.webp",
+   "alt": "Ghế băng sân vườn chân kim loại đúc hoa văn, mặt nan gỗ",
+   "license": "cc0",
+   "creator": null,
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/6071357/free-public-domain-cc0-photo",
+   "url": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJiYW5rX2dhcmRlbl9iZW5jaF9zaXRfMC1pbWFnZS1reWNpYWVpZy5qcGc.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ghe-bang-kim-loai-duc-co-dien.webp",
+   "alt": "Ghế băng kim loại đúc hoa văn kiểu cổ điển",
+   "license": "cc0",
+   "creator": "themet",
+   "source": "rawpixel",
+   "landing": "https://www.rawpixel.com/image/8026726/garden-bench",
+   "url": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDM4NjQtaW1hZ2UuanBn.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/san-vuon-ban-ghe-sat-uon-o-du.webp",
+   "alt": "Bộ bàn ghế sắt uốn hoa văn dưới ô dù trong sân vườn",
+   "license": "cc0",
+   "creator": "Wonderlane",
+   "source": "flickr",
+   "landing": "https://www.flickr.com/photos/71401718@N00/6056683232",
+   "url": "https://live.staticflickr.com/6187/6056683232_d3acd42948_b.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/sofa-vang-trang-goi-den.webp",
+   "alt": "Sofa văng bọc da trắng với gối đen trên nền tường tối",
+   "license": "pdm",
+   "creator": "Foto Miki Digital",
+   "source": "flickr",
+   "landing": "https://www.flickr.com/photos/96511847@N04/9203005054",
+   "url": "https://live.staticflickr.com/7341/9203005054_569265ff46_b.jpg",
+   "cropped": false
+  },
+  {
+   "file": "blog/ban-go-vuong-ghe-go-uon.webp",
+   "alt": "Bộ bàn gỗ vuông và ghế gỗ uốn cổ điển",
+   "license": "cc0",
+   "creator": "Paal Joachim Romdahl",
+   "source": "wordpress",
+   "landing": "https://wordpress.org/photos/photo/9706376b7b/",
+   "url": "https://pd.w.org/2022/11/9706376b7b3e944b1.51080405-2048x1536.jpg",
+   "cropped": false
+  }
+ ]
+}

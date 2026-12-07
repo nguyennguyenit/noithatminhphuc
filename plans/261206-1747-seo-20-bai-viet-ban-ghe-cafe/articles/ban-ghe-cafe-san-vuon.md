@@ -27,6 +27,8 @@ Sân nhỏ dưới 30 m² hợp bộ 2–4 ghế gọn nhẹ kê sát góc; sân
 
 Bàn ghế cafe sân vườn cần đáp ứng bốn yêu cầu cốt lõi: thiết kế hòa hợp với cảnh quan cây xanh, chất liệu chịu được mưa nắng ngoài trời, kết cấu ngồi thoải mái cho khách lưu lại lâu và trọng lượng hợp lý để nhân viên dễ thu dọn khi thời tiết thay đổi.
 
+![Sân cỏ quán cafe với bàn ghế ngoài trời và ô dù](/images/blog/san-co-cafe-ban-ghe-o-du.webp)
+
 Nền sân thường dốc, lát sỏi hoặc trồng cỏ, lại có gió, lá rụng, nên khung ghế phải vững, bề mặt ít bám bụi, dễ lau. Kiểm tra 4 tiêu chí:
 
 - **Hòa hợp cảnh quan:** Dáng, màu sơn và chất liệu (tự nhiên hoặc giả tự nhiên) ăn nhập với mảng xanh, tiểu cảnh và kiến trúc quán.
@@ -66,6 +68,8 @@ Góc dưới tán cây, cạnh hồ cá hoặc đài phun nước thường đư
 ## 3. Chọn bàn ghế theo phong cách quán cafe sân vườn
 
 Chọn bàn ghế cafe sân vườn theo phong cách đòi hỏi sự thống nhất giữa kiểu dáng khung ghế, chất liệu chủ đạo, bảng màu và phụ kiện đi kèm: phong cách vintage chuộng gỗ mộc ấm áp, Nhật Bản tối giản dùng dáng thấp trên nền sỏi, nhiệt đới hợp giả mây đan và cổ điển châu Âu nổi bật với nhôm đúc hoa văn.
+
+![Bộ bàn ghế sắt uốn hoa văn dưới ô dù trong sân vườn](/images/blog/san-vuon-ban-ghe-sat-uon-o-du.webp)
 
 | Phong cách | Dáng bàn ghế | Chất liệu gợi ý | Màu chủ đạo | Phụ kiện đi kèm |
 |---|---|---|---|---|
@@ -107,6 +111,8 @@ Phong cách này ưu tiên gọn, thoáng, dễ bảo trì: khung nhôm sơn tĩ
 ## 5. Cách bố trí bàn ghế quán cafe sân vườn
 
 Bố trí bàn ghế quán cafe sân vườn hợp lý cần phân vùng ngồi theo từng nhóm khách, giữ khoảng cách giữa hai mép bàn 80–100 cm, lối đi chính rộng 120–150 cm, lựa chọn chân đế tương thích với nền cỏ hoặc sỏi và bổ sung dù che cùng hệ thống đèn cho ca tối.
+
+![Khu sân vườn với giàn hoa gỗ và bàn ghế dài đặt trên bãi cỏ](/images/blog/san-vuon-gian-hoa-ban-ghe-dai.webp)
 
 ### 5.1 Chia vùng ngồi
 
@@ -152,6 +158,8 @@ Mẹo cho đơn đầu tiên: mua đồng bộ các mẫu chính và trích kho�
 ## 7. Chất liệu nào hợp sân vườn?
 
 Năm dòng chất liệu chủ lực cho không gian sân vườn gồm nhôm đúc, nhựa giả mây PE, lưới textilene khung nhôm, gỗ xử lý ngoài trời và sắt sơn tĩnh điện; tùy vào tỷ lệ có mái che và phong cách thiết kế mà bạn chọn vật liệu tối ưu chi phí bảo trì.
+
+![Sân quán cafe với bàn tròn chân gang và ghế gỗ uốn sơn trắng](/images/blog/san-cafe-ghe-trang-ban-tron.webp)
 
 - **Nhôm đúc:** Nhẹ hơn sắt đặc, chống oxy hóa tốt, ít hấp nhiệt, hợp phong cách cổ điển.
 - **Nhựa giả mây (PE/HDPE có phụ gia UV):** Gần gũi tự nhiên, nhẹ, dễ lau, hợp quán nhiệt đới nhưng nên có dù che nắng gắt.

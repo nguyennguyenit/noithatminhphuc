@@ -27,6 +27,8 @@ Khung nhôm sơn tĩnh điện, nhựa giả mây sợi PE nguyên sinh và lư�
 
 Bàn ghế cafe ngoài trời khác bàn ghế trong nhà ở khả năng kháng tia UV, chống thấm, thoát ẩm và chịu kéo dọn hằng ngày, nên phải dùng vật liệu không gỉ mục, mặt ngồi có khe thoát nước và ốc vít inox để không hư sau 1–2 mùa mưa.
 
+![Hiên quán cafe với bàn gỗ, ghế nhôm nan gỗ và ô dù che nắng](/images/blog/hien-cafe-ghe-nhom-o-du.webp)
+
 Ngoài trời, bàn ghế chịu cùng lúc năm tác nhân:
 
 - **Tia UV:** Làm bạc sơn, khiến nhựa kém chất lượng giòn và nứt.
@@ -40,6 +42,8 @@ Vì vậy, bộ đạt chuẩn cần mặt thanh nan hoặc lưới thoát nư�
 ## 2. So sánh 7 chất liệu bàn ghế cafe ngoài trời phổ biến
 
 Trong bảy chất liệu phổ biến hiện nay, khung nhôm sơn tĩnh điện, nhựa giả mây sợi PE nguyên sinh và lưới textilene là nhóm có độ bền thời tiết cân bằng nhất, trong khi nhựa đúc và sắt sơn tĩnh điện phù hợp ngân sách thấp, còn gỗ tự nhiên đòi hỏi có mái che ổn định.
+
+![Ghế camping khung sắt đen bọc lưới, tay vịn gỗ](/images/blog/ghe-camping-luoi-den.webp)
 
 ### 2.1 Nhôm đúc và khung nhôm sơn tĩnh điện
 
@@ -106,6 +110,8 @@ Không có một chất liệu hoàn hảo cho mọi mặt bằng: quán vốn m
 ## 4. Chọn theo vị trí đặt và khí hậu từng miền
 
 Việc chọn bàn ghế cafe cho khu ngoài trời cần bám sát độ che phủ của mặt bằng và đặc thù khí hậu từng miền: khu vỉa hè ưu tiên gọn nhẹ dễ cất, sân nắng trực tiếp cần vật liệu tản nhiệt và chống UV, còn vùng nồm ẩm hoặc ven biển phải tránh vật liệu hút ẩm và dễ gỉ.
+
+![Bộ ghế xếp bọc lưới tay gỗ và bàn sắt đột lỗ](/images/blog/bo-ghe-xep-luoi-ban-sat.webp)
 
 ### 4.1 Vỉa hè, trước cửa quán
 

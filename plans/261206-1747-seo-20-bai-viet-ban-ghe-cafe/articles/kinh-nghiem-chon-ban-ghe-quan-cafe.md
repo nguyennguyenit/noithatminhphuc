@@ -25,6 +25,8 @@ updatedAt: "2026-12-06"
 
 Để chọn đúng bàn ghế quán cafe, chủ quán cần xác định trước mô hình kinh doanh, nhóm khách hàng chính, thời gian ngồi trung bình và vị trí đặt bàn, vì cùng một diện tích nhưng quán take-away, cafe vỉa hè và quán làm việc đòi hỏi cấu hình bàn ghế hoàn toàn khác nhau.
 
+![Quán cafe tường đá, bàn gỗ dài và ghế gỗ sơn nhiều màu](/images/blog/quan-cafe-tuong-da-ban-go-dai.webp)
+
 Hãy trả lời bốn câu hỏi: khách chính là học sinh – sinh viên, dân văn phòng, gia đình hay khách du lịch; ngồi trung bình bao lâu; đi một mình hay theo nhóm; phục vụ trong nhà, ngoài trời hay cả hai. Câu trả lời sẽ khóa khung kiểu dáng và độ êm cần thiết. Theo phân khúc, **cách chọn bàn ghế cafe** cũng tách rõ:
 
 - **Bình dân, luân chuyển nhanh:** Ghế thấp, ghế nhựa hoặc ghế xếp gọn nhẹ, dễ thu dọn.
@@ -90,6 +92,8 @@ Xét **tổng chi phí sở hữu (TCO)**, mua rẻ sai chỗ dễ tốn gấp �
 
 Nguyên tắc chọn chất liệu là dựa vào vị trí đặt thực tế thay vì chỉ nhìn ảnh mẫu: không gian máy lạnh dùng tốt gỗ, kim loại hoặc nệm vải, còn khu ngoài trời nên ưu tiên nhựa chống tia UV, nhựa giả mây khung chuẩn hoặc nhôm đúc để hạn chế hư hỏng sớm.
 
+![Ghế xếp khung sắt đen lưng lưới, tay vịn gỗ](/images/blog/ghe-xep-khung-sat-tay-go.webp)
+
 Trong phòng máy lạnh, có thể chọn gỗ tự nhiên, gỗ công nghiệp, kim loại sơn tĩnh điện hoặc nệm vải, miễn bề mặt dễ lau vết cà phê. Khi **chọn bàn ghế cafe ngoài trời** hoặc khu có nắng hắt, mưa tạt, gỗ chỉ nên dùng khi đã xử lý chịu ẩm và chủ quán chấp nhận bảo dưỡng định kỳ.
 
 | Chất liệu | Ưu điểm | Nhược điểm / lưu ý | Hợp với khu vực | Mức bảo dưỡng |
@@ -107,6 +111,8 @@ Gam trung tính (kem, xám, nâu, đen, xanh rêu) dễ phối, ít lỗi mốt;
 ## Bước 5 — Kiểm tra chất lượng trước khi chốt
 
 Trước khi chốt đơn bàn ghế số lượng lớn, chủ quán cần trực tiếp ngồi thử để đánh giá độ thoải mái thực tế, kiểm tra mối hàn, lớp sơn, độ cân bằng chân ghế, độ căng sợi đan và xác nhận sẵn nguồn phụ kiện thay thế như nút chân cao su hoặc nệm rời.
+
+![Cận cảnh mặt bàn sắt cắt CNC đột lỗ sơn đen](/images/blog/mat-ban-sat-cnc-dot-lo.webp)
 
 ### Ngồi thử, đừng chọn qua ảnh
 

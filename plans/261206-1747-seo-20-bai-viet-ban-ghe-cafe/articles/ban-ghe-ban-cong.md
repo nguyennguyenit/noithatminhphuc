@@ -41,6 +41,8 @@ Bảng ước tính từ kích thước phổ biến: ghế gọn rộng khoản
 
 Tùy mục đích uống cà phê sáng, làm việc, đọc sách hay tiếp khách trên sân thượng, bạn có thể chọn một trong sáu kiểu bố trí phổ biến dưới đây.
 
+![Bàn trà chanh mặt tròn khung sắt sơn vàng cạnh ghế xếp inox](/images/blog/ban-tra-chanh-tron-vang.webp)
+
 ### Bộ bàn trà 2 ghế (bistro) cho ban công nhỏ
 
 Bàn tròn hoặc vuông cạnh 40–60 cm với hai ghế gọn là lựa chọn kinh điển cho góc **bàn ghế ban công nhỏ đẹp**, giữ ban công sâu 1–1,4 m thoáng mắt, đủ chỗ hai tách cà phê và vài chậu cây. Bộ bistro mini tham khảo 2026 khoảng 0,55–1,3 triệu đồng.
@@ -68,6 +70,8 @@ Bàn tròn khoảng 60 cm cao 75 cm (có mẫu kèm 4 ghế nhưng 4 người ng
 ## Chất liệu bàn ghế ban công: chọn theo có mái che hay không
 
 Độ bền của **bàn ghế ban công ngoài trời** phụ thuộc trực tiếp vào việc ban công có mái che chắn nắng mưa hay phơi lộ thiên hoàn toàn. Không mái che thì ưu tiên nhôm đúc, nhựa giả mây sợi kháng UV, dây dù hoặc lưới textilene; gỗ và mây tự nhiên chỉ bền dưới mái che kín.
+
+![Bàn gỗ nan và ghế gỗ đặt ở ban công vách kính](/images/blog/ban-cong-ban-go-ghe-go.webp)
 
 | Chất liệu | Ban công không mái che | Có mái che | Độ bền nắng/mưa | Bảo dưỡng | Trọng lượng | Mức giá (tham khảo 2026) |
 |---|---|---|---|---|---|---|
@@ -127,6 +131,8 @@ Nếu tòa nhà cho phép, thêm thảm ngoài trời, đèn dây, chậu cây t
 ## Bàn ghế ban công cho quán cafe, homestay
 
 Chủ quán cafe và homestay cần ưu tiên các mẫu chịu nắng mưa tốt, dễ lau khô sau mưa, xếp chồng được và tính đủ lối đi phục vụ (tối thiểu khoảng 60 cm, mép bàn cách nhau 80–100 cm nếu đủ chỗ).
+
+![Ghế xếp khung sắt đen lưng lưới, tay vịn gỗ](/images/blog/ghe-xep-khung-sat-tay-go.webp)
 
 Ví dụ ban công quán tầng hai sâu 1,4 m, dài 4,5 m: mỗi bộ bistro 2 ghế kèm bàn 40–50 cm kê dọc tốn khoảng 1,5 m chiều dài, nên đặt được khoảng 2–3 bộ (4–6 chỗ). Ghế kê dọc chỉ chiếm khoảng 50 cm chiều sâu, phần còn lại khoảng 80–90 cm làm lối phục vụ dọc cửa ra vào; nếu khách thấy chật khi kéo ghế, bớt xuống 2 bộ.
 

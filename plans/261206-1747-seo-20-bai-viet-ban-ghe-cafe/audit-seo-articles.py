@@ -108,7 +108,14 @@ def audit(path: Path) -> dict:
     else:
         density = 0
 
-    links = re.findall(r"\]\(([^)]+)\)", body)
+    # Ảnh ![alt](/images/blog/x.webp) không phải link; kiểm tra riêng: có alt và file có trong images/blog/
+    images = re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", body)
+    for alt, src in images:
+        if not alt.strip():
+            issues.append(f"ảnh thiếu alt: {src}")
+        if not (src.startswith("/images/blog/") and (ROOT / "images" / "blog" / Path(src).name).exists()):
+            issues.append(f"ảnh không có trong images/blog/: {src}")
+    links = re.findall(r"(?<!!)\[[^\]]*\]\(([^)]+)\)", body)
     internal = [l for l in links if l.startswith("/")]
     external = [l for l in links if not l.startswith("/")]
     bad = [l for l in internal if l.rstrip("/") not in VALID_PATHS]

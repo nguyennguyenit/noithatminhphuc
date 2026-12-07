@@ -39,6 +39,8 @@ Vì vậy, ghế trong hệ thống [bàn ghế cafe](/blog/ban-ghe-cafe) thông
 
 Để vận hành trơn tru ngoài lề đường, bàn ghế cần đáp ứng sáu tiêu chí cốt lõi: khung chống chịu mưa nắng, cơ chế xếp gọn nhanh, trọng lượng nhẹ nhưng vững chãi, chân đứng chắc trên nền gạch gồ ghề, bề mặt dễ lau bụi và kích thước nhỏ gọn.
 
+![Bộ bàn ghế xếp nan sắt sơn đen đặt trên vỉa hè](/images/blog/bo-ban-ghe-xep-nan-sat-den.webp)
+
 ### Chịu mưa nắng, khói bụi
 
 Chọn khung sắt, inox sơn tĩnh điện, lưới Textilene hoặc nhựa PP chống UV; gỗ phải sơn PU kỹ và lau khô sau mưa. Tránh nệm vải cotton thấm nước, khung sơn mỏng dễ gỉ, nhựa tái chế mỏng giòn gãy. Mặt ghế kim loại dưới nắng trưa rất nóng, nên có dù che hoặc dùng ghế lưới, mặt gỗ.
@@ -66,6 +68,8 @@ Bộ thấp phổ biến cho vỉa hè là bàn cao 50–55 cm với ghế cao 3
 ## Các mẫu bàn ghế cafe vỉa hè được dùng nhiều nhất
 
 Bảy nhóm mẫu thường gặp năm 2026 đều chịu được thời tiết ngoài trời và thu dọn nhanh, giá tham khảo từ khoảng 95.000đ cho một bàn trà chanh đến 2.000.000đ cho một bộ bàn ghế xếp đồng bộ (chưa gồm dù che); giá từng nhóm xem bảng cuối mục.
+
+![Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng trên vỉa hè](/images/blog/bo-ban-ghe-kim-cuong-vang.webp)
 
 ### Ghế xếp lưới khung sắt hoặc inox
 

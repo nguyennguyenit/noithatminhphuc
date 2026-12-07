@@ -108,6 +108,8 @@ Checklist 6 bước trước khi chốt đơn (không dùng lửa đốt thử s
 
 Việc chọn mẫu bàn ghế nhựa giả mây cần bám sát đặc thù từng khu vực sử dụng: quán cafe ưu tiên ghế đan khít dễ vệ sinh và xếp chồng được, ban công hợp bộ bàn nhỏ gọn hoặc ghế trứng thư giãn, còn sân vườn và hồ bơi phù hợp sofa mây nhựa hay bộ bàn ăn 6–8 người.
 
+![Ban công nhìn ra núi với bàn tròn và ghế đan sợi nhựa giả mây](/images/blog/ban-cong-ghe-gia-may-ban-tron.webp)
+
 ### Cho quán cafe
 
 Quán đông khách nên chọn **ghế giả mây quán cafe** có hoặc không tay, đan khít để ít đọng vụn và lau nhanh giữa các lượt; quán vỉa hè hay phải dọn mỗi tối nên chọn mẫu xếp chồng được. Cấu hình bàn đôi phổ biến là bàn tròn 60–70 cm với 2 ghế khung sắt hoặc nhôm sơn tĩnh điện. Khu quầy hoặc dãy bàn cao nhìn ra phố có thể thêm [ghế quầy bar](/blog/ghe-quay-bar) đan giả mây cho đồng bộ.

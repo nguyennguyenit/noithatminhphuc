@@ -56,6 +56,8 @@ Quán phong cách châu Âu, lounge thường dùng bàn 73–75 cm, ghế 44–
 
 Chiều cao bàn cafe cho nhóm khách từ 2 đến 10 người đều giữ ở mức phổ biến 72–75 cm, còn đường kính hoặc chiều dài và chiều rộng mặt bàn sẽ mở rộng tương ứng theo số lượng chỗ ngồi và kiểu dáng tròn, vuông hoặc chữ nhật.
 
+![Quán cafe với ghế gỗ uốn và bàn mặt trắng chân gỗ](/images/blog/quan-cafe-ghe-go-uon-ban-trang.webp)
+
 | Số người | Tròn (đường kính) | Vuông | Chữ nhật | Ghi chú |
 |---|---|---|---|---|
 | 2 người | D50–70 cm (phổ biến D60) | 50×50–70×70 cm (phổ biến 60×60) | 60×80 hoặc 50×90 cm | Quán dưới 40–50 m² ưu tiên D60 hoặc 60×60 cm |
@@ -81,6 +83,8 @@ Bạn có thể [xem bàn ghế cafe theo kích thước](/san-pham) để đố
 
 **Kích thước ghế cafe** chuẩn có chiều cao mặt ngồi 42–46 cm (phổ biến 43–45 cm), chiều rộng mặt ngồi lọt lòng 40–45 cm (phủ bì 40–50 cm), chiều sâu mặt ngồi lọt lòng 36–45 cm (phủ bì 45–55 cm) và tổng chiều cao lưng ghế khoảng 75–90 cm tùy kiểu tựa lưng.
 
+![Ghế đẩu mặt nhựa chân gỗ đặt sát tường đỏ](/images/blog/ghe-dau-chan-go-tuong-do.webp)
+
 - **Ghế không tay:** Phủ bì bám sát khoảng 40–50 cm rộng, 45–55 cm sâu, dễ đẩy sát gầm bàn khi dọn quán.
 - **Ghế có tay / ghế bành:** Rộng phủ bì lớn hơn đáng kể (tham khảo khoảng 52–60 cm tùy mẫu, không có chuẩn chung), nên đo thực tế từng mẫu.
 
@@ -89,6 +93,8 @@ Lỗi hay gặp nhất là tay vịn không lọt gầm bàn: tay ghế vướng
 ## 5. Kích thước bàn thấp, bàn sofa và bàn bệt
 
 Nhóm bàn thấp gồm ba loại khác nhau về công năng: bàn sofa cao 30–45 cm cho sofa thư giãn, bàn bệt chân cao 25–30 cm cho khu ngồi sàn có nệm, và bộ bàn ghế thấp kiểu quán cóc, vỉa hè với bàn 50–55 cm, ghế 30–36 cm.
+
+![Ghế lò xo thấp khung sắt đen lưng lưới cạnh bàn tròn](/images/blog/ghe-lo-xo-thap-luoi-den.webp)
 
 ### Bàn sofa (bàn trà thấp)
 
@@ -107,6 +113,8 @@ Bộ thấp không theo quy tắc chênh 27–30 cm: lấy 50–55 cm trừ 30�
 ## 6. Kích thước bàn bar và ghế bar
 
 Với bàn bar và ghế bar, mặt quầy thường cao hơn mặt ngồi khoảng 25–30 cm; cặp phổ biến nhất là quầy bar tiêu chuẩn cao 100–105 cm kết hợp cùng **chiều cao ghế bar** 70–75 cm và dành khoảng 60–75 cm chiều dài quầy cho mỗi chỗ ngồi.
+
+![Ghế bar chân sắt mặt gỗ nhiều chiều cao, có và không tựa lưng](/images/blog/ghe-bar-mat-go-chan-sat.webp)
 
 | Loại quầy bar | Cao quầy (bàn bar) | Cao mặt ngồi ghế bar | Chiều dài mỗi chỗ ngồi |
 |---|---|---|---|

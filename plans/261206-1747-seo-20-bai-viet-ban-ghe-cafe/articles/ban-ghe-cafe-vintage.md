@@ -27,6 +27,8 @@ Bài viết giúp phân biệt các phong cách gần nhau, chọn chất liệu
 
 Bàn ghế cafe vintage là dòng nội thất lấy cảm hứng từ đồ dùng thập niên 1920–1990, nổi bật với chân tiện, lưng tựa uốn cong nhẹ, tông gỗ trầm hoặc lớp sơn đánh màu cũ và vật liệu bọc da nâu, nhung, nỉ mang lại cảm giác ấm áp, có câu chuyện cho không gian quán.
 
+![Quán cafe phong cách vintage với ghế gỗ cổ, đèn chùm và kệ đồ xưa](/images/blog/quan-cafe-vintage-ghe-go-co.webp)
+
 Tùy nguồn, vintage được hiểu là giai đoạn 1920–1980 hoặc 1970–1990. Có 5 dấu hiệu nhận diện:
 
 - **Chân bàn ghế:** Chân tiện tròn, chân choãi hoặc vót thon thay vì chân hộp vuông thô.
@@ -54,6 +56,8 @@ Có thể phối nhẹ rustic hoặc industrial ở quầy pha chế, nhưng nê
 ## 3. Các loại bàn ghế cafe vintage theo chất liệu
 
 Chất liệu phổ biến nhất cho **bàn ghế cafe vintage** là gỗ tự nhiên như thông hoặc sồi, kết hợp cùng sắt sơn tĩnh điện, mây tre, nhựa giả mây và sofa khung gỗ bọc da nâu hoặc nhung để vừa giữ chất hoài cổ vừa đáp ứng từng khu vực trong nhà lẫn ngoài trời.
+
+![Bộ bàn gỗ vuông và ghế gỗ uốn cổ điển](/images/blog/ban-go-vuong-ghe-go-uon.webp)
 
 ### 3.1 Gỗ tự nhiên (thông, sồi, cao su, hương)
 
@@ -105,6 +109,8 @@ Chi tiết thông số xem bài [kích thước bàn ghế cafe](/blog/kich-thuo
 ## 6. Gợi ý setup quán cafe vintage đồng bộ
 
 Để setup quán cafe vintage đồng bộ và kiểm soát chi phí, chủ quán nên chọn 1–2 mẫu bàn ghế điểm nhấn cho góc đẹp nhất, dùng mẫu cơ bản cùng tông cho phần diện tích còn lại, đồng thời phối hợp ánh sáng vàng dịu, decor tiết chế và âm nhạc nhẹ nhàng.
+
+![Góc quán cafe ghế bành bọc nhung, đèn mây và cửa kính nhìn ra vườn](/images/blog/quan-cafe-ghe-banh-boc-nhung.webp)
 
 ### 6.1 Bố cục và tỷ lệ phối mẫu
 

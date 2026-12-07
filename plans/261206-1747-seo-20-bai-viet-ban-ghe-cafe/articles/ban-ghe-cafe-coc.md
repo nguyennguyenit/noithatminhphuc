@@ -39,6 +39,8 @@ Bình dân không có nghĩa là sơ sài: ghế ọp ẹp, rung lắc, bạc m�
 
 Kích thước bàn ghế cafe cóc chuẩn gồm bàn cao 50–55 cm với mặt rộng 40–50 cm hoặc 40x60 cm, kết hợp cùng ghế cao 30–36 cm, tạo khoảng chênh 15–25 cm, gọn hơn bộ cao thông thường nên hợp không gian hẹp.
 
+![Bàn trà chanh mặt tròn khung sắt sơn vàng cạnh ghế xếp inox](/images/blog/ban-tra-chanh-tron-vang.webp)
+
 So với bộ cao chuẩn (bàn 72–75 cm, ghế 42–46 cm), bộ thấp hạ khoảng 20 cm ở bàn và 10 cm ở ghế. Độ chênh 15–25 cm là con số tự tính từ thông số các nhà bán, không phải chuẩn công bố, nhưng đủ để đặt ly mà không phải với tay hay cấn đùi.
 
 Mặt ghế thấp 30 cm rất gọn nhưng có thể gây mỏi gối, lưng cho khách lớn tuổi hoặc người cao nếu ngồi lâu; nên xen kẽ một phần ghế xếp lưng cao hoặc ghế lò xo có tay vịn. Đối chiếu thêm ở bài [kích thước bàn ghế cafe](/blog/kich-thuoc-ban-ghe-cafe) khi phối nhiều khu ngồi.
@@ -54,6 +56,8 @@ Mặt ghế thấp 30 cm rất gọn nhưng có thể gây mỏi gối, lưng ch
 ## 3. 7 nhóm mẫu bàn ghế cafe cóc phổ biến
 
 Thị trường bàn ghế cafe cóc hiện chia thành 7 nhóm mẫu chính gồm đôn gỗ bàn thấp, ghế nhựa lùn, ghế xếp lưới, ghế xếp lò xo, ghế sắt lá CNC, bộ gỗ gấp gọn và bàn trà chanh ghế câu cá với mức giá tham khảo 2026 từ khoảng 95.000đ đến 1.100.000đ (chi tiết giá từng nhóm xem bảng cuối mục).
+
+![Bộ bàn ghế xếp sắt đột lỗ kim cương màu đen](/images/blog/bo-ban-ghe-kim-cuong-den.webp)
 
 ### 3.1 Ghế đôn gỗ kết hợp bàn thấp chân sắt mặt gỗ
 

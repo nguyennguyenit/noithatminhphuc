@@ -30,6 +30,8 @@ Trong tổng thể [bàn ghế cafe](/blog/ban-ghe-cafe) của một quán, sofa
 
 Chọn đúng sofa cafe bắt đầu từ việc phân biệt hai kiểu ngồi chính là sofa thư giãn đi cùng bàn trà thấp 30–45 cm và sofa băng/booth đi cùng bàn cao 72–75 cm, vì chọn lệch độ cao sẽ khiến khách mỏi lưng hoặc khó ăn uống, làm việc.
 
+![Ghế băng bọc da dọc tường kết hợp bàn tròn mặt gỗ](/images/blog/ghe-bang-boc-da-ban-tron-go.webp)
+
 ### Sofa thư giãn đi với bàn trà thấp
 
 Lòng ghế sâu, đệm êm, lưng hơi ngả để khách tựa nhiều giờ; hợp cafe sách, cafe chill, góc chờ hoặc sân thượng.
@@ -41,6 +43,8 @@ Kiểu này cho tư thế ngồi thẳng để dùng laptop hay ăn nhẹ, mặt
 ## 3. Các loại sofa cafe theo kiểu dáng
 
 Các loại sofa cafe phổ biến gồm sofa đơn, sofa đôi, sofa băng dài, sofa góc chữ L, đôn không tựa và băng ghế đóng theo tường, mỗi kiểu phục vụ một nhóm khách và kết cấu mặt bằng riêng để tránh lãng phí diện tích. Kích thước từng loại xem ở bảng mục 4.
+
+![Sofa văng bọc da trắng với gối đen trên nền tường tối](/images/blog/sofa-vang-trang-goi-den.webp)
 
 - **Sofa đơn:** Lưng cao khoảng 80 cm, gọn nhẹ, dễ dịch chuyển và ghép cụm; hợp khách đi 1–2 người hoặc mặt bằng nhỏ.
 - **Sofa đôi:** Thường dài khoảng 120 cm (mẫu dáng gọn 80–100 cm); dùng cho cặp đôi hoặc ghép đối diện thành bàn 4 người.
@@ -97,6 +101,8 @@ Ban công, sân vườn không có mái che kín nên dùng khung nhôm hoặc s
 
 Không có một mẫu sofa cafe dùng chung cho mọi không gian, mà chủ quán cần phối kiểu dáng, độ cao bàn và chất liệu theo đúng mô hình phục vụ như cafe sách, quán làm việc, trà sữa, sân thượng hay phong cách Vintage và Indochine.
 
+![Góc quán cafe với sofa góc bọc nệm và bàn tròn mặt đá](/images/blog/sofa-goc-cafe-ban-tron.webp)
+
 - **Cafe sách, cafe chill:** Sofa thư giãn với bàn trà thấp, bọc nỉ hoặc vải màu ấm.
 - **Cafe làm việc, học nhóm:** Băng ghế hoặc booth với bàn 72–75 cm gần ổ điện; bọc da hoặc simili để lau nhanh vết cà phê.
 - **Trà sữa, khách trẻ:** Sofa đơn, sofa đôi màu nổi bật, simili chống bẩn.
@@ -108,6 +114,8 @@ Tông đen, ghi, xám, nâu đất dễ phối với bàn gỗ hoặc sắt có 
 ## 7. Bố trí sofa trong quán để không tốn diện tích
 
 Bố trí sofa cafe hiệu quả là ưu tiên đặt tại các vị trí đẹp như cạnh cửa sổ, góc chết hoặc sát tường và chỉ dành khoảng 20–40% số chỗ cho sofa (gợi ý), phần mặt bằng còn lại dùng ghế rời để giữ mật độ 1,1–1,5 m²/khách.
+
+![Khu ngồi chờ với sofa băng, ghế bành và bàn tròn thấp](/images/blog/sofa-bang-ghe-banh-ban-tron.webp)
 
 Một bàn 4 ghế rời đã cần khoảng 1,9×1,9 m (khoảng 3,6 m²) tính cả chỗ kéo ghế; cụm sofa cùng số khách còn chiếm nhiều hơn vì ghế sâu, khó dịch chuyển.
 

@@ -41,6 +41,8 @@ Trên thị trường tháng 12/2026, **bàn ghế cafe giá rẻ** thường đ
 
 Năm nhóm phổ biến năm 2026 gồm ghế xếp sắt hoặc lưới, ghế nhựa đúc, ghế sắt đơn giản, ghế gỗ công nghiệp hoặc gỗ xếp và bàn gấp gọn, giá tham khảo từ 95.000đ đến 900.000đ mỗi món tùy mô hình quán.
 
+![Bộ bàn ghế xếp nan sắt sơn đen đặt trên vỉa hè](/images/blog/bo-ban-ghe-xep-nan-sat-den.webp)
+
 ### Ghế xếp sắt, inox, lưới (115.000–300.000đ)
 
 Đây là nhóm **ghế cafe giá rẻ** nhất, nhẹ, gập nhanh, hợp quán vỉa hè, quán cóc dọn hàng mỗi tối; bản lưới Textilene thoáng lưng, không thấm nước. Mặt ngồi thấp, hẹp nên ngồi lâu không êm, điểm yếu là bản lề và đinh tán: khi mua dòng [bàn ghế cafe xếp gọn](/blog/ban-ghe-cafe-xep-gon), hãy gập mở nhiều lần để thử độ rơ của chốt.
@@ -64,6 +66,8 @@ Ngoài bàn trà chanh và bàn gấp gọn trong bảng giá, bàn cafe xếp d
 ## Ba combo bàn ghế cafe giá rẻ theo ngân sách
 
 Chủ quán có thể chia ngân sách năm 2026 theo ba mức combo: bộ thấp xếp gọn 330.000–1.350.000đ/bộ cho quán vỉa hè, bộ 1 bàn 2 ghế phổ thông 1,1–2,3 triệu/bộ cho quán nhỏ trong nhà và phối khu chính tầm trung 2,85–4,5 triệu/bộ với khu phụ.
+
+![Bộ bàn ghế xếp sắt đột lỗ kim cương màu đen](/images/blog/bo-ban-ghe-kim-cuong-den.webp)
 
 Công thức dự toán: **Tổng ngân sách bàn ghế = (Số bộ × Giá bộ) + Dự phòng (1–2 bộ) + Phí vận chuyển**.
 

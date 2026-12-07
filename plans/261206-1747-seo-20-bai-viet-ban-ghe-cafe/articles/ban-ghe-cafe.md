@@ -25,6 +25,8 @@ Chọn đúng **bàn ghế cafe** nghĩa là khớp đồng thời 4 yếu tố:
 
 Bàn ghế là thứ khách tiếp xúc lâu nhất ở quán, nên quyết định trực tiếp cảm giác thoải mái, thời lượng ngồi, tần suất chụp ảnh check-in, số chỗ ngồi trên mỗi mét vuông và tốc độ xoay vòng bàn giờ cao điểm. Chọn sai kiểu ghế có thể kéo doanh thu xuống ngay cả khi đồ uống ngon:
 
+![Quán cafe tường đá, bàn gỗ dài và ghế gỗ sơn nhiều màu](/images/blog/quan-cafe-tuong-da-ban-go-dai.webp)
+
 - **Hành vi khách:** Ghế thấp, không tựa, mặt ngồi cứng hợp khách uống nhanh, tăng vòng quay bàn ở quán bình dân; ghế tựa, đệm êm cùng mặt bàn rộng giữ chân nhóm khách làm việc, học tập gọi thêm món.
 - **Công suất mặt bằng:** Bàn quá to làm quán chật, mất lối đi; bàn ghế nhỏ gọn, đồng bộ tối ưu số chỗ mà vẫn thoáng.
 - **Dòng vốn:** Theo ước tính của một số nhà cung cấp, nội thất chiếm khoảng 30–40% vốn mở quán và bàn ghế chiếm khoảng 40–60% ngân sách nội thất (hai cách tính khác nhau, chỉ nên xem là tham khảo). Loại kém bền phải thay sớm sẽ đội chi phí vận hành.
@@ -32,6 +34,8 @@ Bàn ghế là thứ khách tiếp xúc lâu nhất ở quán, nên quyết đ�
 ## 2. Phân loại bàn ghế cafe theo chất liệu
 
 Mỗi chất liệu mạnh ở một môi trường riêng, khác nhau về khả năng chịu nắng mưa, độ ẩm, tần suất lau dọn và mức đầu tư; hãy đối chiếu nơi đặt bàn thực tế với bảng so sánh cuối mục (giá từng loại xem bảng ở mục 5).
+
+![Bộ ghế xếp bọc lưới tay gỗ và bàn sắt đột lỗ](/images/blog/bo-ghe-xep-luoi-ban-sat.webp)
 
 ### 2.1 Bàn ghế cafe gỗ
 
@@ -66,6 +70,8 @@ Nhôm đúc nhẹ hơn sắt, không gỉ, hoa văn cổ điển, bền ngoài t
 ## 3. Chọn bàn ghế cafe theo mô hình quán
 
 Quán cóc vỉa hè và quán máy lạnh phục vụ dân văn phòng cần hai loại bàn ghế khác hẳn về chiều cao, độ êm và khả năng thu dọn; chọn theo mô hình kinh doanh giúp tránh cảnh bàn ghế đẹp nhưng lệch thói quen tệp khách chính.
+
+![Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng trên vỉa hè](/images/blog/bo-ban-ghe-kim-cuong-vang.webp)
 
 ### 3.1 Quán cafe cóc
 

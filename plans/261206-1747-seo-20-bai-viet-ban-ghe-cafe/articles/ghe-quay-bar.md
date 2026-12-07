@@ -24,6 +24,8 @@ updatedAt: "2026-12-06"
 
 Chiều cao ghế quầy bar chuẩn được tính bằng cách lấy chiều cao mặt trên của quầy trừ đi 25–30 cm khoảng hở cho đùi và đầu gối, giúp người ngồi tựa khuỷu tay thoải mái mà không bị gù lưng hay chạm gối vào gầm quầy.
 
+![Quầy bar ốp gạch thẻ trắng với dãy ghế bar mặt gỗ chân sắt](/images/blog/quay-bar-gach-the-ghe-bar.webp)
+
 Mẫu làm sẵn thường có hai cỡ mặt ngồi: 65 cm (quầy thấp, đảo bếp) và 75 cm (quầy bar). Ghế không nên cao quá 85 cm vì khó leo, kém vững.
 
 | Chiều cao mặt quầy | Chiều cao mặt ngồi nên chọn | Loại quầy thường gặp |
@@ -68,6 +70,8 @@ Cần tính thêm hai yếu tố hay bị bỏ qua khi thi công:
 ## Có những loại ghế quầy bar nào?
 
 Thị trường ghế quầy bar hiện được phân loại theo 3 tiêu chí chính: kiểu lưng tựa (không tựa, tựa thấp, tựa cao, có tay), cơ cấu chân (cố định, nâng hạ ben hơi, xoay 360°, có bánh xe) và 6 nhóm vật liệu phổ biến gồm gỗ, sắt sơn tĩnh điện, inox/thép mạ crom, nhựa PP/nhựa đúc, mây/nhựa giả mây và bọc nệm.
+
+![Ghế bar chân sắt mặt gỗ nhiều chiều cao, có và không tựa lưng](/images/blog/ghe-bar-mat-go-chan-sat.webp)
 
 ### Theo lưng tựa: không tựa, tựa thấp, tựa cao, có tay
 
@@ -120,6 +124,8 @@ Ví dụ quầy 3 m cần 4 ghế, thêm 1 dự phòng (5 chiếc): dòng bình 
 ## Chọn ghế quầy bar theo không gian sử dụng
 
 Chọn ghế quầy bar hiệu quả nhất là dựa vào chiều cao quầy thực tế, thời gian ngồi trung bình của người dùng và điều kiện độ ẩm tại vị trí đặt ghế, thay vì chỉ chọn theo mẫu đẹp trên ảnh.
+
+![Ghế bar lưng nan đặt cạnh quầy ngoài hiên gỗ](/images/blog/ghe-bar-lung-nan-hien-go.webp)
 
 ### Quầy pha chế, quầy giao nước quán cafe
 

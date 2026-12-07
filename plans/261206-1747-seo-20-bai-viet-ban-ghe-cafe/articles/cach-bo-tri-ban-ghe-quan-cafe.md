@@ -32,6 +32,8 @@ Trước khi chọn kiểu dáng nội thất, hãy chốt ba thông số: lối
 
 Các khoảng cách khuyến nghị trong quán cafe gồm lối đi chính 120–150 cm, lối đi phụ 80–100 cm, khoảng cách hai bàn 80–100 cm và không gian sau quầy từ 100 cm trở lên. Bảng dưới tổng hợp từ tài liệu thiết kế quán cafe – nhà hàng, cập nhật năm 2026; cần đo thực tế để điều chỉnh trong các khoảng này.
 
+![Quán cafe vách kính lớn, bàn vuông và ghế xếp theo hàng](/images/blog/quan-cafe-vach-kinh-ban-ghe.webp)
+
 | Hạng mục | Khoảng khuyến nghị | Ghi chú áp dụng |
 |---|---|---|
 | Lối đi chính (cửa → quầy → WC) | 120–150 cm | Trục qua lại nhiều nhất |
@@ -82,6 +84,8 @@ Dọc tường hẹp, cửa kính, [ghế quầy bar](/blog/ghe-quay-bar) (50–
 
 Cách bố trí bàn ghế quán cafe cần điều chỉnh linh hoạt theo từng cỡ diện tích từ 30 m², 50 m², 100 m² đến dạng nhà ống hẹp ngang 4–5 m. Các phương án dưới đây mang tính minh họa dựa trên số đo tham khảo; khi triển khai cần đo thực tế cột chịu lực, hộp kỹ thuật, cửa ra vào và khu vệ sinh.
 
+![Bộ bàn ghế xếp sắt đột lỗ kim cương màu đen](/images/blog/bo-ban-ghe-kim-cuong-den.webp)
+
 | Diện tích | Khu ngồi ước tính | Số chỗ tham khảo | Cơ cấu bàn gợi ý | Ghi chú |
 |---|---|---|---|---|
 | 30 m² | ~18 m² | 12–15 chỗ | 4 bàn 2 + 1 bàn 4 + 3 ghế quầy | Ghế không tay, quầy sát cửa |
@@ -110,6 +114,8 @@ Theo chiều dài, mỗi bàn 2 người sát tường chiếm khoảng 120–14
 ## 6. Nguyên tắc chọn vị trí để khách ngồi lâu và quay lại
 
 Một mặt bằng giữ được khách ngồi lâu cần sạch trục lưu thông, chia bàn thành từng cụm nhỏ thay vì rải đều và đặt các vị trí làm việc xa nguồn ồn. Khi có điểm tựa lưng và không bị người qua lại va chạm, khách thường ngồi lâu hơn và dễ quay lại hơn.
+
+![Nhà hàng vách kính nhìn ra biển, bàn ghế xếp thành hàng](/images/blog/nha-hang-vach-kinh-view-bien.webp)
 
 ### 6.1. Giữ trục lưu thông sạch
 
@@ -143,6 +149,8 @@ Có thể phối màu theo tỉ lệ 60-30-10: 60% màu nền, 30% màu phụ �
 ## 7. Bố trí khu ngoài trời, vỉa hè, sân vườn
 
 Bố trí khu ngoài trời hợp lý có thể giúp quán tăng thêm 20–40% sức chứa hiệu dụng vào mùa khô, với điều kiện chọn bàn ghế chịu nắng mưa và giữ mật độ thoáng từ 1,5 m²/khách trở lên. Dù vậy, phần không gian mở vẫn phải chừa lối đi bộ công cộng đúng quy định và dễ thu dọn cuối ngày.
+
+![Bộ bàn ghế xếp sắt đột lỗ kim cương màu vàng trên vỉa hè](/images/blog/bo-ban-ghe-kim-cuong-vang.webp)
 
 Vỉa hè trước mặt tiền cần chừa lề cho người đi bộ theo quy định địa phương, ưu tiên [bàn ghế cafe xếp gọn](/blog/ban-ghe-cafe-xep-gon) hoặc ghế xếp chồng để thu nhanh khi mưa, hết giờ bán. Quán có sân rộng nên đặt [bàn ghế cafe sân vườn](/blog/ban-ghe-cafe-san-vuon) thành từng cụm dưới tán cây hoặc ô dù lớn; lối đi giữa các cụm lát gạch hoặc đá cứng để chân ghế không lún vào đất mềm, cỏ ẩm.
 
