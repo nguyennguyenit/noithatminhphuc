@@ -1,17 +1,27 @@
-// Gỡ cùng content-gate ở PR-4: the only caller left is the blog content gate
-// (src/lib/blog/content-gate.ts, loaded by src/lib/blog/load-posts.ts at build time). The site's
-// copy is guarded by the visible-copy ledger (tests/dist/copy-ledger.test.mjs), not by this list.
-// Claims the site cannot back up (template copy, demo items, unverified addresses and hours,
-// stock wording) and supplier tokens.
-// Acceptance: reports/fable-acceptance-dot2.md B10. Matching is case-insensitive on NFC text with
-// collapsed whitespace; run it on visible text, not raw HTML (CSS classes and SVG paths).
+// The deny-list matcher of the blog content gate (src/lib/blog/content-gate.ts, loaded by
+// src/lib/blog/load-posts.ts at build time). The site's own copy is guarded by the visible-copy
+// ledger (tests/dist/copy-ledger.test.mjs), not by this list.
+// Matching is case-insensitive on NFC text with collapsed whitespace; run it on visible text, not
+// raw HTML (CSS classes and SVG paths).
+//
+// Two lists:
+// - ANYWHERE_PATTERNS: wrong wherever they stand in a post (demo product names of the old template,
+//   the office address the shop does not show, template hours, supplier tokens);
+// - SHOP_VOICE_PATTERNS: promises and product claims the shop cannot back up ("miễn phí", "trọn
+//   đời", "24/7", "gỗ tự nhiên", ...). The gate applies them only where a post speaks for the shop;
+//   the same words as trade knowledge ("gỗ tự nhiên dễ cong vênh khi gặp ẩm", "phong cách Bắc Âu",
+//   "nhiều nơi miễn phí giao nội thành") are not a claim of the shop.
+// The two workshops' places (src/config/site.ts `workshops`) are store facts and are not listed.
+//
 // A claim the owner confirmed in src/data/shop-policy.json is not fabricated: its exact sentence is
-// taken out of the text before matching, so "Bảo hành 1 năm." passes while "Bảo hành 2 năm." or
-// "bảo hành 1 năm miễn phí" is still caught.
-// The nationwide delivery claim may also be worded "ship toàn quốc", "vận chuyển hàng toàn quốc":
-// "toàn quốc" right after a delivery verb (src/lib/shop-policy/nationwide-delivery.ts) is not caught,
-// "toàn quốc" anywhere else is ("Thương hiệu số 1 toàn quốc."). Every other pattern reads the whole
-// text, so "Ship toàn quốc 24/7." and a delivery sentence with "miễn phí" are still caught.
+// taken out of the text before matching, so "Bảo hành 1 năm." passes while "bảo hành 1 năm miễn phí"
+// is still caught.
+// "toàn quốc" is the confirmed nationwide delivery claim when a delivery or sales verb stands before
+// it in the same clause (src/lib/shop-policy/nationwide-delivery.ts: "giao hàng toàn quốc", "bán và
+// giao toàn quốc"); anywhere else it is caught ("Thương hiệu số 1 toàn quốc.", "bán chạy nhất toàn
+// quốc": a count or a ranking after the verb is a boast, not a place). Every other pattern
+// reads the whole text, so "Ship toàn quốc 24/7." and a delivery sentence with "miễn phí" are
+// still caught.
 import { confirmedClaimTexts } from '../../src/lib/shop-policy/shop-policy.ts';
 import { NATIONWIDE_DELIVERY } from '../../src/lib/shop-policy/nationwide-delivery.ts';
 
@@ -24,7 +34,17 @@ const SHOP_SERVICE = String.raw`(?<![\p{L}\p{N}])(?:bảo hành|(?<!(?:thay|bi�
 // Characters of one sentence: none ends a sentence (". ! ? …" or ";" then a space or the end).
 const SAME_SENTENCE = String.raw`(?:(?![.!?…;](?:\s|$))[^])*`;
 
-export const FABRICATED_PATTERNS = [
+/** Wrong wherever they stand in a post. */
+export const ANYWHERE_PATTERNS = [
+  /Coffee Oak/iu,
+  /Van Phuc City|Hiệp Bình Phước/iu,
+  /T2\s*-\s*CN/iu,
+  /Sao chép/iu,
+  /caming/iu,
+];
+
+/** Promises and product claims the shop cannot back up: caught where a post speaks for the shop. */
+export const SHOP_VOICE_PATTERNS = [
   /bảo hành\s*5\s*năm/iu,
   /trọn đời/iu,
   // Same claim as "trọn đời", in other words, when the sentence is about a shop service ("Bảo hành
@@ -32,6 +52,8 @@ export const FABRICATED_PATTERNS = [
   // "làm hỏng vĩnh viễn cấu trúc bề mặt") states no service and is not caught.
   new RegExp(`(?<=${SHOP_SERVICE}${SAME_SENTENCE})vĩnh viễn|vĩnh viễn(?=${SAME_SENTENCE}${SHOP_SERVICE})`, 'iu'),
   /miễn phí/iu,
+  // The same promise in shop slang: the customer pays the delivery.
+  /free\s*ship|miễn\s*ship|bao\s*ship/iu,
   /gỗ (thật|tự nhiên)/iu,
   /\d+\s*năm kinh nghiệm/iu,
   /24\s*\/\s*7/iu,
@@ -41,13 +63,14 @@ export const FABRICATED_PATTERNS = [
   /lắp đặt tận nơi/iu,
   /chuyên gia/iu,
   // `(?![-\w])`: the Tailwind palette is named walnut (text-walnut-700), the demo product was not.
-  /Eames|Coffee Oak|Nordic|Walnut(?![-\w])/iu,
-  /Van Phuc City|Hiệp Bình Phước|Vĩnh Lộc B|Đông Anh|Bình Chánh/iu,
-  /T2\s*-\s*CN/iu,
+  /Eames|Nordic|Walnut(?![-\w])/iu,
+  // The Hà Nội workshop of src/config/site.ts is not in Đông Anh.
+  /Đông Anh/iu,
   /hết hàng|còn hàng|tồn kho/iu,
-  /Sao chép/iu,
-  /caming/iu,
 ];
+
+/** Every pattern: what a sentence speaking for the shop may not hold. */
+export const FABRICATED_PATTERNS = [...SHOP_VOICE_PATTERNS, ...ANYWHERE_PATTERNS];
 
 export const normalizeText = (text) => text.normalize('NFC').replace(/\s+/g, ' ');
 
@@ -56,11 +79,15 @@ const CONFIRMED_CLAIMS = confirmedClaimTexts().map(normalizeText);
 /** `text` with every confirmed claim sentence taken out (each occurrence becomes a space). */
 export const withoutConfirmedClaims = (text) => CONFIRMED_CLAIMS.reduce((t, claim) => t.split(claim).join(' '), normalizeText(text));
 
-/** Every fabricated phrase found in `text` (empty when clean), confirmed claims excepted. */
-export function findFabricated(text) {
+/**
+ * Every fabricated phrase found in `text` (empty when clean), confirmed claims excepted. `voice`
+ * "shop" (the default) reads every pattern; "anywhere" only ANYWHERE_PATTERNS, for text that does
+ * not speak for the shop.
+ */
+export function findFabricated(text, voice = 'shop') {
   const t = withoutConfirmedClaims(text);
   const outsideDelivery = t.replace(NATIONWIDE_DELIVERY, ' ');
-  return FABRICATED_PATTERNS.flatMap((re) => {
+  return (voice === 'anywhere' ? ANYWHERE_PATTERNS : FABRICATED_PATTERNS).flatMap((re) => {
     const m = (re === NATIONWIDE ? outsideDelivery : t).match(re);
     return m ? [m[0]] : [];
   });

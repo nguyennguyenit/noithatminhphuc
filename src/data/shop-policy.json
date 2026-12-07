@@ -21,5 +21,8 @@
       "title": "Chính sách bảo hành",
       "claims": ["warranty", "exchange7Days"]
     }
-  }
+  },
+  "notOffered": [
+    { "id": "showroom", "phrases": ["ghé showroom", "đến showroom", "tham quan showroom", "địa chỉ showroom", "showroom minh phúc"] }
+  ]
 }

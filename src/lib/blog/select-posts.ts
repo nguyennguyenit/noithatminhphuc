@@ -2,12 +2,13 @@
 // tests can call it). Rules:
 // - every post's `slug` equals its file name (the glob loader uses `slug` as the entry id);
 // - `draft: true` posts are skipped: no page, not in /blog/, not in the sitemap, no content gate;
-// - a published post passes the content gate (content-gate.ts `checkPublishedPost`: placeholders,
-//   fabricated claims, policy or price claims that are not a claim of src/data/shop-policy.json
-//   as stated, and values in a service sentence that neither that file nor the catalog's prices
-//   write, see policy-claims.ts), run on its rendered HTML and frontmatter text, and for
-//   placeholders also on its Markdown file as written (`filePath`, read when it is on disk); the
-//   prices are every `priceFrom` of `models` (each model and each of its options);
+// - a published post passes the content gate (content-gate.ts `checkPublishedPost`: anywhere,
+//   placeholders, template leftovers, services not offered and bare terms; where the post speaks
+//   for the shop, fabricated promises and policy values or prices that neither
+//   src/data/shop-policy.json nor the catalog writes, see policy-claims.ts), run on
+//   its rendered HTML and frontmatter text, and for placeholders also on its Markdown file as
+//   written (`filePath`, read when it is on disk); the prices are every `priceFrom` of `models`
+//   (each model and each of its options);
 // - a published post's `relatedProducts` must all be catalog models: an unknown slug (typo, or a
 //   model gone from POS) fails the build with the file and the slug, like the catalog guard;
 // - newest first by `publishedAt`, posts without a date last, then by slug.
@@ -56,10 +57,10 @@ export function selectPublishedPosts<E extends BlogEntryLike>(
     if (fileName !== entry.data.slug) problems.push(`${file}: slug "${entry.data.slug}" differs from the file name`);
     if (entry.data.draft) continue;
     const { title, seoTitle, description, faq = [] } = entry.data;
-    const frontmatter = [title, seoTitle ?? '', description, ...faq.flatMap(({ q, a }) => [q, a])];
+    const frontmatter = [title, seoTitle ?? '', description];
     const onDisk = entry.filePath && path.resolve(entry.filePath);
     const source = onDisk && existsSync(onDisk) ? readFileSync(onDisk, 'utf8') : undefined;
-    problems.push(...formatGateIssues(checkPublishedPost({ file, html: entry.rendered?.html, frontmatter, source }, matcher, { prices })));
+    problems.push(...formatGateIssues(checkPublishedPost({ file, html: entry.rendered?.html, frontmatter, faq, source }, matcher, { prices })));
     for (const slug of entry.data.relatedProducts) {
       if (!bySlug.has(slug)) problems.push(`${file}: relatedProducts "${slug}" is not a catalog model`);
     }

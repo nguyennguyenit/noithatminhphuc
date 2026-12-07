@@ -1,11 +1,9 @@
-// Gỡ cùng content-gate ở PR-4. The deny-list matcher (tests/helpers/fabricated-content.mjs) no
-// longer guards the site: the visible-copy ledger (tests/dist/copy-ledger.test.mjs) does, for every
-// sentence. The blog content gate (src/lib/blog/content-gate.ts) still calls this matcher at build
-// time, so its behaviour stays pinned here until that gate is removed.
-// Acceptance: reports/fable-acceptance-dot2.md B10.
+// The deny-list matcher of the blog content gate (tests/helpers/fabricated-content.mjs): the list
+// read where a post speaks for the shop (the default), and the short list read anywhere in a post.
+// The site's own copy is guarded by the visible-copy ledger (tests/dist/copy-ledger.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findFabricated } from './helpers/fabricated-content.mjs';
+import { ANYWHERE_PATTERNS, SHOP_VOICE_PATTERNS, findFabricated } from './helpers/fabricated-content.mjs';
 import { confirmedClaimTexts } from '../src/lib/shop-policy/shop-policy.ts';
 
 // Sentences that were on the site at a260dd09: every one must be caught.
@@ -35,6 +33,7 @@ const CLEAN = [
   'Chúng tôi sẵn sàng hỗ trợ bạn',
   'Màu lạ (cam, xanh, trắng, hồng)',
   'Bàn ghế cafe Minh Phúc',
+  'Xưởng Hồ Chí Minh: Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh',
   'class="text-walnut-700 bg-walnut-800"',
   'Bảo hành 1 năm',
   'Tư vấn: 8:00 – 21:00',
@@ -49,16 +48,15 @@ test('matcher leaves real copy alone', () => {
   for (const sentence of CLEAN) assert.deepEqual(findFabricated(sentence), [], sentence);
 });
 
-test('a claim confirmed in src/data/shop-policy.json passes, word for word only', () => {
+test('a claim confirmed in src/data/shop-policy.json passes the matcher; a deny-list word beside it is still caught', () => {
   const claims = confirmedClaimTexts();
   assert.ok(claims.includes('Bảo hành 1 năm.'), 'positive control: the warranty claim is in the data');
   for (const claim of claims) {
     assert.deepEqual(findFabricated(claim), [], claim);
     assert.deepEqual(findFabricated(`Chính sách của Nội Thất Minh Phúc: ${claim} Liên hệ đặt hàng`), [], claim);
   }
-  // Near the confirmed claim, any other wording the #11 matcher still flags is caught.
-  // main's pattern is /bảo hành\s*5\s*năm/ (1 năm is a confirmed fact on the site); so
-  // "Bảo hành 2 năm." is not a fabricated hit anymore — use 5 năm plus the other deny-list words.
+  // The matcher knows one warranty period as fabricated (5 năm); any other period is the policy
+  // check's to compare (src/lib/blog/policy-claims.ts).
   for (const sentence of ['Bảo hành 5 năm.', 'bảo hành 5 năm.', 'Bảo hành 1 năm, miễn phí.', 'Bảo hành 1 năm trọn đời.', 'Bảo hành 1 năm. Thương hiệu số 1 toàn quốc.']) {
     assert.notDeepEqual(findFabricated(sentence), [], sentence);
   }
@@ -88,8 +86,11 @@ test('"vĩnh viễn" in a technical sentence that names no shop service is not c
   }
 });
 
-test('"toàn quốc" right after a delivery verb is the nationwide delivery claim; anywhere else, or with another fabricated phrase, it is caught', () => {
-  for (const sentence of ['Giao hàng toàn quốc.', 'Shop ship toàn quốc.', 'Chúng tôi vận chuyển hàng toàn quốc.', 'SHIP HÀNG TOÀN QUỐC', 'Vận chuyển  toàn quốc.']) {
+test('"toàn quốc" after a delivery or sales verb of its clause is the nationwide delivery claim; with no such verb before it, or with another fabricated phrase, it is caught', () => {
+  for (const sentence of [
+    'Giao hàng toàn quốc.', 'Shop ship toàn quốc.', 'Chúng tôi vận chuyển hàng toàn quốc.', 'SHIP HÀNG TOÀN QUỐC', 'Vận chuyển  toàn quốc.', 'Giao toàn quốc.',
+    'Nội Thất Minh Phúc tư vấn và giao hàng toàn quốc.', 'Bán và giao hàng toàn quốc, có kho hai miền.', 'Nơi cung cấp bàn ghế cafe toàn quốc', 'Gửi hàng đi các tỉnh trên toàn quốc.',
+  ]) {
     assert.deepEqual(findFabricated(sentence), [], sentence);
   }
   for (const [sentence, phrase] of [
@@ -101,8 +102,28 @@ test('"toàn quốc" right after a delivery verb is the nationwide delivery clai
     ['Thương hiệu số 1 toàn quốc.', 'toàn quốc'],
     ['Hơn 500 khách trên toàn quốc, giao hàng nhanh.', 'toàn quốc'],
     ['Thương hiệu số 1 toàn quốc, giao hàng toàn quốc.', 'toàn quốc'],
-    ['Giao toàn quốc.', 'toàn quốc'],
+    // A count or a ranking between the verb and "toàn quốc" is a boast, not where the shop delivers.
+    ['Thương hiệu bán chạy số 1 toàn quốc.', 'toàn quốc'],
+    ['Giao hàng nhanh nhất toàn quốc.', 'toàn quốc'],
+    ['Cung cấp bàn ghế uy tín hàng đầu toàn quốc.', 'toàn quốc'],
+    ['Phục vụ hơn 5000 quán cafe toàn quốc.', 'toàn quốc'],
+    ['Freeship nội thành.', 'Freeship'],
   ]) {
     assert.ok(findFabricated(sentence).includes(phrase), `${sentence} → ${JSON.stringify(findFabricated(sentence))}`);
+  }
+});
+
+test('the "anywhere" voice reads only the short list: promises and product words are trade knowledge there', () => {
+  assert.ok(ANYWHERE_PATTERNS.length > 0 && SHOP_VOICE_PATTERNS.length > ANYWHERE_PATTERNS.length, 'positive control: two lists');
+  for (const sentence of ['Ghế Coffee Oak', '69 đường 39 Van Phuc City, Hiệp Bình Phước', '8:00 - 21:00 (T2 - CN)', 'Sao chép', 'ghế caming']) {
+    assert.notDeepEqual(findFabricated(sentence, 'anywhere'), [], sentence);
+    assert.notDeepEqual(findFabricated(sentence), [], `shop voice reads the short list too: ${sentence}`);
+  }
+  for (const sentence of [
+    'Gỗ tự nhiên dễ cong vênh khi gặp ẩm.', 'Phong cách Bắc Âu hợp ghế Eames chân gỗ.', 'Nhiều nơi miễn phí giao nội thành.', 'Một số xưởng bảo hành 5 năm cho khung nhôm đúc.',
+    'Hàng thanh lý tồn kho rẻ hơn hàng mới.', 'Quán ở Đông Anh, Hà Nội.', 'Chuỗi quán phủ khắp toàn quốc.', 'Hỏi ý kiến chuyên gia thiết kế.',
+  ]) {
+    assert.notDeepEqual(findFabricated(sentence), [], `positive control, shop voice: ${sentence}`);
+    assert.deepEqual(findFabricated(sentence, 'anywhere'), [], sentence);
   }
 });

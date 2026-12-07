@@ -4,6 +4,9 @@
 // derived from that JSON itself (tests/helpers/policy-claim-needles.mjs): each claim sentence, each
 // quantity of a claim and each time range of a claim, in any notation. No phrase list is written
 // here, so a claim added to the JSON is guarded with no change to this file.
+// Blog posts (src/content/blog/) are prose, not a second source: a post may write "sau 1 năm sử
+// dụng" or "lau ghế 7 ngày một lần", and where it speaks for the shop the content gate
+// (src/lib/blog/content-gate.ts) compares its policy values with the JSON at build time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +15,8 @@ import { POLICY_FILE, findHardcodedPolicy, normalize, policyNeedles, readPolicy,
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const policy = readPolicy(REPO);
 const needles = policyNeedles(policy);
-const tree = readTextTree(REPO, 'src');
+const BLOG_POSTS = 'src/content/blog/';
+const tree = readTextTree(REPO, 'src').filter((f) => !f.path.startsWith(BLOG_POSTS));
 
 const format = (hits) => hits.map((h) => `${h.path}: ${h.kind} "${h.found}" duplicates claim ${h.claim}`).join('\n');
 

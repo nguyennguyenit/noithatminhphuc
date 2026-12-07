@@ -1,7 +1,8 @@
 // The list of services the shop does not offer (`notOffered`, optional in src/data/shop-policy.json,
 // read by notOfferedServices() of src/lib/shop-policy/shop-policy.ts) and the gate rule that reads it
-// (`policy-not-offered`, src/lib/blog/policy-claims.ts). The real data has no list: the gate then
-// blocks nothing more. The list below is a fixture of this file only; the data file is not written.
+// (`policy-not-offered`, src/lib/blog/policy-claims.ts). The real data lists one service, the
+// showroom the shop does not have, as invitations to visit it. The longer list below is a fixture
+// of this file only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -26,13 +27,15 @@ async function issues(body, options = {}) {
   return checkPublishedPost({ file: FILE, html: await renderMarkdown(body), frontmatter: FRONTMATTER }, fab, options);
 }
 
-test('the data has no list of services not offered: notOfferedServices() is empty and the policy pages do not change with a list', () => {
-  assert.equal(Object.hasOwn(raw, 'notOffered'), false, 'src/data/shop-policy.json is not written by this change');
-  assert.deepEqual(shopPolicy.notOfferedServices(), []);
-  const withList = shopPolicy.parseShopPolicy({ ...structuredClone(raw), notOffered: FIXTURE });
+test('the data lists the showroom as not offered, notOfferedServices() reads it, and the policy pages do not change with a list', () => {
+  assert.deepEqual(raw.notOffered.map((s) => s.id), ['showroom']);
+  assert.deepEqual(shopPolicy.notOfferedServices(), raw.notOffered);
+  const { notOffered: _, ...noList } = structuredClone(raw);
+  assert.deepEqual(shopPolicy.parseShopPolicy(noList).notOffered, [], 'the field is optional');
+  const withList = shopPolicy.parseShopPolicy({ ...noList, notOffered: FIXTURE });
   assert.deepEqual(withList.notOffered, FIXTURE);
   for (const topic of Object.keys(raw.pages)) {
-    assert.deepEqual(shopPolicy.buildPolicyPage(withList, topic), shopPolicy.buildPolicyPage(shopPolicy.parseShopPolicy(structuredClone(raw)), topic), topic);
+    assert.deepEqual(shopPolicy.buildPolicyPage(withList, topic), shopPolicy.buildPolicyPage(shopPolicy.parseShopPolicy(noList), topic), topic);
   }
 });
 
@@ -49,13 +52,16 @@ test('a bad list is rejected, naming the field', () => {
   }
 });
 
-test('an empty list blocks nothing more: the gate with the data, with [] and with no list give the same issues', async () => {
+test('the data\'s list blocks an invitation to a showroom anywhere in a post, and nothing else; an empty list blocks nothing', async () => {
+  for (const [body, match] of [['Mời anh chị ghé showroom để ngồi thử.', 'ghé showroom'], ['Xem mẫu tại Showroom Minh Phúc.', 'Showroom Minh Phúc'], ['- Địa chỉ showroom: Bình Chánh', 'Địa chỉ showroom']]) {
+    assert.deepEqual((await issues(body)).filter((i) => i.rule === 'policy-not-offered').map((i) => [i.match, i.claim]), [[match, 'showroom']], body);
+    assert.ok(!(await issues(body, { notOffered: [] })).some((i) => i.rule === 'policy-not-offered'), body);
+  }
   const posts = readdirSync('src/content/blog').filter((f) => f.endsWith('.md')).map((name) => parsePost(readFileSync(`src/content/blog/${name}`, 'utf8')).body);
   assert.ok(posts.length > 0, 'positive control: the repo has blog posts');
-  for (const body of ['Ghé showroom.', 'Giao lắp tận quán.', 'Đồng kiểm với shipper.', 'Hoàn tiền nếu không vừa ý.', 'Đổi trả dễ dàng.', 'Bảo hành 2 năm.', 'Không có showroom.', ...posts]) {
-    const byData = await issues(body);
-    assert.deepEqual(await issues(body, { notOffered: [] }), byData, body.slice(0, 60));
-    assert.ok(!byData.some((i) => i.rule === 'policy-not-offered'), body.slice(0, 60));
+  // The claim itself, the trade's showrooms, the other services of the fixture, every post of the repo.
+  for (const body of ['Không có showroom.', 'Nhiều hãng lớn có showroom ở trung tâm thành phố.', 'Giao lắp tận quán.', 'Đồng kiểm với shipper.', 'Hoàn tiền nếu không vừa ý.', ...posts]) {
+    assert.ok(!(await issues(body)).some((i) => i.rule === 'policy-not-offered'), body.slice(0, 60));
   }
 });
 

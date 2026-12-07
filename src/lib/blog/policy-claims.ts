@@ -1,114 +1,71 @@
 // Policy and price claims of a blog post, compared with the shop's confirmed claims
 // (src/data/shop-policy.json, read through confirmedClaimTexts() and policyPageTitles()). Pure: the
 // caller passes the claim sentences, page titles and other wordings of a claim, so tests can use the
-// real data or their own. Every word looked for in rules 1–3 comes from the claim sentences and the
-// policy page titles, so a claim added to the JSON is guarded with no change to this file; rule 4
-// adds one short hand-written list of service words, rule 5 a few joining words, and rule 6 reads
-// the data's optional list of services the shop does not offer. Other wordings
-// (src/lib/shop-policy/nationwide-delivery.ts: "Shop ship toàn quốc.") are more sentences that
-// state a claim (1); mentions and anchors still come from the claim only.
+// real data or their own.
+//
+// The content gate (content-gate.ts) calls rules 2-4 only on the text that speaks for the shop (a
+// sentence naming it and what follows in its block, the list under it, the section of a heading
+// naming it). Everything else in a post is trade knowledge (market prices, another seller's
+// warranty, the reader's own opening hours) and is not compared with the shop's policy, bare terms
+// excepted (see the end of 3).
 //
 // Text is read as tokens: words (runs of letters and digits, compared lower case) and values read by
 // src/lib/shop-policy/claim-values.ts and number-tokens.ts (a period in hours, days, weeks, months or
 // years, a clock time or an open-close range in any notation, a percentage, a sum of money, a
 // distance; digits, grouped digits or words: "48h", "500.000₫", "50 phần trăm", "ba ngày", "1tr",
 // "5km"). Two values are equal when they are the same amount or the same hours, so a claim may be
-// written with its value in another notation and still be the claim. The units of those values are
-// a hand-written list (number-tokens.ts says why).
+// written with its value in another notation. A number of any other unit (120 cm, inox 304, 4 ghế)
+// is not a value and never compared.
 //
-// 1. Stated claims pass. A claim's tokens found in a block (paragraph, list item, heading, table
-//    cell, frontmatter string) starting at the block's start or right after a sentence end
-//    (". ! ? ？ …" then a space) and ending at the block's end or right before the next sentence are
-//    the claim as the data states it (a claim is one sentence, the schema says), or one of its other
-//    wordings, and are left out whole, unless a "?" or "？" ends that sentence, glued or after a
-//    space (the claim asked as a question does not state it). Anything glued to it in the same
-//    sentence ("Không " before, ", 2 năm cho nệm" after, "Lưu ý: " before) keeps it a mention of
-//    the claim, not the claim.
-// 2. Mentions, derived from each claim sentence, looked for in what is left, never across a
-//    sentence end or a block:
-//    - every run of three consecutive words of the claim;
-//    - for a claim without a value: the last two words of each part of it set off by a comma, and
-//      each word in its brackets (an alias the claim gives itself);
-//    - for a claim with a value: the run of words written right before or after the value, with a
-//      value of the same kind (quantity, clock) in the same block, no more tokens away than the
-//      claim is long. The words alone ("để được tư vấn") are not a claim; the words with a value
-//      are, whatever the value.
-//    A mention is reported with the claim it touches; the post passes only by stating the claim.
-// 3. Numbers the data does not write. A value (any kind above) outside stated claims that no claim
-//    writes (same amount; same hours; a lone hour equal to an opening or closing hour of the data)
-//    is blocked when an anchor of a claim stands in the same clause (no ". ! ? …", "," or ";"
-//    between them), reported with that claim. Anchors, derived from the data:
+// 1. Stated claims. A claim's tokens found from a sentence start to a sentence end (or one of its
+//    other wordings) are the claim as the data states it and are left out of rules 2-4 and 5,
+//    unless a "?" ends that sentence.
+// 2. What the shop says it does not have. A claim written with a negation (`noShowroom`, the
+//    second part of `onePrice`) yields the word runs after that negation ("có showroom", "giá
+//    sỉ"). A post may use them in its own words as long as a negation ("không", "chưa", "chẳng")
+//    stands within the three words before them in the same clause: "Shop chưa có showroom, khách
+//    ghé xưởng xem hàng." passes, "Shop có showroom ở Hà Nội." is blocked (`policy-claim`, with the
+//    claim). "không chỉ" / "không những" deny nothing ("không chỉ có showroom mà còn ..."), and a
+//    question affirms nothing ("Shop có showroom không?" passes: an FAQ may ask it). Every other
+//    claim may be mentioned in free wording ("... tư vấn rồi ship hàng toàn quốc."); its numbers
+//    are checked by 3 and 4.
+// 3. Numbers the data does not write. A value outside stated claims that no claim writes (same
+//    amount; same hours; a lone hour equal to an opening or closing hour of the data) is blocked
+//    when an anchor of a claim stands in the same clause (no ". ! ? …", "," or ";" between them),
+//    reported with that claim. Anchors, derived from the data:
 //    - for a claim with a value: every two consecutive words of the run next to the value ("bảo
-//      hành", "đổi mới", "mở cửa"), and the word opening the run before it ("đổi": "Đổi trả trong
-//      30 ngày.");
+//      hành", "đổi mới", "mở cửa"), the word itself for a one-word run;
 //    - for a claim without a value: the last two words of each part and its last word ("đặt cọc",
 //      "cọc": "Tiền cọc 30%."), and each word in its brackets;
 //    - for each policy page title: its last two words ("giao hàng"), reported with the title;
 //    - a one-word anchor only when no other claim sentence has the word ("đơn", "nhận" are not).
-//    A number of any other unit (120 cm, 25 mm, inox 304, 4 ghế) is not a value and never compared.
+//    Bare terms (`findBareTerms`, read in any text of a post): a sentence with no subject that
+//    OPENS with a two-word anchor and gives such a number in that clause ("Đặt cọc 30%.", "Bảo
+//    hành 2 năm.") reads as the shop's terms on the shop's site. A sentence with a subject is
+//    trade knowledge ("Nhiều xưởng bảo hành 2 năm."), and so is a question.
 // 4. Service sentences. A sentence (outside stated claims) holding a shop service word ("giao",
 //    "ship", "vận chuyển", "cước", "đổi", "trả", "hoàn", "bảo hành", "cọc", "thanh toán", "giảm",
 //    "giá", "phí", "ưu đãi", "khuyến mãi") may give no value but one a claim writes, compared
-//    strictly: the same amount or the same open-close hours, never a lone hour ("Giao hàng lúc
-//    8 giờ." is blocked). Every other value of that sentence is blocked, whatever clause it stands
-//    in ("Đổi trả, trong 30 ngày.", "Hoàn tiền 100%.", "Giao trong 2 tuần."). The value is matched
-//    claim by claim: it passes only when one claim writes it and that claim holds, as its own
-//    words, every service word of the value's clause (of the value's sentence when the clause has
-//    none). The exchange claim (`exchange7Days`) gives its period to "Đổi hàng trong …" ("hàng" is
-//    no service word) but not to "Đổi trả trong …" ("trả" is not in that claim), "Hoàn tiền trong
-//    …" or "Bảo hành …" with that period; the warranty claim (`warranty`) does not give its period
-//    to "Đổi mới trong …". A claim with no service word of its own (the hours of `warehouseHours`
-//    and `consultationHours`) gives its value to any service sentence, as before. The topic is the
-//    claim's own words, no list of topics. The service word list is written by hand because the
-//    data cannot give it: the claims name what the shop promises, not the words a writer uses for
-//    what it does not promise ("ship", "cước", "hoàn", "giảm", "phí", "ưu đãi"), and the other claim
-//    words ("kho", "nhận", "đơn") are not services.
-// 5. Policy questions. A sentence ending with "?" or "？" (glued or after a space) is a policy
-//    question when it holds a policy phrase of two words or more, matched word by word: a service
-//    word of 4 of several words
-//    ("bảo hành", "vận chuyển", "thanh toán"), two one-word service words of 4 side by side ("đổi
-//    trả", "giảm giá"), or an anchor of a claim (3) of two words or more that holds a service word
-//    or none of the joining words "trong", "mới", "cho", "và", "hoặc", "khi" ("giá sỉ", "đổi mới",
-//    "đặt cọc", "giao hàng", "có showroom"; not "mới trong"). One word alone is no policy: it is
-//    also part of other compounds ("bảo vệ", "hoàn toàn", "thay đổi", "trao đổi", "kho", "sẵn"), so
-//    "Hoàn tiền không?", "Ship bao lâu?", "Cọc bao nhiêu?" pass (a known gap). A policy question
-//    passes only when the very next sentence is a claim stated whole (1, or one of its other
-//    wordings) holding every policy phrase of the question. The next sentence is the next one in
-//    the block, or the first sentence of the next block with words (a heading then its paragraph,
-//    the next table cell, the next list item, an FAQ question then its answer: the frontmatter
-//    strings come first, title, seoTitle, description, then each q and its a). "## Bảo hành bao
-//    lâu?" then the warranty claim as the data writes it passes; the question alone, or answered
-//    by the exchange claim or by "Bảo hành" with another period, is blocked (`policy-claim`, with
-//    the claim whose anchor it holds).
-// 6. Services the shop does not offer. The caller passes a list of `{ id, phrases }` (the optional
-//    `notOffered` of src/data/shop-policy.json, read by notOfferedServices(); empty when the data
-//    has none). A phrase found in a block outside stated claims, its words in one sentence, is
-//    blocked (`policy-not-offered`, with the id): "Ghé showroom." once "showroom" is listed. An empty
-//    list blocks nothing more. Phrases are read as tokens like the claims (case, spacing and the
-//    punctuation between two words do not matter: "giao, lắp" is "giao lắp").
-// Prices (3 and 4): a sum equal to a catalog price the caller passes (the build's catalog, every
-// model's and option's "từ" price) is no foreign value when the word "giá" stands in its clause and
-// the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
-// ("vận chuyển", "giao", "ship", "lắp đặt", "cọc", "phí", "cước") in it. "Ghế giá từ X đồng." passes;
-// the same sum as a deposit or a fee ("Tiền cọc X đồng.", "Giá vận chuyển X đồng.") is still blocked.
-// Market reference prices (3 and 4): a sum of money in đồng is no foreign value when its sentence
-// names it as a market reference ("tham khảo" or "thị trường") and holds no word of a delivery, an
-// installation or a deposit ("vận chuyển", "giao", "ship", "lắp đặt", "cọc", "cước"): "Bộ mini giá
-// tham khảo 400.000–900.000 đồng." and "Chi phí bàn ghế trên thị trường từ 15 triệu." pass, so a
-// post can compare market prices, while "Phí ship tham khảo 200.000đ." and "Tiền cọc thị trường
-// 1 triệu." are still blocked. Only sums are let through: a period, hour, percentage or distance
-// in the same sentence is checked as before ("Giá tham khảo, đổi trả 30 ngày." is blocked).
-// Known leftovers: a policy topic with no number, none of the claims' word runs, no service word
-// and no phrase of the not-offered list (6) passes (a synonym, a lone word such as "showroom" while
-// the list does not have it); so does a mention or a phrase cut between two blocks ("Giao" / "lắp
-// tận quán."). A policy sentence with no number ("Đổi trả dễ dàng.", "Tiền cọc tuỳ đơn.") passes
-// unless it holds a mention (2) or a listed phrase (6): rules 3 and 4 only compare numbers. A
-// question whose only policy word is one service word passes (5). Rules 3 and 4 cannot tell whose
-// hours or period a sentence gives, so "Quán mở cửa từ 6h đến 22h" (the reader's café) is blocked
-// like the shop's own hours, and a sentence that only shares a service word with a policy ("Hoàn
-// thiện trong 3 ngày.", "Sau 2 năm, quán nên đổi mới bàn ghế.") is blocked too: the stricter side.
-// tests/blog-gate-old-vs-new.test.mjs lists every leftover among the old keyword topics' sentences
-// with its reason.
+//    strictly: the same amount or the same open-close hours, never a lone hour. The claim must be
+//    on the topic of the value's clause: it holds one of the clause's service words, or has no
+//    service word itself (the hours), or the clause has none. The period of `exchange7Days`
+//    passes "Đổi trả trong … nếu lỗi sản xuất" ("đổi" is the claim's word) and the period of
+//    `warranty` passes ", sửa chữa trong …" (a clause with no service word), while the exchange
+//    period as a warranty, a refund or a delivery time ("Bảo hành …", "Hoàn tiền trong …", "Giao
+//    hàng trong …"), "Đổi trả trong 30 ngày." and "Giao trong 24 giờ." are blocked
+//    (`policy-number`, with the service word). The service word list is written by hand: the data
+//    names what the shop promises, not the words a writer uses for what it does not.
+// 5. Services the shop does not offer. The caller passes a list of `{ id, phrases }` (the optional
+//    `notOffered` of src/data/shop-policy.json; empty when the data has none). A phrase found in a
+//    block outside stated claims, its words in one sentence, is blocked (`policy-not-offered`).
+// Prices (3 and 4): a sum equal to a catalog price the caller passes is no foreign value when the
+// word "giá" stands in its clause and the sentence has no word of a delivery, an installation, a
+// deposit or a fee. A market reference price passes too: a sum in đồng whose sentence says "tham
+// khảo" or "thị trường", has no delivery, installation or deposit word, and does not name the shop
+// (the caller passes the shop's name): a price the shop gives as its own is a catalog price.
+// Not covered: a policy sentence with no number and no negated claim ("Đổi trả dễ dàng.", "Mọi đơn
+// đều cần đặt cọc."), a negation of what the shop does offer ("Shop không ship toàn quốc."),
+// and a phrase cut between two blocks.
 import { amounts, normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
 
 type Value =
@@ -126,12 +83,23 @@ interface Token extends Span {
   clauseStart: boolean;
 }
 
-interface Mention {
-  words: string[];
-  /** The value kind that must be near the words; undefined when the words alone are a mention. */
-  valueKind?: Value['kind'];
-  /** Furthest distance, in tokens, between the words and that value. */
-  window: number;
+/** Words that deny what follows them. */
+const NEGATIONS = new Set(['không', 'chưa', 'chẳng']);
+/** How many words back a negation still denies a word run. */
+const NEGATION_REACH = 3;
+
+/** Words after a negation that turn it into "not only": "không chỉ có showroom mà còn ..." affirms. */
+const NOT_ONLY = new Set(['chỉ', 'những']);
+
+/** Whether a negation stands in the words `[from, to]` or within NEGATION_REACH words before `from`, in the same clause and sentence. */
+function negatedAt(tokens: readonly Token[], from: number, to: number): boolean {
+  const denies = (i: number) => tokens[i].word !== undefined && NEGATIONS.has(tokens[i].word!) && !NOT_ONLY.has(tokens[i + 1]?.word ?? '');
+  for (let i = from; i <= to; i++) if (denies(i)) return true;
+  for (let i = from, back = 0; back < NEGATION_REACH && i > 0 && !tokens[i].clauseStart && !tokens[i].sentenceStart; back++) {
+    i--;
+    if (denies(i)) return true;
+  }
+  return false;
 }
 
 export interface PolicyClaim {
@@ -141,7 +109,8 @@ export interface PolicyClaim {
   tokens: Token[];
   /** Tokens of each other sentence that states the claim, as the caller gave them. */
   wordings: Token[][];
-  mentions: Mention[];
+  /** Word runs the claim denies ("có showroom"): a post may write them only with a negation (see the header, 2). */
+  denied: string[][];
   /** Word runs that put a number in the same clause on this claim's topic (see the header, 3). */
   anchors: string[][];
 }
@@ -225,22 +194,26 @@ function wordRun(tokens: Token[], from: number, step: 1 | -1): string[] {
   return step === 1 ? run : run.reverse();
 }
 
-/** A claim sentence with the mentions and anchors derived from it. */
+/** A claim sentence with the denied word runs and the anchors derived from it. */
 export function compileClaim(text: string): PolicyClaim {
   const normal = normalize(text);
   const tokens = tokenize(normal);
-  const mentions = new Map<string, Mention>();
+  const denied = new Map<string, string[]>();
   const anchors = new Map<string, string[]>();
-  const add = (m: Mention) => {
-    if (m.words.length > 0) mentions.set(`${m.valueKind ?? ''}:${m.words.join(' ')}`, m);
-  };
   const anchor = (words: string[]) => {
     if (words.length > 0) anchors.set(words.join(' '), words);
   };
-  for (let i = 0; i + 3 <= tokens.length; i++) {
-    const run = tokens.slice(i, i + 3);
-    if (run.every((t) => t.word !== undefined)) add({ words: run.map((t) => t.word!), window: 0 });
-  }
+  // Denied: each run of two or more words between a negation and the end of its clause ("không có
+  // giá sỉ" -> "có giá sỉ", "giá sỉ").
+  tokens.forEach((t, i) => {
+    if (t.word === undefined || !NEGATIONS.has(t.word)) return;
+    let end = i;
+    while (end + 1 < tokens.length && tokens[end + 1].word !== undefined && !tokens[end + 1].clauseStart && !tokens[end + 1].sentenceStart) end++;
+    for (let from = i + 1; from < end; from++) {
+      const words = tokens.slice(from, end + 1).map((w) => w.word!);
+      denied.set(words.join(' '), words);
+    }
+  });
   const valueAt = tokens.flatMap((t, i) => (t.value ? [i] : []));
   if (valueAt.length === 0) {
     const clauses: string[][] = [[]];
@@ -249,36 +222,25 @@ export function compileClaim(text: string): PolicyClaim {
       clauses.at(-1)!.push(t.word!);
     }
     for (const words of clauses) {
-      add({ words: words.slice(-2), window: 0 });
       anchor(words.slice(-2));
       anchor(words.slice(-1));
     }
-    for (const m of normal.matchAll(/\(([^)]*)\)/gu)) {
-      for (const w of m[1].match(WORD) ?? []) {
-        add({ words: [w], window: 0 });
-        anchor([w]);
-      }
-    }
+    for (const m of normal.matchAll(/\(([^)]*)\)/gu)) for (const w of m[1].match(WORD) ?? []) anchor([w]);
   } else {
     for (const i of valueAt) {
-      const kind = tokens[i].value!.kind;
       const before = tokens[i].clauseStart ? [] : wordRun(tokens, i - 1, -1);
       const after = tokens[i + 1]?.clauseStart ? [] : wordRun(tokens, i + 1, 1);
-      add({ words: before, valueKind: kind, window: tokens.length });
-      add({ words: after, valueKind: kind, window: tokens.length });
-      // Every two consecutive words of the runs (the word itself for a one-word run), and the
-      // word that opens the run before the value.
+      // Every two consecutive words of the runs (the word itself for a one-word run).
       for (const run of [before, after]) for (let k = 0; k < Math.max(1, run.length - 1); k++) anchor(run.slice(k, k + 2));
-      anchor(before.slice(0, 1));
     }
   }
-  return { text, tokens, wordings: [], mentions: [...mentions.values()], anchors: [...anchors.values()] };
+  return { text, tokens, wordings: [], denied: [...denied.values()], anchors: [...anchors.values()] };
 }
 
 /** The title of a policy page as a topic: its last two words are an anchor; it has no mention and is never stated. */
 export function compileTopic(title: string): PolicyClaim {
   const words = normalize(title).match(WORD) ?? [];
-  return { text: title, tokens: [], wordings: [], mentions: [], anchors: words.length > 0 ? [words.slice(-2)] : [] };
+  return { text: title, tokens: [], wordings: [], denied: [], anchors: words.length > 0 ? [words.slice(-2)] : [] };
 }
 
 /**
@@ -356,22 +318,27 @@ const REFERENCE_WORDS: readonly string[][] = ['tham khảo', 'thị trường'].
 /** Words of a delivery, an installation or a deposit: a sentence with one gives no reference price. */
 const NOT_REFERENCE_WORDS: readonly string[][] = ['vận chuyển', 'giao', 'ship', 'lắp đặt', 'cọc', 'cước'].map((w) => w.split(' '));
 
-/** Whether token `j` is a sum in đồng whose sentence names it as a market reference price and is about no delivery, installation or deposit. */
-function isReferencePrice(read: ReadBlock, j: number): boolean {
+/** The text of the sentence of token `j`, without its end mark. */
+function sentenceText({ tokens, sentence, shown }: ReadBlock, j: number): string {
+  return shown.slice(tokens[sentence.indexOf(sentence[j])].start, tokens[sentence.lastIndexOf(sentence[j])].end);
+}
+
+/** Whether token `j` is a sum in đồng whose sentence names it as a market reference price, is about no delivery, installation or deposit, and does not name the shop (`shop`). */
+function isReferencePrice(read: ReadBlock, j: number, shop?: RegExp): boolean {
   const { tokens, sentence } = read;
   const v = tokens[j].value;
   if (v?.kind !== 'amount' || v.amount.unit !== 'đồng') return false;
   const inSentence = (words: readonly string[]) => tokens.some((_, i) => words.every((w, k) => sentence[i + k] === sentence[j] && tokens[i + k]?.word === w));
-  return REFERENCE_WORDS.some(inSentence) && !NOT_REFERENCE_WORDS.some(inSentence);
+  return REFERENCE_WORDS.some(inSentence) && !NOT_REFERENCE_WORDS.some(inSentence) && !shop?.test(sentenceText(read, j));
 }
 
-/** Mentions of `claims` in one block of text that are not the claim as stated (see the header, 1–3); `prices` are the catalog's prices in đồng. */
-export function findClaimMentions(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ClaimMention[] {
+/** In one block of text: what a claim denies written without a negation, and numbers next to a claim's anchor that the data does not write (see the header, 2 and 3); `prices` are the catalog's prices in đồng, `shop` matches the shop's name (a sentence with it gives no market reference price). */
+export function findClaimMentions(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = [], shop?: RegExp): ClaimMention[] {
   const read = readBlock(block, claims);
-  const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices) || isReferencePrice(read, j);
+  const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices) || isReferencePrice(read, j, shop);
   const out: ClaimMention[] = [];
   for (const claim of claims) {
-    const hit = firstMention(read.tokens, read.stated, claim) ?? firstForeignNumber(read, claim, allowed);
+    const hit = firstAffirmedDenial(read, claim) ?? firstForeignNumber(read, claim, allowed);
     if (!hit) continue;
     const [start, end] = [read.tokens[hit[0]].start, read.tokens[hit[1]].end];
     out.push({ claim: claim.text, match: read.shown.slice(start, end), context: read.shown.slice(Math.max(0, start - 60), end + 60).trim() });
@@ -380,10 +347,40 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[],
 }
 
 /**
- * Values of a sentence holding a shop service word that neither the claims write nor the catalog
- * prices (see the header, 4): every one, in text order, outside stated claims.
+ * Bare terms in one block (see the header, 3): for each claim, the first two-word anchor that opens
+ * a sentence, outside stated claims and questions, with a number in its clause that the data does
+ * not write. `match` is the anchor as written, up to the number when the claim writes one of its own
+ * ("Bảo hành 2 năm" against the data's period; "Đặt cọc" for a claim that gives no number at all).
  */
-export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ForeignValue[] {
+export function findBareTerms(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ClaimMention[] {
+  const read = readBlock(block, claims);
+  const { tokens, stated, clause, sentence, shown } = read;
+  const foreign = (j: number) => tokens[j].value !== undefined && !stated[j] && !inData(tokens[j].value!, read.data) && !isCatalogPrice(read, j, prices) && !isReferencePrice(read, j);
+  /** The first foreign number of the clause of token `i`; -1 when it has none. */
+  const numberOf = (i: number) => tokens.findIndex((_, j) => clause[j] === clause[i] && foreign(j));
+  const out: ClaimMention[] = [];
+  const seen = new Set<number>();
+  for (const claim of claims) {
+    const at = tokens.findIndex((t, i) => t.sentenceStart
+      && claim.anchors.some((words) => words.length > 1 && words.every((w, k) => !stated[i + k] && tokens[i + k]?.word === w && clause[i + k] === clause[i]))
+      && numberOf(i) >= 0
+      && !QUESTION_MARK.test(shown.slice(tokens[sentence.lastIndexOf(sentence[i])].end)));
+    // One line per sentence: the first claim that has the term (a claim before the title of its policy page).
+    if (at < 0 || seen.has(at)) continue;
+    seen.add(at);
+    const last = claim.tokens.some((t) => t.value) ? Math.max(at + 1, numberOf(at)) : at + 1;
+    const [start, end] = [tokens[at].start, tokens[last].end];
+    out.push({ claim: claim.text, match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim() });
+  }
+  return out;
+}
+
+/**
+ * Values of a sentence holding a shop service word that neither the claims write nor the catalog
+ * prices (see the header, 4): every one, in text order, outside stated claims. `shop` as in
+ * findClaimMentions.
+ */
+export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = [], shop?: RegExp): ForeignValue[] {
   const read = readBlock(block, claims);
   const { tokens, stated, sentence, clause, shown } = read;
   const serviceIn = new Map<number, string>();
@@ -401,10 +398,9 @@ export function findForeignServiceValues(block: string, claims: readonly PolicyC
   tokens.forEach((t, j) => {
     const service = serviceIn.get(sentence[j]);
     if (!t.value || stated[j] || service === undefined) return;
-    if (isCatalogPrice(read, j, prices) || isReferencePrice(read, j)) return;
-    // The service words of the value's clause, or of its sentence when the clause has none.
-    const inClause = hits.filter((h) => clause[h.at] === clause[j]);
-    const scope = (inClause.length > 0 ? inClause : hits.filter((h) => sentence[h.at] === sentence[j])).map((h) => h.words);
+    if (isCatalogPrice(read, j, prices) || isReferencePrice(read, j, shop)) return;
+    // The service words of the value's clause.
+    const scope = hits.filter((h) => clause[h.at] === clause[j]).map((h) => h.words);
     if (claims.some((c) => claimGives(c, t.value!, scope))) return;
     out.push({ match: shown.slice(t.start, t.end), service, context: shown.slice(Math.max(0, t.start - 60), t.end + 60).trim() });
   });
@@ -422,84 +418,15 @@ function inForms(forms: readonly (readonly (string | undefined)[])[], words: rea
 }
 
 /**
- * Whether `claim` gives `value` to a sentence whose service words are `scope` (see the header, 4):
- * the claim writes the same value, and either has no service word itself (hours) or holds every
- * word of `scope`.
+ * Whether `claim` gives `value` to a clause whose service words are `scope` (see the header, 4):
+ * the claim writes the same value, and it has no service word itself (hours), or the clause has
+ * none, or the claim holds one of the clause's service words.
  */
 function claimGives(claim: PolicyClaim, value: Value, scope: readonly string[][]): boolean {
   if (!claim.tokens.some((t) => t.value && sameValue(t.value, value))) return false;
   const forms = claimForms(claim);
-  if (!SERVICE_WORDS.some((w) => inForms(forms, w))) return true;
-  return scope.every((w) => inForms(forms, w));
-}
-
-export interface PolicyQuestion {
-  /** The question as written. */
-  match: string;
-  /** Up to 60 characters around it. */
-  context: string;
-  /** The claim (or policy page title) whose anchor the question holds; undefined when it only holds a service word. */
-  claim?: string;
-}
-
-/** One-word service words: in a question, a policy topic only when two stand together ("đổi trả"), never alone ("thay đổi", "hoàn toàn"). */
-const ONE_WORD_SERVICES = new Set(SERVICE_WORDS.filter((w) => w.length === 1).map((w) => w[0]));
-/** Words that join a phrase without naming anything: an anchor holding one and no service word names no policy in a question ("mới trong"). */
-const FUNCTION_WORDS = new Set(['trong', 'mới', 'cho', 'và', 'hoặc', 'khi']);
-
-/** Whether a claim anchor names a policy in a question (see the header, 5): two words or more, with a service word or no function word. */
-function isPolicyPhrase(anchor: readonly string[]): boolean {
-  if (anchor.length < 2) return false;
-  return SERVICE_WORDS.some((w) => inForms([anchor], w)) || !anchor.some((w) => FUNCTION_WORDS.has(w));
-}
-
-/**
- * The policy phrases of a question's tokens `words` (undefined for a value), each of two words or
- * more: a service word of several words ("bảo hành"), two one-word service words side by side
- * ("đổi trả"), and a policy anchor of the claims `anchored` ("giá sỉ", "đổi mới").
- */
-function policyPhrases(words: readonly (string | undefined)[], anchored: readonly PolicyClaim[]): string[][] {
-  const found = new Map<string, string[]>();
-  const add = (phrase: string[]) => found.set(phrase.join(' '), phrase);
-  for (const w of SERVICE_WORDS) if (w.length > 1 && inForms([words], w)) add([...w]);
-  words.forEach((w, i) => {
-    const next = words[i + 1];
-    if (w !== undefined && next !== undefined && ONE_WORD_SERVICES.has(w) && ONE_WORD_SERVICES.has(next)) add([w, next]);
-  });
-  for (const c of anchored) for (const a of c.anchors) if (isPolicyPhrase(a) && inForms([words], a)) add(a);
-  return [...found.values()];
-}
-
-/**
- * Questions about a policy that the very next sentence does not answer with a stated claim on the
- * same topic (see the header, 5). `blocks` are the post's blocks in reading order (frontmatter
- * strings, then the body); the next sentence may be the first of the next block that has words.
- */
-export function findUnansweredPolicyQuestions(blocks: readonly string[], claims: readonly PolicyClaim[]): PolicyQuestion[] {
-  const sentences: { read: ReadBlock; from: number; to: number }[] = [];
-  for (const block of blocks) {
-    const read = readBlock(block, claims);
-    read.tokens.forEach((t, i) => {
-      if (i === 0 || t.sentenceStart) sentences.push({ read, from: i, to: i });
-      else sentences.at(-1)!.to = i;
-    });
-  }
-  const out: PolicyQuestion[] = [];
-  sentences.forEach(({ read, from, to }, k) => {
-    const { tokens, shown } = read;
-    const mark = QUESTION_MARK.exec(shown.slice(tokens[to].end));
-    if (!mark) return;
-    const words = tokens.slice(from, to + 1).map((t) => t.word);
-    const anchored = claims.filter((c) => c.anchors.some((a) => isPolicyPhrase(a) && inForms([words], a)));
-    const topic = policyPhrases(words, anchored);
-    if (topic.length === 0) return;
-    const next = sentences[k + 1];
-    const answer = next?.read.statedBy[next.from];
-    if (answer && topic.every((w) => inForms(claimForms(answer), w))) return;
-    const [start, end] = [tokens[from].start, tokens[to].end + mark[0].length];
-    out.push({ match: shown.slice(start, end), context: shown.slice(Math.max(0, start - 60), end + 60).trim(), claim: anchored[0]?.text });
-  });
-  return out;
+  if (scope.length === 0 || !SERVICE_WORDS.some((w) => inForms(forms, w))) return true;
+  return scope.some((w) => inForms(forms, w));
 }
 
 /** A service the shop does not offer: its id and the phrases a writer uses for it (src/lib/shop-policy/shop-policy.ts, `notOffered`). */
@@ -519,7 +446,7 @@ export interface NotOfferedMention {
 
 /**
  * Phrases of services the shop does not offer in one block, outside stated claims, each within one
- * sentence (see the header, 6): the first of each phrase, in the order `services` lists them. An
+ * sentence (see the header, 5): the first of each phrase, in the order `services` lists them. An
  * empty `services` finds nothing.
  */
 export function findNotOfferedServices(block: string, claims: readonly PolicyClaim[], services: readonly NotOfferedService[]): NotOfferedMention[] {
@@ -559,19 +486,17 @@ function firstForeignNumber({ tokens, stated, clause }: ReadBlock, claim: Policy
   return undefined;
 }
 
-/** First and last token index of the first mention of `claim` in `tokens` outside stated claims. */
-function firstMention(tokens: Token[], stated: boolean[], claim: PolicyClaim): [number, number] | undefined {
-  for (const m of claim.mentions) {
-    const n = m.words.length;
+/** First and last token index of the first word run `claim` denies that stands in the block with no negation, outside stated claims and questions (see the header, 2). */
+function firstAffirmedDenial(read: ReadBlock, claim: PolicyClaim): [number, number] | undefined {
+  const { tokens, stated, sentence, shown } = read;
+  for (const words of claim.denied) {
+    const n = words.length;
     for (let i = 0; i + n <= tokens.length; i++) {
-      const ok = m.words.every((w, k) => !stated[i + k] && tokens[i + k].word === w && (k === 0 || !tokens[i + k].sentenceStart));
-      if (!ok) continue;
-      if (m.valueKind === undefined) return [i, i + n - 1];
-      const last = i + n - 1;
-      for (let j = Math.max(0, i - m.window); j <= Math.min(tokens.length - 1, last + m.window); j++) {
-        if (j >= i && j <= last) continue;
-        if (!stated[j] && tokens[j].value?.kind === m.valueKind) return [Math.min(i, j), Math.max(last, j)];
-      }
+      const found = words.every((w, k) => !stated[i + k] && tokens[i + k].word === w && (k === 0 || !tokens[i + k].sentenceStart));
+      if (!found || negatedAt(tokens, i, i + n - 1)) continue;
+      // A question affirms nothing: "Shop có showroom không?".
+      if (QUESTION_MARK.test(shown.slice(tokens[sentence.lastIndexOf(sentence[i])].end))) continue;
+      return [i, i + n - 1];
     }
   }
   return undefined;
