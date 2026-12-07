@@ -67,6 +67,8 @@ Variables (names only; build = Settings > Build > Build variables and secrets, r
 
 ## Blog
 
+Which query each indexable page and each post targets, with its intent, CTA and internal links, is set in [docs/seo-keyword-map.md](docs/seo-keyword-map.md): a post's `title`/`seoTitle` never repeats a page heading (`src/lib/seo/titles.ts`), and a new post gets its row there first.
+
 One Markdown file per post: `src/content/blog/<slug>.md` (directly in that folder: the collection loads `*.md` one level deep, a file in a subfolder is not a post), the file name equal to `slug`. Frontmatter (checked by `src/lib/blog/schema.ts`, a wrong field fails the build):
 
 | Field | Value |

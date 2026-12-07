@@ -9,18 +9,23 @@ import Breadcrumb from '@components/common/Breadcrumb.astro';
 import { getPublishedPosts } from '@lib/blog/load-posts';
 import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
 import { contact } from '@/config/site';
+import { PAGE_HEADINGS } from '@lib/seo/titles';
 
 const posts = await getPublishedPosts();
 ---
 
-<BaseLayout title="Blog" description="Bài viết của Nội Thất Minh Phúc về bàn ghế cafe." noindex={posts.length === 0}>
+<BaseLayout
+  title={PAGE_HEADINGS.blog}
+  description="Kinh nghiệm chọn ghế, chọn bàn và bố trí bàn ghế cafe theo mặt bằng, viết cho chủ quán cafe, trà sữa, quán vỉa hè. Bài viết của Nội Thất Minh Phúc."
+  noindex={posts.length === 0}
+>
   <Header slot="header" active="/blog/" />
 
   <section class="wrap flex flex-col gap-5 pb-9 pt-6 md:pt-9">
     <Breadcrumb items={[{ label: 'Blog', href: '/blog/' }]} />
     <div class="flex max-w-2xl flex-col gap-3.5">
       <span class="eyebrow">Góc tư vấn</span>
-      <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Blog</h1>
+      <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">{PAGE_HEADINGS.blog}</h1>
       <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
         Kinh nghiệm chọn ghế, chọn bàn và tính số lượng theo mặt bằng, viết cho chủ quán cafe, trà sữa, quán vỉa hè.
       </p>

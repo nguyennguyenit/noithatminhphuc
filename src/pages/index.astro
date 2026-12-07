@@ -17,15 +17,15 @@ import { organizationJsonLd, workshopJsonLd } from '@lib/seo/json-ld';
 import { workshops } from '@/config/site';
 import { formatPrice } from '@lib/utils';
 import { catalog, copyAttribute, copyText, templateOf } from '@lib/copy-text';
-import { keywordHeading } from '@lib/seo/titles';
+import { PAGE_HEADINGS } from '@lib/seo/titles';
 
 const { models, byCategory } = await getBuiltCatalog();
 const hero = models[0];
-const heading = keywordHeading('Bàn ghế cafe');
+const heading = PAGE_HEADINGS.home;
 const intro = copyText`${catalog(models.length)} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.`;
 const lowest = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
 const priceNote = lowest !== null ? copyText`, giá từ ${catalog(formatPrice(lowest))}` : '';
-const homeDescription = copyText`Bàn ghế cafe cho quán cafe, trà sữa và quán vỉa hè: ${catalog(models.length)} mẫu ghế, bàn, xe quầy và phụ kiện${priceNote}. Nhận báo giá qua hotline, Zalo 0799 169 486.`;
+const homeDescription = copyText`Nội Thất Minh Phúc cung cấp bàn ghế cafe giá xưởng cho quán cafe, trà sữa và quán vỉa hè: ${catalog(models.length)} mẫu ghế, bàn, xe quầy và phụ kiện${priceNote}. Nhận báo giá qua hotline, Zalo 0799 169 486.`;
 const stats = [
   { value: String(models.length), label: 'Mẫu có giá' },
   { value: String(NAV_CATEGORIES.filter((c) => byCategory[c.slug].length > 0).length), label: 'Danh mục' },

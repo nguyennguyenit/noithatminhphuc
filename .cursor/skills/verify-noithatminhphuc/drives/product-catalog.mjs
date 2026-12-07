@@ -64,7 +64,7 @@ export async function run({ browser, dir, netlog, request }) {
   // Checked on the first sidebar category that the model map gives at least one model, so the
   // grid checks never pass on an empty page; none at all while /san-pham lists products fails.
   const { MODEL_MAP } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/model-map.ts')).href);
-  const { keywordHeading } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/seo/titles.ts')).href);
+  const { categoryHeading } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/seo/titles.ts')).href);
   const categoryOf = (href) => href.split('/')[2];
   const firstWithModels = tabHrefs.find((tab) => MODEL_MAP.some((m) => m.category === categoryOf(tab.href)));
   if (firstWithModels) {
@@ -74,7 +74,7 @@ export async function run({ browser, dir, netlog, request }) {
     const count = await page.locator('[data-product-count]').innerText().catch(() => null);
     const names = await page.locator('#product-grid h3').allInnerTexts().catch(() => []);
     const s = await capture(page, dir, '02-category-page');
-    const expectedH1 = keywordHeading(t.text);
+    const expectedH1 = categoryHeading(categoryOf(t.href));
     checks.add({
       id: 'catalog-category', title: `category link "${t.text}" opens its category page`,
       pass: r.status === 200 && r.path === t.href && h1 === expectedH1,

@@ -72,12 +72,31 @@ export interface PolicyPageModel {
   items: { id: string; text: string }[];
 }
 
+/** Suggested length of a policy page's meta description (a search snippet shows about this much). */
+export const POLICY_DESCRIPTION_MAX = 160;
+
+/**
+ * Meta description of a policy page: its title, then its claims in page order, each a whole
+ * sentence as the data writes it, as many as fit in `POLICY_DESCRIPTION_MAX` characters. The first
+ * claim is always there, so a page whose first claim alone is longer still states one. A claim is
+ * never cut, reworded or skipped in favour of a later shorter one: the page itself lists them all.
+ */
+export function policyDescription(title: string, claimTexts: readonly string[]): string {
+  let description = `${title} của Nội Thất Minh Phúc:`;
+  for (const [i, text] of claimTexts.entries()) {
+    const next = `${description} ${text}`;
+    if (i > 0 && next.length > POLICY_DESCRIPTION_MAX) break;
+    description = next;
+  }
+  return description;
+}
+
 /** Everything a policy page shows, derived from the data only, claims in the order the page lists them. */
 export function buildPolicyPage(policy: ShopPolicyData, topic: string): PolicyPageModel {
   const page = policy.pages[topic];
   if (!page) throw new Error(`unknown policy topic "${topic}"`);
   const items = page.claims.map((id) => ({ id, text: policy.claims[id].text }));
-  return { topic, title: page.title, description: `${page.title} của Nội Thất Minh Phúc: ${items.map((i) => i.text).join(' ')}`, items };
+  return { topic, title: page.title, description: policyDescription(page.title, items.map((i) => i.text)), items };
 }
 
 const policy = parseShopPolicy(raw);

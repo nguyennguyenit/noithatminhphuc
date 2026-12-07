@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
 import raw from '../../src/data/shop-policy.json' with { type: 'json' };
-import { CONFIRMED_BY, buildPolicyPage, parseShopPolicy } from '../../src/lib/shop-policy/shop-policy.ts';
+import { CONFIRMED_BY, POLICY_DESCRIPTION_MAX, buildPolicyPage, parseShopPolicy } from '../../src/lib/shop-policy/shop-policy.ts';
 import { policyArticleReport } from '../helpers/policy-article.mjs';
 import { propertyOptions } from '../helpers/fast-check-options.mjs';
 
@@ -48,6 +48,17 @@ const parseError = (data) => {
   return null;
 };
 
+// The meta description: the title, then the first k claims whole and in page order, k >= 1; past
+// the first claim it stays within the suggested length, and the next claim would not fit.
+const assertPolicyDescription = (description, title, texts) => {
+  const head = `${title} của Nội Thất Minh Phúc:`;
+  const withClaims = (k) => [head, ...texts.slice(0, k)].join(' ');
+  const k = texts.findLastIndex((_, i) => withClaims(i + 1) === description) + 1;
+  assert.ok(k >= 1, `description is the title and the first claims, whole: ${JSON.stringify(description)}`);
+  if (k > 1) assert.ok(description.length <= POLICY_DESCRIPTION_MAX, description);
+  if (k < texts.length) assert.ok(withClaims(k + 1).length > POLICY_DESCRIPTION_MAX, `claim ${k + 1} fits but is left out`);
+};
+
 test('every valid policy parses, and policyPage is total and keeps each page\'s claim order', (t) => {
   fc.assert(fc.property(arbPolicy, (data) => {
     const policy = parseShopPolicy(clone(data));
@@ -56,7 +67,7 @@ test('every valid policy parses, and policyPage is total and keeps each page\'s 
       assert.equal(model.title, p.title);
       assert.deepEqual(model.items.map((i) => i.id), p.claims);
       assert.deepEqual(model.items.map((i) => i.text), p.claims.map((id) => data.claims[id].text));
-      assert.equal(model.description, `${p.title} của Nội Thất Minh Phúc: ${model.items.map((i) => i.text).join(' ')}`);
+      assertPolicyDescription(model.description, p.title, model.items.map((i) => i.text));
     }
   }), propertyOptions(t, { examples: [[clone(raw)]] }));
 });

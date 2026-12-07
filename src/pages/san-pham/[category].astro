@@ -11,7 +11,7 @@ import { FOLDING_CHAIR_NAME, FOLDING_CHAIR_PATH, foldingChairModels } from '@lib
 import { CATEGORIES, CATEGORY_ORDER, categoryTrail } from '@lib/catalog/taxonomy';
 import type { CategorySlug } from '@lib/catalog/types';
 import { copyText, type Copy } from '@lib/copy-text';
-import { catalogPriceSummary, keywordHeading } from '@lib/seo/titles';
+import { CATEGORY_SEO, catalogPriceSummary } from '@lib/seo/titles';
 
 export function getStaticPaths() {
   return CATEGORY_ORDER.map((category) => ({ params: { category } }));
@@ -24,12 +24,12 @@ const folding = foldingChairModels(models);
 const href = `/san-pham/${slug}/`;
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
 const summary: Copy = catalogPriceSummary(models.length, from);
-const heading = keywordHeading(category.name);
+const { heading, lead } = CATEGORY_SEO[slug];
 ---
 
 <BaseLayout
   title={heading}
-  description={copyText`${heading}: ${summary}. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.`}
+  description={copyText`${lead}: ${summary}. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.`}
   noindex={models.length === 0}
 >
   <Header slot="header" active={href} />

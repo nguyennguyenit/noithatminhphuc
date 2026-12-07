@@ -23,7 +23,7 @@ Sanity.io was removed in PR #5 (`ph/bg-02-catalog-cutover`). There is no Sanity 
 - `src/layouts/`: `BaseLayout.astro`.
 - `src/lib/catalog/`: POS client, snapshot, grouping, build guard, public URLs.
 - `src/lib/rebuild/`: POS webhook, Deploy Hook trigger, rebuild and freshness cron jobs.
-- `src/lib/seo/`: JSON-LD and site URL.
+- `src/lib/seo/`: JSON-LD, site URL, and the headings of the home, hub, category and advice pages (`titles.ts`, set by `docs/seo-keyword-map.md`).
 - `src/lib/lead-endpoint.ts`: Validates `FORMSPREE_ENDPOINT` for the contact form and the footer newsletter.
 - `src/lib/navigation.ts`: Category menu from the catalog taxonomy (`CATEGORY_ORDER` in `src/lib/catalog/taxonomy.ts`). No CMS fetch.
 - `src/data/`: Committed catalog snapshot (`catalog-snapshot.json`, public fields only).

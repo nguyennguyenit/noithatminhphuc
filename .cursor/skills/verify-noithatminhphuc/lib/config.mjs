@@ -5,7 +5,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { keywordHeading } from '../../../../src/lib/seo/titles.ts';
+import { PAGE_HEADINGS } from '../../../../src/lib/seo/titles.ts';
 
 export const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO_DIR = path.resolve(SKILL_DIR, '../../..');
@@ -55,8 +55,8 @@ export const POS_MOCK_PATH = '/pos';
 export const HARNESS_POS_KEY = 'KEY-CANARY-HARNESS';
 
 export const BRAND_NAME = 'Nội Thất Minh Phúc';
-/** Home <h1> and the text of <title> before the brand. Targets "bàn ghế cafe". */
-export const HOME_H1_TEXT = keywordHeading('Bàn ghế cafe');
+/** Home <h1> and the text of <title> before the brand (src/lib/seo/titles.ts). */
+export const HOME_H1_TEXT = PAGE_HEADINGS.home;
 export const SITE_TITLE = `${HOME_H1_TEXT} | ${BRAND_NAME}`;
 
 export function newRunId() {

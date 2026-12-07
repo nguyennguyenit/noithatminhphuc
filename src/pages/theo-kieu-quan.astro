@@ -9,11 +9,12 @@ import Breadcrumb from '@components/common/Breadcrumb.astro';
 import Check from 'lucide-astro/Check';
 import { shopTypes } from '@/config/shop-types';
 import { contact } from '@/config/site';
+import { PAGE_HEADINGS } from '@lib/seo/titles';
 ---
 
 <BaseLayout
-  title="Theo kiểu quán"
-  description="Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời."
+  title={PAGE_HEADINGS.shopTypes}
+  description="Gợi ý chọn bàn ghế cafe cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời."
 >
   <Header slot="header" active="/theo-kieu-quan/" />
 
@@ -21,7 +22,7 @@ import { contact } from '@/config/site';
     <Breadcrumb items={[{ label: 'Theo kiểu quán', href: '/theo-kieu-quan/' }]} />
     <div class="flex max-w-3xl flex-col gap-4">
       <span class="eyebrow">Theo kiểu quán</span>
-      <h1 class="heading-display text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Mỗi kiểu quán, một cách chọn bàn ghế</h1>
+      <h1 class="heading-display text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Mỗi kiểu quán, một cách chọn bàn ghế cafe</h1>
       <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
         Quán vỉa hè cần gọn, quán trà sữa cần tươi, quán mini cần tiết kiệm chỗ, quán sân vườn cần chịu thời tiết. Chọn kiểu gần với quán bạn để xem gợi ý.
       </p>

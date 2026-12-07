@@ -8,17 +8,17 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { HUB_NAME } from '@lib/catalog/taxonomy';
 import { NAV_CATEGORIES } from '@lib/navigation';
 import { catalog, copyText } from '@lib/copy-text';
-import { keywordHeading } from '@lib/seo/titles';
+import { PAGE_HEADINGS } from '@lib/seo/titles';
 
 const { byCategory } = await getBuiltCatalog();
 const models = NAV_CATEGORIES.flatMap((cat) => byCategory[cat.slug]);
 const count = catalog(models.length);
-const heading = keywordHeading(HUB_NAME);
+const heading = PAGE_HEADINGS.hub;
 ---
 
 <BaseLayout
   title={heading}
-  description={copyText`${heading}: ${count} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Lọc theo loại rồi nhận báo giá qua hotline, Zalo 0799 169 486.`}
+  description={copyText`Xem ${count} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Lọc theo loại, chọn mẫu rồi nhận báo giá qua hotline, Zalo 0799 169 486.`}
 >
   <Header slot="header" active="/san-pham/" />
 

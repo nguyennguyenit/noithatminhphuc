@@ -10,17 +10,17 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { FOLDING_CHAIR_NAME, FOLDING_CHAIR_PATH, foldingChairModels } from '@lib/catalog/folding-chairs';
 import { CATEGORIES, HUB_NAME } from '@lib/catalog/taxonomy';
 import { copyText, type Copy } from '@lib/copy-text';
-import { catalogPriceSummary, keywordHeading } from '@lib/seo/titles';
+import { PAGE_HEADINGS, catalogPriceSummary } from '@lib/seo/titles';
 
 const models = foldingChairModels((await getBuiltCatalog()).models);
 const from = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
 const summary: Copy = catalogPriceSummary(models.length, from);
-const heading = keywordHeading(FOLDING_CHAIR_NAME);
+const heading = PAGE_HEADINGS.foldingChairs;
 ---
 
 <BaseLayout
   title={heading}
-  description={copyText`${heading} (ghế camping): ${summary}. Các mẫu ghế camping trong danh mục ghế cafe. Hotline, Zalo 0799 169 486.`}
+  description={copyText`${FOLDING_CHAIR_NAME} (ghế camping): ${summary}. Các mẫu ghế camping trong danh mục ghế cafe. Hotline, Zalo 0799 169 486.`}
   noindex={models.length === 0}
 >
   <Header slot="header" active="/san-pham/ghe-cafe/" />
