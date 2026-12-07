@@ -91,6 +91,13 @@
 // the sentence is about a product: no word of a delivery, an installation, a deposit or a fee
 // ("vận chuyển", "giao", "ship", "lắp đặt", "cọc", "phí", "cước") in it. "Ghế giá từ X đồng." passes;
 // the same sum as a deposit or a fee ("Tiền cọc X đồng.", "Giá vận chuyển X đồng.") is still blocked.
+// Market reference prices (3 and 4): a sum of money in đồng is no foreign value when its sentence
+// names it as a market reference ("tham khảo" or "thị trường") and holds no word of a delivery, an
+// installation or a deposit ("vận chuyển", "giao", "ship", "lắp đặt", "cọc", "cước"): "Bộ mini giá
+// tham khảo 400.000–900.000 đồng." and "Chi phí bàn ghế trên thị trường từ 15 triệu." pass, so a
+// post can compare market prices, while "Phí ship tham khảo 200.000đ." and "Tiền cọc thị trường
+// 1 triệu." are still blocked. Only sums are let through: a period, hour, percentage or distance
+// in the same sentence is checked as before ("Giá tham khảo, đổi trả 30 ngày." is blocked).
 // Known leftovers: a policy topic with no number, none of the claims' word runs, no service word
 // and no phrase of the not-offered list (6) passes (a synonym, a lone word such as "showroom" while
 // the list does not have it); so does a mention or a phrase cut between two blocks ("Giao" / "lắp
@@ -344,10 +351,24 @@ function isCatalogPrice(read: ReadBlock, j: number, prices: readonly number[]): 
   return !NOT_PRODUCT_WORDS.some((words) => tokens.some((_, i) => words.every((w, k) => sentence[i + k] === sentence[j] && tokens[i + k]?.word === w)));
 }
 
+/** Words that name a sum as a market price, not the shop's (see the header, market reference prices). */
+const REFERENCE_WORDS: readonly string[][] = ['tham khảo', 'thị trường'].map((w) => w.split(' '));
+/** Words of a delivery, an installation or a deposit: a sentence with one gives no reference price. */
+const NOT_REFERENCE_WORDS: readonly string[][] = ['vận chuyển', 'giao', 'ship', 'lắp đặt', 'cọc', 'cước'].map((w) => w.split(' '));
+
+/** Whether token `j` is a sum in đồng whose sentence names it as a market reference price and is about no delivery, installation or deposit. */
+function isReferencePrice(read: ReadBlock, j: number): boolean {
+  const { tokens, sentence } = read;
+  const v = tokens[j].value;
+  if (v?.kind !== 'amount' || v.amount.unit !== 'đồng') return false;
+  const inSentence = (words: readonly string[]) => tokens.some((_, i) => words.every((w, k) => sentence[i + k] === sentence[j] && tokens[i + k]?.word === w));
+  return REFERENCE_WORDS.some(inSentence) && !NOT_REFERENCE_WORDS.some(inSentence);
+}
+
 /** Mentions of `claims` in one block of text that are not the claim as stated (see the header, 1–3); `prices` are the catalog's prices in đồng. */
 export function findClaimMentions(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ClaimMention[] {
   const read = readBlock(block, claims);
-  const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices);
+  const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices) || isReferencePrice(read, j);
   const out: ClaimMention[] = [];
   for (const claim of claims) {
     const hit = firstMention(read.tokens, read.stated, claim) ?? firstForeignNumber(read, claim, allowed);
@@ -380,7 +401,7 @@ export function findForeignServiceValues(block: string, claims: readonly PolicyC
   tokens.forEach((t, j) => {
     const service = serviceIn.get(sentence[j]);
     if (!t.value || stated[j] || service === undefined) return;
-    if (isCatalogPrice(read, j, prices)) return;
+    if (isCatalogPrice(read, j, prices) || isReferencePrice(read, j)) return;
     // The service words of the value's clause, or of its sentence when the clause has none.
     const inClause = hits.filter((h) => clause[h.at] === clause[j]);
     const scope = (inClause.length > 0 ? inClause : hits.filter((h) => sentence[h.at] === sentence[j])).map((h) => h.words);
