@@ -1,12 +1,12 @@
-// Structured data builders: Product + single Offer, BreadcrumbList, ItemList, Organization, BlogPosting,
-// FurnitureStore areaServed, and the <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md
+// Structured data builders: Product + single Offer, BreadcrumbList, ItemList, Organization, BlogPosting
+// (citation, wordCount), FAQPage, FurnitureStore areaServed, and the <script>-safe serializer. Acceptance: reports/fable-acceptance-dot2.md
 // B13–B15 (plan Q6, Q11).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { workshops } from '../src/config/site.ts';
 import { jsonLd } from '../src/lib/seo/json-ld-escape.ts';
 import { jsonLdTemplate } from '../src/lib/copy-text.ts';
-import { blogPostingJsonLd, breadcrumbJsonLd, itemListJsonLd, organizationJsonLd, productJsonLd, workshopJsonLd } from '../src/lib/seo/json-ld.ts';
+import { blogPostingJsonLd, breadcrumbJsonLd, faqPageJsonLd, itemListJsonLd, organizationJsonLd, productJsonLd, workshopJsonLd } from '../src/lib/seo/json-ld.ts';
 
 const SITE = 'https://www.noithatminhphuc.com';
 const model = {
@@ -107,6 +107,39 @@ test('BlogPosting: headline, canonical mainEntityOfPage, vi, Organization author
   assert.equal(dated.dateModified, '2026-12-02T00:00:00.000Z');
   assert.equal(dated.image, `${SITE}/images/logo.png`);
   assert.doesNotMatch(JSON.stringify(dated), /LocalBusiness|openingHours|PostalAddress|"price|Offer/);
+});
+
+test('BlogPosting: citation lists the cited sources only, wordCount when given; no person as author', () => {
+  const post = {
+    title: 'Kích thước bàn cafe', description: 'Chiều cao bàn.', slug: 'kich-thuoc-ban-cafe', publishedAt: null, updatedAt: null,
+    sources: ['https://www.bifma.org/page/standards', 'https://www.noithatminhphuc.com/san-pham/ban-cafe/'],
+    priceSurveySources: ['https://shop-khac.vn/ban-cafe/'],
+  };
+  const ld = blogPostingJsonLd(post, SITE, { wordCount: 812 });
+  assert.deepEqual(ld.citation, [
+    { '@type': 'CreativeWork', url: 'https://www.bifma.org/page/standards' },
+    { '@type': 'CreativeWork', url: 'https://www.noithatminhphuc.com/san-pham/ban-cafe/' },
+  ]);
+  assert.equal(ld.wordCount, 812);
+  assert.doesNotMatch(jsonLd(ld), /shop-khac\.vn/, 'a price-survey page never reaches structured data');
+  assert.doesNotMatch(jsonLd(ld), /"Person"/);
+  assert.equal(ld.author['@type'], 'Organization');
+
+  const bare = blogPostingJsonLd({ ...post, sources: [] }, SITE);
+  assert.equal('citation' in bare, false, 'no cited source: no citation');
+  assert.equal('wordCount' in bare, false, 'no count given: no wordCount');
+  assert.equal(blogPostingJsonLd(post, SITE, { wordCount: 0 }).wordCount, 0);
+});
+
+test('FAQPage: every frontmatter question and answer, word for word and in order', () => {
+  const faq = [
+    { q: 'Nên chọn ghế trước hay bàn trước?', a: 'Chọn thành bộ: chốt số chỗ ngồi rồi chọn mẫu.' },
+    { q: 'Ghế inox có cần sơn lại không?', a: 'Không, lau khô sau khi rửa là đủ.' },
+  ];
+  const ld = faqPageJsonLd(faq);
+  assert.equal(ld['@context'], 'https://schema.org');
+  assert.equal(ld['@type'], 'FAQPage');
+  assert.deepEqual(ld.mainEntity, faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })));
 });
 
 // Where the shop sells, written by hand: the shop delivers nationwide, so one schema.org Country.

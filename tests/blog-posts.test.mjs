@@ -84,6 +84,20 @@ test('schema: draft defaults to true; bad intent, slug, source URL or image fail
   }
 });
 
+test('schema: cited sources and price-survey sources are separate lists; one URL in either is enough', () => {
+  const base = { title: 'T', description: 'D', slug: 'bai-a', intent: 'commercial' };
+  const cited = blogPostSchema.parse({ ...base, sources: ['https://example.com/a'] });
+  assert.deepEqual(cited.priceSurveySources, [], 'a post written before the split has no price-survey source');
+  const survey = blogPostSchema.parse({ ...base, priceSurveySources: ['https://shop-khac.vn/ghe/'] });
+  assert.deepEqual(survey.sources, []);
+  assert.deepEqual(survey.priceSurveySources, ['https://shop-khac.vn/ghe/']);
+  const both = blogPostSchema.parse({ ...base, sources: ['https://example.com/a'], priceSurveySources: ['https://shop-khac.vn/ghe/'] });
+  assert.deepEqual([both.sources, both.priceSurveySources], [['https://example.com/a'], ['https://shop-khac.vn/ghe/']]);
+  for (const bad of [{}, { sources: [], priceSurveySources: [] }, { priceSurveySources: ['not a url'] }, { sources: ['https://example.com/'], priceSurveySources: 'https://shop-khac.vn/' }]) {
+    assert.equal(blogPostSchema.safeParse({ ...base, ...bad }).success, false, JSON.stringify(bad));
+  }
+});
+
 test('drafts are never selected, and skip the gate and the catalog check', async () => {
   const draft = readFixture('bai-nhap-kiem-thu.md');
   const published = readFixture('bai-mau-kiem-thu.md');

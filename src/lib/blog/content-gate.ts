@@ -149,7 +149,7 @@ const BLOCK_TAGS = new Set([
 const HIDDEN_TAGS = new Set(['script', 'style', 'noscript', 'template']);
 
 /** Characters a browser draws as nothing: format characters (Cf) and default-ignorable ones. */
-const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+export const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
 /** Text with nothing between letters but brackets: invisible characters removed, NFC, lowercase, whitespace, punctuation and symbols other than "[" and "]" removed. */
 export function flattenKeepBrackets(text: string): string {

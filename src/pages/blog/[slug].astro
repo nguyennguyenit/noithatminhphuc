@@ -1,8 +1,10 @@
 ---
 // One blog post (src/content/blog/<slug>.md), prerendered for every published post (drafts are
 // never built, src/lib/blog/select-posts.ts): breadcrumb, title, date when set, table of contents
-// from the H2/H3 headings, the Markdown body, the frontmatter FAQ, the catalog models of
-// `relatedProducts` and the quote block.
+// from the H2/H3 headings, the Markdown body, the frontmatter FAQ, the cited `sources`
+// ("Nguồn tham khảo"; `priceSurveySources` are never shown), the catalog models of
+// `relatedProducts` and the quote block. JSON-LD: BlogPosting (with citation and wordCount) and,
+// with a frontmatter FAQ, FAQPage. No author line: no person has signed a post.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
@@ -13,9 +15,12 @@ import HomeQuoteSection from '@components/home/HomeQuoteSection.astro';
 import { render } from 'astro:content';
 import { getPublishedPosts, type BlogEntry } from '@lib/blog/load-posts';
 import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
+import { postSourceLinks } from '@lib/blog/post-sources';
+import { RSS_PATH } from '@lib/blog/rss-feed';
+import { wordCount } from '@lib/blog/word-count';
 import type { PublicModel } from '@lib/catalog/types';
 import { jsonLd } from '@lib/seo/json-ld-escape';
-import { blogPostingJsonLd } from '@lib/seo/json-ld';
+import { blogPostingJsonLd, faqPageJsonLd } from '@lib/seo/json-ld';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -32,7 +37,10 @@ const post = entry.data;
 const { Content, headings } = await render(entry);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const path = `/blog/${post.slug}/`;
-const schema = blogPostingJsonLd(post, String(Astro.site));
+const site = String(Astro.site);
+const schema = blogPostingJsonLd(post, site, { wordCount: wordCount(entry.rendered?.html ?? '') });
+const sources = postSourceLinks(post.sources, site);
+const faq = post.faq ?? [];
 ---
 
 <BaseLayout
@@ -44,6 +52,8 @@ const schema = blogPostingJsonLd(post, String(Astro.site));
   modifiedTime={post.updatedAt ? isoDateTime(post.updatedAt) : undefined}
 >
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
+  {faq.length > 0 && <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(faqPageJsonLd(faq))} />}
+  <link rel="alternate" type="application/rss+xml" href={RSS_PATH} slot="head" />
 
   <Header slot="header" active="/blog/" />
 
@@ -85,10 +95,27 @@ const schema = blogPostingJsonLd(post, String(Astro.site));
       </div>
     </div>
 
-    {post.faq && post.faq.length > 0 && (
-      <section class="wrap pb-16 md:pb-20">
+    {faq.length > 0 && (
+      <section class="wrap pb-16 md:pb-20" data-post-faq>
         <div class="max-w-3xl">
-          <FaqList items={post.faq} />
+          <FaqList items={faq} />
+        </div>
+      </section>
+    )}
+
+    {sources.length > 0 && (
+      <section class="wrap pb-16 md:pb-20" aria-labelledby="nguon-tham-khao" data-post-sources>
+        <div class="max-w-3xl">
+          <h2 id="nguon-tham-khao" class="heading-display text-[26px] md:text-[32px]">Nguồn tham khảo</h2>
+          <ol class="mt-4 list-decimal space-y-2 pl-6 text-[15px] text-ink-muted md:text-base">
+            {sources.map((source) => (
+              <li class="break-words">
+                {source.external
+                  ? <a href={source.href} target="_blank" rel="nofollow noopener noreferrer">{source.label}</a>
+                  : <a href={source.href}>{source.label}</a>}
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     )}

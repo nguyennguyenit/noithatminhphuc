@@ -1,19 +1,21 @@
 ---
 // Blog ("Góc tư vấn"): published posts, newest first (src/lib/blog/select-posts.ts). With no
 // published post it is an honest empty page kept out of search results (noindex, so out of the
-// sitemap too); the first published post makes it indexable.
+// sitemap too); the first published post makes it indexable and advertises /rss.xml.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import { getPublishedPosts } from '@lib/blog/load-posts';
 import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
+import { BLOG_DESCRIPTION, RSS_PATH } from '@lib/blog/rss-feed';
 import { contact } from '@/config/site';
 
 const posts = await getPublishedPosts();
 ---
 
-<BaseLayout title="Blog" description="Bài viết của Nội Thất Minh Phúc về bàn ghế cafe." noindex={posts.length === 0}>
+<BaseLayout title="Blog" description={BLOG_DESCRIPTION} noindex={posts.length === 0}>
+  {posts.length > 0 && <link rel="alternate" type="application/rss+xml" href={RSS_PATH} slot="head" />}
   <Header slot="header" active="/blog/" />
 
   <section class="wrap flex flex-col gap-5 pb-9 pt-6 md:pt-9">

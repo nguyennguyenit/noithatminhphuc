@@ -10,7 +10,12 @@
 //   from the data. No geo, opening hours, postal code, price range, image or rating: the shop has
 //   not given them.
 // - BlogPosting for a blog post: the same Organization identity (name, url, logo, telephone,
-//   areaServed) as author and publisher, dates only when the post has them, no price or store claim.
+//   areaServed) as author and publisher (no person: nobody has signed a post), dates only when the
+//   post has them, its cited `sources` as `citation` (each a CreativeWork with its URL; the
+//   price-survey pages are never listed), the body's `wordCount`, no price or store claim.
+// - FAQPage for a blog post with a frontmatter `faq`: the same questions and answers, word for
+//   word, as the FAQ block the page shows (src/components/common/FaqList.astro). A FAQ written in
+//   the body as Markdown gets none.
 // - ItemList for a catalog listing (/san-pham/ and a category with models): the models shown,
 //   in their order, each a ListItem with its canonical product URL and public title only.
 // - Product, BreadcrumbList and ItemList carry no areaServed.
@@ -18,7 +23,7 @@
 // with catalog() from src/lib/copy-text.ts: jsonLd() writes the values, jsonLdTemplate() the same block with
 // [catalog] in their place, for the visible-copy ledger (tests/copy-ledger.txt).
 // Serialize with jsonLd() from json-ld-escape.ts.
-import type { BlogPosting, Country, FurnitureStore, Organization, WithContext } from 'schema-dts';
+import type { BlogPosting, Country, FAQPage, FurnitureStore, Organization, WithContext } from 'schema-dts';
 import type { Workshop } from '../../config/site.ts';
 import type { BlogPostData } from '../blog/schema.ts';
 import { productPath } from '../catalog/public-urls.ts';
@@ -123,10 +128,13 @@ export function organizationJsonLd(site: string): WithContext<Organization> {
   return { '@context': 'https://schema.org', ...organizationNode(site) };
 }
 
-type BlogPostLd = Pick<BlogPostData, 'title' | 'description' | 'slug' | 'publishedAt' | 'updatedAt' | 'image'>;
+type BlogPostLd = Pick<BlogPostData, 'title' | 'description' | 'slug' | 'publishedAt' | 'updatedAt' | 'image'> &
+  Partial<Pick<BlogPostData, 'sources'>>;
 
-export function blogPostingJsonLd(post: BlogPostLd, site: string): WithContext<BlogPosting> {
+/** `wordCount`: words of the rendered body (src/lib/blog/word-count.ts), set by the post page. */
+export function blogPostingJsonLd(post: BlogPostLd, site: string, { wordCount }: { wordCount?: number } = {}): WithContext<BlogPosting> {
   const url = canonicalUrl(site, `/blog/${post.slug}/`);
+  const sources = post.sources ?? [];
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -140,6 +148,21 @@ export function blogPostingJsonLd(post: BlogPostLd, site: string): WithContext<B
     ...(post.image ? { image: new URL(post.image, site).href } : {}),
     ...(post.publishedAt ? { datePublished: post.publishedAt.toISOString() } : {}),
     ...(post.updatedAt ? { dateModified: post.updatedAt.toISOString() } : {}),
+    ...(sources.length > 0 ? { citation: sources.map((source) => ({ '@type': 'CreativeWork' as const, url: source })) } : {}),
+    ...(wordCount !== undefined ? { wordCount } : {}),
+  };
+}
+
+/** The frontmatter FAQ of a blog post as a FAQPage, each answer exactly as the page shows it. */
+export function faqPageJsonLd(faq: readonly { q: string; a: string }[]): WithContext<FAQPage> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
   };
 }
 
