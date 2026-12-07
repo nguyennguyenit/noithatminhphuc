@@ -116,7 +116,7 @@ Hàng lắp sẵn.
 Hàng lỗi do Minh Phúc hoặc khác mô tả được đổi trả miễn phí.
 Họ và tên
 Hỗ trợ
-Kho mở cửa 8h–20h.
+Kho mở cửa 8h–20h, từ thứ Hai đến thứ Bảy.
 Khu vực
 Khác
 Khách trẻ, đi theo nhóm, hay chụp ảnh check-in. Ưu tiên ghế màu tươi, nhẹ, bàn tròn nhỏ xếp được nhiều chỗ.
@@ -329,7 +329,7 @@ meta description: Bài viết của Nội Thất Minh Phúc về bàn ghế cafe
 meta description: Bàn cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 meta description: Bàn ghế cafe cho quán cafe, trà sữa và quán vỉa hè: [catalog] mẫu ghế, bàn, xe quầy và phụ kiện, giá từ [catalog]. Nhận báo giá qua hotline, Zalo 0799 169 486.
 meta description: Bàn ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Lọc theo loại rồi nhận báo giá qua hotline, Zalo 0799 169 486.
-meta description: Chính sách giao hàng của Nội Thất Minh Phúc: Giao hàng toàn quốc. Phí vận chuyển do khách thanh toán. Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu. Không có showroom. Khách đến xưởng xem hàng cần gọi trước. Kho mở cửa 8h–20h. Tư vấn 8h–21h.
+meta description: Chính sách giao hàng của Nội Thất Minh Phúc: Giao hàng toàn quốc. Phí vận chuyển do khách thanh toán. Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu. Không có showroom. Khách đến xưởng xem hàng cần gọi trước. Kho mở cửa 8h–20h, từ thứ Hai đến thứ Bảy. Tư vấn 8h–21h.
 meta description: Chính sách đổi trả và bảo hành của Nội Thất Minh Phúc: Trả hàng, hoàn tiền chỉ khi khách báo ngay lúc nhận hàng. Hàng lỗi do Minh Phúc hoặc khác mô tả được đổi trả miễn phí. Bảo hành 1 năm cho lỗi sản xuất. Hàng hỏng do sử dụng được hỗ trợ sửa có phí: khách trả phí ship và phí sửa, phí sửa thương lượng, có thể được hỗ trợ một phần.
 meta description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, xe quầy cafe, phụ kiện.
 meta description: Ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
@@ -363,7 +363,7 @@ og:description: Bài viết của Nội Thất Minh Phúc về bàn ghế cafe.
 og:description: Bàn cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 og:description: Bàn ghế cafe cho quán cafe, trà sữa và quán vỉa hè: [catalog] mẫu ghế, bàn, xe quầy và phụ kiện, giá từ [catalog]. Nhận báo giá qua hotline, Zalo 0799 169 486.
 og:description: Bàn ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Lọc theo loại rồi nhận báo giá qua hotline, Zalo 0799 169 486.
-og:description: Chính sách giao hàng của Nội Thất Minh Phúc: Giao hàng toàn quốc. Phí vận chuyển do khách thanh toán. Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu. Không có showroom. Khách đến xưởng xem hàng cần gọi trước. Kho mở cửa 8h–20h. Tư vấn 8h–21h.
+og:description: Chính sách giao hàng của Nội Thất Minh Phúc: Giao hàng toàn quốc. Phí vận chuyển do khách thanh toán. Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu. Không có showroom. Khách đến xưởng xem hàng cần gọi trước. Kho mở cửa 8h–20h, từ thứ Hai đến thứ Bảy. Tư vấn 8h–21h.
 og:description: Chính sách đổi trả và bảo hành của Nội Thất Minh Phúc: Trả hàng, hoàn tiền chỉ khi khách báo ngay lúc nhận hàng. Hàng lỗi do Minh Phúc hoặc khác mô tả được đổi trả miễn phí. Bảo hành 1 năm cho lỗi sản xuất. Hàng hỏng do sử dụng được hỗ trợ sửa có phí: khách trả phí ship và phí sửa, phí sửa thương lượng, có thể được hỗ trợ một phần.
 og:description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, xe quầy cafe, phụ kiện.
 og:description: Ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
@@ -455,7 +455,7 @@ twitter:description: Bài viết của Nội Thất Minh Phúc về bàn ghế c
 twitter:description: Bàn cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 twitter:description: Bàn ghế cafe cho quán cafe, trà sữa và quán vỉa hè: [catalog] mẫu ghế, bàn, xe quầy và phụ kiện, giá từ [catalog]. Nhận báo giá qua hotline, Zalo 0799 169 486.
 twitter:description: Bàn ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Lọc theo loại rồi nhận báo giá qua hotline, Zalo 0799 169 486.
-twitter:description: Chính sách giao hàng của Nội Thất Minh Phúc: Giao hàng toàn quốc. Phí vận chuyển do khách thanh toán. Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu. Không có showroom. Khách đến xưởng xem hàng cần gọi trước. Kho mở cửa 8h–20h. Tư vấn 8h–21h.
+twitter:description: Chính sách giao hàng của Nội Thất Minh Phúc: Giao hàng toàn quốc. Phí vận chuyển do khách thanh toán. Hàng lắp sẵn. Được kiểm hàng rồi mới nhận. Thanh toán khi nhận hàng (COD). Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc. Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu. Không có showroom. Khách đến xưởng xem hàng cần gọi trước. Kho mở cửa 8h–20h, từ thứ Hai đến thứ Bảy. Tư vấn 8h–21h.
 twitter:description: Chính sách đổi trả và bảo hành của Nội Thất Minh Phúc: Trả hàng, hoàn tiền chỉ khi khách báo ngay lúc nhận hàng. Hàng lỗi do Minh Phúc hoặc khác mô tả được đổi trả miễn phí. Bảo hành 1 năm cho lỗi sản xuất. Hàng hỏng do sử dụng được hỗ trợ sửa có phí: khách trả phí ship và phí sửa, phí sửa thương lượng, có thể được hỗ trợ một phần.
 twitter:description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn cafe, xe quầy cafe, phụ kiện.
 twitter:description: Ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.

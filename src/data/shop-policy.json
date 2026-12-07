@@ -11,7 +11,7 @@
     "onePrice": { "text": "Giá xưởng cố định: đơn giá như nhau với mọi số lượng, không có giá sỉ, không chiết khấu.", "confirmedAt": "2026-12-06", "confirmedBy": "anh Nguyên" },
     "noShowroom": { "text": "Không có showroom.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "visitByCall": { "text": "Khách đến xưởng xem hàng cần gọi trước.", "confirmedAt": "2026-12-06", "confirmedBy": "anh Nguyên" },
-    "warehouseHours": { "text": "Kho mở cửa 8h–20h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
+    "warehouseHours": { "text": "Kho mở cửa 8h–20h, từ thứ Hai đến thứ Bảy.", "confirmedAt": "2026-12-07", "confirmedBy": "anh Nguyên" },
     "consultationHours": { "text": "Tư vấn 8h–21h.", "confirmedAt": "2026-12-03", "confirmedBy": "anh Nguyên" },
     "nationwideDelivery": { "text": "Giao hàng toàn quốc.", "confirmedAt": "2026-12-06", "confirmedBy": "anh Nguyên" },
     "shippingPaidByCustomer": { "text": "Phí vận chuyển do khách thanh toán.", "confirmedAt": "2026-12-06", "confirmedBy": "anh Nguyên" },
