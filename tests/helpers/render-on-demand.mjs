@@ -102,6 +102,28 @@ async function startWorker(root, dir) {
   return { base: `http://127.0.0.1:${port}`, stop, output: () => output };
 }
 
+/**
+ * The built Worker of the build at `root`, running under `wrangler dev --local` like
+ * renderOnDemandPages uses it: `{ base, stop }`; `stop()` ends the process and removes its
+ * temporary directory. For tests of what the deployment answers (statuses, redirects).
+ */
+export async function startBuiltWorker(root) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'built-worker-'));
+  try {
+    const worker = await startWorker(root, dir);
+    return {
+      base: worker.base,
+      stop: async () => {
+        await worker.stop();
+        rmSync(dir, { recursive: true, force: true });
+      },
+    };
+  } catch (err) {
+    rmSync(dir, { recursive: true, force: true });
+    throw err;
+  }
+}
+
 /** HTML of every on-demand page of the build at `root`, by URL path. */
 export async function renderOnDemandPages(root) {
   const paths = onDemandPagePaths(root);
@@ -112,7 +134,8 @@ export async function renderOnDemandPages(root) {
     const worker = await startWorker(root, dir);
     try {
       for (const route of paths) {
-        const res = await fetch(new URL(route, worker.base), { redirect: 'manual' });
+        // The canonical URL (trailing slash): the slash-less one answers 301 (src/middleware.ts).
+        const res = await fetch(new URL(route.endsWith('/') ? route : `${route}/`, worker.base), { redirect: 'manual' });
         const html = await res.text();
         if (res.status !== 200 || !/^text\/html\b/u.test(res.headers.get('content-type') ?? '')) {
           throw new Error(`${route}: the Worker answered ${res.status} ${res.headers.get('content-type')}, not a page:\n${html.slice(0, 500)}\n${worker.output()}`);

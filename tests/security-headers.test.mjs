@@ -1,7 +1,7 @@
 // Security headers the Worker adds to on-demand responses (src/lib/http/security-headers.ts):
 // exactly what public/_headers attaches to those paths (Cloudflare applies that file to static
 // assets only), never overriding a route's own value. public/_redirects has no rule for those
-// paths, so the middleware needs no redirect.
+// paths: the middleware's only redirect is the trailing slash (tests/trailing-slash-redirect.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SECURITY_HEADERS, withSecurityHeaders } from '../src/lib/http/security-headers.ts';

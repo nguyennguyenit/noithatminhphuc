@@ -5,24 +5,31 @@ import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import cloudflare from '@astrojs/cloudflare';
 import { resolveSiteUrl } from './src/lib/seo/site-url.ts';
+import { contentLastmod } from './src/lib/seo/sitemap-lastmod.ts';
 
-// Paths of the built pages that carry `<meta name="robots" content="noindex...">`: the blog before
-// its first published post, and any category with no model yet (the page decides that from its
-// model count, so a category leaves this set as soon as a model is mapped to it). Filled from the
-// built HTML in `astro:build:done`, which runs before the sitemap integration's (integrations run
-// in order). Blog posts: every published post has a page and is listed; a draft has no page, so
-// it never is (src/lib/blog/select-posts.ts).
+// Facts the sitemap needs from the built pages, read from their HTML in `astro:build:done`, which
+// runs before the sitemap integration's (integrations run in order):
+// - `noindexPaths`: pages carrying `<meta name="robots" content="noindex...">`: the blog before its
+//   first published post, and any category with no model yet (the page decides that from its
+//   model count, so a category leaves this set as soon as a model is mapped to it). Blog posts:
+//   every published post has a page and is listed; a draft has no page, so it never is
+//   (src/lib/blog/select-posts.ts).
+// - `lastmodByPath`: the content date a page states (a blog post's updatedAt, else publishedAt;
+//   src/lib/seo/sitemap-lastmod.ts). A page with none gets no lastmod, never the build date.
 const noindexPaths = new Set();
+const lastmodByPath = new Map();
 /** @returns {import('astro').AstroIntegration} */
-const collectNoindexPages = () => ({
-  name: 'collect-noindex-pages',
+const collectPageFacts = () => ({
+  name: 'collect-page-facts',
   hooks: {
     'astro:build:done': ({ dir, pages }) => {
       for (const { pathname } of pages) {
         const file = new URL(`${pathname}index.html`, dir);
-        if (existsSync(file) && /<meta name="robots" content="[^"]*noindex/.test(readFileSync(file, 'utf8'))) {
-          noindexPaths.add(`/${pathname}`);
-        }
+        if (!existsSync(file)) continue;
+        const html = readFileSync(file, 'utf8');
+        if (/<meta name="robots" content="[^"]*noindex/.test(html)) noindexPaths.add(`/${pathname}`);
+        const lastmod = contentLastmod(html);
+        if (lastmod) lastmodByPath.set(`/${pathname}`, lastmod);
       }
     },
   },
@@ -42,12 +49,16 @@ export default defineConfig({
     imageService: 'compile',
   }),
   integrations: [
-    collectNoindexPages(),
+    collectPageFacts(),
     sitemap({
       changefreq: 'weekly',
       priority: 0.7,
       // A noindex page is never listed.
       filter: (page) => !noindexPaths.has(new URL(page).pathname),
+      serialize: (item) => {
+        const lastmod = lastmodByPath.get(new URL(item.url).pathname);
+        return lastmod ? { ...item, lastmod } : item;
+      },
     }),
   ],
   vite: {
