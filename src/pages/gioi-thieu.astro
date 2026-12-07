@@ -1,0 +1,108 @@
+---
+// "Giới thiệu" (/gioi-thieu/): who the shop is, built only from data the shop confirmed: the summary,
+// hotline, email and official Facebook page and the two workshops (src/config/site.ts), the
+// policy pages' claims (src/data/shop-policy.json through policyPage()) and the catalog's categories
+// with their model counts. No founding year, customer count, years of experience or workshop photo:
+// the shop has given none. AboutPage JSON-LD about the Organization (#organization), whose node is on
+// this page too, so the reference resolves here.
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { MENU_CATEGORIES } from '@lib/navigation';
+import { catalog, copyText, templateOf } from '@lib/copy-text';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { ABOUT_PATH, BRAND_NAME, aboutPageJsonLd, organizationJsonLd } from '@lib/seo/json-ld';
+import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
+import { contact, officialFacebookUrl, shopHours, siteSummary, workshopAddress, workshops } from '@/config/site';
+
+// The document title gets the brand from BaseLayout; the heading names the shop.
+const title = 'Giới thiệu';
+const heading = `Về ${BRAND_NAME}`;
+const description = `${BRAND_NAME}: ${siteSummary} Xưởng tại ${workshops.map((w) => w.addressRegion).join(' và ')}, hotline/Zalo ${contact.hotline}.`;
+const site = String(Astro.site);
+
+const { models, byCategory } = await getBuiltCatalog();
+// Only the categories that have models, in café menu order, each with its count.
+const categories = MENU_CATEGORIES.filter((category) => byCategory[category.slug].length > 0).map((category) => ({
+  ...category,
+  count: copyText`${catalog(byCategory[category.slug].length)} mẫu`,
+}));
+const catalogLine = copyText`${catalog(models.length)} mẫu có giá trên web, chia theo danh mục bên dưới.`;
+const policies = policyTopics.map((topic) => ({ href: policyHref(topic), ...policyPage(topic) }));
+const hours = shopHours();
+---
+
+<BaseLayout title={title} description={description}>
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(aboutPageJsonLd(site, { name: heading, description }))} />
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(organizationJsonLd(site))} />
+  <Header slot="header" />
+
+  <section class="wrap flex flex-col gap-4 pb-12 pt-6 md:pt-9">
+    <Breadcrumb items={[{ label: 'Giới thiệu', href: ABOUT_PATH }]} />
+    <span class="eyebrow">Giới thiệu</span>
+    <h1 class="heading-display max-w-[14em] text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">{heading}</h1>
+    <p class="max-w-[36em] text-base leading-relaxed text-ink-muted md:text-body-lg">{siteSummary}</p>
+    <p class="max-w-[36em] text-base leading-relaxed text-ink-muted md:text-body-lg" data-copy-template={templateOf(catalogLine)}>{String(catalogLine)}</p>
+  </section>
+
+  <section class="bg-surface py-16 md:py-20" data-about-catalog>
+    <div class="wrap flex flex-col gap-8">
+      <h2 class="heading-display text-[28px] md:text-h1">Sản phẩm</h2>
+      <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {categories.map((category) => (
+          <li class="flex flex-col gap-1 rounded-lg border border-line bg-cream p-5">
+            <a href={category.href} class="text-lg font-bold no-underline">{category.name}</a>
+            <span class="text-ink-muted" data-copy-template={templateOf(category.count)}>{String(category.count)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap flex flex-col gap-8 py-16 md:py-20" data-workshops>
+    <h2 class="heading-display text-[28px] md:text-h1">Xưởng</h2>
+    <ul class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {workshops.map((workshop) => (
+        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5" data-workshop>
+          <h3 class="text-lg font-bold">{workshop.name}</h3>
+          <span class="leading-relaxed text-ink-muted">{workshopAddress(workshop)}</span>
+          <span>Hotline: <a href={contact.hotlineHref} class="font-semibold no-underline">{contact.hotline}</a></span>
+          <a href={workshop.mapUrl} target="_blank" rel="noopener noreferrer" class="font-semibold no-underline">Xem {workshop.name} trên Google Maps →</a>
+        </li>
+      ))}
+    </ul>
+    <ul class="flex flex-col gap-1 text-ink-muted">
+      {hours.map((line) => <li>{line}</li>)}
+    </ul>
+  </section>
+
+  <section class="bg-surface py-16 md:py-20" data-about-policy>
+    <div class="wrap flex flex-col gap-8">
+      <h2 class="heading-display text-[28px] md:text-h1">Chính sách</h2>
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {policies.map((page) => (
+          <div class="flex flex-col gap-3 rounded-lg border border-line bg-cream p-5" data-policy={page.topic}>
+            <h3 class="text-lg font-bold"><a href={page.href} class="no-underline">{page.title}</a></h3>
+            <ul class="list-disc space-y-1 pl-5">
+              {page.items.map((item) => <li data-claim={item.id}>{item.text}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap flex flex-col gap-6 py-16 md:py-20" data-about-contact>
+    <h2 class="heading-display text-[28px] md:text-h1">Liên hệ</h2>
+    <ul class="flex flex-col gap-2">
+      <li>Hotline / Zalo: <a href={contact.hotlineHref} class="font-semibold no-underline">{contact.hotline}</a></li>
+      <li>Email: <a href={`mailto:${contact.email}`} class="break-all font-semibold no-underline">{contact.email}</a></li>
+      <li>Facebook: <a href={officialFacebookUrl} target="_blank" rel="noopener noreferrer" class="font-semibold no-underline">trang Facebook chính thức</a></li>
+    </ul>
+    <a href="/lien-he/" class="btn btn-primary self-start">Nhận báo giá <span aria-hidden="true">→</span></a>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>

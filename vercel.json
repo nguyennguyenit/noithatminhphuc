@@ -23,6 +23,7 @@
     { "source": "/blog", "destination": "/blog/", "statusCode": 301 },
     { "source": "/chinh-sach-giao-hang", "destination": "/chinh-sach-giao-hang/", "statusCode": 301 },
     { "source": "/chinh-sach-bao-hanh", "destination": "/chinh-sach-bao-hanh/", "statusCode": 301 },
+    { "source": "/gioi-thieu", "destination": "/gioi-thieu/", "statusCode": 301 },
     { "source": "/san-pham/:category", "destination": "/san-pham/:category/", "statusCode": 301 },
     { "source": "/san-pham/:category/:slug", "destination": "/san-pham/:category/:slug/", "statusCode": 301 }
   ],

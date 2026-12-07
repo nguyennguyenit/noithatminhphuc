@@ -48,6 +48,13 @@ export const contact = {
   email: 'noithatminhphuc.nc@gmail.com',
 };
 
+/**
+ * The shop's only official channel outside the site (anh Nguyên, 07/12/2026): its Facebook page.
+ * No Zalo OA and no Google Business Profile yet. Linked on /gioi-thieu/ and the Organization
+ * `sameAs` (src/lib/seo/json-ld.ts); add a channel here only once the shop confirms it.
+ */
+export const officialFacebookUrl = 'https://www.facebook.com/banghecafe.ee/';
+
 /** The shop's hours, one line per claim, word for word: consultation (hotline / Zalo), then warehouse. */
 export function shopHours(): string[] {
   return [claimText('consultationHours'), claimText('warehouseHours')];
@@ -55,6 +62,8 @@ export function shopHours(): string[] {
 
 /** A workshop (xưởng) of the shop. Not a showroom: the shop has none (shop-policy.json `noShowroom`). */
 export interface Workshop {
+  /** Stable key of the workshop: its JSON-LD node is `<site>/#workshop-<id>`. Never shown. */
+  id: 'hcm' | 'hn';
   /** Shown as the workshop's name, e.g. "Xưởng Hồ Chí Minh". */
   name: string;
   /** Street and ward, as given. */
@@ -75,6 +84,7 @@ export interface Workshop {
  */
 export const workshops: readonly Workshop[] = [
   {
+    id: 'hcm',
     name: 'Xưởng Hồ Chí Minh',
     streetAddress: 'Đường 1A, Vĩnh Lộc B',
     addressLocality: 'Bình Chánh',
@@ -82,6 +92,7 @@ export const workshops: readonly Workshop[] = [
     mapUrl: 'https://maps.app.goo.gl/YMZACVKR5y1SdcBb8',
   },
   {
+    id: 'hn',
     name: 'Xưởng Hà Nội',
     streetAddress: 'Đường liên thôn, Phượng Dực',
     addressLocality: 'Phú Xuyên',

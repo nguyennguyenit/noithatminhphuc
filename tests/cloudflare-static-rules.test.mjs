@@ -92,7 +92,7 @@ test('/sitemap.xml lands on the sitemap index the build writes, as a file (no tr
 
 test('a page URL without its trailing slash 301s to the canonical slash form; the slash form stays', () => {
   const pages = [
-    '/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/',
+    '/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/', '/gioi-thieu/',
     '/san-pham/ghe-cafe/', '/san-pham/ban-cafe/', '/san-pham/ghe-xep/', '/san-pham/ghe-cafe/ghe-camping/', '/san-pham/xe-quay-cafe/xe-quay-cafe/',
   ];
   for (const p of pages) {

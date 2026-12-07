@@ -41,7 +41,7 @@ test('vercel.json redirects land where public/_redirects does', () => {
     '/', '/lien-he', '/lien-he/', '/api/pos-webhook', '/api/rebuild-cron/', '/blog/xu-huong-noi-that-bac-au-2024',
     '/san-pham/ghe', '/san-pham/ghe/', '/san-pham/tat-ca', '/san-pham/tat-ca/', '/studio', '/studio/', '/studio/desk/structure', `/san-pham/${OUTDOOR}`, `/san-pham/${OUTDOOR}/`, `/san-pham/${OUTDOOR}/ban-ghe-cnc`, `/san-pham/${OUTDOOR}/ban-ghe-cnc/`,
   ];
-  for (const p of ['/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/', '/san-pham/ghe-cafe/', '/san-pham/ghe-xep/', '/san-pham/ghe-cafe/ghe-camping/']) {
+  for (const p of ['/san-pham/', '/bo-suu-tap/', '/cong-trinh/', '/theo-kieu-quan/', '/blog/', '/chinh-sach-giao-hang/', '/chinh-sach-bao-hanh/', '/gioi-thieu/', '/san-pham/ghe-cafe/', '/san-pham/ghe-xep/', '/san-pham/ghe-cafe/ghe-camping/']) {
     paths.push(p, p.slice(0, -1));
   }
   for (const p of paths) assert.equal(vercelLocation(p), locationFor(p), p);

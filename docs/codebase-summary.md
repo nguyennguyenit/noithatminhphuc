@@ -61,8 +61,8 @@ Every build also publishes `/catalog-public.json` (the snapshot format) and `/bu
 
 ## SEO
 
-- **Organization** (`src/lib/seo/json-ld.ts`, homepage): `name`, `url`, `logo`, `telephone`. The code does not add address or opening hours.
-- **Product**: a single `Offer` at the model's "từ" price. No `AggregateOffer`, no availability, no brand (see comments in `src/lib/seo/json-ld.ts`).
+- **Entity graph** (`src/lib/seo/json-ld-entity-graph.ts`, re-exported by `json-ld.ts`): stable `@id`s on the site origin. `#organization` (Organization: name, url, logo, email, description, telephone, `contactPoint`, `sameAs` = the official Facebook page from `src/config/site.ts`, areaServed Việt Nam; on the homepage and `/gioi-thieu/`), `#website` (WebSite, publisher → `#organization`, no SearchAction; homepage), `#workshop-hcm` / `#workshop-hn` (FurnitureStore, `parentOrganization` → `#organization`; homepage and `/lien-he/`), AboutPage on `/gioi-thieu/`. No address on the Organization, no opening hours, ratings, brand or stock anywhere.
+- **Product**: a single `Offer` at the model's "từ" price, `category` (category name), `offers.seller` → `#organization`. No `AggregateOffer`, no availability, no brand, no return policy or shipping details (see comments in `src/lib/seo/json-ld.ts`).
 - **BreadcrumbList** (`src/components/common/Breadcrumb.astro`).
 - **Sitemap** (`astro.config.mjs`): weekly change frequency, priority 0.7. Pages with `noindex` are omitted. There is no `/studio` route to filter.
 - **robots.txt** (`public/robots.txt`): allows all crawlers, disallows `/api/`, points to `/sitemap-index.xml`.

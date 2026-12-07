@@ -5,9 +5,11 @@ import { contact, shopHours, siteSummary, workshopAddress, workshops } from '@/c
 import { MENU_LINKS } from '@lib/navigation';
 import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
 import { buildYear, copyText, templateOf } from '@lib/copy-text';
+import { ABOUT_PATH } from '@lib/seo/json-ld';
 
 // Policy links come from src/data/shop-policy.json: one per policy page, labelled with its title.
 const supportLinks = [
+  { href: ABOUT_PATH, label: 'Giới thiệu' },
   { href: '/lien-he/', label: 'Nhận báo giá' },
   { href: '/theo-kieu-quan/', label: 'Theo kiểu quán' },
   { href: '/cong-trinh/', label: 'Công trình' },

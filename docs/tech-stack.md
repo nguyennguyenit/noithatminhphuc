@@ -60,7 +60,7 @@ Package manager: `pnpm` (`pnpm-lock.yaml`).
 ## SEO Features
 - Sitemap XML auto-generation; `noindex` pages are omitted (`astro.config.mjs`)
 - robots.txt (`public/robots.txt`; `/api/` disallowed)
-- Schema.org structured data (Organization, Product with a single Offer, BreadcrumbList) in `src/lib/seo/json-ld.ts`
+- Schema.org structured data (Organization, WebSite, FurnitureStore, AboutPage, Product with a single Offer, BreadcrumbList, ItemList, BlogPosting) in `src/lib/seo/json-ld.ts` and `json-ld-entity-graph.ts`
 - Open Graph / Twitter Cards and a canonical URL in `src/layouts/BaseLayout.astro`
 
 ## Performance Targets
