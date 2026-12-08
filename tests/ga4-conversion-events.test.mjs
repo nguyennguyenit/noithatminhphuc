@@ -184,7 +184,7 @@ const OTHER_PATH = '/(khac)';
 
 /** Runs the head's inline GA4 script as a browser would and returns what it pushed to the dataLayer. */
 function runGa4Head({ href, referrer, paths = KNOWN_PATHS, dynamic = [] }) {
-  const inline = ga4HeadHtml(GA4_ID, dynamic.length ? { exact: paths, dynamic } : paths).match(/<script>([\s\S]*?)<\/script>/)[1];
+  const inline = ga4HeadHtml(GA4_ID, { exact: paths, dynamic }).match(/<script>([\s\S]*?)<\/script>/)[1];
   const context = vm.createContext({ URL, URLSearchParams, Date, location: new URL(href), document: { referrer } });
   context.window = context;
   vm.runInContext(inline, context);
