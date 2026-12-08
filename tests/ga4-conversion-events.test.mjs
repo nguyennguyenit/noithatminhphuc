@@ -59,7 +59,7 @@ test('without an ID the head gets no script at all; with one, gtag.js and the co
   assert.equal(ga4HeadHtml(resolveGa4Id(undefined)), '');
   const html = ga4HeadHtml('G-AB12CD34EF');
   assert.match(html, /<script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-AB12CD34EF"><\/script>/);
-  assert.match(html, /gtag\('config','G-AB12CD34EF'\)/);
+  assert.match(html, /gtag\('config','G-AB12CD34EF',\{page_location:clean\(location\.href\),page_referrer:clean\(document\.referrer\)\}\)/);
   assert.throws(() => ga4HeadHtml('G-x"y'), /PUBLIC_GA4_ID/);
 });
 
@@ -157,7 +157,7 @@ test('wiring: tracking calls pass fixed literals only, the quote forms post with
   assert.match(read('src/pages/lien-he.astro'), /<form [^>]*method="POST"[^>]*id="contact-form"/);
   assert.match(dialog, /<form method="POST"[^>]*id="quote-form"/);
   // Success is reported only from the endpoint's answer, never from the click.
-  assert.match(client, /if \(!accepted\) \{[\s\S]*?form\.submit\(\);[\s\S]*?return;[\s\S]*?\}\s*trackConversion\('generate_lead'/);
+  assert.match(client, /if \(!accepted\) \{[\s\S]*?postSnapshot\(form, action, snapshot\);[\s\S]*?return;[\s\S]*?\}\s*trackConversion\('generate_lead'/);
 });
 
 test('fetch only reaches the lead origin the CSP allows; every other endpoint keeps the classic post', () => {

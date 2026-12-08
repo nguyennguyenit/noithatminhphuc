@@ -64,7 +64,7 @@ PUBLIC_GA4_ID=G-XXXXXXXXXX
 
 ### 3. Events
 
-The tag (`src/lib/analytics/ga4-tag.ts`) sends the default page views. The site adds five events (`src/lib/analytics/conversion-events.ts`); each carries only the parameter below, with one of the fixed values listed there, never what a visitor typed (name, phone, email, message, quantity, product):
+The tag (`src/lib/analytics/ga4-tag.ts`) sends the default page views, with `page_location` and `page_referrer` set from a cleaned URL (origin and path, plus `utm_*` values that look like plain words; any other query parameter and the fragment are dropped), so a link that carries a phone number or an email in its query never reaches GA4. The site adds five events (`src/lib/analytics/conversion-events.ts`); each carries only the parameter below, with one of the fixed values listed there, never what a visitor typed (name, phone, email, message, quantity, product):
 
 | Event | When | Parameter |
 | :-- | :-- | :-- |
@@ -74,7 +74,7 @@ The tag (`src/lib/analytics/ga4-tag.ts`) sends the default page views. The site 
 | `quote_submit` | a quote form passes the browser checks and is being sent (the click) | `form_id` |
 | `generate_lead` | Formspree answered that it stored the request (2xx with `{"ok": true}`) | `form_id` |
 
-When `FORMSPREE_ENDPOINT` is on `https://formspree.io`, the quote forms post with `fetch` (`Accept: application/json`, `src/lib/analytics/conversion-tracking-client.ts`) so the site sees Formspree's answer: `generate_lead` fires once per stored request, not on a repeated click while one is in flight, not on reload. Any other answer (error status, network or CSP error) posts the form the classic way, as before, so no lead is lost; Formspree then shows its own page and no `generate_lead` is sent. The CSP `connect-src` allows `https://formspree.io` for this (`public/_headers`); an endpoint on another host keeps the classic post and has no `generate_lead`. In GA4 (Admin > Events), mark `generate_lead` as a key event; `click_call` and `click_zalo` too if wanted.
+When `FORMSPREE_ENDPOINT` is on `https://formspree.io`, the quote forms post with `fetch` (`Accept: application/json`, `src/lib/analytics/conversion-tracking-client.ts`) so the site sees Formspree's answer: `generate_lead` fires once per stored request, not on a repeated click while one is in flight, not on reload. While a request is in flight the form is read-only, and after success it resets only if it still holds what was sent. Any other answer (error status, network or CSP error) posts the form the classic way, as before, so no lead is lost (the post carries exactly what was submitted at the click, even if the form changed meanwhile); Formspree then shows its own page and no `generate_lead` is sent. The CSP `connect-src` allows `https://formspree.io` for this (`public/_headers`); an endpoint on another host keeps the classic post and has no `generate_lead`. In GA4 (Admin > Events), mark `generate_lead` as a key event; `click_call` and `click_zalo` too if wanted.
 
 ### 4. Verify with DebugView
 1. Set `PUBLIC_GA4_ID` (step 2) and rebuild. Open the site through [Tag Assistant](https://tagassistant.google.com/) (or with Google's "Google Analytics Debugger" Chrome extension on): DebugView lists only devices in debug mode.

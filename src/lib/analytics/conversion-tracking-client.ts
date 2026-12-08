@@ -12,6 +12,11 @@
 // endpoint then shows its own page (captcha, errors). Without JavaScript the forms post as they
 // always did. The cost of the fallback: an endpoint that stored the lead but answered otherwise, or a
 // connection lost after delivery, gets the lead twice, which beats losing it.
+//
+// What the visitor sent is the snapshot taken at the click, never the live form: while the request
+// is in flight the form is inert (no typing), and whatever still changed it (the product opener of
+// the quote dialog) cannot leak into the fallback post, which sends the snapshot, or be wiped by
+// the reset after success, which happens only when the form still holds the snapshot.
 import { QUOTE_FORM_IDS, leadAccepted, leadFetchAllowed, linkConversion, trackConversion, type LinkLocation, type QuoteFormId } from './conversion-events.ts';
 
 function linkLocation(link: Element): LinkLocation {
@@ -30,11 +35,33 @@ function formBody(form: HTMLFormElement): URLSearchParams {
   return body;
 }
 
-async function postLead(action: string, form: HTMLFormElement): Promise<boolean> {
+function sameBody(a: URLSearchParams, b: URLSearchParams): boolean {
+  return a.toString() === b.toString();
+}
+
+/** The classic post of exactly `body` to `action`, through a throwaway form (the live form may have changed). */
+function postSnapshot(form: HTMLFormElement, action: string, body: URLSearchParams): void {
+  const doc = form.ownerDocument;
+  const post = doc.createElement('form');
+  post.method = 'POST';
+  post.action = action;
+  post.hidden = true;
+  for (const [name, value] of body) {
+    const input = doc.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    post.append(input);
+  }
+  doc.body.append(post);
+  post.submit();
+}
+
+async function postLead(action: string, body: URLSearchParams): Promise<boolean> {
   try {
-    const response = await fetch(action, { method: 'POST', body: formBody(form), headers: { Accept: 'application/json' } });
-    const body: unknown = await response.json().catch(() => null);
-    return leadAccepted(response.status, body);
+    const response = await fetch(action, { method: 'POST', body, headers: { Accept: 'application/json' } });
+    const answer: unknown = await response.json().catch(() => null);
+    return leadAccepted(response.status, answer);
   } catch {
     // Network failure or a CSP block: nothing confirmed the lead.
     return false;
@@ -59,17 +86,23 @@ function enhanceQuoteForm(form: HTMLFormElement, formId: QuoteFormId): void {
     event.preventDefault();
     if (inFlight) return;
     inFlight = true;
+    const snapshot = formBody(form);
+    form.inert = true;
     if (button) button.disabled = true;
     trackConversion('quote_submit', { form_id: formId });
-    const accepted = await postLead(action, form);
+    const accepted = await postLead(action, snapshot);
     inFlight = false;
+    form.inert = false;
     if (button) button.disabled = false;
     if (!accepted) {
-      // Classic post to the endpoint; does not fire `submit` again.
-      form.submit();
+      // Classic post of what was submitted; does not fire `submit` again.
+      postSnapshot(form, action, snapshot);
       return;
     }
     trackConversion('generate_lead', { form_id: formId });
+    // The lead is stored either way. A form changed since the click (a new product opened in the
+    // dialog) holds the visitor's next request: leave it, and its confirmation, alone.
+    if (!sameBody(formBody(form), snapshot)) return;
     form.reset();
     if (sent) sent.hidden = false;
   });
