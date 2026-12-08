@@ -29,8 +29,12 @@ test('the site-wide CSP header exists', () => {
 const SECURITY = {
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
-  'x-xss-protection': '1; mode=block',
+  'referrer-policy': 'strict-origin-when-cross-origin',
 };
+
+// Browser features the site never uses (no embeds, maps, location, payment or device access; the
+// Zalo and phone actions are plain links): each is denied to every origin with an empty allowlist.
+const DENIED_FEATURES = ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'accelerometer', 'gyroscope', 'magnetometer', 'browsing-topics'];
 
 test('public/_headers: security headers on every path; /images/* is immutable once, after /*, no other Cache-Control', () => {
   const rules = parseHeaders();
@@ -39,6 +43,9 @@ test('public/_headers: security headers on every path; /images/* is immutable on
     const h = headersFor(p);
     for (const [name, value] of Object.entries(SECURITY)) assert.equal(h[name], value, `${p}: ${name}`);
     assert.equal(h['content-security-policy'], csp, p);
+    assert.ok(h['permissions-policy'], `${p}: permissions-policy`);
+    // Obsolete: browsers dropped the XSS auditor, and the header can open leaks in old ones.
+    assert.equal(h['x-xss-protection'], undefined, `${p}: no x-xss-protection`);
   }
   assert.equal(headersFor('/images/logo.png')['cache-control'], 'public, max-age=31536000, immutable');
   assert.equal(headersFor('/')['cache-control'], undefined, 'pages keep the host default Cache-Control');
@@ -46,6 +53,13 @@ test('public/_headers: security headers on every path; /images/* is immutable on
   // unless /images/* detaches it first. The detach holds against such a rule.
   const withWide = [{ ...rules[0], set: [...rules[0].set, ['cache-control', 'public, max-age=0']] }, rules[1]];
   assert.equal(headersFor('/images/logo.png', withWide)['cache-control'], 'public, max-age=31536000, immutable');
+});
+
+test('Permissions-Policy denies exactly the unused features, each with an empty allowlist', () => {
+  const policy = headersFor('/')['permissions-policy'];
+  const entries = policy.split(',').map((d) => d.trim().split('='));
+  assert.deepEqual(entries.map(([name]) => name).sort(), [...DENIED_FEATURES].sort());
+  for (const [name, allowlist] of entries) assert.equal(allowlist, '()', name);
 });
 
 test('CSP has exactly the agreed directives and sources', () => {
