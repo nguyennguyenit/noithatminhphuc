@@ -2,6 +2,7 @@
   "name": "noithatminhphuc",
   "type": "module",
   "version": "0.0.1",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": "24.x"
   },

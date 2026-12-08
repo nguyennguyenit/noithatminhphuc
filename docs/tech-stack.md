@@ -55,7 +55,7 @@ Taken from `package.json` on main. There is no Sanity package.
 - `wrangler` — Workers CLI
 - `node-html-parser`, `schema-dts` — tests and JSON-LD types
 
-Package manager: `pnpm` (`pnpm-lock.yaml`).
+Package manager: `pnpm` 12, pinned exactly by `packageManager` in `package.json` (CI and Cloudflare Workers Builds both use it); `pnpm-workspace.yaml` `allowBuilds` lists the dependencies allowed to run install scripts (`pnpm-lock.yaml`).
 
 ## SEO Features
 - Sitemap XML auto-generation; `noindex` pages are omitted (`astro.config.mjs`)
