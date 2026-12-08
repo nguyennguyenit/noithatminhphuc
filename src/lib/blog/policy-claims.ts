@@ -66,9 +66,13 @@
 // word "giá" stands in its clause and the sentence has no word of a delivery, an installation, a
 // deposit or a fee. No other word makes a sum pass: "tham khảo" or "thị trường" next to a price or
 // a fee does not exempt it (a market price belongs in text that does not speak for the shop).
-// Not covered: a policy sentence with no number and no negated claim ("Đổi trả dễ dàng.", "Mọi đơn
-// đều cần đặt cọc."), a negation of what the shop does offer ("Shop không ship toàn quốc."),
-// and a phrase cut between two blocks.
+// Not covered, known holes pinned in tests/blog-gate-shop-voice-regressions.test.mjs (no more
+// per-wording patches, decision of Trà on PR #83): a policy sentence with no number and no negated
+// claim that this file's rules do not read ("Đổi trả dễ dàng."), a widening of the limited deposit
+// claim written with a negation inside it or split by a comma ("Minh Phúc yêu cầu mọi đơn không
+// phân biệt lớn nhỏ đều phải đặt cọc.", "Minh Phúc yêu cầu mọi đơn, kể cả đơn nhỏ, phải đặt cọc."),
+// a negation of what the shop does offer ("Shop không ship toàn quốc."), and a phrase cut between
+// two blocks. The plain widening "Mọi đơn đều cần đặt cọc." IS blocked (rule 2).
 import { amounts, normalize, quantities, sameAmount, timeRanges, timeTokens, type Quantity, type Span } from '../shop-policy/claim-values.ts';
 
 type Value =
