@@ -6,6 +6,7 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { MENU_CATEGORIES } from '@lib/navigation';
 import { formatPrice } from '@lib/utils';
 import { catalog, copyText, templateOf, type Copy } from '@lib/copy-text';
+import { posImageSrcset } from '@lib/catalog/pos-image';
 
 interface Props {
   /** Heading level: h2 on the home page, h1 when the grid is the page itself. */
@@ -42,7 +43,17 @@ const categories = MENU_CATEGORIES.map((cat) => {
         <li>
           <a href={cat.href} class="flex flex-col gap-3 text-ink no-underline">
             {cat.image ? (
-              <img src={cat.image} alt={cat.name} class="aspect-[3/4] w-full rounded-lg bg-oak object-cover" width="300" height="400" loading="lazy" />
+              <img
+                src={cat.image}
+                srcset={posImageSrcset(cat.image)}
+                sizes="(min-width: 1280px) 240px, (min-width: 768px) 33vw, 50vw"
+                alt={cat.name}
+                class="aspect-[3/4] w-full rounded-lg bg-oak object-cover"
+                width="300"
+                height="400"
+                loading="lazy"
+                decoding="async"
+              />
             ) : (
               <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true"></div>
             )}
