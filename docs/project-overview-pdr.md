@@ -1,5 +1,8 @@
 # Project Overview and Product Development Requirements (PDR)
 
+> **Current state on `main`:** the product catalog is read from Pancake POS at build time. Sanity.io was removed in PR #5 (merged 2026-12-03 08:25 Asia/Saigon). The site deploys as a Cloudflare Worker (PR #12, merged 2026-12-03 08:40 Asia/Saigon). The entries below are historical and describe an earlier design.
+
+
 ## 1. Project Overview
 
 Noithatminhphuc is a modern e-commerce platform built with Astro, Sanity, Tailwind CSS, and TypeScript. The platform aims to provide a seamless online shopping experience for furniture and home decor products, with a focus on performance, scalability, and maintainability.

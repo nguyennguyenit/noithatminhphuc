@@ -1,0 +1,52 @@
+# Weekly: compare the public production catalog with the committed snapshot and, when it differs,
+# open (or update) one PR on chore/catalog-snapshot. Never merges. Reads only public files; needs no secret
+name: catalog-snapshot
+
+on:
+  schedule:
+    - cron: '23 1 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: catalog-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    defaults:
+      run:
+        shell: bash # bash -eo pipefail: a failing script fails the step even through `tee`
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Read the live catalog
+        id: live
+        run: |
+          node scripts/catalog-snapshot-from-live.mjs \
+            --origin https://www.noithatminhphuc.com \
+            --summary "$RUNNER_TEMP/summary.md" | tee "$RUNNER_TEMP/result.txt"
+          grep -E '^changed=(true|false)$' "$RUNNER_TEMP/result.txt" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the pull request
+        if: steps.live.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Open PR: commit on top of the branch (keeps reviewer commits); otherwise restart from
+        # main and open a new PR. Pushes lease on the branch OID; see the script header.
+        run: bash scripts/catalog-snapshot-pr.sh "$RUNNER_TEMP/summary.md"

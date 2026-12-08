@@ -1,198 +1,70 @@
 ---
-// Footer with contact info, navigation, and newsletter
-import { MapPin, Phone, Mail } from 'lucide-astro';
-import { getLeadEndpoint } from '@lib/lead-endpoint';
-import { getNavCategories } from '@lib/navigation';
+// Footer: brand line, product categories, support links and contact details.
+import Logo from '@components/layout/Logo.astro';
+import { contact, shopHours, siteSummary, workshopAddress, workshops } from '@/config/site';
+import { MENU_LINKS } from '@lib/navigation';
+import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
+import { buildYear, copyText, templateOf } from '@lib/copy-text';
 
-const contactInfo = {
-  hotline: '0799 169 486',
-  email: 'noithatminhphuc.nc@gmail.com',
-  locations: [
-    { name: 'Văn phòng', address: '69 đường 39 Van Phuc City, Hiệp Bình Phước, Thủ Đức, TP.HCM' },
-    { name: 'Kho miền Nam', address: 'Vĩnh Lộc B, Bình Chánh, TP.HCM' },
-    { name: 'Kho miền Bắc', address: 'Liên Hà, Đông Anh, Hà Nội' },
-  ],
-};
-
-const productLinks = (await getNavCategories(Astro.request)).map((cat) => ({
-  href: `/san-pham/${cat.slug}`,
-  label: cat.name,
-}));
-
-// TODO(cần anh cung cấp): nội dung "Câu hỏi thường gặp", "Chính sách bảo hành",
-// "Chính sách giao hàng". Có nội dung thì tạo trang và thêm lại link ở đây.
+// Policy links come from src/data/shop-policy.json: one per policy page, labelled with its title.
 const supportLinks = [
-  { href: '/lien-he', label: 'Liên hệ' },
+  { href: '/lien-he/', label: 'Nhận báo giá' },
+  { href: '/theo-kieu-quan/', label: 'Theo kiểu quán' },
+  { href: '/cong-trinh/', label: 'Công trình' },
+  { href: '/blog/', label: 'Blog' },
+  ...policyTopics.map((topic) => ({ href: policyHref(topic), label: policyPage(topic).title })),
 ];
 
-const currentYear = new Date().getFullYear();
-
-// Newsletter shares the contact form's Formspree form; the `subject` field tells them apart.
-const leadEndpoint = getLeadEndpoint();
+const copyright = copyText`© ${buildYear(new Date().getFullYear())} Nội Thất Minh Phúc`;
+const hours = shopHours();
 ---
 
-<footer class="bg-charcoal-800 text-white py-16">
-  <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
-      <!-- Brand & Description -->
-      <div class="space-y-4">
-        <a href="/" class="flex items-center gap-2">
-          <img
-            src="/images/logo.png"
-            alt="Nội Thất Minh Phúc"
-            class="h-12 w-12 object-contain"
-            width="48"
-            height="48"
-          />
-          <span class="font-bold text-xl">Minh Phúc</span>
-        </a>
-        <p class="text-white/70 text-sm leading-relaxed">
-          Nội thất phong cách Bắc Âu - Thiết kế tinh tế, chất lượng cao, giá tốt.
-          Giao hàng miễn phí toàn quốc.
-        </p>
-
-        <!-- Contact -->
-        <div class="space-y-2 pt-2">
-          <a
-            href={`tel:${contactInfo.hotline.replace(/\s/g, '')}`}
-            class="flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-          >
-            <Phone class="w-4 h-4" />
-            <span>{contactInfo.hotline}</span>
-          </a>
-          <a
-            href={`mailto:${contactInfo.email}`}
-            class="flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-          >
-            <Mail class="w-4 h-4" />
-            <span>{contactInfo.email}</span>
-          </a>
-        </div>
+<footer class="bg-ink-deep pb-8 pt-16 text-sm text-cream/80">
+  <div class="wrap flex flex-col gap-12">
+    <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="flex max-w-xs flex-col gap-4">
+        <Logo inverse />
+        <p class="leading-relaxed">{siteSummary}</p>
       </div>
-
-      <!-- Products -->
-      <div>
-        <h3 class="font-semibold text-lg mb-4">Sản phẩm</h3>
-        <ul class="space-y-2">
-          {productLinks.map((link) => (
-            <li>
-              <a
-                href={link.href}
-                class="text-white/70 hover:text-white transition-colors"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <div class="flex flex-col gap-2.5">
+        <h2 class="font-semibold text-cream">Sản phẩm</h2>
+        {MENU_LINKS.map((cat) => (
+          <a href={cat.href} class="text-cream/80 no-underline hover:text-cream">{cat.label}</a>
+        ))}
+        <a href="/bo-suu-tap/" class="text-cream/80 no-underline hover:text-cream">Bộ sưu tập</a>
       </div>
-
-      <!-- Support -->
-      <div>
-        <h3 class="font-semibold text-lg mb-4">Hỗ trợ</h3>
-        <ul class="space-y-2">
-          {supportLinks.map((link) => (
-            <li>
-              <a
-                href={link.href}
-                class="text-white/70 hover:text-white transition-colors"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <!-- Newsletter -->
-      <div>
-        <h3 class="font-semibold text-lg mb-4">Đăng ký nhận tin</h3>
-        <p class="text-white/70 text-sm mb-4">
-          Nhận thông tin ưu đãi và sản phẩm mới
-        </p>
-        {leadEndpoint ? (
-        <form class="space-y-3" method="POST" action={leadEndpoint}>
-          <input type="hidden" name="subject" value="Đăng ký nhận tin (footer)" />
-          <input type="text" name="_gotcha" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <input
-            type="email"
-            name="email"
-            placeholder="Email của bạn"
-            required
-            class="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all"
-          />
-          <button
-            type="submit"
-            class="w-full px-4 py-3 bg-walnut-700 hover:bg-walnut-800 text-white font-medium rounded-lg transition-colors cursor-pointer"
-          >
-            Đăng ký
-          </button>
-        </form>
-        ) : (
-          <p class="text-white/70 text-sm">
-            Đăng ký tạm thời gián đoạn, vui lòng gọi hotline {contactInfo.hotline}.
-          </p>
-        )}
-      </div>
-    </div>
-
-    <!-- Locations -->
-    <div class="mt-12 pt-8 border-t border-white/10">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {contactInfo.locations.map((location) => (
-          <div class="flex items-start gap-2 text-sm">
-            <MapPin class="w-4 h-4 mt-0.5 text-walnut-700 shrink-0" />
-            <div>
-              <span class="font-medium text-white">{location.name}:</span>
-              <span class="text-white/70 ml-1">{location.address}</span>
-            </div>
-          </div>
+      <div class="flex flex-col gap-2.5">
+        <h2 class="font-semibold text-cream">Hỗ trợ</h2>
+        {supportLinks.map((link) => (
+          <a href={link.href} class="text-cream/80 no-underline hover:text-cream">{link.label}</a>
         ))}
       </div>
+      <div class="flex flex-col gap-2.5">
+        <h2 class="font-semibold text-cream">Liên hệ</h2>
+        <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a>
+        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:text-cream">Zalo</a>
+        <a href={`mailto:${contact.email}`} class="break-all text-cream/80 no-underline hover:text-cream">{contact.email}</a>
+        {hours.map((line) => <span>{line}</span>)}
+      </div>
     </div>
 
-    <!-- Copyright -->
-    <div class="mt-8 pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
-      <p class="text-white/60 text-sm">
-        © {currentYear} Nội Thất Minh Phúc. Tất cả quyền được bảo lưu.
-      </p>
+    <div class="flex flex-col gap-3 border-t border-cream/15 pt-6" data-workshops>
+      <h2 class="font-semibold text-cream">Xưởng</h2>
+      <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {workshops.map((workshop) => (
+          <li class="flex flex-col gap-1" data-workshop>
+            <span class="font-medium text-cream">{workshop.name}</span>
+            <span>{workshopAddress(workshop)}</span>
+            <span>Hotline: <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a></span>
+            <a href={workshop.mapUrl} target="_blank" rel="noopener noreferrer" class="text-cream/80 underline hover:text-cream">Xem {workshop.name} trên Google Maps</a>
+          </li>
+        ))}
+      </ul>
+    </div>
 
-      <!-- Social Links -->
-      <div class="flex items-center gap-4">
-        <a
-          href="https://facebook.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-white/60 hover:text-white transition-colors"
-          aria-label="Facebook"
-        >
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-          </svg>
-        </a>
-        <a
-          href="https://zalo.me"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-white/60 hover:text-white transition-colors"
-          aria-label="Zalo"
-        >
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.568 14.164c-.054.091-.137.164-.229.209-.091.046-.192.064-.293.055-.109-.009-.364-.055-.664-.118-.928-.2-2.082-.509-2.918-.745-.328-.1-.6-.209-.782-.291-.109-.055-.2-.109-.264-.164-.064-.046-.109-.091-.137-.146-.027-.046-.045-.1-.054-.155-.009-.046-.009-.1 0-.155l.009-.118c.036-.209.091-.446.164-.7.073-.255.155-.528.246-.809.182-.555.4-1.146.627-1.718.228-.573.464-1.128.7-1.628.237-.5.473-.946.691-1.31.219-.364.419-.646.582-.828.164-.182.291-.273.382-.273.045 0 .091.018.136.055.046.036.091.091.137.164.091.146.182.364.264.655.082.291.155.655.209 1.082.055.428.091.919.109 1.464.018.546.009 1.146-.027 1.791-.037.646-.1 1.328-.191 2.028-.091.7-.209 1.4-.346 2.082-.136.682-.291 1.328-.455 1.918z"/>
-          </svg>
-        </a>
-        <a
-          href="https://instagram.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-white/60 hover:text-white transition-colors"
-          aria-label="Instagram"
-        >
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zM12 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
-          </svg>
-        </a>
-      </div>
+    <div class="flex flex-wrap justify-between gap-3 border-t border-cream/15 pt-6">
+      <span data-copy-template={templateOf(copyright)}>{String(copyright)}</span>
+      <span>noithatminhphuc.com</span>
     </div>
   </div>
 </footer>

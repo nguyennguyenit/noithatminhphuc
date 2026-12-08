@@ -1,26 +1,23 @@
 ---
-// Collections page: lists the real product categories from Sanity.
-// TODO(cần anh cung cấp): if "Bộ sưu tập" should mean something other than the categories
-// (seasonal or style collections), that needs its own schema and content.
-export const prerender = false;
-
+// Collections page: every catalog category as tiles (kept because old links point here).
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
 import CategoryGridSection from '@components/home/CategoryGridSection.astro';
+import { MENU_CATEGORIES } from '@lib/navigation';
 ---
 
-<BaseLayout title="Bộ sưu tập">
+<BaseLayout
+  title="Bộ sưu tập"
+  description={`Các danh mục bàn ghế cafe Minh Phúc: ${MENU_CATEGORIES.map((c) => c.name.toLowerCase()).join(', ')}.`}
+>
   <Header slot="header" />
 
-  <main class="min-h-screen bg-white">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pt-8 lg:pt-12">
-      <Breadcrumb items={[{ label: 'Bộ sưu tập' }]} />
-      <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800">Bộ sưu tập</h1>
-    </div>
-    <CategoryGridSection />
-  </main>
+  <div class="wrap pt-6 md:pt-8">
+    <Breadcrumb items={[{ label: 'Bộ sưu tập', href: '/bo-suu-tap/' }]} />
+  </div>
+  <CategoryGridSection as="h1" title="Bộ sưu tập" />
 
   <Footer slot="footer" />
 </BaseLayout>

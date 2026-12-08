@@ -1,8 +1,18 @@
 ---
-// Breadcrumb navigation component with Schema.org markup
+// Breadcrumb "Trang chủ / … / current page" with its BreadcrumbList structured data.
+// The "/" separators are CSS-generated so each item's text is only its label.
+// "Trang chủ" is prepended; every item carries its path (the last one is the current page,
+// shown as plain text).
+import { catalog, jsonLdTemplate } from '@lib/copy-text';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { breadcrumbJsonLd } from '@lib/seo/json-ld';
+
 interface BreadcrumbItem {
   label: string;
-  href?: string;
+  href: string;
+  /** The label is catalog text (a model title): marked data-catalog on the page and catalog() in
+   *  the BreadcrumbList, out of the copy ledger. */
+  catalog?: boolean;
 }
 
 interface Props {
@@ -10,49 +20,32 @@ interface Props {
 }
 
 const { items } = Astro.props;
-
-// Generate breadcrumb schema
-const breadcrumbSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Trang chủ", "item": "https://noithatminhphuc.vn/" },
-    ...items.map((item, index) => ({
-      "@type": "ListItem",
-      "position": index + 2,
-      "name": item.label,
-      ...(item.href ? { "item": `https://noithatminhphuc.vn${item.href}` } : {})
-    }))
-  ]
-};
+const schema = breadcrumbJsonLd(String(Astro.site), [
+  { name: 'Trang chủ', path: '/' },
+  ...items.map((item) => ({ name: item.catalog ? catalog(item.label) : item.label, path: item.href })),
+]);
 ---
 
-<!-- Breadcrumb Schema -->
-<script is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+<script is:inline type="application/ld+json" set:html={jsonLd(schema)} data-copy-template={items.some((item) => item.catalog) ? jsonLdTemplate(schema) : undefined} />
 
-<nav aria-label="Breadcrumb" class="mb-6">
-  <ol class="flex flex-wrap items-center gap-2 text-sm">
-    <li>
-      <a href="/" class="text-charcoal-800/60 hover:text-walnut-700 transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-        <span class="sr-only">Trang chủ</span>
-      </a>
-    </li>
+<nav aria-label="Breadcrumb">
+  <ol class="flex flex-wrap items-center gap-2.5 text-sm text-ink-subtle">
+    <li><a href="/" class="text-ink-subtle no-underline hover:text-brand">Trang chủ</a></li>
     {items.map((item, index) => (
-      <li class="flex items-center gap-2">
-        <svg class="w-4 h-4 text-charcoal-800/40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
-        {item.href && index < items.length - 1 ? (
-          <a href={item.href} class="text-charcoal-800/60 hover:text-walnut-700 transition-colors">
-            {item.label}
-          </a>
+      <li class="crumb flex items-center gap-2.5">
+        {index < items.length - 1 ? (
+          <a href={item.href} class="text-ink-subtle no-underline hover:text-brand" data-catalog={item.catalog || undefined}>{item.label}</a>
         ) : (
-          <span class="text-charcoal-800 font-medium">{item.label}</span>
+          <span class="font-semibold text-ink" aria-current="page" data-catalog={item.catalog || undefined}>{item.label}</span>
         )}
       </li>
     ))}
   </ol>
 </nav>
+
+<style>
+  .crumb::before {
+    content: '/';
+    content: '/' / '';
+  }
+</style>

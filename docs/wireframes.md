@@ -390,9 +390,9 @@ ASCII wireframes for all pages. Reference design-guidelines.md for colors, typog
 │  │                                                                      ││
 │  │  Tab: Mô tả                                                          ││
 │  │  ┌─────────────────────────────────────────────────────────────────┐││
-│  │  │  Rich text content from Sanity                                  │││
+│  │  │  Rich text content                                              │││
 │  │  │                                                                  │││
-│  │  │  Portable Text:                                                  │││
+│  │  │  Rich text:                                                      │││
 │  │  │  - Headings                                                      │││
 │  │  │  - Paragraphs                                                    │││
 │  │  │  - Lists                                                         │││
@@ -632,7 +632,7 @@ ASCII wireframes for all pages. Reference design-guidelines.md for colors, typog
 │  │  │  max-w-3xl mx-auto                                            │  ││
 │  │  │  prose prose-lg                                                │  ││
 │  │  │                                                                │  ││
-│  │  │  Portable Text content from Sanity:                            │  ││
+│  │  │  Post content:                                                 │  ││
 │  │  │                                                                │  ││
 │  │  │  ## Heading 2                                                  │  ││
 │  │  │                                                                │  ││

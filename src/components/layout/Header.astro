@@ -1,132 +1,132 @@
 ---
-// Floating navigation bar with Scandinavian warm styling
-import { Phone, Search, Menu, X } from 'lucide-astro';
-import { getNavCategories } from '@lib/navigation';
+// Site header: dark utility bar, logo row with call/Zalo/quote actions, product category
+// row (the catalog categories, src/lib/navigation.ts), and a mobile menu. Store facts and
+// secondary links come from src/config/site.ts.
+import Phone from 'lucide-astro/Phone';
+import Menu from 'lucide-astro/Menu';
+import X from 'lucide-astro/X';
+import Logo from '@components/layout/Logo.astro';
+import { confirmedFact, contact, secondaryLinks, storeFacts } from '@/config/site';
+import { MENU_LINKS } from '@lib/navigation';
 
-const navLinks = [
-  { href: '/san-pham', label: 'Sản phẩm', hasDropdown: true },
-  { href: '/bo-suu-tap', label: 'Bộ sưu tập' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/lien-he', label: 'Liên hệ' },
-];
+interface Props {
+  /** href of the current section, used to mark the active link. */
+  active?: string;
+}
 
-const productCategories = (await getNavCategories(Astro.request)).map((cat) => ({
-  href: `/san-pham/${cat.slug}`,
-  label: cat.name,
-}));
+const { active } = Astro.props;
+const isActive = (href: string) => active === href;
+const warranty = confirmedFact(storeFacts.warranty);
 ---
 
-<header class="fixed top-4 left-4 right-4 z-50">
-  <nav class="bg-white/95 backdrop-blur-md rounded-2xl shadow-sm px-4 md:px-6 lg:px-8 py-3 transition-shadow duration-200 hover:shadow-md">
-    <div class="max-w-7xl mx-auto flex items-center justify-between">
-      <!-- Logo -->
-      <a href="/" class="flex items-center gap-2 group">
-        <img
-          src="/images/logo.png"
-          alt="Nội Thất Minh Phúc"
-          class="h-10 w-10 object-contain"
-          width="40"
-          height="40"
-        />
-        <span class="hidden sm:block font-semibold text-walnut-700 group-hover:text-walnut-800 transition-colors">
-          Minh Phúc
-        </span>
-      </a>
-
-      <!-- Desktop Navigation -->
-      <div class="hidden lg:flex items-center gap-6">
-        {navLinks.map((link) => (
-          <div class="relative group">
+<header class="bg-cream">
+  <!-- Utility bar -->
+  <div class="bg-ink text-[13px] text-cream">
+    <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
+      <div class="flex flex-wrap items-center gap-5">
+        {warranty && <span class="hidden md:inline">Bảo hành {warranty}</span>}
+        {!warranty && <span>Bàn ghế cafe cho quán, mẫu nào cũng ghi giá</span>}
+      </div>
+      <div class="flex flex-wrap items-center gap-5">
+        <nav aria-label="Liên kết phụ" class="hidden items-center gap-5 lg:flex">
+          {secondaryLinks.map((link) => (
             <a
               href={link.href}
-              class="text-charcoal-800 hover:text-walnut-700 font-medium py-2 transition-colors"
+              class:list={['text-cream no-underline hover:underline', isActive(link.href) && 'font-bold underline']}
+              aria-current={isActive(link.href) ? 'page' : undefined}
             >
               {link.label}
-              {link.hasDropdown && (
-                <span class="ml-1 text-xs">▼</span>
-              )}
             </a>
-
-            {link.hasDropdown && (
-              <div class="absolute top-full left-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                <div class="bg-white rounded-xl shadow-lg py-2 min-w-[160px] border border-sand-100">
-                  {productCategories.map((cat) => (
-                    <a
-                      href={cat.href}
-                      class="block px-4 py-2 text-charcoal-800 hover:bg-oak-200 hover:text-walnut-700 transition-colors"
-                    >
-                      {cat.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ))}
+          ))}
+        </nav>
+        <a href={contact.hotlineHref} class="font-semibold text-cream no-underline">Hotline {contact.hotline}</a>
       </div>
+    </div>
+  </div>
 
-      <!-- Actions -->
-      <div class="flex items-center gap-2">
-        <!-- Hotline - Desktop only -->
-        <a
-          href="tel:0799169486"
-          class="hidden md:flex items-center gap-2 text-walnut-700 hover:text-walnut-800 font-medium transition-colors"
-        >
-          <Phone class="w-4 h-4" />
-          <span>0799 169 486</span>
+  <!-- Logo row -->
+  <div class="border-b border-line">
+    <div class="wrap flex h-16 items-center justify-between gap-6 lg:h-20">
+      <button
+        type="button"
+        class="inline-flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-ink lg:hidden"
+        aria-label="Menu"
+        aria-controls="mobile-menu"
+        aria-expanded="false"
+        id="mobile-menu-toggle"
+      >
+        <Menu class="h-5 w-5" id="menu-icon" />
+        <X class="hidden h-5 w-5" id="close-icon" />
+      </button>
+
+      <Logo />
+
+      <div class="flex items-center gap-2.5">
+        <a href={contact.hotlineHref} class="inline-flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-ink" aria-label={`Gọi hotline ${contact.hotline}`}>
+          <Phone class="h-5 w-5" />
         </a>
-
-        <!-- Search -->
-        <button
-          type="button"
-          class="p-2 text-charcoal-800 hover:text-walnut-700 hover:bg-sand-100 rounded-lg transition-colors cursor-pointer"
-          aria-label="Tìm kiếm"
-        >
-          <Search class="w-5 h-5" />
-        </button>
-
-        <!-- Mobile Menu Toggle -->
-        <button
-          type="button"
-          class="lg:hidden p-2 text-charcoal-800 hover:text-walnut-700 hover:bg-sand-100 rounded-lg transition-colors cursor-pointer"
-          aria-label="Menu"
-          id="mobile-menu-toggle"
-        >
-          <Menu class="w-5 h-5" id="menu-icon" />
-          <X class="w-5 h-5 hidden" id="close-icon" />
+        <a
+          href={contact.zaloHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-[11px] font-bold text-ink no-underline sm:inline-flex"
+          aria-label="Nhắn Zalo"
+        >Zalo</a>
+        <button type="button" class="btn btn-primary hidden md:inline-flex" data-quote-open data-quote-product="Tư vấn chọn mẫu cho quán">
+          Nhận báo giá
         </button>
       </div>
     </div>
-  </nav>
 
-  <!-- Mobile Menu -->
-  <div
-    id="mobile-menu"
-    class="lg:hidden fixed inset-0 top-20 bg-white/95 backdrop-blur-md z-40 hidden"
-  >
-    <div class="p-6 space-y-4">
-      {navLinks.map((link) => (
-        <a
-          href={link.href}
-          class="block text-lg font-medium text-charcoal-800 hover:text-walnut-700 py-2 border-b border-sand-100 transition-colors"
-        >
-          {link.label}
-        </a>
+    <!-- Product category row -->
+    <nav aria-label="Danh mục sản phẩm" class="wrap hidden lg:block">
+      <ul class="flex gap-8 overflow-x-auto scrollbar-hide">
+        {MENU_LINKS.map((cat) => (
+          <li>
+            <a
+              href={cat.href}
+              class:list={[
+                'block whitespace-nowrap border-b-2 py-3.5 text-[15px] font-semibold no-underline transition-colors',
+                isActive(cat.href) ? 'border-brand text-brand' : 'border-transparent text-ink hover:text-brand',
+              ]}
+              aria-current={isActive(cat.href) ? 'page' : undefined}
+            >
+              {cat.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+
+  <!-- Mobile menu -->
+  <div id="mobile-menu" class="hidden border-b border-line bg-cream px-6 pb-6 pt-2 lg:hidden">
+    <p class="pb-1 pt-3 text-xs font-bold uppercase tracking-[0.1em] text-ink-subtle">Sản phẩm</p>
+    <ul>
+      {MENU_LINKS.map((cat) => (
+        <li>
+          <a href={cat.href} class="flex min-h-[52px] items-center justify-between border-b border-line text-[17px] font-medium text-ink no-underline">
+            {cat.label}<span aria-hidden="true">→</span>
+          </a>
+        </li>
       ))}
-
-      <a
-        href="tel:0799169486"
-        class="flex items-center gap-2 text-walnut-700 font-medium py-2"
-      >
-        <Phone class="w-5 h-5" />
-        <span>0799 169 486</span>
-      </a>
+    </ul>
+    <p class="pb-1 pt-4 text-xs font-bold uppercase tracking-[0.1em] text-ink-subtle">Khác</p>
+    <ul>
+      {secondaryLinks.map((link) => (
+        <li>
+          <a href={link.href} class="flex min-h-[52px] items-center justify-between border-b border-line text-[17px] font-medium text-ink no-underline">
+            {link.label}<span aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div class="mt-5 grid grid-cols-2 gap-2.5">
+      <a href={contact.hotlineHref} class="btn btn-primary">Gọi ngay</a>
+      <button type="button" class="btn btn-outline" data-quote-open data-quote-product="Tư vấn chọn mẫu cho quán">Nhận báo giá</button>
     </div>
   </div>
 </header>
-
-<!-- Spacer for fixed header -->
-<div class="h-20"></div>
 
 <script>
   const toggle = document.getElementById('mobile-menu-toggle');
@@ -135,8 +135,9 @@ const productCategories = (await getNavCategories(Astro.request)).map((cat) => (
   const closeIcon = document.getElementById('close-icon');
 
   toggle?.addEventListener('click', () => {
-    menu?.classList.toggle('hidden');
-    menuIcon?.classList.toggle('hidden');
-    closeIcon?.classList.toggle('hidden');
+    const open = menu?.classList.toggle('hidden') === false;
+    toggle.setAttribute('aria-expanded', String(open));
+    menuIcon?.classList.toggle('hidden', open);
+    closeIcon?.classList.toggle('hidden', !open);
   });
 </script>

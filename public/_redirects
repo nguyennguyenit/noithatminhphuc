@@ -1,0 +1,35 @@
+# Redirects for Cloudflare static assets (one rule per line: source destination status).
+# Status is always written: Cloudflare defaults to 302. Static sources come before splats.
+# A splat source `/x/*` also matches `/x/` itself, so it must never cover a page that exists.
+# The old outdoor category /san-pham/ban-ghe-ngoai-troi/ (never had a model; the shop sells no
+# outdoor furniture) and its old sub-URLs go to the all-products page.
+# Checked by tests/dist/dist-catalog.test.mjs (tests/helpers/cloudflare-rules.mjs).
+/sitemap.xml /sitemap-index.xml 301
+/san-pham/ghe /san-pham/ghe-cafe/ 301
+/san-pham/ghe/ /san-pham/ghe-cafe/ 301
+# Old /san-pham → /san-pham/tat-ca (Vercel, later dropped): there is no tat-ca
+# category. All products live at /san-pham/. Static so it beats /san-pham/:category.
+/san-pham/tat-ca /san-pham/ 301
+/san-pham/tat-ca/ /san-pham/ 301
+/san-pham/ban-ghe-ngoai-troi /san-pham/ 301
+/san-pham/ban-ghe-ngoai-troi/ /san-pham/ 301
+/studio / 301
+# Pages are canonical with a trailing slash: the slash-less URL of each page 301s to it.
+# Never a rule for /lien-he or /api/* (rendered by the Worker, which `_redirects` does not
+# cover) and never one that can match a file name (`/:x` would send /robots.txt to /robots.txt/).
+# A published blog post needs its own line here (/blog/<slug> /blog/<slug>/ 301): a /blog/:slug
+# placeholder would 301 the removed demo posts, which must answer 404. tests/dist names a missing line.
+/san-pham /san-pham/ 301
+/bo-suu-tap /bo-suu-tap/ 301
+/cong-trinh /cong-trinh/ 301
+/theo-kieu-quan /theo-kieu-quan/ 301
+/blog /blog/ 301
+/chinh-sach-giao-hang /chinh-sach-giao-hang/ 301
+/chinh-sach-bao-hanh /chinh-sach-bao-hanh/ 301
+/san-pham/ban-ghe-ngoai-troi/:slug /san-pham/ 301
+/san-pham/ban-ghe-ngoai-troi/:slug/ /san-pham/ 301
+/studio/* / 301
+# Catalog pages (rebuilt from the POS, slugs change): after the outdoor rules, the first
+# dynamic rule that matches wins.
+/san-pham/:category /san-pham/:category/ 301
+/san-pham/:category/:slug /san-pham/:category/:slug/ 301

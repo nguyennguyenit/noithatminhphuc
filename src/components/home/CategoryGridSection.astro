@@ -1,71 +1,67 @@
 ---
-// Category grid section - Fetches from Sanity
-import { sanityFetch, urlFor } from '@lib/sanity';
-import { ALL_CATEGORIES } from '@lib/queries';
-import { PLANNED_CATEGORIES } from '@lib/navigation';
+// "Chọn theo loại": every catalog category (src/lib/navigation.ts, in café menu order) with
+// its first model photo, number of models and lowest "từ" price; "Đang cập nhật mẫu" while a
+// category has no model yet.
+import { getBuiltCatalog } from '@lib/catalog/build-catalog';
+import { MENU_CATEGORIES } from '@lib/navigation';
+import { formatPrice } from '@lib/utils';
+import { catalog, copyText, templateOf, type Copy } from '@lib/copy-text';
+import { posImageSrcset } from '@lib/catalog/pos-image';
 
-interface Category {
-  _id: string;
-  name: string;
-  slug: { current: string };
-  image?: any;
-  description?: string;
+interface Props {
+  /** Heading level: h2 on the home page, h1 when the grid is the page itself. */
+  as?: 'h1' | 'h2';
+  title?: string;
 }
 
-const categories = await sanityFetch<Category[]>(ALL_CATEGORIES);
+const { as = 'h2', title = 'Chọn theo loại' } = Astro.props as Props;
+const Heading = as;
 
-// Fallback when Sanity has no categories: only the planned ones (no invented categories)
-const fallbackCategories = PLANNED_CATEGORIES;
-
-const displayCategories = categories.length > 0 ? categories : fallbackCategories;
+const EMPTY_HINT: Copy = 'Đang cập nhật mẫu';
+const { byCategory } = await getBuiltCatalog();
+const categories = MENU_CATEGORIES.map((cat) => {
+  const models = byCategory[cat.slug];
+  return {
+    ...cat,
+    image: models[0]?.images[0],
+    hint: models.length ? copyText`${catalog(models.length)} mẫu, từ ${catalog(formatPrice(Math.min(...models.map((m) => m.priceFrom))))}` : EMPTY_HINT,
+  };
+});
 ---
 
-<section class="py-20 bg-cream-50">
-  <div class="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-    <!-- Section Header -->
-    <div class="text-center mb-12">
-      <span class="inline-block text-sm font-medium text-walnut-700 bg-oak-200 px-3 py-1 rounded-full mb-4">
-        Danh mục
-      </span>
-      <h2 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-4">
-        Khám phá sản phẩm
-      </h2>
-      <p class="text-charcoal-800/60 max-w-xl mx-auto">
-        Đa dạng các loại nội thất phong cách Bắc Âu cho mọi không gian sống
-      </p>
+<section class="bg-surface py-16 md:py-[88px]">
+  <div class="wrap flex flex-col gap-10">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-3">
+        <span class="eyebrow">Danh mục</span>
+        <Heading class="heading-display text-[30px] md:text-h1">{title}</Heading>
+      </div>
+      <a href="/san-pham/" class="font-semibold no-underline">Xem tất cả bàn ghế cafe →</a>
     </div>
-
-    <!-- Category Grid -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6">
-      {displayCategories.map((cat: any) => (
-        <a
-          href={`/san-pham/${cat.slug?.current || cat.slug}`}
-          class="group relative bg-white rounded-2xl p-6 text-center shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
-        >
-          {/* Category Image or Icon */}
-          <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-oak-200 flex items-center justify-center overflow-hidden">
+    <ul class="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
+      {categories.map((cat) => (
+        <li>
+          <a href={cat.href} class="flex flex-col gap-3 text-ink no-underline">
             {cat.image ? (
               <img
-                src={urlFor(cat.image).width(64).height(64).url()}
+                src={cat.image}
+                srcset={posImageSrcset(cat.image)}
+                sizes="(min-width: 1280px) 240px, (min-width: 768px) 33vw, 50vw"
                 alt={cat.name}
-                class="w-full h-full object-cover"
-                width="64"
-                height="64"
+                class="aspect-[3/4] w-full rounded-lg bg-oak object-cover"
+                width="300"
+                height="400"
                 loading="lazy"
+                decoding="async"
               />
             ) : (
-              <span class="text-2xl">{cat.icon || '📦'}</span>
+              <div class="img-placeholder aspect-[3/4] rounded-lg" aria-hidden="true"></div>
             )}
-          </div>
-
-          <h3 class="font-semibold text-charcoal-800 group-hover:text-walnut-700 transition-colors">
-            {cat.name}
-          </h3>
-
-          {/* Hover indicator */}
-          <div class="absolute bottom-0 left-0 right-0 h-1 bg-walnut-700 rounded-b-2xl scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
-        </a>
+            <span class="text-base font-semibold leading-snug">{cat.name}</span>
+            <span class="text-[13px] text-ink-subtle" data-copy-template={templateOf(cat.hint)}>{String(cat.hint)}</span>
+          </a>
+        </li>
       ))}
-    </div>
+    </ul>
   </div>
 </section>

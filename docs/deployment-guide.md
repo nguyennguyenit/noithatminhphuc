@@ -2,21 +2,30 @@
 
 This guide covers deployment configuration and environment setup for the Noithatminhphuc website.
 
+The site deploys as the Cloudflare Worker `noithatminhphuc` (PR #12). The product catalog is read from Pancake POS at build time (Sanity.io was removed in PR #5). Variable **names** only are listed here; never commit or print values. The full name list and comments are in `.env.example`. Cloudflare dashboard placement: `docs/cloudflare-setup.md`.
+
 ## Environment Variables
 
-### Required Variables
+### Catalog and production switch (build time)
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `PUBLIC_SANITY_PROJECT_ID` | Sanity project ID | `abc123xyz` |
-| `PUBLIC_SANITY_DATASET` | Sanity dataset name | `production` |
-| `FORMSPREE_ENDPOINT` | Full URL of the Formspree form used by the contact form (`/lien-he`) and the footer newsletter | `https://formspree.io/f/<form-id>` |
+| Variable | Description |
+|----------|-------------|
+| `DEPLOY_ENV` | Set to `production` only for the production build. `VERCEL_ENV=production` is still accepted (`src/lib/deploy-env.ts`). |
+| `PANCAKE_POS_SHOP_API_KEY` | Required for a production (live POS) build. |
+| `PANCAKE_POS_SHOP_ID` | Shop id for the POS client. |
+| `CATALOG_SOURCE` | Optional. `live` reads POS even outside production (requires `PANCAKE_POS_SHOP_API_KEY`; supported in tests and local mocks; do not put a production key on preview). `snapshot` forces the committed snapshot `src/data/catalog-snapshot.json` (escape hatch in production, warned; no key; the soft variation-drop and price-jump checks do not run). |
+
+Without `CATALOG_SOURCE`, the default is the committed snapshot in dev, CI, and preview (no POS key), and live POS in production (`PANCAKE_POS_SHOP_API_KEY` required; a POS error or missing key fails the build, with no snapshot fallback). See README, section "Catalog source".
 
 ### Lead form endpoint (`FORMSPREE_ENDPOINT`)
 
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `FORMSPREE_ENDPOINT` | Full URL of the Formspree form used by the contact form (`/lien-he`) and the footer newsletter | `https://formspree.io/f/<form-id>` |
+
 - Must be an absolute `https://` URL (a bare form id or a URL without scheme is rejected).
-- Set it in Vercel for Production (and Preview if used), then redeploy: Vercel applies env changes only to new deployments, and Astro reads the variable only when it was present at build time.
-- If it is missing or invalid, the contact form is disabled with a hotline notice and the footer newsletter is hidden on every page; the server logs `[lead-endpoint] FORMSPREE_ENDPOINT is missing…`. No lead is posted anywhere.
+- Set it on Cloudflare both as a build variable (footer newsletter on prerendered pages) and as a runtime variable (`/lien-he`, read at request time); a build variable change needs a new build. See `cloudflare-setup.md` §2.
+- `/lien-he` reads a non-empty runtime `FORMSPREE_ENDPOINT` first, then the build value (`src/lib/lead-endpoint.ts`). The footer newsletter on prerendered pages uses the build value only; a later runtime change does not update those pages. A valid runtime value can keep the contact form working when the build variable was missing; a non-empty invalid runtime value locks `/lien-he` even if the build value was valid. The newsletter on static pages is hidden when the build value is missing or invalid. Only when both sources are unusable is the contact form disabled (with a hotline notice) and the newsletter hidden site-wide. The server logs `[lead-endpoint] FORMSPREE_ENDPOINT is missing…` when the value used for that render is rejected. No lead is posted from a disabled form.
 - The newsletter posts to the same form with `subject=Đăng ký nhận tin (footer)`; both forms carry the `_gotcha` honeypot.
 
 ### Optional Variables
@@ -24,6 +33,17 @@ This guide covers deployment configuration and environment setup for the Noithat
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `PUBLIC_GA4_ID` | Google Analytics 4 Measurement ID | `G-XXXXXXXXXX` |
+
+### Rebuild and freshness (runtime, Production only)
+
+| Variable | Used by |
+|----------|---------|
+| `POS_WEBHOOK_SECRET` | `POST /api/pos-webhook` (header `x-pos-webhook-secret`, ≥ 32 letters/digits) |
+| `CRON_SECRET` | `GET /api/rebuild-cron`, `GET /api/freshness-cron` for manual calls (Bearer, ≥ 32 letters/digits); the Cron Triggers do not use it |
+| `DEPLOY_HOOK_URL` | webhook and nightly cron → Deploy Hook for `main`; only `https://api.vercel.com/v1/integrations/deploy/…` or `https://api.cloudflare.com/client/v4/{workers/builds,pages/webhooks}/deploy_hooks/<id>` (default port, no user/password, no fragment); `VERCEL_DEPLOY_HOOK_URL` still read as fallback |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | freshness alert |
+
+Crons, setup order and the runbook (alerts, price change over 30%, rollback): README, section "Rebuild and freshness".
 
 ## Google Analytics 4 Setup
 
@@ -35,11 +55,7 @@ This guide covers deployment configuration and environment setup for the Noithat
 ### 2. Configure Environment Variable
 Add the GA4 Measurement ID to your deployment platform:
 
-**Vercel:**
-```bash
-vercel env add PUBLIC_GA4_ID
-# Enter: G-XXXXXXXXXX
-```
+**Cloudflare:** Worker > Settings > Build > Build variables and secrets, add `PUBLIC_GA4_ID` (read at build time), then rebuild.
 
 **Local Development (.env):**
 ```env
@@ -57,34 +73,24 @@ PUBLIC_GA4_ID=G-XXXXXXXXXX
 - If the variable is empty or missing, no tracking scripts are injected
 - This prevents errors in development environments without GA4 configured
 
-## Vercel Deployment
+## Cloudflare Workers Deployment
 
-The project uses `@astrojs/vercel` adapter with Web Analytics enabled.
-
-### Configuration (astro.config.mjs)
-```javascript
-adapter: vercel({
-  webAnalytics: { enabled: true },
-}),
-```
-
-### Deploy Steps
-1. Connect your GitHub repository to Vercel
-2. Set environment variables in Vercel dashboard
-3. Deploy via git push or Vercel CLI
+The project uses the `@astrojs/cloudflare` 12 adapter (`astro.config.mjs`, entry `src/worker.ts`) and deploys as the Worker in `wrangler.jsonc` through Workers Builds (`pnpm build`, then `npx wrangler deploy`). Static redirects and headers: `public/_redirects`, `public/_headers`. Variables, Deploy Hook, domains, checks and rollback: [cloudflare-setup.md](cloudflare-setup.md). `vercel.json` stays as the way back to Vercel.
 
 ## Build Commands
 
 ```bash
-# Development
-npm run dev
+# Development (snapshot catalog)
+pnpm dev
 
 # Production build
-npm run build
+pnpm build
 
 # Preview production build
-npm run preview
+pnpm preview
 ```
+
+Other commands (`pnpm test`, `pnpm test:build`, `pnpm test:dist`, `pnpm catalog:check`): README, section "Commands".
 
 ## SEO Verification
 

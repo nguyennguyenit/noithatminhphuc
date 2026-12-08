@@ -1,0 +1,87 @@
+---
+// "Theo kiểu quán": advice per shop type (vỉa hè, trà sữa/trà chanh, mini, sân vườn),
+// with category links and a "báo giá trọn bộ" action for each.
+
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import Check from 'lucide-astro/Check';
+import { shopTypes } from '@/config/shop-types';
+import { contact } from '@/config/site';
+---
+
+<BaseLayout
+  title="Theo kiểu quán"
+  description="Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời."
+>
+  <Header slot="header" active="/theo-kieu-quan/" />
+
+  <section class="wrap flex flex-col gap-8 pb-14 pt-6 md:pt-9">
+    <Breadcrumb items={[{ label: 'Theo kiểu quán', href: '/theo-kieu-quan/' }]} />
+    <div class="flex max-w-3xl flex-col gap-4">
+      <span class="eyebrow">Theo kiểu quán</span>
+      <h1 class="heading-display text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Mỗi kiểu quán, một cách chọn bàn ghế</h1>
+      <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
+        Quán vỉa hè cần gọn, quán trà sữa cần tươi, quán mini cần tiết kiệm chỗ, quán sân vườn cần chịu thời tiết. Chọn kiểu gần với quán bạn để xem gợi ý.
+      </p>
+    </div>
+    <nav aria-label="Chọn kiểu quán">
+      <ul class="flex gap-2 overflow-x-auto scrollbar-hide md:grid md:grid-cols-4 md:gap-5">
+        {shopTypes.map((shop) => (
+          <li class="shrink-0">
+            <a href={`#${shop.id}`} class="flex min-h-11 items-center rounded-pill border border-line-strong bg-surface px-4 text-sm font-semibold text-ink no-underline md:flex-col md:items-start md:gap-2.5 md:rounded-lg md:border-0 md:bg-transparent md:px-0 md:text-[17px]">
+              <span class="img-placeholder hidden aspect-[4/3] w-full rounded-lg bg-[#D9C9B6] md:flex" aria-hidden="true"></span>
+              {shop.title} <span aria-hidden="true" class="hidden md:inline">↓</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </section>
+
+  {shopTypes.map((shop, index) => (
+    <section id={shop.id} class:list={['scroll-mt-4 py-12 md:py-[88px]', index % 2 === 0 ? 'bg-surface' : 'bg-cream']}>
+      <div class:list={['wrap flex flex-col items-center gap-8 md:gap-14', index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse']}>
+        <div class="img-placeholder aspect-[4/3] w-full rounded-xl md:aspect-[5/4] md:flex-1" aria-hidden="true"></div>
+        <div class="flex w-full flex-col gap-5 md:flex-1">
+          <span class="eyebrow">Kiểu quán {String(index + 1).padStart(2, '0')}</span>
+          <h2 class="heading-display text-[28px] leading-[1.12] md:text-h1">{shop.title}</h2>
+          <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{shop.desc}</p>
+          <ul class="border-t border-line-strong">
+            {shop.tips.map((tip) => (
+              <li class="flex gap-3.5 border-b border-line-strong py-3.5 text-sm leading-relaxed md:text-[15px]">
+                <Check class="mt-0.5 h-5 w-5 shrink-0 text-moss" aria-hidden="true" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-sm font-semibold">Xem mẫu:</span>
+            {shop.picks.map((pick) => (
+              <a href={pick.href} class="rounded-pill bg-sand px-3.5 py-2 text-sm font-semibold text-ink-muted no-underline hover:text-ink">{pick.label}</a>
+            ))}
+          </div>
+          <button type="button" class="btn btn-primary self-start" data-quote-open data-quote-product={`Setup trọn bộ cho ${shop.title.toLowerCase()}`}>
+            Nhận báo giá trọn bộ cho kiểu quán này
+          </button>
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="bg-ink text-cream">
+    <div class="wrap flex flex-wrap items-center justify-between gap-6 py-14">
+      <div class="flex flex-col gap-2">
+        <h2 class="heading-display text-[26px] md:text-[32px]">Quán bạn khác những kiểu trên?</h2>
+        <p class="text-cream/80">Gửi ảnh mặt bằng qua Zalo, chúng tôi gợi ý mẫu riêng.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="/lien-he/" class="btn btn-light">Gửi mặt bằng</a>
+        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Nhắn Zalo</a>
+      </div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>

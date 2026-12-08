@@ -1,0 +1,105 @@
+---
+// "Công trình": real installations from src/config/projects.ts, filterable by shop type.
+// While no project has been added, the page says it is being updated.
+
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import { projects } from '@/config/projects';
+import { shopTypes } from '@/config/shop-types';
+import { contact } from '@/config/site';
+
+const usedTypes = shopTypes.filter((shop) => projects.some((p) => p.shopType === shop.title));
+---
+
+<BaseLayout
+  title="Công trình"
+  description="Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc."
+  noindex={projects.length === 0}
+>
+  <Header slot="header" active="/cong-trinh/" />
+
+  <section class="wrap flex flex-col gap-4 pb-12 pt-6 md:pt-9">
+    <Breadcrumb items={[{ label: 'Công trình', href: '/cong-trinh/' }]} />
+    <span class="eyebrow">Công trình</span>
+    <h1 class="heading-display max-w-[13em] text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Quán đã setup cùng Minh Phúc</h1>
+    <p class="max-w-[36em] text-base leading-relaxed text-ink-muted md:text-body-lg">
+      Ảnh chụp thực tế tại quán khách hàng — xem kiểu quán, số lượng và mẫu bàn ghế đã chọn.
+    </p>
+  </section>
+
+  {projects.length > 0 ? (
+    <section class="wrap flex flex-col gap-8 pb-20">
+      {usedTypes.length > 1 && (
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Lọc theo kiểu quán">
+          <button type="button" class="project-chip" aria-pressed="true" data-project-filter="">Tất cả</button>
+          {usedTypes.map((shop) => (
+            <button type="button" class="project-chip" aria-pressed="false" data-project-filter={shop.title}>{shop.title}</button>
+          ))}
+        </div>
+      )}
+      <ul class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {projects.map((project) => (
+          <li class="flex flex-col gap-3" data-project-type={project.shopType}>
+            {project.image ? (
+              <img src={project.image} alt={project.name} class="aspect-[4/3] w-full rounded-lg object-cover" loading="lazy" />
+            ) : (
+              <div class="img-placeholder aspect-[4/3] rounded-lg" aria-hidden="true"></div>
+            )}
+            <span class="self-start rounded-pill bg-sand px-3 py-1 text-xs font-semibold text-ink-muted">{project.shopType}</span>
+            <h2 class="text-lg font-semibold">{project.name}</h2>
+            <span class="text-sm text-ink-subtle">{project.area} · {project.items}</span>
+            {project.quote && <blockquote class="heading-display text-lg italic leading-snug">“{project.quote}”</blockquote>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : (
+    <section class="wrap pb-20">
+      <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
+        <h2 class="heading-display text-h3">Công trình đang được cập nhật</h2>
+        <p class="max-w-md text-ink-muted">Muốn xem ảnh quán thực tế đã dùng mẫu bạn quan tâm? Nhắn Zalo {contact.hotline}, chúng tôi gửi ngay.</p>
+        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-primary">Nhắn Zalo</a>
+      </div>
+    </section>
+  )}
+
+  <section class="bg-ink text-cream">
+    <div class="wrap flex flex-wrap items-center justify-between gap-6 py-14">
+      <div class="flex flex-col gap-2">
+        <h2 class="heading-display text-[26px] md:text-[32px]">Quán của bạn là công trình tiếp theo</h2>
+        <p class="text-cream/80">Gửi mẫu, số lượng và khu vực, nhận báo giá qua Zalo.</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" class="btn btn-light" data-quote-open data-quote-product="Setup bàn ghế cho quán">Nhận báo giá</button>
+        <a href={contact.hotlineHref} class="btn btn-outline-light">Gọi ngay</a>
+      </div>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>
+
+<style>
+  @reference "../styles/global.css";
+
+  .project-chip {
+    @apply min-h-11 cursor-pointer rounded-pill border border-line-strong bg-surface px-4 text-sm font-semibold text-ink;
+  }
+  .project-chip[aria-pressed='true'] {
+    @apply border-ink bg-ink text-cream;
+  }
+</style>
+
+<script>
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-project-filter]'));
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[data-project-type]'));
+  chips.forEach((chip) =>
+    chip.addEventListener('click', () => {
+      const type = chip.dataset.projectFilter || '';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      items.forEach((item) => (item.hidden = Boolean(type) && item.dataset.projectType !== type));
+    }),
+  );
+</script>
