@@ -1,0 +1,33 @@
+---
+// Not-found page, prerendered to 404.html. On Cloudflare a path that is no static file and no
+// on-demand route reaches the Worker (wrangler.jsonc sets no assets.not_found_handling, so the
+// Worker runs), where Astro answers with this page and status 404 (the adapter fetches it from
+// the ASSETS binding). noindex, out of the sitemap; it leads back to the products, the contact
+// page and the home page.
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+---
+
+<BaseLayout
+  title="Không tìm thấy trang"
+  description="Trang bạn tìm không có trên Nội Thất Minh Phúc. Xem các mẫu bàn ghế cafe, liên hệ nhận báo giá hoặc về trang chủ."
+  noindex
+>
+  <Header slot="header" />
+
+  <section class="wrap flex flex-col items-center gap-5 pb-20 pt-12 text-center md:pt-20" data-not-found>
+    <span class="eyebrow">Lỗi 404</span>
+    <h1 class="heading-display max-w-[14em] text-[32px] leading-[1.1] md:text-[56px] md:leading-[1.05]">Không tìm thấy trang này</h1>
+    <p class="max-w-[34em] text-base leading-relaxed text-ink-muted md:text-body-lg">
+      Đường dẫn có thể đã đổi hoặc trang không còn. Bạn có thể xem các mẫu bàn ghế cafe, liên hệ để nhận báo giá hoặc về trang chủ.
+    </p>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a href="/san-pham/" class="btn btn-primary">Xem sản phẩm</a>
+      <a href="/lien-he/" class="btn btn-outline">Liên hệ nhận báo giá</a>
+      <a href="/" class="btn btn-outline">Về trang chủ</a>
+    </div>
+  </section>
+
+  <Footer slot="footer" />
+</BaseLayout>
