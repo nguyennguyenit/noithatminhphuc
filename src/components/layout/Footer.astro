@@ -1,20 +1,22 @@
 ---
 // Footer: brand line, product categories, support links and contact details.
 import Logo from '@components/layout/Logo.astro';
-import { confirmedFact, confirmedHours, contact, locations } from '@/config/site';
+import { contact, shopHours, siteSummary, workshopAddress, workshops } from '@/config/site';
 import { MENU_LINKS } from '@lib/navigation';
+import { policyHref, policyPage, policyTopics } from '@lib/shop-policy/shop-policy';
+import { buildYear, copyText, templateOf } from '@lib/copy-text';
 
+// Policy links come from src/data/shop-policy.json: one per policy page, labelled with its title.
 const supportLinks = [
-  { href: '/lien-he', label: 'Nhận báo giá' },
-  { href: '/theo-kieu-quan', label: 'Theo kiểu quán' },
-  { href: '/cong-trinh', label: 'Công trình' },
-  { href: '/blog', label: 'Blog' },
+  { href: '/lien-he/', label: 'Nhận báo giá' },
+  { href: '/theo-kieu-quan/', label: 'Theo kiểu quán' },
+  { href: '/cong-trinh/', label: 'Công trình' },
+  { href: '/blog/', label: 'Blog' },
+  ...policyTopics.map((topic) => ({ href: policyHref(topic), label: policyPage(topic).title })),
 ];
 
-const currentYear = new Date().getFullYear();
-// Addresses stay hidden until the shop confirms them (src/config/site.ts).
-const places = confirmedFact(locations) ?? [];
-const hours = confirmedHours();
+const copyright = copyText`© ${buildYear(new Date().getFullYear())} Nội Thất Minh Phúc`;
+const hours = shopHours();
 ---
 
 <footer class="bg-ink-deep pb-8 pt-16 text-sm text-cream/80">
@@ -22,7 +24,7 @@ const hours = confirmedHours();
     <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
       <div class="flex max-w-xs flex-col gap-4">
         <Logo inverse />
-        <p class="leading-relaxed">Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.</p>
+        <p class="leading-relaxed">{siteSummary}</p>
       </div>
       <div class="flex flex-col gap-2.5">
         <h2 class="font-semibold text-cream">Sản phẩm</h2>
@@ -42,20 +44,26 @@ const hours = confirmedHours();
         <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:text-cream">Zalo</a>
         <a href={`mailto:${contact.email}`} class="break-all text-cream/80 no-underline hover:text-cream">{contact.email}</a>
-        {hours.map((line) => <span>{line.label}: {line.value}</span>)}
+        {hours.map((line) => <span>{line}</span>)}
       </div>
     </div>
 
-    {places.length > 0 && (
-      <ul class="grid grid-cols-1 gap-3 border-t border-cream/15 pt-6 md:grid-cols-3">
-        {places.map((location) => (
-          <li><span class="font-medium text-cream">{location.type}:</span> {location.address}</li>
+    <div class="flex flex-col gap-3 border-t border-cream/15 pt-6" data-workshops>
+      <h2 class="font-semibold text-cream">Xưởng</h2>
+      <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {workshops.map((workshop) => (
+          <li class="flex flex-col gap-1" data-workshop>
+            <span class="font-medium text-cream">{workshop.name}</span>
+            <span>{workshopAddress(workshop)}</span>
+            <span>Hotline: <a href={contact.hotlineHref} class="text-cream/80 no-underline hover:text-cream">{contact.hotline}</a></span>
+            <a href={workshop.mapUrl} target="_blank" rel="noopener noreferrer" class="text-cream/80 underline hover:text-cream">Xem {workshop.name} trên Google Maps</a>
+          </li>
         ))}
       </ul>
-    )}
+    </div>
 
     <div class="flex flex-wrap justify-between gap-3 border-t border-cream/15 pt-6">
-      <span>© {currentYear} Nội Thất Minh Phúc</span>
+      <span data-copy-template={templateOf(copyright)}>{String(copyright)}</span>
       <span>noithatminhphuc.com</span>
     </div>
   </div>

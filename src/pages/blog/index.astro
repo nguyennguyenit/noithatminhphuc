@@ -1,15 +1,20 @@
 ---
-// Blog ("Góc tư vấn") placeholder: no posts yet (the blog batch adds them), kept out of
-// search results.
+// Blog ("Góc tư vấn"): published posts, newest first (src/lib/blog/select-posts.ts). With no
+// published post it is an honest empty page kept out of search results (noindex, so out of the
+// sitemap too); the first published post makes it indexable.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
+import { getPublishedPosts } from '@lib/blog/load-posts';
+import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
 import { contact } from '@/config/site';
+
+const posts = await getPublishedPosts();
 ---
 
-<BaseLayout title="Blog" description="Bài viết của Nội Thất Minh Phúc về bàn ghế cafe." noindex>
-  <Header slot="header" active="/blog" />
+<BaseLayout title="Blog" description="Bài viết của Nội Thất Minh Phúc về bàn ghế cafe." noindex={posts.length === 0}>
+  <Header slot="header" active="/blog/" />
 
   <section class="wrap flex flex-col gap-5 pb-9 pt-6 md:pt-9">
     <Breadcrumb items={[{ label: 'Blog', href: '/blog/' }]} />
@@ -23,14 +28,30 @@ import { contact } from '@/config/site';
   </section>
 
   <section class="wrap pb-20">
-    <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
-      <h2 class="heading-display text-h3">Chưa có bài viết</h2>
-      <p class="max-w-md text-ink-muted">Trong lúc chờ, bạn có thể xem các mẫu bàn ghế cafe hoặc nhắn Zalo {contact.hotline} để được tư vấn.</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a href="/san-pham/" class="btn btn-primary">Xem sản phẩm</a>
-        <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
+    {posts.length === 0 ? (
+      <div class="flex flex-col items-center gap-3 rounded-xl bg-sand px-6 py-16 text-center">
+        <h2 class="heading-display text-h3">Chưa có bài viết</h2>
+        <p class="max-w-md text-ink-muted">Trong lúc chờ, bạn có thể xem các mẫu bàn ghế cafe hoặc nhắn Zalo {contact.hotline} để được tư vấn.</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <a href="/san-pham/" class="btn btn-primary">Xem sản phẩm</a>
+          <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
+        </div>
       </div>
-    </div>
+    ) : (
+      <ul class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6" data-post-list>
+        {posts.map(({ entry: { data: post } }) => (
+          <li>
+            <article class="flex h-full flex-col gap-3 rounded-xl bg-surface p-6 md:p-7">
+              {post.publishedAt && <time class="text-sm text-ink-subtle" datetime={isoDateTime(post.publishedAt)}>{formatPostDate(post.publishedAt)}</time>}
+              <h2 class="heading-display text-[22px] leading-snug md:text-[26px]">
+                <a href={`/blog/${post.slug}/`} class="text-ink no-underline hover:text-brand">{post.title}</a>
+              </h2>
+              <p class="text-[15px] leading-relaxed text-ink-muted">{post.description}</p>
+            </article>
+          </li>
+        ))}
+      </ul>
+    )}
   </section>
 
   <Footer slot="footer" />

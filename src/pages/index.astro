@@ -13,12 +13,20 @@ import HomeQuoteSection from '@components/home/HomeQuoteSection.astro';
 import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { NAV_CATEGORIES } from '@lib/navigation';
 import { jsonLd } from '@lib/seo/json-ld-escape';
-import { organizationJsonLd } from '@lib/seo/json-ld';
+import { organizationJsonLd, workshopJsonLd } from '@lib/seo/json-ld';
+import { workshops } from '@/config/site';
 import { formatPrice } from '@lib/utils';
+import { catalog, copyAttribute, copyText, templateOf } from '@lib/copy-text';
+import { keywordHeading } from '@lib/seo/titles';
+import { posImageSrcset } from '@lib/catalog/pos-image';
 
 const { models, byCategory } = await getBuiltCatalog();
 const hero = models[0];
+const heading = keywordHeading('Bàn ghế cafe');
+const intro = copyText`${catalog(models.length)} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.`;
 const lowest = models.length ? Math.min(...models.map((m) => m.priceFrom)) : null;
+const priceNote = lowest !== null ? copyText`, giá từ ${catalog(formatPrice(lowest))}` : '';
+const homeDescription = copyText`Bàn ghế cafe cho quán cafe, trà sữa và quán vỉa hè: ${catalog(models.length)} mẫu ghế, bàn, xe quầy và phụ kiện${priceNote}. Nhận báo giá qua hotline, Zalo 0799 169 486.`;
 const stats = [
   { value: String(models.length), label: 'Mẫu có giá' },
   { value: String(NAV_CATEGORIES.filter((c) => byCategory[c.slug].length > 0).length), label: 'Danh mục' },
@@ -26,8 +34,9 @@ const stats = [
 ];
 ---
 
-<BaseLayout title="Nội Thất Minh Phúc">
+<BaseLayout title={heading} description={homeDescription} preconnectPosImages={Boolean(hero?.images[0])}>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(organizationJsonLd(String(Astro.site)))} />
+  {workshops.map((workshop) => <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(workshopJsonLd(String(Astro.site), workshop))} />)}
 
   <Header slot="header" />
 
@@ -36,11 +45,9 @@ const stats = [
     <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-[5fr_6fr] md:gap-16">
       <div class="flex flex-col gap-5 md:gap-6">
         <span class="eyebrow">Cho quán cafe · trà sữa · quán vỉa hè</span>
-        <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">
-          Bàn ghế quán cafe <em class="text-brand">đúng chất</em> quán bạn
-        </h1>
-        <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg">
-          {models.length} mẫu ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, có giá từng mẫu. Chọn mẫu theo kiểu quán, gửi số lượng cần, nhận báo giá qua điện thoại hoặc Zalo.
+        <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">{heading}</h1>
+        <p class="max-w-[30em] text-base leading-relaxed text-ink-muted md:text-body-lg" data-copy-template={templateOf(intro)}>
+          {String(intro)}
         </p>
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <a href="/san-pham/" class="btn btn-primary">Xem mẫu bàn ghế <span aria-hidden="true">→</span></a>
@@ -50,7 +57,7 @@ const stats = [
           {stats.map((stat) => (
             <div class="flex flex-col gap-0.5">
               <dt class="order-2 text-[13px] text-ink-subtle">{stat.label}</dt>
-              <dd class="heading-display order-1 text-[22px] md:text-[28px]">{stat.value}</dd>
+              <dd class="heading-display order-1 text-[22px] md:text-[28px]" data-catalog>{stat.value}</dd>
             </div>
           ))}
         </dl>
@@ -58,10 +65,14 @@ const stats = [
       {hero?.images[0] ? (
         <img
           src={hero.images[0]}
-          alt={hero.title}
+          {...copyAttribute('alt', catalog(hero.title))}
+          srcset={posImageSrcset(hero.images[0])}
+          sizes="(min-width: 1280px) 640px, (min-width: 768px) 50vw, calc(100vw - 2rem)"
           class="aspect-[4/5] w-full rounded-t-xl rounded-bl-xl rounded-br-[140px] bg-oak object-cover md:aspect-[5/6] md:rounded-br-[200px]"
           width="600"
           height="720"
+          loading="eager"
+          fetchpriority="high"
         />
       ) : (
         <div class="img-placeholder aspect-[4/5] rounded-t-xl rounded-bl-xl rounded-br-[140px] md:aspect-[5/6] md:rounded-br-[200px]" aria-hidden="true"></div>

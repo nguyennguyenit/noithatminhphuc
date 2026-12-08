@@ -25,7 +25,8 @@ test('package scripts run the test globs this check covers, each through the non
 
 test('the dist and build suites are tracked by git', () => {
   const dist = tracked('tests/dist/*.test.mjs').map((f) => f.replace(/^tests\/dist\/|\.test\.mjs$/g, ''));
-  for (const name of ['dist-catalog', 'dist-csp', 'dist-seo', 'dist-rebuild']) assert.ok(dist.includes(name), `tests/dist/${name}.test.mjs is not tracked`);
+  for (const name of ['copy-ledger', 'dist-catalog', 'dist-csp', 'dist-seo', 'dist-rebuild', 'policy-pages']) assert.ok(dist.includes(name), `tests/dist/${name}.test.mjs is not tracked`);
+  assert.doesNotThrow(() => git('ls-files', '--error-unmatch', '--', 'tests/copy-ledger.txt'), 'tests/copy-ledger.txt (the copy ledger) is not tracked');
   assert.ok(tracked('tests/build/*.test.mjs').length >= 1, 'no tracked tests/build file');
 });
 

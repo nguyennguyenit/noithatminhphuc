@@ -4,9 +4,27 @@
   "buildCommand": "pnpm build",
   "installCommand": "pnpm install",
   "redirects": [
+    { "source": "/sitemap.xml", "destination": "/sitemap-index.xml", "statusCode": 301 },
     { "source": "/san-pham/ghe", "destination": "/san-pham/ghe-cafe/", "statusCode": 301 },
-    { "source": "/san-pham/ban-ghe-ngoai-troi/:path+", "destination": "/san-pham/ban-ghe-ngoai-troi/", "statusCode": 301 },
-    { "source": "/studio/:path*", "destination": "/", "statusCode": 301 }
+    { "source": "/san-pham/ghe/", "destination": "/san-pham/ghe-cafe/", "statusCode": 301 },
+    { "source": "/san-pham/tat-ca", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/san-pham/tat-ca/", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/san-pham/ban-ghe-ngoai-troi", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/san-pham/ban-ghe-ngoai-troi/", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/san-pham/ban-ghe-ngoai-troi/:path+", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/san-pham/ban-ghe-ngoai-troi/:path+/", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/studio/", "destination": "/", "statusCode": 301 },
+    { "source": "/studio/:path*", "destination": "/", "statusCode": 301 },
+    { "source": "/studio/:path+/", "destination": "/", "statusCode": 301 },
+    { "source": "/san-pham", "destination": "/san-pham/", "statusCode": 301 },
+    { "source": "/bo-suu-tap", "destination": "/bo-suu-tap/", "statusCode": 301 },
+    { "source": "/cong-trinh", "destination": "/cong-trinh/", "statusCode": 301 },
+    { "source": "/theo-kieu-quan", "destination": "/theo-kieu-quan/", "statusCode": 301 },
+    { "source": "/blog", "destination": "/blog/", "statusCode": 301 },
+    { "source": "/chinh-sach-giao-hang", "destination": "/chinh-sach-giao-hang/", "statusCode": 301 },
+    { "source": "/chinh-sach-bao-hanh", "destination": "/chinh-sach-bao-hanh/", "statusCode": 301 },
+    { "source": "/san-pham/:category", "destination": "/san-pham/:category/", "statusCode": 301 },
+    { "source": "/san-pham/:category/:slug", "destination": "/san-pham/:category/:slug/", "statusCode": 301 }
   ],
   "headers": [
     {
@@ -30,8 +48,12 @@
           "value": "DENY"
         },
         {
-          "key": "X-XSS-Protection",
-          "value": "1; mode=block"
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()"
         },
         {
           "key": "Content-Security-Policy",

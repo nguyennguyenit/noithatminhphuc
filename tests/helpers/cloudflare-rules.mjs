@@ -39,6 +39,14 @@ export function redirectFor(pathname, rules = parseRedirects()) {
   return rules.find((r) => isDynamic(r.source) && sourceRegExp(r.source).test(pathname)) ?? null;
 }
 
+/** Where Cloudflare sends `pathname` (`:name` and `:splat` of the destination filled in), or null. */
+export function locationFor(pathname, rules = parseRedirects()) {
+  const rule = redirectFor(pathname, rules);
+  if (!rule) return null;
+  const groups = sourceRegExp(rule.source).exec(pathname).groups ?? {};
+  return rule.destination.replace(/:([A-Za-z]\w*)/g, (m, name) => groups[name] ?? m);
+}
+
 /** Header blocks in file order: [{ line, pattern, set: [[name, value]], detach: [name] }]. */
 export function parseHeaders(text = readFileSync(HEADERS_FILE, 'utf8')) {
   const rules = [];

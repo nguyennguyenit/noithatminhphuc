@@ -3,12 +3,16 @@
 // The "/" separators are CSS-generated so each item's text is only its label.
 // "Trang chủ" is prepended; every item carries its path (the last one is the current page,
 // shown as plain text).
+import { catalog, jsonLdTemplate } from '@lib/copy-text';
 import { jsonLd } from '@lib/seo/json-ld-escape';
 import { breadcrumbJsonLd } from '@lib/seo/json-ld';
 
 interface BreadcrumbItem {
   label: string;
   href: string;
+  /** The label is catalog text (a model title): marked data-catalog on the page and catalog() in
+   *  the BreadcrumbList, out of the copy ledger. */
+  catalog?: boolean;
 }
 
 interface Props {
@@ -18,11 +22,11 @@ interface Props {
 const { items } = Astro.props;
 const schema = breadcrumbJsonLd(String(Astro.site), [
   { name: 'Trang chủ', path: '/' },
-  ...items.map((item) => ({ name: item.label, path: item.href })),
+  ...items.map((item) => ({ name: item.catalog ? catalog(item.label) : item.label, path: item.href })),
 ]);
 ---
 
-<script is:inline type="application/ld+json" set:html={jsonLd(schema)} />
+<script is:inline type="application/ld+json" set:html={jsonLd(schema)} data-copy-template={items.some((item) => item.catalog) ? jsonLdTemplate(schema) : undefined} />
 
 <nav aria-label="Breadcrumb">
   <ol class="flex flex-wrap items-center gap-2.5 text-sm text-ink-subtle">
@@ -30,9 +34,9 @@ const schema = breadcrumbJsonLd(String(Astro.site), [
     {items.map((item, index) => (
       <li class="crumb flex items-center gap-2.5">
         {index < items.length - 1 ? (
-          <a href={item.href} class="text-ink-subtle no-underline hover:text-brand">{item.label}</a>
+          <a href={item.href} class="text-ink-subtle no-underline hover:text-brand" data-catalog={item.catalog || undefined}>{item.label}</a>
         ) : (
-          <span class="font-semibold text-ink" aria-current="page">{item.label}</span>
+          <span class="font-semibold text-ink" aria-current="page" data-catalog={item.catalog || undefined}>{item.label}</span>
         )}
       </li>
     ))}

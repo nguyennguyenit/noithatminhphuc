@@ -13,13 +13,14 @@ import Phone from 'lucide-astro/Phone';
 import MessageSquare from 'lucide-astro/MessageSquare';
 import MapPin from 'lucide-astro/MapPin';
 import { getLeadEndpoint } from '@lib/lead-endpoint';
-import { confirmedFact, confirmedHours, contact, locations, mapsHref, quoteAreas } from '@/config/site';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { workshopJsonLd } from '@lib/seo/json-ld';
+import { contact, quoteAreas, shopHours, workshopAddress, workshops } from '@/config/site';
 
 const leadEndpoint = getLeadEndpoint();
 
-// Addresses stay hidden until the shop confirms them (src/config/site.ts).
-const places = confirmedFact(locations) ?? [];
-const hours = confirmedHours();
+// The two workshops (src/config/site.ts), each with its Google Maps link. Xưởng, not showroom.
+const hours = shopHours();
 
 const steps = [
   'Nhân viên gọi lại để hỏi thêm về kiểu quán và mẫu bạn thích.',
@@ -32,10 +33,11 @@ const steps = [
   title="Liên hệ & nhận báo giá"
   description={`Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo ${contact.hotline}.`}
 >
-  <Header slot="header" active="/lien-he" />
+  {workshops.map((workshop) => <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(workshopJsonLd(String(Astro.site), workshop))} />)}
+  <Header slot="header" active="/lien-he/" />
 
   <section class="wrap flex flex-col gap-9 pb-16 pt-6 md:pt-10">
-    <Breadcrumb items={[{ label: 'Liên hệ', href: '/lien-he' }]} />
+    <Breadcrumb items={[{ label: 'Liên hệ', href: '/lien-he/' }]} />
     <div class="flex max-w-3xl flex-col gap-4">
       <span class="eyebrow">Liên hệ</span>
       <h1 class="heading-display text-[34px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Nhận báo giá bàn ghế cho quán</h1>
@@ -43,12 +45,12 @@ const steps = [
         Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
       </p>
     </div>
-    <div class:list={['grid grid-cols-1 gap-6', places.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2']}>
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
       <a href={contact.hotlineHref} class="flex flex-col gap-3 rounded-xl bg-ink p-7 text-cream no-underline">
         <Phone class="h-7 w-7 text-clay-light" aria-hidden="true" />
         <span class="text-sm text-cream/80">Hotline / Zalo</span>
         <span class="heading-display text-[30px]">{contact.hotline}</span>
-        {hours.map((line) => <span class="text-sm text-cream/80">{line.label}: {line.value}</span>)}
+        {hours.map((line) => <span class="text-sm text-cream/80">{line}</span>)}
       </a>
       <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
         <MessageSquare class="h-7 w-7 text-brand" aria-hidden="true" />
@@ -56,14 +58,12 @@ const steps = [
         <span class="text-[19px] font-semibold">Gửi ảnh mẫu, ảnh mặt bằng quán</span>
         <span class="text-sm text-ink-subtle">Nhận báo giá kèm gợi ý mẫu</span>
       </a>
-      {places.length > 0 && (
-        <a href="#dia-diem" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
-          <MapPin class="h-7 w-7 text-brand" aria-hidden="true" />
-          <span class="text-sm text-ink-subtle">Địa điểm</span>
-          <span class="text-[19px] font-semibold">{places.length} điểm tại TP.HCM &amp; Hà Nội</span>
-          <span class="text-sm text-ink-subtle">Xem địa chỉ bên dưới</span>
-        </a>
-      )}
+      <a href="#xuong" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-7 text-ink no-underline">
+        <MapPin class="h-7 w-7 text-brand" aria-hidden="true" />
+        <span class="text-sm text-ink-subtle">Xưởng</span>
+        <span class="text-[19px] font-semibold">{workshops.map((w) => w.name).join(', ')}</span>
+        <span class="text-sm text-ink-subtle">Xem địa chỉ bên dưới</span>
+      </a>
     </div>
   </section>
 
@@ -121,24 +121,22 @@ const steps = [
     </div>
   </section>
 
-  {places.length > 0 && (
-  <section id="dia-diem" class="wrap flex flex-col gap-8 py-16 md:py-[88px]">
+  <section id="xuong" class="wrap flex flex-col gap-8 py-16 md:py-[88px]" data-workshops>
     <div class="flex flex-col gap-3">
-      <span class="eyebrow">Địa điểm</span>
-      <h2 class="heading-display text-[28px] md:text-h1">Văn phòng và kho</h2>
+      <span class="eyebrow">Xưởng</span>
+      <h2 class="heading-display text-[28px] md:text-h1">Xưởng tại Hồ Chí Minh và Hà Nội</h2>
     </div>
-    <ul class="grid grid-cols-1 gap-6 md:grid-cols-3">
-      {places.map((location) => (
-        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5">
-          <span class="text-sm text-ink-subtle">{location.type}</span>
-          <span class="text-lg font-bold">{location.area}</span>
-          <span class="leading-relaxed text-ink-muted">{location.address}</span>
-          <a href={mapsHref(location.address)} target="_blank" rel="noopener noreferrer" class="font-semibold no-underline">Chỉ đường →</a>
+    <ul class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {workshops.map((workshop) => (
+        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5" data-workshop>
+          <h3 class="text-lg font-bold">{workshop.name}</h3>
+          <span class="leading-relaxed text-ink-muted">{workshopAddress(workshop)}</span>
+          <span>Hotline: <a href={contact.hotlineHref} class="font-semibold no-underline">{contact.hotline}</a></span>
+          <a href={workshop.mapUrl} target="_blank" rel="noopener noreferrer" class="font-semibold no-underline">Xem {workshop.name} trên Google Maps →</a>
         </li>
       ))}
     </ul>
   </section>
-  )}
 
   <section class="bg-surface py-16 md:py-[88px]">
     <div class="wrap max-w-3xl">

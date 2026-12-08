@@ -5,20 +5,24 @@ import { pathToFileURL } from 'node:url';
 import { Checks } from '../lib/checks.mjs';
 import { newContext, observe, capture, settle, lastDocStatus, jsConsoleErrors } from '../lib/browser.mjs';
 import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs';
-import { BASE_URL, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
+import { mapPool } from '../lib/pool.mjs';
+import { BASE_URL, HOME_H1_TEXT, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
 // Header links: the hub and the catalog categories in café menu order (src/lib/navigation.ts),
 // then the utility-bar links (src/config/site.ts).
 const HEADER_NAV = [
-  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Bàn ghế ngoài trời', 'Xe quầy cafe', 'Phụ kiện',
+  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Xe quầy cafe', 'Phụ kiện',
   'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
 ];
-const HOME_H1 = /Bàn ghế quán cafe/;
+const HOME_H1 = HOME_H1_TEXT;
 // Crawl budget: at least the sitemap (38 pages) + 10; crawl-complete fails if it is ever hit
 // with pages still queued.
 const CRAWL_LIMIT = 60;
 const CRAWL_DEPTH = 3;
+// Pages visited (and links checked over HTTP) at once. `astro dev` compiles each page on its
+// first request, so one-at-a-time spent most of the drive waiting on it.
+const CONCURRENCY = 6;
 const crawlKey = (p) => p.split('?')[0].replace(/(.)\/+$/, '$1');
 
 const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url));
@@ -38,8 +42,8 @@ export async function run({ browser, dir, netlog, request }) {
   const h1 = (await page.locator('h1').first().innerText()).replace(/\s+/g, ' ').trim();
   checks.add({
     id: 'home-load', title: 'GET / renders the home page',
-    pass: resp?.status() === 200 && title === SITE_TITLE && HOME_H1.test(h1),
-    expected: { status: 200, title: SITE_TITLE, h1: HOME_H1.source },
+    pass: resp?.status() === 200 && title === SITE_TITLE && h1 === HOME_H1,
+    expected: { status: 200, title: SITE_TITLE, h1: HOME_H1 },
     actual: { status: resp?.status(), title, h1 }, evidence: shots.map(rel),
   });
   checks.add({
@@ -74,7 +78,7 @@ export async function run({ browser, dir, netlog, request }) {
     linkResults.get(p).sources.push(src);
   };
   for (const l of homeLinks) if (isInternal(l.abs)) noteLink(pathOf(l.abs.split('#')[0]), { page: '/', region: l.region, text: l.text });
-  for (const [p, entry] of linkResults) entry.result = await resolvePath(request, p);
+  await mapPool([...linkResults], CONCURRENCY, async ([p, entry]) => { entry.result = await resolvePath(request, p); });
   for (const [p, { result, sources }] of linkResults) {
     checks.add({
       id: `link:${p}`, title: `internal link ${p} on the home page resolves to a real page`,
@@ -130,7 +134,7 @@ export async function run({ browser, dir, netlog, request }) {
   });
 
   // Logo returns home.
-  await page.goto(`${BASE_URL}/lien-he`);
+  await page.goto(`${BASE_URL}/lien-he/`);
   await settle(page);
   await page.locator('header').getByRole('link', { name: /Nội Thất Minh Phúc|Minh Phúc/ }).first().click();
   await settle(page);
@@ -186,7 +190,7 @@ export async function run({ browser, dir, netlog, request }) {
     await settle(mpage);
     const status = mrec.documents.length > before ? lastDocStatus(mrec) : null;
     const s = await capture(mpage, dir, '07-mobile-menu-lien-he');
-    checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: status === 200 && new URL(mpage.url()).pathname === '/lien-he', expected: '200 /lien-he', actual: { status, path: new URL(mpage.url()).pathname }, evidence: s.map(rel) });
+    checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: status === 200 && new URL(mpage.url()).pathname === '/lien-he/', expected: '200 /lien-he/', actual: { status, path: new URL(mpage.url()).pathname }, evidence: s.map(rel) });
   } else {
     checks.add({ id: 'mobile-menu-navigates', title: 'mobile menu "Liên hệ" opens /lien-he', pass: false, severity: 'precondition', expected: 'mobile menu open', actual: 'menu did not open', evidence: mShots.map(rel) });
   }
@@ -197,39 +201,52 @@ export async function run({ browser, dir, netlog, request }) {
   const cctx = await newContext(browser, { netlog });
   const crawl = [];
   // "/" itself is already covered by home-load/home-assets above. Pages are visited once per
-  // path: /x, /x/ and /x?query are the same page (29 product pages link /lien-he?san-pham=...).
+  // path: /x, /x/ and /x?query are the same page (29 product pages link /lien-he/?san-pham=...).
   const seen = new Set(['/']);
-  const queue = [];
+  let queue = [];
   for (const [p, v] of linkResults) {
     if (v.result.ok && !seen.has(crawlKey(p))) {
       seen.add(crawlKey(p));
       queue.push({ p, depth: 1 });
     }
   }
+  // Breadth-first, one depth level at a time: the pages of a level are visited CONCURRENCY at a
+  // time, then their links are processed in queue order, so the pages visited, the link sources
+  // and the queue order are the same as a one-page-at-a-time crawl.
   while (queue.length && crawl.length < CRAWL_LIMIT) {
-    const { p, depth } = queue.shift();
-    const cpage = await cctx.newPage();
-    const crec = observe(cpage, p);
-    await cpage.goto(`${BASE_URL}${p}`).catch((e) => crec.pageErrors.push({ message: `goto: ${e.message}` }));
-    await settle(cpage);
-    const links = await collectLinks(cpage).catch(() => []);
-    for (const l of links) {
-      if (!isInternal(l.abs)) continue;
-      const lp = pathOf(l.abs.split('#')[0]);
-      if (!linkResults.has(lp)) {
-        noteLink(lp, { page: p, region: l.region, text: l.text });
-        linkResults.get(lp).result = await resolvePath(request, lp);
-      } else {
-        linkResults.get(lp).sources.push({ page: p, region: l.region, text: l.text });
+    const level = queue.slice(0, CRAWL_LIMIT - crawl.length);
+    queue = queue.slice(level.length);
+    const visits = await mapPool(level, CONCURRENCY, async ({ p }) => {
+      const cpage = await cctx.newPage();
+      const crec = observe(cpage, p);
+      await cpage.goto(`${BASE_URL}${p}`).catch((e) => crec.pageErrors.push({ message: `goto: ${e.message}` }));
+      await settle(cpage);
+      const links = await collectLinks(cpage).catch(() => []);
+      const record = { path: p, status: lastDocStatus(crec), consoleErrors: jsConsoleErrors(crec), pageErrors: crec.pageErrors, assetErrors: sameOriginErrors(crec), linkCount: links.length };
+      await cpage.close();
+      return { links: links.filter((l) => isInternal(l.abs)), record };
+    });
+    // Note every source first; links seen for the first time are then checked over HTTP together.
+    const fresh = [];
+    visits.forEach(({ links }, i) => {
+      for (const l of links) {
+        const lp = pathOf(l.abs.split('#')[0]);
+        if (!linkResults.has(lp)) fresh.push(lp);
+        noteLink(lp, { page: level[i].p, region: l.region, text: l.text });
       }
-      const key = crawlKey(lp);
-      if (!seen.has(key) && depth < CRAWL_DEPTH && linkResults.get(lp).result.ok) {
-        seen.add(key);
-        queue.push({ p: lp, depth: depth + 1 });
+    });
+    await mapPool(fresh, CONCURRENCY, async (lp) => { linkResults.get(lp).result = await resolvePath(request, lp); });
+    visits.forEach(({ links, record }, i) => {
+      crawl.push(record);
+      for (const l of links) {
+        const lp = pathOf(l.abs.split('#')[0]);
+        const key = crawlKey(lp);
+        if (!seen.has(key) && level[i].depth < CRAWL_DEPTH && linkResults.get(lp).result.ok) {
+          seen.add(key);
+          queue.push({ p: lp, depth: level[i].depth + 1 });
+        }
       }
-    }
-    crawl.push({ path: p, status: lastDocStatus(crec), consoleErrors: jsConsoleErrors(crec), pageErrors: crec.pageErrors, assetErrors: sameOriginErrors(crec), linkCount: links.length });
-    await cpage.close();
+    });
   }
   await cctx.close();
   writeJson(path.join(dir, 'crawl.json'), crawl);
@@ -276,16 +293,29 @@ export async function run({ browser, dir, netlog, request }) {
   writeJson(path.join(dir, 'link-checks.json'), Object.fromEntries(linkResults));
 
   // ---- prod-redirects: where public/_redirects sends users in production ---
-  // The dev server does not apply public/_redirects, so resolve each destination directly.
-  const { parseRedirects } = await import(pathToFileURL(path.join(REPO_DIR, 'tests/helpers/cloudflare-rules.mjs')).href);
+  // The dev server does not apply public/_redirects, so resolve each destination directly. A
+  // placeholder destination (/san-pham/:category/) is resolved for one crawled page the rule
+  // serves. A file destination (/sitemap-index.xml) exists only in the build output, which
+  // tests/dist/dist-catalog.test.mjs checks; the dev server has no such file.
+  const { locationFor, parseRedirects, redirectFor } = await import(pathToFileURL(path.join(REPO_DIR, 'tests/helpers/cloudflare-rules.mjs')).href);
   const redirects = parseRedirects();
+  const crawledPaths = crawl.map((c) => c.path.split('?')[0]).filter((p) => p.length > 1 && p.endsWith('/'));
   for (const r of redirects) {
-    const res = await resolvePath(request, r.destination);
+    if (/\.[A-Za-z0-9]+$/.test(r.destination)) {
+      r.resolved = 'build output file: checked by tests/dist/dist-catalog.test.mjs';
+      continue;
+    }
+    let target = r.destination;
+    if (/:[A-Za-z]/.test(target)) {
+      const sample = crawledPaths.find((p) => redirectFor(p.slice(0, -1), redirects) === r);
+      target = sample ? locationFor(sample.slice(0, -1), redirects) : null;
+    }
+    const res = target ? await resolvePath(request, target) : { ok: false, chain: [] };
     checks.add({
       id: `prod-redirect:${r.source}`, title: `production redirect ${r.source} -> ${r.destination} lands on a real page`,
-      pass: res.ok, expected: `${r.destination} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> '),
+      pass: res.ok, expected: `${target ?? 'a crawled page this rule serves'} renders 200`, actual: res.chain.map((c) => `${c.status} ${c.url}`).join(' -> ') || 'no crawled page uses this rule',
       evidence: ['prod-redirects.json'],
-      repro: res.ok ? undefined : `public/_redirects line ${r.line}: ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${r.destination}`,
+      repro: res.ok ? undefined : `public/_redirects line ${r.line}: ${r.source} -> ${r.destination}; curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${target ?? r.destination}`,
     });
     r.resolved = res;
   }

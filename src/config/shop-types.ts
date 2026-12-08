@@ -61,15 +61,15 @@ export const shopTypes: ShopType[] = [
   {
     id: 'san-vuon',
     title: 'Quán sân vườn ngoài trời',
-    hint: 'Ghế lưới, bàn ghế ngoài trời',
-    desc: 'Không gian rộng, có nắng mưa, khách ngồi thư giãn. Ưu tiên ghế thoáng và dòng bàn ghế cafe ngoài trời.',
+    hint: 'Ghế lưới, ghế xếp cafe',
+    desc: 'Không gian rộng, có nắng mưa, khách ngồi thư giãn. Ưu tiên ghế thoáng, gọn, dễ cất khi trời mưa.',
     tips: [
       'Ghế lưới hoặc ghế vải bố cho cảm giác thoáng.',
-      'Chọn dòng bàn ghế cafe ngoài trời cho khu không có mái.',
+      'Ghế xếp cafe gấp gọn, dễ cất vào khi trời mưa.',
       'Cất nệm ngồi khi mưa lớn để nệm bền hơn.',
     ],
     picks: [
-      { label: 'Bàn ghế ngoài trời', href: '/san-pham/ban-ghe-ngoai-troi/' },
+      { label: 'Ghế xếp cafe', href: '/san-pham/ghe-xep/' },
       { label: 'Ghế cafe', href: '/san-pham/ghe-cafe/' },
     ],
   },

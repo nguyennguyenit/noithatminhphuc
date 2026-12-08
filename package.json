@@ -14,7 +14,8 @@
     "test": "node scripts/test-nonempty.mjs \"tests/*.test.mjs\" \"tests/props/*.test.mjs\" \".cursor/skills/verify-noithatminhphuc/tests/*.test.mjs\"",
     "test:build": "node scripts/test-nonempty.mjs --test-concurrency=1 \"tests/build/*.test.mjs\"",
     "test:dist": "node scripts/test-nonempty.mjs --empty-build \"tests/dist/*.test.mjs\"",
-    "catalog:check": "node scripts/catalog.mjs check"
+    "catalog:check": "node scripts/catalog.mjs check",
+    "copy:accept": "node scripts/copy-accept.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",

@@ -42,7 +42,7 @@ node $V/bin/verify.mjs launch
   - the log `<run>/logs/astro-dev.log` contains `watching for file changes`;
   - the listener on 4377 is a descendant of the PID we spawned;
   - the mock answers `/__health`;
-  - `GET /` returns 200 with `<title>Nội Thất Minh Phúc</title>`, which proves the catalog snapshot loaded and passed the guard.
+  - `GET /` returns 200 with `<title>Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc</title>` (`SITE_TITLE` in `lib/config.mjs`), which proves the catalog snapshot loaded and passed the guard.
 
   The timeout is 120s; ready is typically about 7s.
 - Records PIDs, ports, git SHA, a per-process `launchToken`, and the evidence dir in `$V/.state/instance-4377.json`. Later commands read this file. `prove` passes `VERIFY_LAUNCH_TOKEN` to the children it spawns; cleanup from `prove` is a no-op (exit 3, processes left alone) unless that token matches.
@@ -69,7 +69,7 @@ It writes `<run>/doctor.json`. Run it first whenever anything looks off. Never d
 ## Drive
 
 ```bash
-node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | product-catalog | all
+node $V/bin/verify.mjs drive home-navigation      # or contact-lead-form | product-catalog | policy-pages | all
 node $V/bin/verify.mjs static-check               # pnpm run check (astro check), logged with exit code
 node $V/bin/verify.mjs static-build               # pnpm build from the snapshot, then pnpm test:dist (pass only if tests > 0, pass == tests, 0 fail, 0 skipped)
 ```
@@ -78,6 +78,7 @@ Each drive is a Playwright script in `$V/drives/<feature>.mjs`. It uses roles an
 
 - [home-navigation](features/home-navigation.md): home render, console and asset health, every internal link (resolved through redirects), header click-through and the quote dialog, hero CTAs, mobile menu, a depth-3 crawl that must reach every catalog page, and `public/_redirects` redirect targets.
 - [contact-lead-form](features/contact-lead-form.md): `/lien-he` quote form (empty, missing phone, missing area, whitespace-only, and valid fake lead), form action target, the `Nhận báo giá` dialog opened from a product card, and the no-real-egress invariant.
+- [policy-pages](features/policy-pages.md): the footer link to each policy page from `/`, then each page opened directly; its `h1` and `article li` must equal the title and claims in `src/data/shop-policy.json`, with no other text in the article.
 - [product-catalog](features/product-catalog.md): `/san-pham` → category → product → contact CTA, home featured products, the product URL set of the category pages, supplier codes on every catalog page, and no POS request during the run.
 
 The egress policy (`$V/lib/browser.mjs`) applies to every browser context:

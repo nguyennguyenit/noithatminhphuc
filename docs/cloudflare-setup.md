@@ -129,13 +129,13 @@ Code đọc `DEPLOY_HOOK_URL`; trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Ch�
 
 ```bash
 S=https://www.noithatminhphuc.com
-curl -sI $S/ | head -20                        # 200; header CSP, X-Frame-Options (từ public/_headers)
-curl -s -D - -o /dev/null $S/lien-he | grep -i -E 'content-security|x-frame'   # header do Worker gắn (GET)
+curl -sI $S/ | head -20                        # 200; header CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy (từ public/_headers)
+curl -s -D - -o /dev/null $S/lien-he | grep -i -E 'content-security|x-frame|referrer-policy|permissions-policy'   # header do Worker gắn (GET)
 curl -s $S/lien-he | tr '\n' ' ' | grep -o '<form[^>]*id="contact-form"[^>]*>'  # action="https://formspree.io/…"
 curl -s $S/lien-he | grep -c 'Form tạm thời chưa nhận tin'                      # 0
 curl -s $S/build-info.json | head -c 300        # catalogSource "live", builtAt mới
 curl -sI $S/san-pham/ghe | grep -i -E '^HTTP|location'        # 301 -> /san-pham/ghe-cafe/ (public/_redirects)
-curl -sI $S/san-pham/ban-ghe-ngoai-troi/abc | grep -i -E '^HTTP|location'  # 301 -> /san-pham/ban-ghe-ngoai-troi/
+curl -sI $S/san-pham/ban-ghe-ngoai-troi/ | grep -i -E '^HTTP|location'  # 301 -> /san-pham/ (danh mục ngoài trời đã gỡ)
 curl -sI https://noithatminhphuc.com/ | grep -i -E '^HTTP|location'  # 301 -> www
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'content-type: application/json' -d '{}' $S/api/pos-webhook   # 401 (không secret)
 ```

@@ -1,37 +1,21 @@
 ---
-// Dark closing block: "Nhận báo giá", call and Zalo actions, plus the store locations
-// once the shop confirms the addresses, and the confirmed consultation / warehouse hours.
-import { confirmedFact, confirmedHours, contact, locations, mapsHref } from '@/config/site';
+// Dark closing block: "Nhận báo giá", call and Zalo actions, and the shop's hours (claims of
+// src/data/shop-policy.json). The workshop addresses are in the footer (src/config/site.ts `workshops`):
+// they are workshops, not a showroom to come and sit in.
+import { contact, shopHours } from '@/config/site';
 
-const places = confirmedFact(locations) ?? [];
-const hours = confirmedHours();
+const hours = shopHours();
 ---
 
 <section id="bao-gia" class="bg-ink py-16 text-cream md:py-24">
   <div class="wrap grid grid-cols-1 items-start gap-10 md:grid-cols-2 md:gap-16">
     <div class="flex flex-col gap-6">
       <span class="eyebrow text-clay-light">Báo giá cho quán</span>
-      <h2 class="heading-display text-[30px] md:text-[48px] md:leading-[1.1]">
-        {places.length > 0 ? 'Đến ngồi thử trước khi đặt cho quán' : 'Gửi mẫu và số lượng, nhận báo giá qua Zalo'}
-      </h2>
-      {places.length > 0 && (
-        <ul class="border-t border-cream/20">
-          {places.map((location) => (
-            <li class="flex flex-col gap-1 border-b border-cream/20 py-4 md:flex-row md:justify-between md:gap-4">
-              <span class="font-semibold">{location.area}</span>
-              <a href={mapsHref(location.address)} target="_blank" rel="noopener noreferrer" class="text-cream/80 no-underline hover:underline md:text-right">{location.address}</a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {places.length === 0 && (
-        <p class="max-w-[30em] leading-relaxed text-cream/80">Chụp mặt bằng quán, gửi kèm số chỗ ngồi dự kiến. Chúng tôi gợi ý mẫu và số lượng bàn ghế phù hợp.</p>
-      )}
-      {hours.length > 0 && (
-        <p class="flex flex-col gap-1 text-cream/80">
-          {hours.map((line) => <span>{line.label}: {line.value}</span>)}
-        </p>
-      )}
+      <h2 class="heading-display text-[30px] md:text-[48px] md:leading-[1.1]">Gửi mẫu và số lượng, nhận báo giá qua Zalo</h2>
+      <p class="max-w-[30em] leading-relaxed text-cream/80">Chụp mặt bằng quán, gửi kèm số chỗ ngồi dự kiến. Chúng tôi gợi ý mẫu và số lượng bàn ghế phù hợp.</p>
+      <p class="flex flex-col gap-1 text-cream/80">
+        {hours.map((line) => <span>{line}</span>)}
+      </p>
     </div>
     <div class="flex flex-col gap-4 rounded-xl border border-cream/20 bg-white/5 p-7 md:p-9">
       <h3 class="heading-display text-[28px]">Nhận báo giá cho quán</h3>

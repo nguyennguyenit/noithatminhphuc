@@ -6,9 +6,11 @@
 //   - redirects are never followed (`redirect: 'manual'`): a 3xx stops at once, so the key is
 //     never sent to the `Location` host;
 //   - a listing is accepted only when every page is an array, `total_entries` is the same on every
-//     page, the row count equals it, ids are unique and no page is empty before the end; otherwise
-//     the whole listing is read again (3 reads in total) before failing.
+//     page, the row count equals it, no page is empty before the end and validateCatalog (the rule
+//     the snapshot reader applies too: ids non-blank and unique) passes; otherwise the whole
+//     listing is read again (3 reads in total) before failing.
 import { CatalogConfigError, PosFetchError } from './errors.ts';
+import { catalogText, validateCatalog } from './validate.ts';
 
 export interface PosClientOptions {
   baseUrl: string;
@@ -172,7 +174,11 @@ async function readListingOnce(opts: PosClientOptions): Promise<VariationListing
     rows.push(...next.rows);
   }
   if (first.rows.length === 0 || rows.length !== first.totalEntries) return null;
-  if (new Set(rows.map((row) => String(row.id))).size !== rows.length) return null;
+  const problem = validateCatalog(rows.map((row) => ({ id: catalogText(row.id) })));
+  if (problem) {
+    opts.log?.(`[catalog] POS listing: ${problem}`);
+    return null;
+  }
   return { totalEntries: first.totalEntries, variations: rows };
 }
 

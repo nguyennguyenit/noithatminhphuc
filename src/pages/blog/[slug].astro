@@ -1,0 +1,102 @@
+---
+// One blog post (src/content/blog/<slug>.md), prerendered for every published post (drafts are
+// never built, src/lib/blog/select-posts.ts): breadcrumb, title, date when set, table of contents
+// from the H2/H3 headings, the Markdown body, the frontmatter FAQ, the catalog models of
+// `relatedProducts` and the quote block.
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Header from '@components/layout/Header.astro';
+import Footer from '@components/layout/Footer.astro';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import FaqList from '@components/common/FaqList.astro';
+import RelatedProducts from '@components/product/RelatedProducts.astro';
+import HomeQuoteSection from '@components/home/HomeQuoteSection.astro';
+import { render } from 'astro:content';
+import { getPublishedPosts, type BlogEntry } from '@lib/blog/load-posts';
+import { formatPostDate, isoDateTime } from '@lib/blog/post-date';
+import type { PublicModel } from '@lib/catalog/types';
+import { jsonLd } from '@lib/seo/json-ld-escape';
+import { blogPostingJsonLd } from '@lib/seo/json-ld';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map(({ entry, related }) => ({ params: { slug: entry.data.slug }, props: { entry, related } }));
+}
+
+interface Props {
+  entry: BlogEntry;
+  related: PublicModel[];
+}
+
+const { entry, related } = Astro.props;
+const post = entry.data;
+const { Content, headings } = await render(entry);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const path = `/blog/${post.slug}/`;
+const schema = blogPostingJsonLd(post, String(Astro.site));
+---
+
+<BaseLayout
+  title={post.seoTitle ?? post.title}
+  description={post.description}
+  image={post.image}
+  ogType="article"
+  publishedTime={post.publishedAt ? isoDateTime(post.publishedAt) : undefined}
+  modifiedTime={post.updatedAt ? isoDateTime(post.updatedAt) : undefined}
+>
+  <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(schema)} />
+
+  <Header slot="header" active="/blog/" />
+
+  <article>
+    <header class="wrap flex flex-col gap-5 pb-8 pt-6 md:pb-10 md:pt-9">
+      <Breadcrumb items={[{ label: 'Blog', href: '/blog/' }, { label: post.title, href: path }]} />
+      <div class="flex max-w-3xl flex-col gap-3.5">
+        <span class="eyebrow">Góc tư vấn</span>
+        <h1 class="heading-display text-[32px] leading-[1.12] md:text-[48px] md:leading-[1.1]">{post.title}</h1>
+        <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">{post.description}</p>
+        {post.publishedAt ? (
+          <p class="text-sm text-ink-subtle" data-post-date>
+            <time datetime={isoDateTime(post.publishedAt)}>{formatPostDate(post.publishedAt)}</time>
+            {post.updatedAt && <> · Cập nhật <time datetime={isoDateTime(post.updatedAt)}>{formatPostDate(post.updatedAt)}</time></>}
+          </p>
+        ) : post.updatedAt && (
+          <p class="text-sm text-ink-subtle" data-post-date>
+            Cập nhật <time datetime={isoDateTime(post.updatedAt)}>{formatPostDate(post.updatedAt)}</time>
+          </p>
+        )}
+      </div>
+    </header>
+
+    <div class="wrap grid grid-cols-1 gap-10 pb-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16">
+      {toc.length > 0 && (
+        <nav aria-label="Mục lục" class="rounded-lg bg-sand p-5 lg:sticky lg:top-6 lg:order-2 lg:self-start" data-toc>
+          <p class="mb-3 font-semibold">Mục lục</p>
+          <ol class="flex flex-col gap-2 text-[15px]">
+            {toc.map((h) => (
+              <li class:list={[h.depth === 3 && 'pl-4']}>
+                <a href={`#${h.slug}`} class="text-ink-muted no-underline hover:text-brand">{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <div class="post-body max-w-[720px] lg:order-1" data-post-body>
+        <Content />
+      </div>
+    </div>
+
+    {post.faq && post.faq.length > 0 && (
+      <section class="wrap pb-16 md:pb-20">
+        <div class="max-w-3xl">
+          <FaqList items={post.faq} />
+        </div>
+      </section>
+    )}
+  </article>
+
+  <RelatedProducts models={related} eyebrow="Trong bài viết" title="Mẫu được nhắc đến" />
+
+  <HomeQuoteSection />
+
+  <Footer slot="footer" />
+</BaseLayout>

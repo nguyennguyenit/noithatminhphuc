@@ -15,7 +15,7 @@ import {
 import { alive, listenerPids, describePid, processTree, spawnDetached, killTree, sleep } from '../lib/procs.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
-const FEATURES = ['home-navigation', 'contact-lead-form', 'product-catalog'];
+const FEATURES = ['home-navigation', 'contact-lead-form', 'product-catalog', 'policy-pages'];
 const log = (...a) => console.log('[verify]', ...a);
 
 const readState = () => (fs.existsSync(STATE_FILE) ? readJson(STATE_FILE) : null);

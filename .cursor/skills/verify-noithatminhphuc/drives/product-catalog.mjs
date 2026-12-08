@@ -64,6 +64,7 @@ export async function run({ browser, dir, netlog, request }) {
   // Checked on the first sidebar category that the model map gives at least one model, so the
   // grid checks never pass on an empty page; none at all while /san-pham lists products fails.
   const { MODEL_MAP } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/model-map.ts')).href);
+  const { keywordHeading } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/seo/titles.ts')).href);
   const categoryOf = (href) => href.split('/')[2];
   const firstWithModels = tabHrefs.find((tab) => MODEL_MAP.some((m) => m.category === categoryOf(tab.href)));
   if (firstWithModels) {
@@ -73,10 +74,11 @@ export async function run({ browser, dir, netlog, request }) {
     const count = await page.locator('[data-product-count]').innerText().catch(() => null);
     const names = await page.locator('#product-grid h3').allInnerTexts().catch(() => []);
     const s = await capture(page, dir, '02-category-page');
+    const expectedH1 = keywordHeading(t.text);
     checks.add({
       id: 'catalog-category', title: `category link "${t.text}" opens its category page`,
-      pass: r.status === 200 && r.path === t.href && h1 === t.text,
-      expected: { status: 200, path: t.href, h1: t.text }, actual: { ...r, h1, productCount: count, names }, evidence: s.map(rel),
+      pass: r.status === 200 && r.path === t.href && h1 === expectedH1,
+      expected: { status: 200, path: t.href, h1: expectedH1 }, actual: { ...r, h1, productCount: count, names }, evidence: s.map(rel),
     });
     // The category page shows exactly the models the pinned map puts in that category.
     const category = categoryOf(t.href);
@@ -128,7 +130,7 @@ export async function run({ browser, dir, netlog, request }) {
       if (await cta.count()) {
         const r3 = await clickAndRecord(cta);
         const s3 = await capture(page, dir, '05-product-contact-cta');
-        checks.add({ id: 'catalog-product-contact-cta', title: 'product detail "Liên hệ" CTA opens /lien-he', pass: r3.status === 200 && r3.path === '/lien-he', expected: '200 /lien-he', actual: r3, evidence: s3.map(rel) });
+        checks.add({ id: 'catalog-product-contact-cta', title: 'product detail "Liên hệ" CTA opens /lien-he', pass: r3.status === 200 && r3.path === '/lien-he/', expected: '200 /lien-he/', actual: r3, evidence: s3.map(rel) });
       } else {
         checks.add({ id: 'catalog-product-contact-cta', title: 'product detail has a "Liên hệ" CTA', pass: false, expected: 'link named /Liên hệ/ in main', actual: 'not found', evidence: s.map(rel) });
       }
