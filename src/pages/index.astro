@@ -42,7 +42,7 @@ const stats = [
 
   <!-- Hero -->
   <section class="wrap pb-16 pt-7 md:pb-[88px] md:pt-14">
-    <div class="grid grid-cols-1 items-center gap-8 md:grid-cols-[5fr_6fr] md:gap-16">
+    <div class="hero-grid flex flex-col-reverse gap-6 md:grid md:grid-cols-[5fr_6fr] md:items-center md:gap-16">
       <div class="flex flex-col gap-5 md:gap-6">
         <span class="eyebrow">Cho quán cafe · trà sữa · quán vỉa hè</span>
         <h1 class="heading-display text-[40px] leading-[1.08] md:text-hero">{heading}</h1>
@@ -89,3 +89,15 @@ const stats = [
 
   <Footer slot="footer" />
 </BaseLayout>
+
+<style>
+  /* Phones: the hero photo comes first (flex-col-reverse above) and is square, as the POS
+     photos are, so nothing is cropped and the first screen still reaches the heading. Unlayered,
+     so it wins over the Tailwind aspect/radius utilities on the photo below md only. */
+  @media (max-width: 767px) {
+    .hero-grid > :last-child {
+      aspect-ratio: 1 / 1;
+      border-bottom-right-radius: 96px;
+    }
+  }
+</style>
