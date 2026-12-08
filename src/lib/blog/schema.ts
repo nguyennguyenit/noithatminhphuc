@@ -32,3 +32,10 @@ export const blogPostSchema = z.object({
 });
 
 export type BlogPostData = z.infer<typeof blogPostSchema>;
+
+/**
+ * True when frontmatter as written publishes its post: `draft: false` (the field defaults to true,
+ * so a missing flag is a draft). Any other value is a draft here, and fails the collection's
+ * schema in the build anyway.
+ */
+export const publishesPost = (frontmatter: { draft?: unknown }): boolean => frontmatter.draft === false;

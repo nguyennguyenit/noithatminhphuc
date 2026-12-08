@@ -40,7 +40,7 @@ Without `CATALOG_SOURCE`, the default is the committed snapshot in dev, CI, and 
 |----------|---------|
 | `POS_WEBHOOK_SECRET` | `POST /api/pos-webhook` (header `x-pos-webhook-secret`, ≥ 32 letters/digits) |
 | `CRON_SECRET` | `GET /api/rebuild-cron`, `GET /api/freshness-cron` for manual calls (Bearer, ≥ 32 letters/digits); the Cron Triggers do not use it |
-| `DEPLOY_HOOK_URL` | webhook and nightly cron → Deploy Hook for `main`; only `https://api.vercel.com/v1/integrations/deploy/…` or `https://api.cloudflare.com/client/v4/{workers/builds,pages/webhooks}/deploy_hooks/<id>` (default port, no user/password, no fragment); `VERCEL_DEPLOY_HOOK_URL` still read as fallback |
+| `DEPLOY_HOOK_URL` | webhook and nightly cron → Deploy Hook for `main`; only `https://api.vercel.com/v1/integrations/deploy/<project>/<id>` or `https://api.cloudflare.com/client/v4/{workers/builds,pages/webhooks}/deploy_hooks/<id>` (default port, no user/password, no fragment, id segments non-empty and, decoded, free of `/`, `\`, `.`, `..`); `VERCEL_DEPLOY_HOOK_URL` still read as fallback |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | freshness alert |
 
 Crons, setup order and the runbook (alerts, price change over 30%, rollback): README, section "Rebuild and freshness".

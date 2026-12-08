@@ -49,3 +49,33 @@ export const MENU_LINKS: MenuLink[] = [
   { label: HUB_NAME, href: '/san-pham/' },
   ...MENU_CATEGORIES.map((category) => ({ label: category.name, href: category.href })),
 ];
+
+// Secondary links. A menu never links a page that is an empty noindex placeholder:
+// - /blog/ is linked only once a post is published (`blog`: src/lib/blog/blog-in-menus.ts, read at
+//   build time from the blog collection's files), as the page is noindex until then;
+// - /cong-trinh/ is not linked: it has no real project photos yet. The page itself stays (noindex
+//   while src/config/projects.ts is empty).
+interface MenuOptions {
+  /** True once at least one blog post is published. */
+  blog: boolean;
+}
+
+const BLOG_LINK: MenuLink = { label: 'Blog', href: '/blog/' };
+
+/** Header utility bar and mobile menu, "Khác" group. */
+export function headerSecondaryLinks({ blog }: MenuOptions): MenuLink[] {
+  return [
+    { label: 'Theo kiểu quán', href: '/theo-kieu-quan/' },
+    ...(blog ? [BLOG_LINK] : []),
+    { label: 'Liên hệ', href: '/lien-he/' },
+  ];
+}
+
+/** Footer "Hỗ trợ" column, before the policy pages. */
+export function footerSupportLinks({ blog }: MenuOptions): MenuLink[] {
+  return [
+    { label: 'Nhận báo giá', href: '/lien-he/' },
+    { label: 'Theo kiểu quán', href: '/theo-kieu-quan/' },
+    ...(blog ? [BLOG_LINK] : []),
+  ];
+}
