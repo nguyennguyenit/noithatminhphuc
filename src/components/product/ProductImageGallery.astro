@@ -1,8 +1,11 @@
 ---
-// Product images from POS: the first one large (loaded eagerly), the rest as thumbnails that
-// swap into the large frame. The model title and the image numbers (how many images a model has
-// comes from POS) are catalog values in the alt and aria-label text (src/lib/copy-text.ts).
+// Product images from POS: the first one large (the page's largest paint: loaded eagerly at high
+// priority), the rest as thumbnails that swap into the large frame. Every photo is offered at
+// several widths (src/lib/catalog/pos-image.ts). The model title and the image numbers (how many
+// images a model has comes from POS) are catalog values in the alt and aria-label text
+// (src/lib/copy-text.ts).
 import { catalog, copyAttribute, copyText } from '@lib/copy-text';
+import { posImageSrcset } from '@lib/catalog/pos-image';
 
 interface Props {
   images: string[];
@@ -11,16 +14,23 @@ interface Props {
 
 const { images, productName } = Astro.props;
 const name = catalog(productName);
+// The page width minus its padding on phones and tablets, half of the 80rem page beside the
+// details from lg up.
+const MAIN_SIZES = '(min-width: 1280px) 600px, (min-width: 1024px) 50vw, calc(100vw - 2rem)';
 ---
 
 <div class="space-y-4" data-gallery>
   <div class="aspect-square rounded-2xl overflow-hidden bg-sand-100">
     <img
       src={images[0]}
+      srcset={posImageSrcset(images[0])}
+      sizes={MAIN_SIZES}
       {...copyAttribute('alt', name)}
       class="w-full h-full object-cover"
       width="800"
       height="800"
+      loading="eager"
+      fetchpriority="high"
       data-gallery-main
     />
   </div>
@@ -33,7 +43,17 @@ const name = catalog(productName);
           {...copyAttribute('aria-label', copyText`Xem ảnh ${catalog(index + 1)} của ${name}`)}
           data-gallery-thumb={src}
         >
-          <img src={src} {...copyAttribute('alt', copyText`${name} - ảnh ${catalog(index + 1)}`)} class="w-full h-full object-cover" width="150" height="150" loading="lazy" />
+          <img
+            src={src}
+            srcset={posImageSrcset(src)}
+            sizes="(min-width: 1024px) 120px, 25vw"
+            {...copyAttribute('alt', copyText`${name} - ảnh ${catalog(index + 1)}`)}
+            class="w-full h-full object-cover"
+            width="150"
+            height="150"
+            loading="lazy"
+            decoding="async"
+          />
         </button>
       ))}
     </div>
@@ -45,7 +65,12 @@ const name = catalog(productName);
     const main = gallery.querySelector<HTMLImageElement>('[data-gallery-main]');
     for (const thumb of gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]')) {
       thumb.addEventListener('click', () => {
-        if (main && thumb.dataset.galleryThumb) main.src = thumb.dataset.galleryThumb;
+        if (!main || !thumb.dataset.galleryThumb) return;
+        // srcset wins over src, so the srcset of the thumbnail's own <img> (same photo, same
+        // widths) is copied too; it is empty when the photo has none.
+        const photo = thumb.firstElementChild;
+        main.srcset = photo instanceof HTMLImageElement ? photo.srcset : '';
+        main.src = thumb.dataset.galleryThumb;
       });
     }
   }

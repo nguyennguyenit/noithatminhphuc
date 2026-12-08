@@ -3,6 +3,7 @@ import '@/styles/global.css';
 import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
 import { copyText, templateOf, type Copy } from '@lib/copy-text';
+import { POS_IMAGE_ORIGIN } from '@lib/catalog/pos-image';
 
 interface Props {
   /** Copy with a catalog value (a model title, a count, a price) is built with copyText()
@@ -20,6 +21,9 @@ interface Props {
   /** ISO dates of an article, shown as article:published_time / article:modified_time. */
   publishedTime?: string;
   modifiedTime?: string;
+  /** The largest paint of the page is a POS product photo (home hero, product photo): open the
+   *  connection to the POS image host while the HTML is still parsing. */
+  preconnectPosImages?: boolean;
 }
 
 const {
@@ -30,6 +34,7 @@ const {
   ogType = 'website',
   publishedTime,
   modifiedTime,
+  preconnectPosImages = false,
 } = Astro.props;
 
 const siteTitle = 'Nội Thất Minh Phúc';
@@ -81,6 +86,13 @@ const GA4_ID = import.meta.env.PUBLIC_GA4_ID || '';
     <meta property="twitter:title" content={titleText} data-copy-template={titleTemplate} />
     <meta property="twitter:description" content={descriptionText} data-copy-template={descriptionTemplate} />
     <meta property="twitter:image" content={imageUrl} />
+
+    {preconnectPosImages && (
+      <>
+        <link rel="preconnect" href={POS_IMAGE_ORIGIN} />
+        <link rel="dns-prefetch" href={POS_IMAGE_ORIGIN} />
+      </>
+    )}
 
     <!-- Fonts: Be Vietnam Pro (text) + Playfair Display (headings), both with Vietnamese glyphs -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
