@@ -1,7 +1,7 @@
 // GA4 tag and conversion events: no tag (and no request to Google) without PUBLIC_GA4_ID, events
 // carry only listed parameters with fixed values, and nothing a visitor typed can reach GA4.
 // Run without a browser: the pure modules are imported as is, the wiring is read from the sources.
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -417,4 +417,64 @@ test('quote form, network error: the fallback post carries the submitted data', 
     assert.equal(page.posts.length, 1);
     assert.equal(Object.fromEntries(page.posts[0].entries).message, 'Cần 10 ghế Ghế A');
   });
+});
+
+// --- a request that never answers, and an analytics call that throws, must not lock the form ---
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('quote form: an endpoint that never answers times out, releases the form and falls back to the classic post of the submitted data', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await sendWhileWaiting(async (page, flow) => {
+      assert.ok(page.requests[0].signal instanceof AbortSignal, 'the request can be aborted');
+      page.type('message', 'sửa giữa chừng');
+      mock.timers.tick(120_000);
+      await Promise.race([flow, settle()]);
+      assert.equal(page.form.inert, false, 'released after the timeout');
+      assert.equal(page.button.disabled, false);
+      assert.equal(page.posts.length, 1, 'classic post after the timeout');
+      assert.equal(Object.fromEntries(page.posts[0].entries).message, 'Cần 10 ghế Ghế A');
+      assert.deepEqual(page.events.map((e) => e[1]), ['quote_submit'], 'no lead without a stored answer');
+    });
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('quote form: an answer in time does not leave a timer that aborts the next request', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await sendWhileWaiting(async (page, flow) => {
+      const { signal } = page.requests[0];
+      page.requests[0].answer(200, { ok: true });
+      await flow;
+      mock.timers.tick(120_000);
+      assert.equal(signal.aborted, false, 'the timer was cleared with the answer');
+    });
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('quote form: a gtag that throws never locks the form; the lead is still sent and released', async () => {
+  const page = installQuoteFormHarness({ fields: QUOTE_FIELDS });
+  try {
+    globalThis.gtag = () => {
+      throw new Error('gtag is broken');
+    };
+    initConversionTracking({ getElementById: (id) => (id === 'quote-form' ? page.form : null), addEventListener() {} });
+    page.type('name', 'Lan');
+    const flow = page.submit().catch((error) => error);
+    await settle();
+    assert.equal(page.requests.length, 1, 'the lead is sent although the event call threw');
+    page.requests[0].answer(200, { ok: true });
+    const outcome = await flow;
+    assert.ok(!(outcome instanceof Error), `the submit flow did not throw: ${outcome}`);
+    assert.equal(page.form.inert, false, 'released');
+    assert.equal(page.button.disabled, false);
+    assert.equal(page.sent.hidden, false, 'confirmation shown');
+  } finally {
+    page.restore();
+  }
 });

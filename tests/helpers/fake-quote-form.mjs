@@ -85,8 +85,11 @@ export function installQuoteFormHarness({ action = 'https://formspree.io/f/abc12
   set('gtag', (...args) => events.push(args));
   set('fetch', (url, init) => {
     return new Promise((resolve, reject) => {
+      // Like fetch: an aborted signal rejects the request with an AbortError.
+      init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
       requests.push({
         url,
+        signal: init.signal,
         body: new URLSearchParams(init.body),
         answer: (status, json) => resolve({ status, json: async () => json }),
         fail: () => reject(new TypeError('network')),
