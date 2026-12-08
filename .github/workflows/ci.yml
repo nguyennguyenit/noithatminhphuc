@@ -21,8 +21,11 @@
 #   Node 24.22.1: the Node version preinstalled in the Cloudflare Workers Builds image (its
 #     default; developers.cloudflare.com/workers/ci-cd/builds/build-image/). Astro 5.16.6
 #     requires node "18.20.8 || ^20.3.0 || >=22.0.0" (pnpm-lock.yaml).
-#   pnpm 9.15.9: last 9.x release; pnpm-lock.yaml is lockfileVersion '9.0' and
-#     package.json declares no packageManager.
+#   pnpm: the `packageManager` field of package.json (pnpm@12.26.0), read by pnpm/action-setup
+#     here and by Corepack in Cloudflare Workers Builds, so CI, production and local installs run
+#     the same pnpm. pnpm-workspace.yaml `allowBuilds` lists the dependencies whose install
+#     scripts run (esbuild, sharp, workerd: the ones pnpm 9 ran unasked); pnpm 12 stops on any
+#     other. To upgrade: change packageManager, run `pnpm install`, commit the lockfile.
 #   Node is pinned exactly only here, in CI. package.json engines.node is the same major ("24.x");
 #     tests/dev-env.test.mjs fails when the majors differ. No .nvmrc: Cloudflare Workers Builds
 #     reads it; this repo does not set the production build's Node version.
@@ -47,7 +50,6 @@ concurrency:
 
 env:
   NODE_VERSION: 24.22.1
-  PNPM_VERSION: 9.15.9
   VERIFY_SKILL_DIR: .cursor/skills/verify-noithatminhphuc
 
 jobs:
@@ -83,8 +85,6 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.scope.outputs.code == 'true'
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.scope.outputs.code == 'true'
@@ -154,8 +154,6 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.scope.outputs.code == 'true'
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.scope.outputs.code == 'true'
