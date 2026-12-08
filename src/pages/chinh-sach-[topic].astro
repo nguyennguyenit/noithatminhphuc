@@ -1,21 +1,27 @@
 ---
 // Both policy pages come from src/data/shop-policy.json (src/lib/shop-policy); this template holds
-// no policy sentence. tests/dist/policy-pages.test.mjs checks the article text equals the data.
+// no policy sentence. tests/dist/policy-pages.test.mjs checks the article text equals the data, so
+// the breadcrumb (with its BreadcrumbList) sits above the article, not in it.
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
-import { policyPage, policyTopics, type PolicyTopic } from '@lib/shop-policy/shop-policy';
+import Breadcrumb from '@components/common/Breadcrumb.astro';
+import { policyHref, policyPage, policyTopics, type PolicyTopic } from '@lib/shop-policy/shop-policy';
 
 export function getStaticPaths() {
   return policyTopics.map((topic) => ({ params: { topic } }));
 }
 
-const page = policyPage(Astro.params.topic as PolicyTopic);
+const topic = Astro.params.topic as PolicyTopic;
+const page = policyPage(topic);
 ---
 
 <BaseLayout title={page.title} description={page.description}>
   <Header slot="header" />
-  <article class="max-w-3xl mx-auto px-4 md:px-6 lg:px-8 py-16" data-policy={page.topic}>
+  <div class="max-w-3xl mx-auto px-4 md:px-6 lg:px-8 pt-6 md:pt-9">
+    <Breadcrumb items={[{ label: page.title, href: policyHref(topic) }]} />
+  </div>
+  <article class="max-w-3xl mx-auto px-4 md:px-6 lg:px-8 pt-8 pb-16" data-policy={page.topic}>
     <h1 class="text-3xl md:text-4xl font-bold text-charcoal-800 mb-8">{page.title}</h1>
     <ul class="list-disc pl-6 space-y-3 text-lg">
       {page.items.map((item) => <li data-claim={item.id}>{item.text}</li>)}

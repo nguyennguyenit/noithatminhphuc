@@ -1,9 +1,11 @@
 // Calls the Deploy Hook (DEPLOY_HOOK_URL, else VERCEL_DEPLOY_HOOK_URL) to rebuild production from main.
-// The hook URL is a secret (whoever holds it can trigger deployments), so it is validated against
-// an allowlist before any request: https on the default port to a Vercel Deploy Hook
-// (api.vercel.com/v1/integrations/deploy/…) or a Cloudflare Deploy Hook (api.cloudflare.com, Workers
-// Builds or Pages deploy_hooks/<id>), no user/password, no fragment; plain http only on loopback, for
-// tests. The URL never appears in an error, a log line or a response:
+// The hook URL is a secret (whoever holds it can trigger deployments), so it is parsed into a
+// DeployHook before any request, and only a DeployHook can be called: the URL fetched is rebuilt
+// from its parts, so a hook that fails to parse has no value to call. Accepted: https on the default
+// port to a Vercel Deploy Hook (api.vercel.com/v1/integrations/deploy/<project>/<id>) or a
+// Cloudflare Deploy Hook (api.cloudflare.com, Workers Builds or Pages deploy_hooks/<id>), no
+// user/password, no fragment, every id segment a HookId; plain http only on loopback, for tests.
+// The URL never appears in an error, a log line or a response:
 // errors carry a code and an HTTP status only, never a URL and never a `cause`.
 // Calls: POST without a body, no redirects, 5 s timeout, at most 2 calls per trigger (the second
 // only after a network error, a timeout or a 5xx; a 4xx such as 429 is final).
@@ -24,9 +26,33 @@ export class DeployHookError extends Error {
   }
 }
 
-const VERCEL_HOOK_PATH = '/v1/integrations/deploy/';
+declare const hookIdBrand: unique symbol;
+declare const deployHookBrand: unique symbol;
+
+/**
+ * One path segment of a hook id, kept percent-encoded as it is sent. Only hookId() makes one:
+ * non-empty, and once decoded non-empty, neither "." nor "..", with no "/" and no "\".
+ */
+export type HookId = string & { readonly [hookIdBrand]: true };
+
+/** A parsed hook. Only parseDeployHook() makes one, and triggerDeployHook() takes nothing else. */
+export type DeployHook = DeployHookParts & { readonly [deployHookBrand]: true };
+
+type DeployHookParts =
+  | { readonly kind: 'vercel'; readonly project: HookId; readonly id: HookId; readonly query: string }
+  | { readonly kind: 'cloudflare'; readonly product: CloudflareProduct; readonly id: HookId; readonly query: string }
+  | { readonly kind: 'loopback'; readonly url: string };
+
+type CloudflareProduct = 'workers' | 'pages';
+
+const VERCEL_ORIGIN = 'https://api.vercel.com';
+const VERCEL_PREFIX = '/v1/integrations/deploy/';
+const CLOUDFLARE_ORIGIN = 'https://api.cloudflare.com';
 // Cloudflare Deploy Hooks: Workers Builds and Pages, each followed by exactly one hook id segment.
-const CLOUDFLARE_HOOK_PATH = /^\/client\/v4\/(?:workers\/builds|pages\/webhooks)\/deploy_hooks\/[^/]+$/;
+const CLOUDFLARE_PREFIX: Record<CloudflareProduct, string> = {
+  workers: '/client/v4/workers/builds/deploy_hooks/',
+  pages: '/client/v4/pages/webhooks/deploy_hooks/',
+};
 const LOOPBACK_HOSTS: Record<string, true> = { '127.0.0.1': true, localhost: true, '[::1]': true };
 const MAX_CALLS = 2;
 
@@ -35,15 +61,39 @@ export function deployHookUrlFromEnv(env: Record<string, string | undefined>): s
   return env.DEPLOY_HOOK_URL?.trim() ? env.DEPLOY_HOOK_URL : env.VERCEL_DEPLOY_HOOK_URL;
 }
 
+const invalid = () => new DeployHookError('hook-url-invalid');
+
+/** The segment as a HookId, else hook-url-invalid. "%2f" or "..%2f" in a segment is refused here. */
+function hookId(segment: string): HookId {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(segment);
+  } catch {
+    throw invalid(); // a malformed escape such as "%zz": the URIError quotes the input
+  }
+  if (!decoded || decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\')) throw invalid();
+  return segment as HookId;
+}
+
+/** The `count` segments after `prefix` in `pathname`, as HookIds; any other count is invalid. */
+function idsAfter(pathname: string, prefix: string, count: number): HookId[] | null {
+  if (!pathname.startsWith(prefix)) return null;
+  const segments = pathname.slice(prefix.length).split('/');
+  if (segments.length !== count) throw invalid();
+  return segments.map(hookId);
+}
+
+const brand = (hook: DeployHookParts): DeployHook => Object.freeze(hook) as DeployHook;
+
 /**
- * The hook URL if allowed, else DeployHookError `hook-url-invalid` (`hook-not-configured` when empty):
- * - https://api.vercel.com/v1/integrations/deploy/… (query kept),
+ * The hook if allowed, else DeployHookError `hook-url-invalid` (`hook-not-configured` when empty):
+ * - https://api.vercel.com/v1/integrations/deploy/<project>/<id> (query kept),
  * - https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>
- *   or https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<id>,
- * - http://127.0.0.1, http://localhost or http://[::1] on any port (test stand-in).
+ *   or https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<id> (query kept),
+ * - http://127.0.0.1, http://localhost or http://[::1] on any port, any path (test stand-in).
  * Production hosts must use the default port; user, password and any fragment (even an empty `#`) are refused.
  */
-export function resolveDeployHookUrl(raw: string | undefined): string {
+export function parseDeployHook(raw: string | undefined): DeployHook {
   const value = (raw ?? '').trim();
   if (!value) throw new DeployHookError('hook-not-configured');
   let url: URL;
@@ -51,20 +101,39 @@ export function resolveDeployHookUrl(raw: string | undefined): string {
     url = new URL(value);
   } catch {
     // The URL constructor's own error quotes the input: never let it surface.
-    throw new DeployHookError('hook-url-invalid');
+    throw invalid();
   }
   // An empty fragment ("…#") leaves url.hash empty but keeps the "#" in href.
-  if (url.username || url.password || url.hash || url.href.includes('#')) throw new DeployHookError('hook-url-invalid');
-  const production = url.protocol === 'https:' && url.port === '';
-  const vercel = production && url.hostname === 'api.vercel.com' && url.pathname.startsWith(VERCEL_HOOK_PATH);
-  const cloudflare = production && url.hostname === 'api.cloudflare.com' && CLOUDFLARE_HOOK_PATH.test(url.pathname);
-  const loopback = url.protocol === 'http:' && Object.hasOwn(LOOPBACK_HOSTS, url.hostname);
-  if (!vercel && !cloudflare && !loopback) throw new DeployHookError('hook-url-invalid');
-  return url.href;
+  if (url.username || url.password || url.hash || url.href.includes('#')) throw invalid();
+  if (url.protocol === 'http:' && Object.hasOwn(LOOPBACK_HOSTS, url.hostname)) return brand({ kind: 'loopback', url: url.href });
+  if (url.protocol !== 'https:' || url.port !== '') throw invalid();
+  if (url.origin === VERCEL_ORIGIN) {
+    const ids = idsAfter(url.pathname, VERCEL_PREFIX, 2);
+    if (ids) return brand({ kind: 'vercel', project: ids[0], id: ids[1], query: url.search });
+  }
+  if (url.origin === CLOUDFLARE_ORIGIN) {
+    for (const product of Object.keys(CLOUDFLARE_PREFIX) as CloudflareProduct[]) {
+      const ids = idsAfter(url.pathname, CLOUDFLARE_PREFIX[product], 1);
+      if (ids) return brand({ kind: 'cloudflare', product, id: ids[0], query: url.search });
+    }
+  }
+  throw invalid();
+}
+
+/** The URL a hook is called at, rebuilt from its parsed parts. */
+export function deployHookUrl(hook: DeployHook): string {
+  switch (hook.kind) {
+    case 'vercel':
+      return `${VERCEL_ORIGIN}${VERCEL_PREFIX}${hook.project}/${hook.id}${hook.query}`;
+    case 'cloudflare':
+      return `${CLOUDFLARE_ORIGIN}${CLOUDFLARE_PREFIX[hook.product]}${hook.id}${hook.query}`;
+    case 'loopback':
+      return hook.url;
+  }
 }
 
 export interface TriggerOptions {
-  url: string | undefined;
+  hook: DeployHook;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   timeoutMs?: number;
@@ -93,8 +162,9 @@ async function callOnce(url: string, fetchImpl: typeof fetch, timeoutMs: number)
   return res.status;
 }
 
-export async function triggerDeployHook({ url: raw, fetchImpl = fetch, sleep = delay, timeoutMs = 5000 }: TriggerOptions): Promise<{ status: number; attempts: number }> {
-  const url = resolveDeployHookUrl(raw);
+/** Calls a parsed hook; a raw URL must go through parseDeployHook() first. */
+export async function triggerDeployHook({ hook, fetchImpl = fetch, sleep = delay, timeoutMs = 5000 }: TriggerOptions): Promise<{ status: number; attempts: number }> {
+  const url = deployHookUrl(hook);
   for (let attempt = 1; ; attempt++) {
     try {
       return { status: await callOnce(url, fetchImpl, timeoutMs), attempts: attempt };

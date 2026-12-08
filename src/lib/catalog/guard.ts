@@ -16,6 +16,34 @@ export const MAX_PRICE_CHANGE_PERCENT = 30;
 export const MIN_PRICE_VND = 10_000;
 export const POS_IMAGE_PREFIX = 'https://content.pancake.vn/';
 
+/** Characters that end a candidate in an HTML `srcset` (comma, ASCII whitespace) or are controls. */
+const SRCSET_BREAKING = /[\u0000-\u0020\u007f,]/;
+/** Path characters kept as they are in a URL path and harmless in `srcset` (RFC 3986 unreserved + sub-delims without , ( ) ' & ; plus `%`). */
+const SAFE_PATH_SEGMENT = /^[A-Za-z0-9._~%!$*+=:@-]+$/;
+/** Origin of POS photos: the only image host the CSP allows. */
+const POS_IMAGE_ORIGIN = new URL(POS_IMAGE_PREFIX).origin;
+
+/**
+ * True only for one plain POS photo URL, checked on the parsed URL rather than a string prefix:
+ * no srcset-breaking or control character, parses unchanged (so no `..`, tab, newline or trailing
+ * space that the parser would rewrite), `https:` on exactly the POS image host with no port or
+ * credentials, no `?`/`#`, and at least two non-empty path segments of safe characters.
+ * A URL that fails is never put in `srcset`, and the build guard reports it.
+ */
+export function isPosImageUrl(url: string): boolean {
+  if (SRCSET_BREAKING.test(url) || /[?#]/.test(url)) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.href !== url) return false;
+  if (parsed.origin !== POS_IMAGE_ORIGIN || parsed.username !== '' || parsed.password !== '') return false;
+  const segments = parsed.pathname.split('/').slice(1);
+  return segments.length >= 2 && segments.every((segment) => SAFE_PATH_SEGMENT.test(segment));
+}
+
 export type GuardCode =
   | 'empty'
   | 'missing-field'
@@ -69,7 +97,7 @@ export function checkCatalog({ variations, grouped, baseline, models = MODEL_MAP
       v.images.length === 0 && 'images',
     ].filter(Boolean);
     if (missing.length) issues.push({ code: 'missing-field', detail: `${v.id || '(no id)'} ${normalizeName(v.name)}: ${missing.join(', ')}` });
-    const foreign = v.images.filter((url) => !url.startsWith(POS_IMAGE_PREFIX));
+    const foreign = v.images.filter((url) => !isPosImageUrl(url));
     if (foreign.length) issues.push({ code: 'bad-field', detail: `${v.id || '(no id)'} ${normalizeName(v.name)}: ${foreign.length} image(s) outside ${POS_IMAGE_PREFIX}` });
   }
 

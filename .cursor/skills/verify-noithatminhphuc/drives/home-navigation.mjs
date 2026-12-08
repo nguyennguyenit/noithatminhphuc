@@ -1,24 +1,60 @@
 // Feature: home page and navigation (see features/home-navigation.md).
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Checks } from '../lib/checks.mjs';
 import { newContext, observe, capture, settle, lastDocStatus, jsConsoleErrors } from '../lib/browser.mjs';
 import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs';
+import { mapPool } from '../lib/pool.mjs';
 import { BASE_URL, HOME_H1_TEXT, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
-// Header links: the hub and the catalog categories in café menu order (src/lib/navigation.ts),
-// then the utility-bar links (src/config/site.ts).
-const HEADER_NAV = [
-  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Xe quầy cafe', 'Phụ kiện',
-  'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
-];
+// Pages no menu (header utility bar, mobile menu, footer support links) may link while they are
+// empty noindex placeholders (issue #75):
+// - /cong-trinh/: never, until src/config/projects.ts lists real projects;
+// - /blog/: only once a post is published (src/lib/blog/blog-in-menus.ts).
+const NEVER_IN_MENUS = ['/cong-trinh/'];
+const BLOG_PATH = '/blog/';
+
+const repoImport = (rel) => import(pathToFileURL(path.join(REPO_DIR, rel)).href);
+const menuKey = (href) => crawlKey(href.split(/[?#]/)[0]);
+const linkLabel = (text) => text.replace('→', '').replace(/\s+/g, ' ').trim();
+
+// The menu the site builds, from the same modules the Header and Footer use: the hub and the
+// catalog categories in café menu order, then the secondary links (Blog only once published).
+async function expectedMenu() {
+  const { MENU_LINKS, headerSecondaryLinks } = await repoImport('src/lib/navigation.ts');
+  const { publishesPost } = await repoImport('src/lib/blog/schema.ts');
+  const { parsePost } = await repoImport('tests/helpers/blog-fixtures.mjs');
+  const blogDir = path.join(REPO_DIR, 'src/content/blog');
+  const blog = fs.readdirSync(blogDir)
+    .filter((name) => name.endsWith('.md'))
+    .some((name) => publishesPost(parsePost(fs.readFileSync(path.join(blogDir, name), 'utf8')).frontmatter));
+  const links = [...MENU_LINKS, ...headerSecondaryLinks({ blog })];
+  return {
+    blog,
+    labels: links.map((l) => l.label),
+    forbiddenPaths: [...NEVER_IN_MENUS, ...(blog ? [] : [BLOG_PATH])].map(menuKey),
+    forbiddenLabels: ['Công trình', ...(blog ? [] : ['Blog'])],
+  };
+}
+
+// Menu links (header, mobile menu, footer) that lead to a page the menus must not link.
+function forbiddenMenuLinks(links, menu) {
+  return links
+    .filter((l) => ['header', 'mobile-menu', 'footer'].includes(l.region))
+    .filter((l) => menu.forbiddenPaths.includes(menuKey(pathOf(l.abs))) || menu.forbiddenLabels.includes(linkLabel(l.text)))
+    .map((l) => `${l.region}:"${linkLabel(l.text)}" -> ${l.href}`);
+}
 const HOME_H1 = HOME_H1_TEXT;
 // Crawl budget: at least the sitemap (38 pages) + 10; crawl-complete fails if it is ever hit
 // with pages still queued.
 const CRAWL_LIMIT = 60;
 const CRAWL_DEPTH = 3;
+// Pages visited (and links checked over HTTP) at once. `astro dev` compiles each page on its
+// first request, so one-at-a-time spent most of the drive waiting on it.
+const CONCURRENCY = 6;
 const crawlKey = (p) => p.split('?')[0].replace(/(.)\/+$/, '$1');
 
 const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url));
@@ -26,6 +62,8 @@ const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url)
 export async function run({ browser, dir, netlog, request }) {
   const checks = new Checks(FEATURE);
   const rel = (f) => path.relative(dir, f);
+  const expectedNav = await expectedMenu();
+  const HEADER_NAV = expectedNav.labels;
 
   // ---- home-load / home-console / home-assets (desktop) -------------------
   const ctx = await newContext(browser, { netlog });
@@ -74,7 +112,7 @@ export async function run({ browser, dir, netlog, request }) {
     linkResults.get(p).sources.push(src);
   };
   for (const l of homeLinks) if (isInternal(l.abs)) noteLink(pathOf(l.abs.split('#')[0]), { page: '/', region: l.region, text: l.text });
-  for (const [p, entry] of linkResults) entry.result = await resolvePath(request, p);
+  await mapPool([...linkResults], CONCURRENCY, async ([p, entry]) => { entry.result = await resolvePath(request, p); });
   for (const [p, { result, sources }] of linkResults) {
     checks.add({
       id: `link:${p}`, title: `internal link ${p} on the home page resolves to a real page`,
@@ -84,6 +122,13 @@ export async function run({ browser, dir, netlog, request }) {
       repro: result.ok ? undefined : `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${p}  # linked from: ${[...new Set(sources.map((s) => `${s.region}:"${s.text}"`))].join(', ')}`,
     });
   }
+  const forbiddenOnHome = forbiddenMenuLinks(homeLinks, expectedNav);
+  checks.add({
+    id: 'menu-no-empty-noindex-links', title: 'header, mobile menu and footer on / do not link the empty noindex pages (/cong-trinh/; /blog/ before its first published post)',
+    pass: forbiddenOnHome.length === 0,
+    expected: { forbiddenPaths: expectedNav.forbiddenPaths, forbiddenLabels: expectedNav.forbiddenLabels, found: 0 },
+    actual: { blogPublished: expectedNav.blog, found: forbiddenOnHome }, evidence: ['links-home.json'],
+  });
   const external = homeLinks.filter((l) => !isInternal(l.abs) && /^https?:/.test(l.abs));
   checks.add({
     id: 'external-links-not-followed', title: 'external links inventoried only (never requested)',
@@ -179,7 +224,8 @@ export async function run({ browser, dir, netlog, request }) {
   const mOpen = await menu.isVisible();
   const mShots = await capture(mpage, dir, '06-mobile-menu-open');
   const mLinks = mOpen ? (await menu.getByRole('link').allInnerTexts()).map((t) => t.replace('→', '').trim()) : [];
-  checks.add({ id: 'mobile-menu-opens', title: 'mobile "Menu" button opens the menu with the nav links', pass: mOpen && HEADER_NAV.every((l) => mLinks.includes(l)), expected: HEADER_NAV, actual: { visible: mOpen, links: mLinks }, evidence: mShots.map(rel) });
+  const mForbidden = mLinks.filter((l) => expectedNav.forbiddenLabels.includes(l));
+  checks.add({ id: 'mobile-menu-opens', title: 'mobile "Menu" button opens the menu with the nav links, without the empty noindex pages', pass: mOpen && HEADER_NAV.every((l) => mLinks.includes(l)) && mForbidden.length === 0, expected: { links: HEADER_NAV, absent: expectedNav.forbiddenLabels }, actual: { visible: mOpen, links: mLinks, forbidden: mForbidden }, evidence: mShots.map(rel) });
   if (mOpen) {
     const before = mrec.documents.length;
     await menu.getByRole('link', { name: 'Liên hệ', exact: true }).click();
@@ -199,37 +245,50 @@ export async function run({ browser, dir, netlog, request }) {
   // "/" itself is already covered by home-load/home-assets above. Pages are visited once per
   // path: /x, /x/ and /x?query are the same page (29 product pages link /lien-he/?san-pham=...).
   const seen = new Set(['/']);
-  const queue = [];
+  let queue = [];
   for (const [p, v] of linkResults) {
     if (v.result.ok && !seen.has(crawlKey(p))) {
       seen.add(crawlKey(p));
       queue.push({ p, depth: 1 });
     }
   }
+  // Breadth-first, one depth level at a time: the pages of a level are visited CONCURRENCY at a
+  // time, then their links are processed in queue order, so the pages visited, the link sources
+  // and the queue order are the same as a one-page-at-a-time crawl.
   while (queue.length && crawl.length < CRAWL_LIMIT) {
-    const { p, depth } = queue.shift();
-    const cpage = await cctx.newPage();
-    const crec = observe(cpage, p);
-    await cpage.goto(`${BASE_URL}${p}`).catch((e) => crec.pageErrors.push({ message: `goto: ${e.message}` }));
-    await settle(cpage);
-    const links = await collectLinks(cpage).catch(() => []);
-    for (const l of links) {
-      if (!isInternal(l.abs)) continue;
-      const lp = pathOf(l.abs.split('#')[0]);
-      if (!linkResults.has(lp)) {
-        noteLink(lp, { page: p, region: l.region, text: l.text });
-        linkResults.get(lp).result = await resolvePath(request, lp);
-      } else {
-        linkResults.get(lp).sources.push({ page: p, region: l.region, text: l.text });
+    const level = queue.slice(0, CRAWL_LIMIT - crawl.length);
+    queue = queue.slice(level.length);
+    const visits = await mapPool(level, CONCURRENCY, async ({ p }) => {
+      const cpage = await cctx.newPage();
+      const crec = observe(cpage, p);
+      await cpage.goto(`${BASE_URL}${p}`).catch((e) => crec.pageErrors.push({ message: `goto: ${e.message}` }));
+      await settle(cpage);
+      const links = await collectLinks(cpage).catch(() => []);
+      const record = { path: p, status: lastDocStatus(crec), consoleErrors: jsConsoleErrors(crec), pageErrors: crec.pageErrors, assetErrors: sameOriginErrors(crec), linkCount: links.length };
+      await cpage.close();
+      return { links: links.filter((l) => isInternal(l.abs)), record };
+    });
+    // Note every source first; links seen for the first time are then checked over HTTP together.
+    const fresh = [];
+    visits.forEach(({ links }, i) => {
+      for (const l of links) {
+        const lp = pathOf(l.abs.split('#')[0]);
+        if (!linkResults.has(lp)) fresh.push(lp);
+        noteLink(lp, { page: level[i].p, region: l.region, text: l.text });
       }
-      const key = crawlKey(lp);
-      if (!seen.has(key) && depth < CRAWL_DEPTH && linkResults.get(lp).result.ok) {
-        seen.add(key);
-        queue.push({ p: lp, depth: depth + 1 });
+    });
+    await mapPool(fresh, CONCURRENCY, async (lp) => { linkResults.get(lp).result = await resolvePath(request, lp); });
+    visits.forEach(({ links, record }, i) => {
+      crawl.push(record);
+      for (const l of links) {
+        const lp = pathOf(l.abs.split('#')[0]);
+        const key = crawlKey(lp);
+        if (!seen.has(key) && level[i].depth < CRAWL_DEPTH && linkResults.get(lp).result.ok) {
+          seen.add(key);
+          queue.push({ p: lp, depth: level[i].depth + 1 });
+        }
       }
-    }
-    crawl.push({ path: p, status: lastDocStatus(crec), consoleErrors: jsConsoleErrors(crec), pageErrors: crec.pageErrors, assetErrors: sameOriginErrors(crec), linkCount: links.length });
-    await cpage.close();
+    });
   }
   await cctx.close();
   writeJson(path.join(dir, 'crawl.json'), crawl);
@@ -242,7 +301,8 @@ export async function run({ browser, dir, netlog, request }) {
     const products = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO_DIR, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
     const { CATEGORY_ORDER } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/taxonomy.ts')).href);
     const categories = CATEGORY_ORDER.map((c) => `/san-pham/${c}`);
-    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', '/blog'].map(crawlKey);
+    // /blog/ is a menu page only once a post is published; before that no menu links it.
+    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', ...(expectedNav.blog ? [BLOG_PATH] : [])].map(crawlKey);
   } catch (e) {
     catalogCli = `scripts/catalog.mjs urls failed: ${e.message.split('\n')[0]}`;
   }
