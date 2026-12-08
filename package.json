@@ -20,6 +20,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",
     "@astrojs/sitemap": "^3.3.0",
+    "@fontsource/be-vietnam-pro": "5.3.1",
+    "@fontsource/playfair-display": "5.3.1",
     "astro": "^5.16.6",
     "lucide-astro": "^0.511.0"
   },
