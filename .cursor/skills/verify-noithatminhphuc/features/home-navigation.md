@@ -9,24 +9,25 @@ The home page `/` renders the café-furniture storefront: a dark utility bar, th
 - `home-assets` means every same-origin asset on `/` (images, scripts, CSS) returns a status below 400.
 - `home-third-party-requests` (observation) lists third-party requests the egress policy blocked.
 - `link:<path>` resolves every internal `<a href>` on `/` and on every crawled page (header, mobile menu, main, footer) to 200 at a non-`/404` URL. Redirect chains are recorded.
-- `header-click:<label>` clicks each desktop header link like a user and expects a 200 document: the product categories of the category row and the utility links `Theo kiểu quán`, `Công trình`, `Blog`, `Liên hệ`.
+- `header-click:<label>` clicks each desktop header link like a user and expects a 200 document: the product categories of the category row and the utility links `Theo kiểu quán`, `Blog` (only once a blog post is published), `Liên hệ`.
 - `header-quote-dialog` means the header button `Nhận báo giá` opens `dialog#quote-dialog` with the fields `Họ và tên`, `Số điện thoại / Zalo`, `Số lượng`, `Khu vực`, `Ghi chú`.
 - `logo-home` means the header logo returns to `/`.
 - `hero-cta:Xem mẫu bàn ghế` opens `/san-pham/` (h1 `Bàn ghế cafe`); `hero-cta:Nhận báo giá cho quán` opens the quote dialog.
 - `mobile-menu-opens` and `mobile-menu-navigates` cover a 390×844 viewport, the `Menu` button, the `#mobile-menu` links, and opening `Liên hệ`.
 - `crawl:<path>` visits each reachable internal page, up to depth 3 and 60 pages, once per path (`/x`, `/x/` and `/x?query` count as one page), in a real browser, six pages at a time within each depth level (links are then processed in queue order, so the pages and link sources match a one-page-at-a-time crawl). It expects status 200, no JS console errors, and no broken same-origin assets. Links found there are resolved too.
-- `crawl-complete` requires the crawl to have visited every product page (`node scripts/catalog.mjs urls`), the hub, every category in `CATEGORY_ORDER` (4), `/bo-suu-tap`, `/lien-he` and `/blog`, and to have stopped with an empty queue.
+- `crawl-complete` requires the crawl to have visited every product page (`node scripts/catalog.mjs urls`), the hub, every category in `CATEGORY_ORDER` (4), `/bo-suu-tap`, `/lien-he` and `/blog` (only once a blog post is published), and to have stopped with an empty queue.
+- `menu-no-empty-noindex-links` means the header, mobile menu and footer on `/` have no link to `/cong-trinh/` (an empty `noindex` page until `src/config/projects.ts` lists real projects) and, while every blog post is a draft, no link to `/blog/`. The expected menu is read from `src/lib/navigation.ts` with the blog state computed from `src/content/blog/*.md` (`publishesPost`), the same rule as `src/lib/blog/blog-in-menus.ts`.
 - `prod-redirect:<source>` covers each `public/_redirects` rule. The dev server does not apply these redirects, so the destination is resolved directly.
 
 ## How to get to it (user POV)
 
 - Open `http://127.0.0.1:4377/`.
-- Utility bar (width ≥ 1024px for the links): `Theo kiểu quán`, `Công trình`, `Blog`, `Liên hệ`, and the hotline.
+- Utility bar (width ≥ 1024px for the links): `Theo kiểu quán`, `Blog` (only once a blog post is published), `Liên hệ`, and the hotline. No `Công trình`.
 - Logo row: the logo, the call button, `Zalo`, and the `Nhận báo giá` button (opens the quote dialog).
 - Category row (width ≥ 1024px): `Bàn ghế cafe`, `Ghế cafe`, `Bàn cafe`, `Xe quầy cafe`, `Phụ kiện` (every catalog category, ordered by `CAFE_MENU_PRIORITY` in `src/lib/navigation.ts`).
 - Mobile header (< 1024px): the `Menu` button opens `#mobile-menu` with the categories, the utility links, `Gọi ngay` and `Nhận báo giá`.
 - Hero: link `Xem mẫu bàn ghế` and button `Nhận báo giá cho quán`. Section links: category tiles, `Xem tất cả` (catalog models), `Theo kiểu quán` tiles, and the quote block.
-- Footer: category links and `Bộ sưu tập` (the only link to `/bo-suu-tap`), support links (`Nhận báo giá`, `Theo kiểu quán`, `Công trình`, `Blog`), contact links.
+- Footer: category links and `Bộ sưu tập` (the only link to `/bo-suu-tap`), support links (`Nhận báo giá`, `Theo kiểu quán`, `Blog` only once a blog post is published; no `Công trình`), contact links.
 
 ## Driving it with verify.mjs
 

@@ -91,7 +91,7 @@ Chỉ ghi tên, giá trị lấy từ chỗ anh đang giữ (Vercel, POS, Telegr
 | `PANCAKE_POS_SHOP_ID` | có | | |
 | `DEPLOY_ENV` | `production`, chỉ production | | công tắc build production (`src/lib/deploy-env.ts`) |
 | `CATALOG_SOURCE` | tuỳ chọn | | chỉ khi cần ép snapshot |
-| `PUBLIC_GA4_ID` | tuỳ chọn | | |
+| `PUBLIC_GA4_ID` | tuỳ chọn | | Measurement ID `G-…`; để trống thì không có thẻ GA4. Sự kiện và cách kiểm DebugView: `deployment-guide.md` |
 | `FORMSPREE_ENDPOINT` | có | có (biến thường) | khai CẢ HAI, cùng giá trị: biến build cho footer newsletter trên các trang tĩnh; biến runtime cho `/lien-he` (Worker đọc lúc chạy, thiếu thì dùng giá trị lúc build) |
 | `POS_WEBHOOK_SECRET` | | secret | ≥ 32 ký tự |
 | `DEPLOY_HOOK_URL` | | secret | lấy ở A8 |
@@ -106,7 +106,7 @@ Biến `LEAD_*` thuộc PR form lead, không khai ở đây.
 
 Worker > Settings > Builds > Deploy Hooks: nhập tên, chọn nhánh `main`, Create, copy URL (dạng `https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<ID>`). URL là credential: dán vào secret runtime `DEPLOY_HOOK_URL`, không gửi qua chat. Cần Worker đã nối Git.
 
-Code đọc `DEPLOY_HOOK_URL`; trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Chỉ nhận Deploy Hook của Cloudflare (`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>`, hoặc `…/pages/webhooks/deploy_hooks/<id>`) hay của Vercel (`https://api.vercel.com/v1/integrations/deploy/…`): https, cổng mặc định, không user/password, không `#`; URL khác bị từ chối (`hook-url-invalid`, 503). http chỉ nhận trên loopback, cho test. Thiếu cả hai biến: webhook POS và cron rebuild trả/ghi 503 `deploy hook not configured`.
+Code đọc `DEPLOY_HOOK_URL`; trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Chỉ nhận Deploy Hook của Cloudflare (`https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/<id>`, hoặc `…/pages/webhooks/deploy_hooks/<id>`) hay của Vercel (`https://api.vercel.com/v1/integrations/deploy/<project>/<id>`): https, cổng mặc định, không user/password, không `#`, mỗi đoạn id khác rỗng và sau khi decode không chứa `/`, `\`, không là `.`/`..`; URL khác bị từ chối (`hook-url-invalid`, 503). http chỉ nhận trên loopback, cho test. Thiếu cả hai biến: webhook POS và cron rebuild trả/ghi 503 `deploy hook not configured`.
 
 - Đạt khi: Deploy Hooks có 1 hook nhánh `main`; Variables and Secrets có secret `DEPLOY_HOOK_URL`.
 
@@ -129,8 +129,8 @@ Code đọc `DEPLOY_HOOK_URL`; trống thì đọc `VERCEL_DEPLOY_HOOK_URL`. Ch�
 
 ```bash
 S=https://www.noithatminhphuc.com
-curl -sI $S/ | head -20                        # 200; header CSP, X-Frame-Options (từ public/_headers)
-curl -s -D - -o /dev/null $S/lien-he | grep -i -E 'content-security|x-frame'   # header do Worker gắn (GET)
+curl -sI $S/ | head -20                        # 200; header CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy (từ public/_headers)
+curl -s -D - -o /dev/null $S/lien-he | grep -i -E 'content-security|x-frame|referrer-policy|permissions-policy'   # header do Worker gắn (GET)
 curl -s $S/lien-he | tr '\n' ' ' | grep -o '<form[^>]*id="contact-form"[^>]*>'  # action="https://formspree.io/…"
 curl -s $S/lien-he | grep -c 'Form tạm thời chưa nhận tin'                      # 0
 curl -s $S/build-info.json | head -c 300        # catalogSource "live", builtAt mới

@@ -66,7 +66,7 @@ Every build also publishes `/catalog-public.json` (the snapshot format) and `/bu
 - **BreadcrumbList** (`src/components/common/Breadcrumb.astro`).
 - **Sitemap** (`astro.config.mjs`): weekly change frequency, priority 0.7. Pages with `noindex` are omitted. There is no `/studio` route to filter.
 - **robots.txt** (`public/robots.txt`): allows all crawlers, disallows `/api/`, points to `/sitemap-index.xml`.
-- **Analytics** (`src/layouts/BaseLayout.astro`): Google Analytics 4 via `PUBLIC_GA4_ID`; the tag is omitted when the variable is empty.
+- **Analytics** (`src/lib/analytics/`, loaded by `src/layouts/BaseLayout.astro`): Google Analytics 4 via `PUBLIC_GA4_ID`; the tag is omitted when the variable is empty. Conversion events (call, Zalo, quote form open/submit, `generate_lead` on a stored lead) carry fixed parameter values only, no PII; `page_location` and `page_referrer` are sent from an allowlist (known routes from `site-paths.ts`, `utm_source/medium/campaign` codes, referrer host only) (`docs/deployment-guide.md`).
 - Product and category thumbnails use `loading="lazy"` where those components set it.
 
 ## Deployment
