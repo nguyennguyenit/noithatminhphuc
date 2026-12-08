@@ -26,6 +26,7 @@
 /blog /blog/ 301
 /chinh-sach-giao-hang /chinh-sach-giao-hang/ 301
 /chinh-sach-bao-hanh /chinh-sach-bao-hanh/ 301
+/cam-on /cam-on/ 301
 /san-pham/ban-ghe-ngoai-troi/:slug /san-pham/ 301
 /san-pham/ban-ghe-ngoai-troi/:slug/ /san-pham/ 301
 /studio/* / 301

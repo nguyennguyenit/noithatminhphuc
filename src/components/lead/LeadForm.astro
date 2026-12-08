@@ -1,0 +1,187 @@
+---
+// "Liên hệ đặt hàng" form: posts to /api/lead (src/lib/lead/handler.ts).
+// - With JS: the submit is sent as JSON, the button shows "Đang gửi…", then the receipt code or
+//   an error with a Zalo button. Without JS: a normal form POST, the server answers 303 to
+//   /cam-on?ma=<receipt> (or /lien-he?loi=1 on error).
+// - `product` prefills the product (product pages pass it). Without the prop, the script reads
+//   `?san-pham=<slug>` and shows the slug as the name (mapping slug → name belongs to the catalog).
+// - Honeypot `contact_hp_field` (a name browsers do not autofill) is hidden from people and
+//   assistive tech; bots that fill it get a fake OK.
+// - Phone: no client `pattern` (it could never match the server rule exactly); the server
+//   (normalizeVnPhone) decides and its field error is shown.
+import ZaloButton from './ZaloButton.astro';
+
+interface Props {
+  product?: { slug: string; name: string };
+  class?: string;
+}
+
+const { product, class: className = '' } = Astro.props;
+const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
+const field =
+  'w-full px-4 py-3 border border-sand-100 rounded-lg focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700 transition-colors';
+---
+
+<form
+  action="/api/lead"
+  method="POST"
+  class:list={['space-y-5', className]}
+  data-lead-form
+  data-has-product={product ? 'true' : undefined}
+>
+  <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+    <label for={`${uid}-hp`}>Để trống ô này</label>
+    <input type="text" id={`${uid}-hp`} name="contact_hp_field" tabindex="-1" autocomplete="off" value="" />
+  </div>
+  <input type="hidden" name="submission_id" value="" />
+  <!-- Rendered with the page path so a submit without JS carries it too; the script refreshes it. -->
+  <input type="hidden" name="page_url" value={Astro.url.pathname} />
+  <input type="hidden" name="product" value={product?.slug ?? ''} />
+  <input type="hidden" name="product_name" value={product?.name ?? ''} />
+
+  <div data-lead-product-row hidden={!product}>
+    <label for={`${uid}-product`} class="block text-sm font-medium text-charcoal-800 mb-2">Sản phẩm</label>
+    <input type="text" id={`${uid}-product`} readonly class={`${field} bg-cream-50`} value={product?.name ?? ''} data-lead-product-display />
+  </div>
+
+  <div>
+    <label for={`${uid}-name`} class="block text-sm font-medium text-charcoal-800 mb-2">
+      Họ tên <span class="text-terra-500">*</span>
+    </label>
+    <input type="text" id={`${uid}-name`} name="name" required maxlength="80" autocomplete="name" class={field} placeholder="Nguyễn Văn A" />
+  </div>
+
+  <div>
+    <label for={`${uid}-phone`} class="block text-sm font-medium text-charcoal-800 mb-2">
+      Số điện thoại <span class="text-terra-500">*</span>
+    </label>
+    <input
+      type="tel"
+      id={`${uid}-phone`}
+      name="phone"
+      required
+      inputmode="tel"
+      autocomplete="tel"
+      title="Số di động Việt Nam, ví dụ 0799 169 486"
+      class={field}
+      placeholder="0912 345 678"
+    />
+  </div>
+
+  <div>
+    <label for={`${uid}-note`} class="block text-sm font-medium text-charcoal-800 mb-2">Ghi chú</label>
+    <textarea id={`${uid}-note`} name="note" rows="4" maxlength="1000" class={`${field} resize-none`} placeholder="Số lượng, kích thước, thời gian cần hàng…"></textarea>
+  </div>
+
+  <!-- TODO: chữ đồng ý dữ liệu chờ anh soát (defaults-and-approvals Q13). -->
+  <label class="flex items-start gap-3 text-sm text-charcoal-800">
+    <input type="checkbox" name="consent" value="on" required class="mt-1" />
+    <span>Đồng ý để Minh Phúc dùng tên, SĐT để liên hệ báo giá</span>
+  </label>
+
+  <button
+    type="submit"
+    class="w-full bg-walnut-700 hover:bg-walnut-800 disabled:opacity-60 text-white font-medium px-6 py-4 rounded-lg transition-colors cursor-pointer"
+    data-lead-submit
+  >
+    Gửi yêu cầu báo giá
+  </button>
+
+  <p role="status" aria-live="polite" class="text-sm text-charcoal-800" data-lead-status></p>
+  <div hidden data-lead-error role="alert" class="space-y-3">
+    <p class="text-sm text-terra-500" data-lead-error-text></p>
+    <ZaloButton />
+  </div>
+  <noscript>
+    <p class="text-sm text-charcoal-800">Gửi không được? Anh/chị nhắn Zalo hoặc gọi 0799169486 để được báo giá ngay.</p>
+  </noscript>
+</form>
+
+<script>
+  const SLUG = /^[a-z0-9-]{1,120}$/;
+  const FALLBACK = 'Chưa gửi được yêu cầu. Anh/chị vui lòng nhắn Zalo hoặc gọi 0799169486.';
+  const STORE_FULL = 'Hệ thống đang nhận quá nhiều yêu cầu nên chưa lưu được yêu cầu của anh/chị. Anh/chị vui lòng nhắn Zalo hoặc gọi 0799169486.';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-lead-form]')) {
+    const input = (name: string) => form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    const submit = form.querySelector<HTMLButtonElement>('[data-lead-submit]');
+    const status = form.querySelector<HTMLElement>('[data-lead-status]');
+    const errorBox = form.querySelector<HTMLElement>('[data-lead-error]');
+    const errorText = form.querySelector<HTMLElement>('[data-lead-error-text]');
+    const submitLabel = submit?.textContent?.trim() ?? '';
+
+    const newSubmissionId = () => {
+      const id = input('submission_id');
+      if (id) id.value = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '';
+    };
+    newSubmissionId();
+    const pageUrl = input('page_url');
+    if (pageUrl) pageUrl.value = location.pathname;
+
+    if (!form.dataset.hasProduct) {
+      const slug = new URLSearchParams(location.search).get('san-pham') ?? '';
+      const row = form.querySelector<HTMLElement>('[data-lead-product-row]');
+      const display = form.querySelector<HTMLInputElement>('[data-lead-product-display]');
+      const productInput = input('product');
+      if (SLUG.test(slug) && row && display && productInput) {
+        // Only the slug is known here (no catalog lookup): product_name stays empty.
+        productInput.value = slug;
+        display.value = slug;
+        row.hidden = false;
+      }
+    }
+
+    // Native `required` accepts whitespace-only text; flag that case so the browser blocks the
+    // submit. An empty field keeps the browser's own "required" message.
+    form.addEventListener('input', (event) => {
+      const el = event.target;
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.required || el.type === 'checkbox') return;
+      el.setCustomValidity(el.value !== '' && el.value.trim() === '' ? 'Vui lòng nhập nội dung, không chỉ khoảng trắng' : '');
+    });
+
+    const showError = (message: string) => {
+      if (status) status.textContent = '';
+      if (errorText) errorText.textContent = message;
+      if (errorBox) errorBox.hidden = false;
+    };
+
+    // Form sent without JS and refused: /api/lead redirected back here with ?loi=<code>.
+    const formError = new URLSearchParams(location.search).get('loi');
+    if (formError) showError(formError === 'store-full' ? STORE_FULL : FALLBACK);
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      if (errorBox) errorBox.hidden = true;
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = 'Đang gửi…';
+      }
+      if (status) status.textContent = 'Đang gửi…';
+      const payload: Record<string, string> = {};
+      for (const [key, value] of new FormData(form)) if (typeof value === 'string') payload[key] = value;
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await res.json().catch(() => null);
+        if (res.ok && body?.ok && typeof body.receipt === 'string') {
+          for (const el of form.elements) if ('disabled' in el) (el as HTMLButtonElement).disabled = true;
+          if (status) status.textContent = `Đã nhận yêu cầu. Mã tiếp nhận của anh/chị: ${body.receipt}. Minh Phúc sẽ gọi lại sớm.`;
+          if (submit) submit.textContent = 'Đã gửi';
+          return;
+        }
+        const fields = body?.fields && typeof body.fields === 'object' ? Object.values(body.fields as Record<string, string>) : [];
+        showError(fields.length > 0 ? fields.join('. ') : typeof body?.message === 'string' ? body.message : FALLBACK);
+      } catch {
+        showError(FALLBACK);
+      }
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = submitLabel;
+      }
+    });
+  }
+</script>

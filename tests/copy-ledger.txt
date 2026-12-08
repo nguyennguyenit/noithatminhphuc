@@ -32,6 +32,7 @@ Bảo hành 1 năm. Đổi mới trong 7 ngày.
 Bảo hành bao lâu? +−
 Bấm “Nhận báo giá” để có giá theo màu và số lượng quán cần.
 Bộ sưu tập
+Chat Zalo 0799 169 486
 Cho chúng tôi biết mẫu, số lượng và khu vực của quán. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
 Cho chúng tôi biết mẫu, số lượng và khu vực. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
 Cho quán cafe · trà sữa · quán vỉa hè
@@ -51,6 +52,7 @@ Câu hỏi thường gặp
 Công trình
 Công trình đang được cập nhật
 Cùng danh mục
+Cảm ơn anh/chị!
 Cất nệm ngồi khi mưa lớn để nệm bền hơn.
 Danh mục
 Diện tích nhỏ, khách ngồi làm việc lâu, phong cách gọn gàng. Ưu tiên ghế có lưng tựa, bàn sát tường và quầy gọn.
@@ -134,7 +136,11 @@ Lọc nhanh:
 Lỗi 404
 Lựa chọn và giá
 Minh Phúc
+Minh Phúc đã nhận yêu cầu và sẽ gọi lại sớm.
+Muốn trao đổi ngay thì bấm Zalo
 Muốn xem ảnh quán thực tế đã dùng mẫu bạn quan tâm? Nhắn Zalo 0799 169 486, chúng tôi gửi ngay.
+Mã tiếp nhận nằm trên thanh địa chỉ, sau ?ma=.
+Mã tiếp nhận:
 Mẫu bàn ghế cafe
 Mẫu có giá
 Mẫu dành cho quán
@@ -331,6 +337,7 @@ meta description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn c
 meta description: Ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 meta description: Ghế xếp cafe giá rẻ, đẹp cho quán (ghế camping): [catalog] mẫu, giá từ [catalog]. Các mẫu ghế camping trong danh mục ghế cafe. Hotline, Zalo 0799 169 486.
 meta description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời.
+meta description: Minh Phúc đã nhận yêu cầu báo giá của anh/chị.
 meta description: Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo 0799 169 486.
 meta description: Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc.
 meta description: Phụ kiện giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
@@ -347,6 +354,7 @@ meta title: Bộ sưu tập | Nội Thất Minh Phúc
 meta title: Chính sách bảo hành | Nội Thất Minh Phúc
 meta title: Chính sách giao hàng | Nội Thất Minh Phúc
 meta title: Công trình | Nội Thất Minh Phúc
+meta title: Cảm ơn | Nội Thất Minh Phúc
 meta title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 meta title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 meta title: Không tìm thấy trang | Nội Thất Minh Phúc
@@ -367,6 +375,7 @@ og:description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bàn caf
 og:description: Ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 og:description: Ghế xếp cafe giá rẻ, đẹp cho quán (ghế camping): [catalog] mẫu, giá từ [catalog]. Các mẫu ghế camping trong danh mục ghế cafe. Hotline, Zalo 0799 169 486.
 og:description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời.
+og:description: Minh Phúc đã nhận yêu cầu báo giá của anh/chị.
 og:description: Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo 0799 169 486.
 og:description: Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc.
 og:description: Phụ kiện giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
@@ -384,6 +393,7 @@ og:title: Bộ sưu tập | Nội Thất Minh Phúc
 og:title: Chính sách bảo hành | Nội Thất Minh Phúc
 og:title: Chính sách giao hàng | Nội Thất Minh Phúc
 og:title: Công trình | Nội Thất Minh Phúc
+og:title: Cảm ơn | Nội Thất Minh Phúc
 og:title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 og:title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 og:title: Không tìm thấy trang | Nội Thất Minh Phúc
@@ -418,6 +428,8 @@ script: [data-quote-close]
 script: [data-quote-open]
 script: [data-quote-product-input]
 script: [data-quote-product-label]
+script: [data-receipt-code]
+script: [data-receipt]
 script: [data-sort]
 script: a[href]
 script: action
@@ -445,6 +457,7 @@ script: href
 script: https:
 script: https://formspree.io
 script: input
+script: ma
 script: main
 script: menu-icon
 script: mobile-menu
@@ -471,6 +484,7 @@ title: Bộ sưu tập | Nội Thất Minh Phúc
 title: Chính sách bảo hành | Nội Thất Minh Phúc
 title: Chính sách giao hàng | Nội Thất Minh Phúc
 title: Công trình | Nội Thất Minh Phúc
+title: Cảm ơn | Nội Thất Minh Phúc
 title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 title: Không tìm thấy trang | Nội Thất Minh Phúc
@@ -490,6 +504,7 @@ twitter:description: Các danh mục bàn ghế cafe Minh Phúc: ghế cafe, bà
 twitter:description: Ghế cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 twitter:description: Ghế xếp cafe giá rẻ, đẹp cho quán (ghế camping): [catalog] mẫu, giá từ [catalog]. Các mẫu ghế camping trong danh mục ghế cafe. Hotline, Zalo 0799 169 486.
 twitter:description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà sữa, trà chanh, quán cafe nhỏ và quán sân vườn ngoài trời.
+twitter:description: Minh Phúc đã nhận yêu cầu báo giá của anh/chị.
 twitter:description: Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo 0799 169 486.
 twitter:description: Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc.
 twitter:description: Phụ kiện giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
@@ -506,6 +521,7 @@ twitter:title: Bộ sưu tập | Nội Thất Minh Phúc
 twitter:title: Chính sách bảo hành | Nội Thất Minh Phúc
 twitter:title: Chính sách giao hàng | Nội Thất Minh Phúc
 twitter:title: Công trình | Nội Thất Minh Phúc
+twitter:title: Cảm ơn | Nội Thất Minh Phúc
 twitter:title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: Không tìm thấy trang | Nội Thất Minh Phúc
