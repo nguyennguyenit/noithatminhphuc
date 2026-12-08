@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
 import { ga4HeadHtml, resolveGa4Id } from '../src/lib/analytics/ga4-tag.ts';
@@ -17,6 +18,8 @@ import {
   sanitizeConversionParams,
   sendConversion,
 } from '../src/lib/analytics/conversion-events.ts';
+import { initConversionTracking } from '../src/lib/analytics/conversion-tracking-client.ts';
+import { installQuoteFormHarness } from './helpers/fake-quote-form.mjs';
 import { contact, workshops } from '../src/config/site.ts';
 import { cspFor } from './helpers/cloudflare-rules.mjs';
 import { SECURITY_HEADERS } from '../src/lib/http/security-headers.ts';
@@ -165,4 +168,134 @@ test('fetch only reaches the lead origin the CSP allows; every other endpoint ke
   for (const action of ['http://127.0.0.1:4378/f/verify', 'http://formspree.io/f/abc', 'https://formspree.io.evil.test/f/abc', 'https://www.formspree.io/f/abc', 'https://example.com/f/abc', '/lien-he', '']) {
     assert.equal(leadFetchAllowed(action), false, action);
   }
+});
+
+// --- page URL: GA4 measures page_location and page_referrer by itself unless told otherwise ---
+
+const GA4_ID = 'G-AB12CD34EF';
+
+/** Runs the head's inline GA4 script as a browser would and returns what it pushed to the dataLayer. */
+function runGa4Head({ href, referrer }) {
+  const inline = ga4HeadHtml(GA4_ID).match(/<script>([\s\S]*?)<\/script>/)[1];
+  const context = vm.createContext({ URL, URLSearchParams, Date, location: new URL(href), document: { referrer } });
+  context.window = context;
+  vm.runInContext(inline, context);
+  return context.dataLayer.map((entry) => Array.from(entry));
+}
+
+/** The page_location / page_referrer the stream is configured with, which every hit of the page then carries. */
+function configuredPage(layer) {
+  const config = layer.find(([command]) => command === 'config');
+  return { location: config?.[2]?.page_location, referrer: config?.[2]?.page_referrer };
+}
+
+test('GA4 config sends the page URL and referrer without personal data in the query (page_location, page_referrer)', () => {
+  const layer = runGa4Head({
+    href: 'https://www.noithatminhphuc.com/lien-he/?phone=0900000000&name=Nguy%E1%BB%85n&email=khach%40example.com&utm_source=zalo&utm_campaign=khai-truong#ghi-chu',
+    referrer: 'https://example.org/chia-se?sdt=0900000000&utm_medium=cpc',
+  });
+  const page = configuredPage(layer);
+  assert.equal(page.location, 'https://www.noithatminhphuc.com/lien-he/?utm_source=zalo&utm_campaign=khai-truong');
+  assert.equal(page.referrer, 'https://example.org/chia-se?utm_medium=cpc');
+  // Nothing else in the dataLayer carries the raw URL either.
+  const pushed = JSON.stringify(layer);
+  for (const secret of ['0900000000', 'khach', 'Nguy', 'ghi-chu']) assert.ok(!pushed.includes(secret), secret);
+});
+
+test('GA4 config: a page without a query keeps its path, an empty referrer stays empty, a value that looks personal is dropped', () => {
+  const plain = configuredPage(runGa4Head({ href: 'https://www.noithatminhphuc.com/ghe-cafe/', referrer: '' }));
+  assert.equal(plain.location, 'https://www.noithatminhphuc.com/ghe-cafe/');
+  assert.equal(plain.referrer, '');
+  const odd = configuredPage(
+    runGa4Head({ href: 'https://www.noithatminhphuc.com/?utm_content=0900000000&utm_term=a%40b.vn&utm_source=google&other=1', referrer: 'not a url' }),
+  );
+  assert.equal(odd.location, 'https://www.noithatminhphuc.com/?utm_source=google');
+  assert.equal(odd.referrer, '');
+});
+
+// --- the quote form while the lead endpoint answers ---
+
+const QUOTE_FIELDS = [
+  ['subject', 'hidden', 'Nhận báo giá'],
+  ['product', 'hidden', 'Ghế A'],
+  ['name', 'text', ''],
+  ['phone', 'text', ''],
+  ['message', 'text', ''],
+];
+
+/** A visitor filled the quote form for product A and pressed send; the endpoint has not answered yet. */
+async function sendWhileWaiting(run) {
+  const page = installQuoteFormHarness({ fields: QUOTE_FIELDS });
+  try {
+    initConversionTracking({ getElementById: (id) => (id === 'quote-form' ? page.form : null), addEventListener() {} });
+    page.type('name', 'Lan');
+    page.type('phone', '0900000000');
+    page.type('message', 'Cần 10 ghế Ghế A');
+    const flow = page.submit();
+    assert.equal(page.requests.length, 1, 'one request sent');
+    assert.equal(page.requests[0].body.get('product'), 'Ghế A');
+    await run(page, flow);
+  } finally {
+    page.restore();
+  }
+}
+
+test('quote form: the form cannot be edited while the request is in flight (inert) and is released after', async () => {
+  await sendWhileWaiting(async (page, flow) => {
+    assert.equal(page.form.inert, true, 'locked while waiting');
+    page.requests[0].answer(200, { ok: true });
+    await flow;
+    assert.equal(page.form.inert, false, 'released after the answer');
+  });
+});
+
+test('quote form, answer 200: data the visitor changed while waiting is not wiped by the reset', async () => {
+  await sendWhileWaiting(async (page, flow) => {
+    page.type('message', 'Đổi ý: cần 30 ghế Ghế B');
+    page.type('product', 'Ghế B');
+    page.requests[0].answer(200, { ok: true });
+    await flow;
+    assert.equal(page.value('message'), 'Đổi ý: cần 30 ghế Ghế B');
+    assert.equal(page.value('product'), 'Ghế B');
+    assert.equal(page.sent.hidden, true, 'the confirmation is for the old request, not shown over a changed form');
+    assert.deepEqual(page.events.map((e) => e[1]), ['quote_submit', 'generate_lead'], 'the lead that was stored still counts');
+  });
+});
+
+test('quote form, answer 200 with nothing changed: the form resets and the confirmation shows', async () => {
+  await sendWhileWaiting(async (page, flow) => {
+    page.requests[0].answer(200, { ok: true });
+    await flow;
+    assert.equal(page.value('name'), '');
+    assert.equal(page.value('message'), '');
+    assert.equal(page.value('product'), 'Ghế A', 'the product still named by the dialog stays');
+    assert.equal(page.sent.hidden, false);
+    assert.deepEqual(page.posts, []);
+  });
+});
+
+test('quote form, answer 500: the classic fallback post sends what was submitted, not what changed meanwhile', async () => {
+  await sendWhileWaiting(async (page, flow) => {
+    page.type('message', 'Đổi ý: cần 30 ghế Ghế B');
+    page.type('product', 'Ghế B');
+    page.requests[0].answer(500, { ok: false });
+    await flow;
+    assert.equal(page.posts.length, 1, 'one fallback post');
+    const sent = Object.fromEntries(page.posts[0].entries);
+    assert.equal(sent.product, 'Ghế A');
+    assert.equal(sent.message, 'Cần 10 ghế Ghế A');
+    assert.equal(sent.phone, '0900000000');
+    assert.equal(page.posts[0].action, 'https://formspree.io/f/abc123');
+    assert.deepEqual(page.events.map((e) => e[1]), ['quote_submit'], 'no lead without a stored answer');
+  });
+});
+
+test('quote form, network error: the fallback post carries the submitted data', async () => {
+  await sendWhileWaiting(async (page, flow) => {
+    page.type('message', 'sửa giữa chừng');
+    page.requests[0].fail();
+    await flow;
+    assert.equal(page.posts.length, 1);
+    assert.equal(Object.fromEntries(page.posts[0].entries).message, 'Cần 10 ghế Ghế A');
+  });
 });
