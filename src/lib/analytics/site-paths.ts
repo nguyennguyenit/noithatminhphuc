@@ -11,6 +11,7 @@ import { productPath } from '../catalog/public-urls.ts';
 import { CATEGORY_ORDER } from '../catalog/taxonomy.ts';
 import { policyTopics } from '../shop-policy/shop-policy.ts';
 import type { PublicModel } from '../catalog/types.ts';
+import { MODEL_MAP } from '../catalog/model-map.ts';
 
 /** The pages that have a file in src/pages with no [param] in its name, as /x/. */
 const FIXED_PAGES = ['/', '/blog/', '/bo-suu-tap/', '/cong-trinh/', '/lien-he/', '/san-pham/', '/san-pham/ghe-xep/', '/theo-kieu-quan/'] as const;
@@ -36,3 +37,31 @@ export function knownSitePaths({ products, blogSlugs }: SiteRouteData): string[]
   const paths = [...staticSitePaths(), ...products.map(productPath), ...blogSlugs.map((slug) => `/blog/${slug}/`)];
   return [...new Set(paths)];
 }
+
+/**
+ * Dynamic routes of src/pages, as a pattern (the file name with its [param] segments) and the
+ * concrete paths that exist. A referrer of this site that is one of those paths is reported as the
+ * pattern, so a product or a post is a route and not "/(khac)", and the slug itself (which could be
+ * anything) is not sent. A path that fits the pattern but is not in `paths` is not a page: "/(khac)".
+ * Products: MODEL_MAP is the pinned list of product pages (the build guard fails when a mapped model
+ * has nothing on sale, so every entry has a page). Blog: the published posts.
+ */
+export interface DynamicRoute {
+  pattern: string;
+  paths: string[];
+}
+
+export function dynamicSiteRoutes(blogSlugs: readonly string[]): DynamicRoute[] {
+  return [
+    { pattern: '/san-pham/[category]/[slug]/', paths: MODEL_MAP.map(productPath) },
+    { pattern: '/blog/[slug]/', paths: blogSlugs.map((slug) => `/blog/${slug}/`) },
+  ];
+}
+
+/** What the GA4 head script matches a path against: exact routes and dynamic routes. */
+export interface SiteRoutes {
+  exact: readonly string[];
+  dynamic: readonly DynamicRoute[];
+}
+
+

@@ -4,6 +4,7 @@ import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
 import { copyText, templateOf, type Copy } from '@lib/copy-text';
 import { ga4HeadHtml, resolveGa4Id } from '@lib/analytics/ga4-tag';
+import type { SiteRoutes } from '@lib/analytics/site-paths';
 
 interface Props {
   /** Copy with a catalog value (a model title, a count, a price) is built with copyText()
@@ -24,7 +25,7 @@ interface Props {
   /** The routes of the site the GA4 head may report (src/lib/analytics/site-paths.ts). Prerendered pages
    *  get them from BaseLayout (every route of the build); the on-demand /lien-he/ page passes the
    *  fixed ones, so the Worker does not carry the catalog. */
-  ga4Paths: readonly string[];
+  ga4Paths: SiteRoutes;
 }
 
 const {

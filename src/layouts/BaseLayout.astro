@@ -7,11 +7,11 @@
 import type { ComponentProps } from 'astro/types';
 import BaseDocument from './BaseDocument.astro';
 import { resolveGa4Id } from '@lib/analytics/ga4-tag';
-import { builtSitePaths } from '@lib/analytics/site-paths-build';
+import { builtSiteRoutes } from '@lib/analytics/site-paths-build';
 
 type Props = Omit<ComponentProps<typeof BaseDocument>, 'ga4Paths'>;
 
-const ga4Paths = resolveGa4Id(import.meta.env.PUBLIC_GA4_ID) ? await builtSitePaths() : [];
+const ga4Paths = resolveGa4Id(import.meta.env.PUBLIC_GA4_ID) ? await builtSiteRoutes() : { exact: [], dynamic: [] };
 ---
 
 <BaseDocument {...Astro.props} ga4Paths={ga4Paths}>

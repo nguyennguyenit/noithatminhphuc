@@ -1,3 +1,4 @@
+import type { SiteRoutes } from './site-paths.ts';
 // The Google Analytics 4 tag, on only when the build variable PUBLIC_GA4_ID holds a Measurement ID.
 // Without it the head gets nothing: no gtag.js, no dataLayer, so no request ever leaves for Google
 // and the conversion events (conversion-events.ts) find no `gtag` and do nothing.
@@ -41,23 +42,28 @@ const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign'] as const;
  * from a raw URL to what the config sends ('' for a missing or non-http(s) URL). `paths` is the
  * route list, each route written /x/ (site-paths.ts).
  */
-export function urlCleanersJs(paths: readonly string[]): string {
+const escapeJson = (value: unknown): string =>
+  JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+export function urlCleanersJs(routes: SiteRoutes): string {
   // "<" escaped like JSON-LD, so no value can close the inline <script>.
-  const known = JSON.stringify(paths).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  return String.raw`(function(known){var OTHER=${JSON.stringify(OTHER_PATH)};var KEYS=${JSON.stringify(UTM_KEYS)};function parse(raw){var u;try{u=new URL(raw);}catch(e){return null;}return u.protocol==='http:'||u.protocol==='https:'?u:null;}function route(p){if(p.charAt(p.length-1)!=='/')p+='/';return known.indexOf(p)<0?OTHER:p;}function utm(u){var keep=[];KEYS.forEach(function(k){var v=u.searchParams.get(k);if(v!==null&&/^[a-z0-9_-]{1,40}$/.test(v)&&v.replace(/\D/g,'').length<7)keep.push(k+'='+v);});return keep.length?'?'+keep.join('&'):'';}return{location:function(raw){var u=parse(raw);return u?u.origin+route(u.pathname)+utm(u):'';},referrer:function(raw){var u=parse(raw);if(!u)return '';if(u.origin===location.origin)return u.origin+route(u.pathname);return /^[a-z0-9.-]{1,100}$/.test(u.hostname)?(u.hostname.replace(/\D/g,'').length<7?u.protocol+'//'+u.hostname+'/':'(khac)'):'';}};})(${known})`;
+  const known = escapeJson(routes.exact);
+  const dynamic = escapeJson(routes.dynamic);
+  return String.raw`(function(known,dyn){var OTHER=${JSON.stringify(OTHER_PATH)};var KEYS=${JSON.stringify(UTM_KEYS)};function parse(raw){var u;try{u=new URL(raw);}catch(e){return null;}return u.protocol==='http:'||u.protocol==='https:'?u:null;}function norm(p){return p.charAt(p.length-1)!=='/'?p+'/':p;}function route(p){p=norm(p);return known.indexOf(p)<0?OTHER:p;}function refRoute(p){p=norm(p);for(var i=0;i<dyn.length;i++){if(dyn[i].paths.indexOf(p)>=0)return dyn[i].pattern;}return known.indexOf(p)<0?OTHER:p;}function fewDigits(s){return s.replace(/\D/g,'').length<7;}function utm(u){var keep=[];KEYS.forEach(function(k){var v=u.searchParams.get(k);if(v!==null&&/^[a-z0-9_-]{1,40}$/.test(v)&&fewDigits(v))keep.push(k+'='+v);});return keep.length?'?'+keep.join('&'):'';}return{location:function(raw){var u=parse(raw);return u?u.origin+route(u.pathname)+utm(u):'';},referrer:function(raw){var u=parse(raw);if(!u)return '';if(u.origin===location.origin)return u.origin+refRoute(u.pathname);if(!/^[a-z0-9.-]{1,100}$/.test(u.hostname))return '';return fewDigits(u.hostname)?u.protocol+'//'+u.hostname+'/':'(khac)';}};})(${known},${dynamic})`;
 }
 
 /**
  * The head markup that loads gtag.js and configures the property, or '' without an ID. The ID is
  * checked by resolveGa4Id, so it holds only [A-Z0-9-] and is safe inside the URL and the script.
- * `paths`: the routes of the site the config may report (site-paths.ts); with none, every path is
- * reported as "/(khac)".
+ * `routes`: the routes of the site the config may report (site-paths.ts): exact routes, and the
+ * dynamic ones (product, blog) that an internal referrer reports as their pattern. With none, every
+ * path is reported as "/(khac)".
  */
-export function ga4HeadHtml(id: string | null, paths: readonly string[] = []): string {
+export function ga4HeadHtml(id: string | null, routes: SiteRoutes = { exact: [], dynamic: [] }): string {
   if (!id) return '';
   const checked = resolveGa4Id(id);
   return [
     `<script async src="https://www.googletagmanager.com/gtag/js?id=${checked}"></script>`,
-    `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(c){gtag('config','${checked}',{page_location:c.location(location.href),page_referrer:c.referrer(document.referrer)});})(${urlCleanersJs(paths)});</script>`,
+    `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());(function(c){gtag('config','${checked}',{page_location:c.location(location.href),page_referrer:c.referrer(document.referrer)});})(${urlCleanersJs(routes)});</script>`,
   ].join('\n');
 }
