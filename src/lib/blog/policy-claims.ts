@@ -25,7 +25,11 @@
 //    sỉ"). A post may use them in its own words as long as a negation ("không", "chưa", "chẳng")
 //    stands within the three words before them in the same clause: "Shop chưa có showroom, khách
 //    ghé xưởng xem hàng." passes, "Shop có showroom ở Hà Nội." is blocked (`policy-claim`, with the
-//    claim). "không chỉ" / "không những" deny nothing ("không chỉ có showroom mà còn ..."), and a
+//    claim). A claim with no value that limits itself with "chỉ" ("Chỉ đơn lớn hoặc đơn đặt riêng
+//    mới cần đặt cọc.") is also blocked when a post widens it: an anchor of the claim and a word of
+//    "mọi", "mỗi", "đều", "luôn", "cũng", "tất cả", "toàn bộ" in one clause with no negation
+//    ("Mọi đơn đều cần đặt cọc." is blocked, "Đơn nhỏ không cần đặt cọc." passes).
+//    "không chỉ" / "không những" deny nothing ("không chỉ có showroom mà còn ..."), and a
 //    question affirms nothing ("Shop có showroom không?" passes: an FAQ may ask it). Every other
 //    claim may be mentioned in free wording ("... tư vấn rồi ship hàng toàn quốc."); its numbers
 //    are checked by 3 and 4.
@@ -87,6 +91,11 @@ const NEGATIONS = new Set(['không', 'chưa', 'chẳng']);
 /** How many words back a negation still denies a word run. */
 const NEGATION_REACH = 3;
 
+/** The word that makes a claim a limit: "Chỉ đơn lớn ... mới cần đặt cọc." */
+const RESTRICTOR = 'chỉ';
+/** Words that widen a limited claim to everything ("Mọi đơn đều cần đặt cọc."). */
+const UNIVERSALS: readonly string[][] = ['mọi', 'mỗi', 'đều', 'luôn', 'cũng', 'tất cả', 'toàn bộ'].map((w) => w.split(' '));
+
 /** Words after a negation that turn it into "not only": "không chỉ có showroom mà còn ..." affirms. */
 const NOT_ONLY = new Set(['chỉ', 'những']);
 
@@ -112,6 +121,8 @@ export interface PolicyClaim {
   denied: string[][];
   /** Word runs that put a number in the same clause on this claim's topic (see the header, 3). */
   anchors: string[][];
+  /** The claim limits what it states with "chỉ" ("Chỉ đơn lớn ... mới cần đặt cọc.") and has no value: a post may not widen it with "mọi", "đều" ... (see the header, 2). */
+  restricted: boolean;
 }
 
 export interface ClaimMention {
@@ -233,13 +244,14 @@ export function compileClaim(text: string): PolicyClaim {
       for (const run of [before, after]) for (let k = 0; k < Math.max(1, run.length - 1); k++) anchor(run.slice(k, k + 2));
     }
   }
-  return { text, tokens, wordings: [], denied: [...denied.values()], anchors: [...anchors.values()] };
+  const restricted = valueAt.length === 0 && tokens.some((t) => t.word === RESTRICTOR);
+  return { text, tokens, wordings: [], denied: [...denied.values()], anchors: [...anchors.values()], restricted };
 }
 
 /** The title of a policy page as a topic: its last two words are an anchor; it has no mention and is never stated. */
 export function compileTopic(title: string): PolicyClaim {
   const words = normalize(title).match(WORD) ?? [];
-  return { text: title, tokens: [], wordings: [], denied: [], anchors: words.length > 0 ? [words.slice(-2)] : [] };
+  return { text: title, tokens: [], wordings: [], denied: [], anchors: words.length > 0 ? [words.slice(-2)] : [], restricted: false };
 }
 
 /**
@@ -318,7 +330,7 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[],
   const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices);
   const out: ClaimMention[] = [];
   for (const claim of claims) {
-    const hit = firstAffirmedDenial(read, claim) ?? firstForeignNumber(read, claim, allowed);
+    const hit = firstAffirmedDenial(read, claim) ?? firstWidenedLimit(read, claim) ?? firstForeignNumber(read, claim, allowed);
     if (!hit) continue;
     const [start, end] = [read.tokens[hit[0]].start, read.tokens[hit[1]].end];
     out.push({ claim: claim.text, match: read.shown.slice(start, end), context: read.shown.slice(Math.max(0, start - 60), end + 60).trim() });
@@ -476,6 +488,32 @@ function firstAffirmedDenial(read: ReadBlock, claim: PolicyClaim): [number, numb
       // A question affirms nothing: "Shop có showroom không?".
       if (QUESTION_MARK.test(shown.slice(tokens[sentence.lastIndexOf(sentence[i])].end))) continue;
       return [i, i + n - 1];
+    }
+  }
+  return undefined;
+}
+
+/**
+ * First and last token index of an anchor of a limited claim (`restricted`) that stands in one clause
+ * with a word that widens it ("mọi", "đều", "luôn", "cũng", "tất cả", "toàn bộ"), outside stated
+ * claims, questions and negations: "Mọi đơn đều cần đặt cọc." against "Chỉ đơn lớn ... mới cần đặt cọc."
+ * (see the header, 2).
+ */
+function firstWidenedLimit(read: ReadBlock, claim: PolicyClaim): [number, number] | undefined {
+  if (!claim.restricted) return undefined;
+  const { tokens, stated, clause, sentence, shown } = read;
+  for (const words of claim.anchors) {
+    const n = words.length;
+    for (let i = 0; i + n <= tokens.length; i++) {
+      if (!words.every((w, k) => !stated[i + k] && tokens[i + k].word === w && clause[i + k] === clause[i])) continue;
+      for (const universal of UNIVERSALS) {
+        for (let u = 0; u + universal.length <= tokens.length; u++) {
+          if (clause[u] !== clause[i] || !universal.every((w, k) => !stated[u + k] && tokens[u + k].word === w)) continue;
+          if (negatedAt(tokens, Math.min(u, i), Math.max(u + universal.length - 1, i + n - 1))) continue;
+          if (QUESTION_MARK.test(shown.slice(tokens[sentence.lastIndexOf(sentence[i])].end))) continue;
+          return [Math.min(u, i), Math.max(u + universal.length - 1, i + n - 1)];
+        }
+      }
     }
   }
   return undefined;
