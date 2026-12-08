@@ -1,11 +1,18 @@
 # CI for pull requests: "green" means the checks below actually ran and passed.
 #
 # Jobs (both always run; neither has an `if:`, so neither can show as skipped)
-#   quality - frozen install, `pnpm check`, `pnpm build` (no keys), `pnpm test:dist`,
+#   quality - frozen install, `pnpm check`, `astro build` (no keys; types were just checked, so
+#             not `pnpm build`, which checks them again), `pnpm test:dist`,
 #             `pnpm test:build`, verify harness package, `pnpm test`. Fails if package.json has no `test` script or the
 #             verify skill is missing.
 #   prove   - runs `.cursor/skills/verify-noithatminhphuc/bin/verify.mjs prove` headless.
 #             Fails if that file is missing.
+#
+# Docs-only pull requests: when every changed file is under docs/ or plans/, or is a Markdown
+# file at the repo root, the `scope` step says so and both jobs stop there, green, in seconds.
+# No test, build or drive reads those files. Anything else (src/content/blog/*.md included)
+# runs everything below. The PR's own diff is the merge commit against its first parent (the
+# base), hence `fetch-depth: 2`.
 #
 # `pnpm test` and the verify skill came from PR #1 (6a1ad6f, merged to main). A tree
 # without them fails CI on purpose: green means test and prove actually ran and passed.
@@ -53,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Require test script and verify skill
         run: |
@@ -61,37 +69,58 @@ jobs:
           [ -f "$VERIFY_SKILL_DIR/bin/verify.mjs" ] \
             || { echo "::error::$VERIFY_SKILL_DIR/bin/verify.mjs is missing; its tests are required"; exit 1; }
 
+      - name: Scope
+        id: scope
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD) || changed=''
+          printf '%s\n' "$changed"
+          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/|plans/)|^[^/]+\.md$'; then
+            echo 'code=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::docs-only change: install, build, tests and prove not run'
+          else
+            echo 'code=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.code == 'true'
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.code == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
       - name: Install
+        if: steps.scope.outputs.code == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: pnpm check
+        if: steps.scope.outputs.code == 'true'
         run: pnpm check
 
-      - name: pnpm build
-        run: pnpm build
+      - name: astro build
+        if: steps.scope.outputs.code == 'true'
+        run: pnpm exec astro build
 
       - name: pnpm test:dist
+        if: steps.scope.outputs.code == 'true'
         run: pnpm test:dist
 
       - name: pnpm test:build
+        if: steps.scope.outputs.code == 'true'
         run: pnpm test:build
 
       # The skill's own tests exercise Playwright's request API; give them the
       # harness package so they run instead of self-skipping. No browser needed.
       - name: Install verify harness package
+        if: steps.scope.outputs.code == 'true'
         working-directory: ${{ env.VERIFY_SKILL_DIR }}
         run: npm ci --no-audit --no-fund
 
       - name: pnpm test
+        if: steps.scope.outputs.code == 'true'
         run: pnpm test
 
   prove:
@@ -104,34 +133,62 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Require verify skill
         run: |
           [ -f "$VERIFY_SKILL_DIR/bin/verify.mjs" ] \
             || { echo "::error::$VERIFY_SKILL_DIR/bin/verify.mjs is missing; prove is required"; exit 1; }
 
+      - name: Scope
+        id: scope
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD) || changed=''
+          printf '%s\n' "$changed"
+          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/|plans/)|^[^/]+\.md$'; then
+            echo 'code=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::docs-only change: install, build, tests and prove not run'
+          else
+            echo 'code=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.code == 'true'
         with:
           version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.code == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
       - name: Install
+        if: steps.scope.outputs.code == 'true'
         run: pnpm install --frozen-lockfile
 
       # The harness identifies its listeners with `lsof`; a missing lsof makes
       # launch fail its readiness check, so install it if the image lacks it.
       - name: Ensure lsof
+        if: steps.scope.outputs.code == 'true'
         run: command -v lsof || { sudo apt-get update && sudo apt-get install -y lsof; }
 
       - name: Install verify harness package
+        if: steps.scope.outputs.code == 'true'
         working-directory: ${{ env.VERIFY_SKILL_DIR }}
         run: npm ci --no-audit --no-fund
 
+      # Browsers keyed by the harness lockfile (it pins the Playwright version); the install
+      # below then only checks the OS deps.
+      - name: Cache Playwright browsers
+        if: steps.scope.outputs.code == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('.cursor/skills/verify-noithatminhphuc/package-lock.json') }}
+
       - name: Install Playwright chromium and OS deps
+        if: steps.scope.outputs.code == 'true'
         timeout-minutes: 20
         working-directory: ${{ env.VERIFY_SKILL_DIR }}
         run: npx playwright install --with-deps chromium
@@ -144,6 +201,7 @@ jobs:
       # permission). Evidence stays in $RUNNER_TEMP for the life of the job and is
       # discarded with the runner; the job log is the lasting record.
       - name: prove
+        if: steps.scope.outputs.code == 'true'
         env:
           VERIFY_STATE_DIR: ${{ runner.temp }}/verify-state
           VERIFY_EVIDENCE_DIR: ${{ runner.temp }}/verify-evidence
