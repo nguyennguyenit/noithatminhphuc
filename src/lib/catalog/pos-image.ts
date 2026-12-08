@@ -11,7 +11,7 @@
 // `<W>w` descriptor in srcset is the real width of its candidate. Only when the photo itself is
 // narrower than W does the descriptor overstate it; the browser then gets the whole photo, as it
 // does without srcset.
-import { POS_IMAGE_PREFIX } from './guard.ts';
+import { POS_IMAGE_PREFIX, isPosImageUrl } from './guard.ts';
 
 /** Origin of POS photos, for `preconnect` on pages whose largest paint is a POS photo. */
 export const POS_IMAGE_ORIGIN = new URL(POS_IMAGE_PREFIX).origin;
@@ -26,9 +26,10 @@ export const POS_IMAGE_WIDTHS: readonly number[] = [320, 480, 640, 800, 960];
 
 /** `<first segment>/<rest>` of a POS photo URL, or null when the URL has no such shape. */
 function splitPosPath(url: string): { head: string; rest: string } | null {
-  if (!url.startsWith(POS_IMAGE_PREFIX)) return null;
+  // Parsed-URL check: one plain POS photo, no comma/whitespace/control character that would split
+  // the srcset into a candidate on another host (PR #86 review, R3).
+  if (!isPosImageUrl(url)) return null;
   const path = url.slice(POS_IMAGE_PREFIX.length);
-  if (/[?#]/.test(path)) return null;
   const slash = path.indexOf('/');
   if (slash <= 0 || slash === path.length - 1) return null;
   return { head: path.slice(0, slash), rest: path.slice(slash + 1) };
