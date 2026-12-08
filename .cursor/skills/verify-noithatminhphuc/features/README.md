@@ -5,7 +5,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 ## Baseline preconditions
 
 - Run from the repo root. Helpers live in `.cursor/skills/verify-noithatminhphuc/`; below `V=.cursor/skills/verify-noithatminhphuc`.
-- Launch the site with `node $V/bin/verify.mjs launch`. It serves `astro dev` at `http://127.0.0.1:4377` and a mock (lead endpoints and POS API) at `http://127.0.0.1:4378`.
+- Launch the site with `node $V/bin/verify.mjs launch`. It serves `astro dev` (or, with `VERIFY_SERVE=build`, the production build under `wrangler dev`) at `http://127.0.0.1:4377` and a mock (lead endpoints and POS API) at `http://127.0.0.1:4378`.
 - Set `VERIFY_EVIDENCE_DIR=<dir>` to choose where proof lands (default `$V/runs/`). Each run writes `<dir>/<run-id>/`.
 - The catalog comes from the committed snapshot `src/data/catalog-snapshot.json` (`CATALOG_SOURCE=snapshot` is pinned by launch; the POS base URL points at the mock and the key is a canary). At the 2026-12-01 POS read it held 101 variations grouped into 29 models (Ghế cafe 21, Bàn cafe 6, Xe quầy cafe 1, Phụ kiện 1). `node scripts/catalog.mjs urls` lists the product URLs.
 - Run `node $V/bin/verify.mjs doctor` and require every line to print `ok`.
