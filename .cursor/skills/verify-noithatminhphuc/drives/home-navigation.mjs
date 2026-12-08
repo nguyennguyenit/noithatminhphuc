@@ -1,5 +1,6 @@
 // Feature: home page and navigation (see features/home-navigation.md).
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Checks } from '../lib/checks.mjs';
@@ -8,12 +9,43 @@ import { collectLinks, isInternal, pathOf, resolvePath } from '../lib/links.mjs'
 import { BASE_URL, HOME_H1_TEXT, REPO_DIR, SITE_TITLE, writeJson } from '../lib/config.mjs';
 
 export const FEATURE = 'home-navigation';
-// Header links: the hub and the catalog categories in café menu order (src/lib/navigation.ts),
-// then the utility-bar links (src/config/site.ts).
-const HEADER_NAV = [
-  'Bàn ghế cafe', 'Ghế cafe', 'Bàn cafe', 'Xe quầy cafe', 'Phụ kiện',
-  'Theo kiểu quán', 'Công trình', 'Blog', 'Liên hệ',
-];
+// Pages no menu (header utility bar, mobile menu, footer support links) may link while they are
+// empty noindex placeholders (issue #75):
+// - /cong-trinh/: never, until src/config/projects.ts lists real projects;
+// - /blog/: only once a post is published (src/lib/blog/blog-in-menus.ts).
+const NEVER_IN_MENUS = ['/cong-trinh/'];
+const BLOG_PATH = '/blog/';
+
+const repoImport = (rel) => import(pathToFileURL(path.join(REPO_DIR, rel)).href);
+const menuKey = (href) => crawlKey(href.split(/[?#]/)[0]);
+const linkLabel = (text) => text.replace('→', '').replace(/\s+/g, ' ').trim();
+
+// The menu the site builds, from the same modules the Header and Footer use: the hub and the
+// catalog categories in café menu order, then the secondary links (Blog only once published).
+async function expectedMenu() {
+  const { MENU_LINKS, headerSecondaryLinks } = await repoImport('src/lib/navigation.ts');
+  const { publishesPost } = await repoImport('src/lib/blog/schema.ts');
+  const { parsePost } = await repoImport('tests/helpers/blog-fixtures.mjs');
+  const blogDir = path.join(REPO_DIR, 'src/content/blog');
+  const blog = fs.readdirSync(blogDir)
+    .filter((name) => name.endsWith('.md'))
+    .some((name) => publishesPost(parsePost(fs.readFileSync(path.join(blogDir, name), 'utf8')).frontmatter));
+  const links = [...MENU_LINKS, ...headerSecondaryLinks({ blog })];
+  return {
+    blog,
+    labels: links.map((l) => l.label),
+    forbiddenPaths: [...NEVER_IN_MENUS, ...(blog ? [] : [BLOG_PATH])].map(menuKey),
+    forbiddenLabels: ['Công trình', ...(blog ? [] : ['Blog'])],
+  };
+}
+
+// Menu links (header, mobile menu, footer) that lead to a page the menus must not link.
+function forbiddenMenuLinks(links, menu) {
+  return links
+    .filter((l) => ['header', 'mobile-menu', 'footer'].includes(l.region))
+    .filter((l) => menu.forbiddenPaths.includes(menuKey(pathOf(l.abs))) || menu.forbiddenLabels.includes(linkLabel(l.text)))
+    .map((l) => `${l.region}:"${linkLabel(l.text)}" -> ${l.href}`);
+}
 const HOME_H1 = HOME_H1_TEXT;
 // Crawl budget: at least the sitemap (38 pages) + 10; crawl-complete fails if it is ever hit
 // with pages still queued.
@@ -26,6 +58,8 @@ const sameOriginErrors = (rec) => rec.httpErrors.filter((e) => isInternal(e.url)
 export async function run({ browser, dir, netlog, request }) {
   const checks = new Checks(FEATURE);
   const rel = (f) => path.relative(dir, f);
+  const expectedNav = await expectedMenu();
+  const HEADER_NAV = expectedNav.labels;
 
   // ---- home-load / home-console / home-assets (desktop) -------------------
   const ctx = await newContext(browser, { netlog });
@@ -84,6 +118,13 @@ export async function run({ browser, dir, netlog, request }) {
       repro: result.ok ? undefined : `curl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' ${BASE_URL}${p}  # linked from: ${[...new Set(sources.map((s) => `${s.region}:"${s.text}"`))].join(', ')}`,
     });
   }
+  const forbiddenOnHome = forbiddenMenuLinks(homeLinks, expectedNav);
+  checks.add({
+    id: 'menu-no-empty-noindex-links', title: 'header, mobile menu and footer on / do not link the empty noindex pages (/cong-trinh/; /blog/ before its first published post)',
+    pass: forbiddenOnHome.length === 0,
+    expected: { forbiddenPaths: expectedNav.forbiddenPaths, forbiddenLabels: expectedNav.forbiddenLabels, found: 0 },
+    actual: { blogPublished: expectedNav.blog, found: forbiddenOnHome }, evidence: ['links-home.json'],
+  });
   const external = homeLinks.filter((l) => !isInternal(l.abs) && /^https?:/.test(l.abs));
   checks.add({
     id: 'external-links-not-followed', title: 'external links inventoried only (never requested)',
@@ -179,7 +220,8 @@ export async function run({ browser, dir, netlog, request }) {
   const mOpen = await menu.isVisible();
   const mShots = await capture(mpage, dir, '06-mobile-menu-open');
   const mLinks = mOpen ? (await menu.getByRole('link').allInnerTexts()).map((t) => t.replace('→', '').trim()) : [];
-  checks.add({ id: 'mobile-menu-opens', title: 'mobile "Menu" button opens the menu with the nav links', pass: mOpen && HEADER_NAV.every((l) => mLinks.includes(l)), expected: HEADER_NAV, actual: { visible: mOpen, links: mLinks }, evidence: mShots.map(rel) });
+  const mForbidden = mLinks.filter((l) => expectedNav.forbiddenLabels.includes(l));
+  checks.add({ id: 'mobile-menu-opens', title: 'mobile "Menu" button opens the menu with the nav links, without the empty noindex pages', pass: mOpen && HEADER_NAV.every((l) => mLinks.includes(l)) && mForbidden.length === 0, expected: { links: HEADER_NAV, absent: expectedNav.forbiddenLabels }, actual: { visible: mOpen, links: mLinks, forbidden: mForbidden }, evidence: mShots.map(rel) });
   if (mOpen) {
     const before = mrec.documents.length;
     await menu.getByRole('link', { name: 'Liên hệ', exact: true }).click();
@@ -242,7 +284,8 @@ export async function run({ browser, dir, netlog, request }) {
     const products = execFileSync(process.execPath, ['scripts/catalog.mjs', 'urls'], { cwd: REPO_DIR, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
     const { CATEGORY_ORDER } = await import(pathToFileURL(path.join(REPO_DIR, 'src/lib/catalog/taxonomy.ts')).href);
     const categories = CATEGORY_ORDER.map((c) => `/san-pham/${c}`);
-    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', '/blog'].map(crawlKey);
+    // /blog/ is a menu page only once a post is published; before that no menu links it.
+    expectedPages = [...products, ...categories, '/san-pham', '/bo-suu-tap', '/lien-he', ...(expectedNav.blog ? [BLOG_PATH] : [])].map(crawlKey);
   } catch (e) {
     catalogCli = `scripts/catalog.mjs urls failed: ${e.message.split('\n')[0]}`;
   }
