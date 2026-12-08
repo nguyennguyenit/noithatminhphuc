@@ -91,7 +91,7 @@ Chỉ ghi tên, giá trị lấy từ chỗ anh đang giữ (Vercel, POS, Telegr
 | `PANCAKE_POS_SHOP_ID` | có | | |
 | `DEPLOY_ENV` | `production`, chỉ production | | công tắc build production (`src/lib/deploy-env.ts`) |
 | `CATALOG_SOURCE` | tuỳ chọn | | chỉ khi cần ép snapshot |
-| `PUBLIC_GA4_ID` | tuỳ chọn | | |
+| `PUBLIC_GA4_ID` | tuỳ chọn | | Measurement ID `G-…`; để trống thì không có thẻ GA4. Sự kiện và cách kiểm DebugView: `deployment-guide.md` |
 | `FORMSPREE_ENDPOINT` | có | có (biến thường) | khai CẢ HAI, cùng giá trị: biến build cho footer newsletter trên các trang tĩnh; biến runtime cho `/lien-he` (Worker đọc lúc chạy, thiếu thì dùng giá trị lúc build) |
 | `POS_WEBHOOK_SECRET` | | secret | ≥ 32 ký tự |
 | `DEPLOY_HOOK_URL` | | secret | lấy ở A8 |

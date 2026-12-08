@@ -57,6 +57,7 @@ const leadEndpoint = getLeadEndpoint();
         </label>
         <button type="submit" class="btn btn-primary min-h-[52px] w-full">Gửi yêu cầu báo giá</button>
       </fieldset>
+      <p class="text-sm font-semibold text-ink" role="status" hidden data-lead-sent>Đã nhận yêu cầu báo giá. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.</p>
       <div class="grid grid-cols-2 gap-2.5">
         <a href={contact.hotlineHref} class="btn btn-outline">Gọi ngay</a>
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline">Nhắn Zalo</a>
@@ -77,6 +78,8 @@ const leadEndpoint = getLeadEndpoint();
       const product = opener.dataset.quoteProduct || 'Tư vấn chọn mẫu cho quán';
       if (label) label.textContent = product;
       if (input) input.value = product;
+      // A new request: hide the confirmation of the previous one (src/lib/analytics/conversion-tracking-client.ts).
+      dialog.querySelector<HTMLElement>('[data-lead-sent]')?.setAttribute('hidden', '');
       dialog.showModal();
       return;
     }

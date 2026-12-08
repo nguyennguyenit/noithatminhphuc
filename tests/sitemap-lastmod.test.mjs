@@ -1,5 +1,5 @@
 // Sitemap lastmod (src/lib/seo/sitemap-lastmod.ts, used by astro.config.mjs): only the content date
-// a page states (a blog post's updatedAt, else publishedAt, written by BaseLayout as article:
+// a page states (a blog post's updatedAt, else publishedAt, written by BaseDocument as article:
 // metas); a page with none gets no lastmod, never the build date. The built sitemap is checked in
 // tests/dist/dist-url-hygiene.test.mjs.
 import { test } from 'node:test';
@@ -26,7 +26,7 @@ test('no lastmod for a page that states no content date, or an invalid one', () 
 });
 
 test('the layout writes the metas the way contentLastmod reads them', () => {
-  const layout = readFileSync(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../src/layouts/BaseDocument.astro', import.meta.url), 'utf8');
   assert.match(layout, /<meta property="article:published_time" content=\{publishedTime\} \/>/);
   assert.match(layout, /<meta property="article:modified_time" content=\{modifiedTime\} \/>/);
 });
