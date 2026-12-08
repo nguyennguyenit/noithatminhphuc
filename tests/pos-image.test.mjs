@@ -5,6 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { addAttribute } from 'astro/runtime/server/index.js';
+import { parse } from 'node-html-parser';
+import { isPosImageUrl } from '../src/lib/catalog/guard.ts';
 import { POS_IMAGE_ORIGIN, POS_IMAGE_WIDTHS, posImageAtWidth, posImageSrcset } from '../src/lib/catalog/pos-image.ts';
 
 /**
@@ -142,5 +145,41 @@ test('every srcset candidate stays on the POS CDN, for real snapshot photos and 
     for (const candidate of srcsetCandidates(srcset)) {
       assert.equal(new URL(candidate).origin, 'https://content.pancake.vn', `${JSON.stringify(url)} -> ${srcset}`);
     }
+  }
+});
+
+
+// PR #86 review, round 2 (Hoa Tiên, R3): named HTML entities (&comma;, &Tab;, &sol;) pass
+// isPosImageUrl because SAFE_PATH_SEGMENT still allows & and ;. Astro 5.16.6 addAttribute
+// does not escape & in an http(s) attribute, so the browser decodes the entities before
+// parsing srcset and a second candidate can land off the POS CDN.
+// Regression: red on 6b8f7ac, where those URLs still got a srcset.
+const TIEN_ENTITY_URL =
+  `${PHOTO}&Tab;320w&comma;&Tab;https:&sol;&sol;www.googletagmanager.com&sol;pixel.png`;
+const NAMED_ENTITY_URLS = [
+  ['&comma;', `${PHOTO}&comma;&Tab;https:&sol;&sol;www.googletagmanager.com&sol;pixel.png`],
+  ['&Tab;', `${PHOTO}&Tab;320w&comma;&Tab;https:&sol;&sol;www.googletagmanager.com&sol;pixel.png`],
+  ['&sol;', `${PHOTO}&sol;x.png`],
+  ['Tiên R3 (Tab + comma + sol)', TIEN_ENTITY_URL],
+];
+
+/** Render a srcset the way Astro writes the attribute, then read it back through an HTML parser (entities decoded). */
+function srcsetAfterAstroRender(srcset) {
+  const html = `<img${String(addAttribute(srcset, 'srcset'))}>`;
+  const parsed = parse(html).querySelector('img')?.getAttribute('srcset');
+  assert.equal(typeof parsed, 'string', `Astro render produced no srcset attribute from ${srcset}`);
+  return parsed;
+}
+
+test('posImageSrcset rejects a POS URL carrying named HTML entities, and a rendered srcset has no off-CDN candidate', () => {
+  for (const [name, url] of NAMED_ENTITY_URLS) {
+    const srcset = posImageSrcset(url, [320, 640]);
+    if (srcset !== undefined) {
+      const origins = srcsetCandidates(srcsetAfterAstroRender(srcset)).map((c) => new URL(c).origin);
+      assert.deepEqual(origins.filter((o) => o !== POS_IMAGE_ORIGIN), [], `${name}: ${origins.join(' ')}`);
+    }
+    assert.equal(isPosImageUrl(url), false, name);
+    assert.equal(srcset, undefined, name);
+    assert.equal(posImageAtWidth(url, 640), null, name);
   }
 });

@@ -111,3 +111,18 @@ test('a POS image URL with srcset-breaking characters (comma, whitespace, contro
     assert.ok(codes(list).includes('bad-field'), JSON.stringify(image));
   }
 });
+
+
+test('a POS image URL with named HTML entities (&comma;, &Tab;, &sol;) fails the build', () => {
+  const v = variations[5];
+  const base = v.images[0];
+  for (const image of [
+    `${base}&comma;&Tab;https:&sol;&sol;www.googletagmanager.com&sol;pixel.png`,
+    `${base}&Tab;320w&comma;&Tab;https:&sol;&sol;www.googletagmanager.com&sol;pixel.png`,
+    `${base}&sol;x.png`,
+    `${base}&Tab;320w&comma;&Tab;https:&sol;&sol;www.googletagmanager.com&sol;pixel.png`,
+  ]) {
+    const list = variations.map((x) => (x === v ? { ...v, images: [image] } : x));
+    assert.ok(codes(list).includes('bad-field'), image);
+  }
+});
