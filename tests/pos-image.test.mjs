@@ -4,7 +4,39 @@
 // photo URL gets no srcset (it keeps its src alone).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { POS_IMAGE_ORIGIN, POS_IMAGE_WIDTHS, posImageAtWidth, posImageSrcset } from '../src/lib/catalog/pos-image.ts';
+
+/**
+ * URLs a browser would pick from a srcset, following the HTML "parse a srcset attribute" steps:
+ * a URL runs to ASCII whitespace, trailing commas on it separate candidates, otherwise descriptors
+ * run to the next comma.
+ */
+function srcsetCandidates(srcset) {
+  const out = [];
+  let i = 0;
+  const ws = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\f' || c === '\r';
+  while (i < srcset.length) {
+    while (i < srcset.length && (ws(srcset[i]) || srcset[i] === ',')) i++;
+    if (i >= srcset.length) break;
+    const start = i;
+    while (i < srcset.length && !ws(srcset[i])) i++;
+    let url = srcset.slice(start, i);
+    if (url.endsWith(',')) {
+      url = url.replace(/,+$/, '');
+    } else {
+      let paren = 0;
+      while (i < srcset.length) {
+        const c = srcset[i++];
+        if (c === '(') paren++;
+        else if (c === ')' && paren) paren--;
+        else if (c === ',' && !paren) break;
+      }
+    }
+    if (url) out.push(url);
+  }
+  return out;
+}
 
 const PHOTO = 'https://content.pancake.vn/2-25/2025/3/11/f01eceee61ddf5ba5fd67964f4d44ac9cecb0b9c.jpg';
 
@@ -55,4 +87,60 @@ test('posImageSrcset leaves non-POS or oddly shaped URLs without a srcset', () =
     assert.equal(posImageSrcset(url), undefined, String(url));
   }
   assert.equal(posImageSrcset(PHOTO, []), undefined);
+});
+
+// PR #86 review (Hoa Tiên, R3): a comma or whitespace inside the POS URL splits the srcset into a
+// second candidate on another host. Only a URL that is, once parsed, one plain POS photo may get a
+// srcset. Regression: red on a910413, where the prefix check let these through.
+const GTM = 'https://www.googletagmanager.com/pixel.png';
+const SRCSET_INJECTIONS = [
+  [`space + descriptor + comma`, `${PHOTO} 320w, ${GTM}`],
+  [`comma without space`, `${PHOTO},${GTM}`],
+  [`comma + space`, `${PHOTO}, ${GTM}`],
+  [`trailing comma`, `${PHOTO},`],
+  [`space inside path`, 'https://content.pancake.vn/2-25/2025/3/11/a b.jpg'],
+  [`tab`, `${PHOTO}\t`],
+  [`newline`, `${PHOTO}\n,${GTM}`],
+  [`leading space`, ` ${PHOTO}`],
+  [`NBSP`, 'https://content.pancake.vn/2-25/2025/3/11/a\u00a0b.jpg'],
+  [`control char`, `${PHOTO}\u001e`],
+  [`DEL`, `${PHOTO}\u007f`],
+];
+
+test('posImageSrcset gives no srcset to a POS URL carrying srcset-breaking or control characters', () => {
+  for (const [name, url] of SRCSET_INJECTIONS) {
+    assert.equal(posImageSrcset(url, [640]), undefined, name);
+    assert.equal(posImageAtWidth(url, 640), null, name);
+  }
+});
+
+test('posImageSrcset gives no srcset to a URL that is not one plain POS photo once parsed', () => {
+  for (const url of [
+    'https://content.pancake.vn./2-25/2025/3/11/a.jpg',
+    'https://content.pancake.vn:443/2-25/2025/3/11/a.jpg',
+    'https://content.pancake.vn/2-25//2025/a.jpg',
+    'https://content.pancake.vn/2-25/../2025/a.jpg',
+    'https://content.pancake.vn/2-25/%2e%2e/a.jpg',
+    'https://content.pancake.vn\\2-25/2025/a.jpg',
+  ]) {
+    assert.equal(posImageSrcset(url, [640]), undefined, JSON.stringify(url));
+  }
+});
+
+test('every srcset candidate stays on the POS CDN, for real snapshot photos and hostile inputs', async () => {
+  const snapshot = JSON.parse(readFileSync(new URL('../src/data/catalog-snapshot.json', import.meta.url), 'utf8'));
+  const real = snapshot.variations.flatMap((v) => v.images);
+  assert.ok(real.length >= 30, `snapshot has ${real.length} images`);
+  for (const url of real) {
+    const srcset = posImageSrcset(url);
+    assert.ok(srcset, `real POS photo lost its srcset: ${url}`);
+    assert.deepEqual(srcsetCandidates(srcset).map((c) => new URL(c).origin), POS_IMAGE_WIDTHS.map(() => 'https://content.pancake.vn'), url);
+  }
+  for (const [, url] of SRCSET_INJECTIONS) {
+    const srcset = posImageSrcset(url, [320, 640]);
+    if (srcset === undefined) continue;
+    for (const candidate of srcsetCandidates(srcset)) {
+      assert.equal(new URL(candidate).origin, 'https://content.pancake.vn', `${JSON.stringify(url)} -> ${srcset}`);
+    }
+  }
 });
