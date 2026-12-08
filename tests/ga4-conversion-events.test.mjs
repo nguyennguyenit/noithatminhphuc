@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
@@ -59,13 +59,13 @@ test('without an ID the head gets no script at all; with one, gtag.js and the co
   assert.equal(ga4HeadHtml(resolveGa4Id(undefined)), '');
   const html = ga4HeadHtml('G-AB12CD34EF');
   assert.match(html, /<script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-AB12CD34EF"><\/script>/);
-  assert.match(html, /gtag\('config','G-AB12CD34EF',\{page_location:clean\(location\.href\),page_referrer:clean\(document\.referrer\)\}\)/);
+  assert.match(html, /gtag\('config','G-AB12CD34EF',\{page_location:[\w.]+\(location\.href\),page_referrer:[\w.]+\(document\.referrer\)\}\)/);
   assert.throws(() => ga4HeadHtml('G-x"y'), /PUBLIC_GA4_ID/);
 });
 
 test('BaseLayout renders the GA4 head only from ga4HeadHtml(PUBLIC_GA4_ID), and no other source loads Google', () => {
   const layout = read('src/layouts/BaseLayout.astro');
-  assert.match(layout, /ga4HeadHtml\(resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\)\)/);
+  assert.match(layout, /resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\)/);
   assert.match(layout, /\{ga4Head && <Fragment set:html=\{ga4Head\} \/>\}/);
   // gtag.js, the dataLayer and direct gtag() calls live only in the two analytics modules.
   const allowed = ['src/lib/analytics/ga4-tag.ts', 'src/lib/analytics/conversion-events.ts', 'src/lib/http/security-headers.ts'];
@@ -174,9 +174,17 @@ test('fetch only reaches the lead origin the CSP allows; every other endpoint ke
 
 const GA4_ID = 'G-AB12CD34EF';
 
+const SITE_ORIGIN = 'https://www.noithatminhphuc.com';
+/** The routes the head script may report (what site-paths.ts builds from the site's own data). */
+const KNOWN_PATHS = [
+  '/', '/lien-he/', '/blog/', '/san-pham/', '/san-pham/ghe-cafe/', '/san-pham/ban-cafe/',
+  '/san-pham/ghe-cafe/ghe-go-cao-su/', '/blog/bai-co-that/', '/chinh-sach-bao-hanh/',
+];
+const OTHER_PATH = '/(khac)';
+
 /** Runs the head's inline GA4 script as a browser would and returns what it pushed to the dataLayer. */
-function runGa4Head({ href, referrer }) {
-  const inline = ga4HeadHtml(GA4_ID).match(/<script>([\s\S]*?)<\/script>/)[1];
+function runGa4Head({ href, referrer, paths = KNOWN_PATHS }) {
+  const inline = ga4HeadHtml(GA4_ID, paths).match(/<script>([\s\S]*?)<\/script>/)[1];
   const context = vm.createContext({ URL, URLSearchParams, Date, location: new URL(href), document: { referrer } });
   context.window = context;
   vm.runInContext(inline, context);
@@ -189,28 +197,136 @@ function configuredPage(layer) {
   return { location: config?.[2]?.page_location, referrer: config?.[2]?.page_referrer };
 }
 
-test('GA4 config sends the page URL and referrer without personal data in the query (page_location, page_referrer)', () => {
-  const layer = runGa4Head({
-    href: 'https://www.noithatminhphuc.com/lien-he/?phone=0900000000&name=Nguy%E1%BB%85n&email=khach%40example.com&utm_source=zalo&utm_campaign=khai-truong#ghi-chu',
-    referrer: 'https://example.org/chia-se?sdt=0900000000&utm_medium=cpc',
-  });
-  const page = configuredPage(layer);
-  assert.equal(page.location, 'https://www.noithatminhphuc.com/lien-he/?utm_source=zalo&utm_campaign=khai-truong');
-  assert.equal(page.referrer, 'https://example.org/chia-se?utm_medium=cpc');
-  // Nothing else in the dataLayer carries the raw URL either.
-  const pushed = JSON.stringify(layer);
+const pageAt = (path, referrer = '') => configuredPage(runGa4Head({ href: `${SITE_ORIGIN}${path}`, referrer }));
+
+test('page_location: origin and a known route; the query string and the hash are always dropped', () => {
+  const page = pageAt('/lien-he/?phone=0900000000&name=Nguy%E1%BB%85n&email=khach%40example.com&q=1#ghi-chu');
+  assert.equal(page.location, `${SITE_ORIGIN}/lien-he/`);
+  const pushed = JSON.stringify(page);
   for (const secret of ['0900000000', 'khach', 'Nguy', 'ghi-chu']) assert.ok(!pushed.includes(secret), secret);
+  assert.equal(pageAt('/').location, `${SITE_ORIGIN}/`);
+  assert.equal(pageAt('/lien-he').location, `${SITE_ORIGIN}/lien-he/`, 'a path without its trailing slash is the same route');
+  assert.equal(pageAt('/blog/bai-co-that/').location, `${SITE_ORIGIN}/blog/bai-co-that/`);
+  assert.equal(pageAt('/san-pham/ghe-cafe/ghe-go-cao-su/').location, `${SITE_ORIGIN}/san-pham/ghe-cafe/ghe-go-cao-su/`);
 });
 
-test('GA4 config: a page without a query keeps its path, an empty referrer stays empty, a value that looks personal is dropped', () => {
-  const plain = configuredPage(runGa4Head({ href: 'https://www.noithatminhphuc.com/ghe-cafe/', referrer: '' }));
-  assert.equal(plain.location, 'https://www.noithatminhphuc.com/ghe-cafe/');
-  assert.equal(plain.referrer, '');
-  const odd = configuredPage(
-    runGa4Head({ href: 'https://www.noithatminhphuc.com/?utm_content=0900000000&utm_term=a%40b.vn&utm_source=google&other=1', referrer: 'not a url' }),
+test('page_location: a path that is not a route of the site is replaced by /(khac), so no personal data can ride in the path', () => {
+  for (const path of [
+    '/0912345678/',
+    '/lien-he/a@b.com',
+    '/lien-he/0912-345-678',
+    '/blog/khach-0912345678/',
+    '/blog/bai-khong-co/',
+    '/san-pham/ghe-cafe/0912.345.678/',
+    '/LIEN-HE/',
+    '/lien-he/%2B84912345678',
+    '/a%40b.com/',
+    '//lien-he/',
+  ]) {
+    const page = pageAt(path);
+    assert.equal(page.location, `${SITE_ORIGIN}${OTHER_PATH}`, path);
+  }
+});
+
+test('page_location utm_*: only utm_source, utm_medium and utm_campaign, only a short lowercase code', () => {
+  const kept = pageAt('/?utm_source=zalo&utm_medium=cpc&utm_campaign=khai-truong_12&utm_term=ghe&utm_content=a&utm_id=7&x=1');
+  assert.equal(kept.location, `${SITE_ORIGIN}/?utm_source=zalo&utm_medium=cpc&utm_campaign=khai-truong_12`);
+  for (const value of ['Zalo', 'a'.repeat(41), '', 'a b', 'a.b', 'a+b', 'a%40b.com', 'a@b.com', 'a%2540b.com', 'ghế']) {
+    assert.equal(pageAt(`/?utm_source=${value}`).location, `${SITE_ORIGIN}/`, `utm_source=${value}`);
+  }
+  assert.equal(pageAt(`/?utm_source=${'a'.repeat(40)}`).location, `${SITE_ORIGIN}/?utm_source=${'a'.repeat(40)}`);
+});
+
+test('utm_* never carries a phone number, with or without separators', () => {
+  for (const phone of ['0912 345 678', '0912.345.678', '0912-345-678', '+84 912 345 678', '%2B84%20912%20345%20678', '%2B84912345678', '0912345678', '84-912-345-678', '912_345_678']) {
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+      const layer = runGa4Head({ href: `${SITE_ORIGIN}/?${key}=${phone}`, referrer: `https://ext.com/x?${key}=${phone}` });
+      const pushed = JSON.stringify(layer);
+      assert.ok(!/912|0912|345/.test(pushed), `${key}=${phone}: ${pushed}`);
+    }
+  }
+  // A campaign code with a date is not a phone number.
+  assert.equal(pageAt('/?utm_campaign=tet-2027-01').location, `${SITE_ORIGIN}/?utm_campaign=tet-2027-01`);
+});
+
+test('page_referrer from another site: the host only, never a path, a query, a hash, a port or credentials', () => {
+  for (const [referrer, want] of [
+    ['https://ext.com/path/0912345678?email=a@b.com#f', 'https://ext.com/'],
+    ['https://www.google.com/search?q=ghe+cafe+0912345678', 'https://www.google.com/'],
+    ['http://user:pw@ext.com:8443/x?utm_source=zalo', 'http://ext.com/'],
+    ['https://l.facebook.com/l.php?u=https%3A%2F%2Fwww.noithatminhphuc.com%2F%3Fphone%3D0912345678', 'https://l.facebook.com/'],
+  ]) {
+    assert.equal(pageAt('/', referrer).referrer, want, referrer);
+  }
+  for (const referrer of ['', 'not a url', 'javascript:alert(1)', 'data:text/html,0912345678', 'android-app://com.google.android.gm', 'ftp://ext.com/x']) {
+    assert.equal(pageAt('/', referrer).referrer, '', referrer);
+  }
+});
+
+test('page_referrer from the site itself: a known route without the query, anything else /(khac)', () => {
+  assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog/bai-co-that/?phone=0912345678#x`).referrer, `${SITE_ORIGIN}/blog/bai-co-that/`);
+  assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog`).referrer, `${SITE_ORIGIN}/blog/`);
+  assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/0912345678/`).referrer, `${SITE_ORIGIN}${OTHER_PATH}`);
+  assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog/a@b.com`).referrer, `${SITE_ORIGIN}${OTHER_PATH}`);
+});
+
+test('property: whatever the URL and the referrer hold, the config carries a known route, utm codes and a bare host only', () => {
+  const junk = fc.oneof(fc.string(), fc.constantFrom('0912 345 678', '0912.345.678', '0912-345-678', '+84 912 345 678', 'a@b.com', 'khach@example.com'));
+  const code = /^[a-z0-9_-]{1,40}$/;
+  fc.assert(
+    fc.property(junk, junk, junk, junk, fc.constantFrom('', 'ext.com', 'www.noithatminhphuc.com'), (path, query, hash, ref, refHost) => {
+      const href = `${SITE_ORIGIN}/${encodeURIComponent(path)}?${encodeURIComponent(query)}=${encodeURIComponent(query)}&utm_source=${encodeURIComponent(query)}#${encodeURIComponent(hash)}`;
+      const referrer = refHost ? `https://${refHost}/${encodeURIComponent(path)}?${encodeURIComponent(ref)}#${encodeURIComponent(hash)}` : ref;
+      const page = configuredPage(runGa4Head({ href, referrer }));
+      const loc = new URL(page.location);
+      const okPath = KNOWN_PATHS.includes(loc.pathname) || loc.pathname === OTHER_PATH;
+      const okQuery = [...loc.searchParams].every(([k, v]) => /^utm_(source|medium|campaign)$/.test(k) && code.test(v) && v.replace(/\D/g, '').length < 7);
+      const okHash = loc.hash === '';
+      let okReferrer = page.referrer === '';
+      if (!okReferrer) {
+        const r = new URL(page.referrer);
+        okReferrer = r.search === '' && r.hash === '' && r.username === '' && r.port === '' && (r.origin === SITE_ORIGIN ? KNOWN_PATHS.includes(r.pathname) || r.pathname === OTHER_PATH : r.pathname === '/');
+      }
+      return loc.origin === SITE_ORIGIN && okPath && okQuery && okHash && okReferrer;
+    }),
+    { numRuns: 300 },
   );
-  assert.equal(odd.location, 'https://www.noithatminhphuc.com/?utm_source=google');
-  assert.equal(odd.referrer, '');
+});
+
+test('page_location, page_referrer: an empty or non-http(s) value stays empty, nothing else in the dataLayer carries the raw URL', () => {
+  const layer = runGa4Head({ href: `${SITE_ORIGIN}/lien-he/?phone=0900000000#ghi-chu`, referrer: 'not a url' });
+  assert.equal(configuredPage(layer).referrer, '');
+  const pushed = JSON.stringify(layer);
+  for (const secret of ['0900000000', 'ghi-chu']) assert.ok(!pushed.includes(secret), secret);
+});
+
+test('the route list: every page file of src/pages, every category, policy topic, product and published post', async () => {
+  const { knownSitePaths, staticSitePaths } = await import('../src/lib/analytics/site-paths.ts');
+  const { CATEGORY_ORDER } = await import('../src/lib/catalog/taxonomy.ts');
+  const { policyTopics } = await import('../src/lib/shop-policy/shop-policy.ts');
+  const pagesDir = join(ROOT, 'src/pages');
+  // Pages with no [param] in their file name: /x.astro -> /x/, x/index.astro -> /x/, index.astro -> /.
+  const plain = srcFiles(pagesDir)
+    .map((path) => relative(pagesDir, path).split(sep).join('/'))
+    .filter((rel) => rel.endsWith('.astro') && !/[[\]]/.test(rel))
+    .map((rel) => rel.replace(/\.astro$/, '').replace(/(^|\/)index$/, ''))
+    .map((route) => (route ? `/${route}/` : '/'));
+  const fixed = staticSitePaths();
+  for (const path of plain) assert.ok(fixed.includes(path), `${path} is a page of the site but not in the route list`);
+  for (const category of CATEGORY_ORDER) assert.ok(fixed.includes(`/san-pham/${category}/`), category);
+  for (const topic of policyTopics) assert.ok(fixed.includes(`/chinh-sach-${topic}/`), topic);
+  const all = knownSitePaths({ products: [{ category: 'ghe-cafe', slug: 'ghe-a' }], blogSlugs: ['bai-1'] });
+  for (const path of [...fixed, '/san-pham/ghe-cafe/ghe-a/', '/blog/bai-1/']) assert.ok(all.includes(path), path);
+  assert.equal(new Set(all).size, all.length, 'no duplicates');
+  assert.ok(all.every((p) => p.startsWith('/') && p.endsWith('/')), 'every route is written /x/');
+  assert.ok(!all.some((p) => /[\s?#@%]/.test(p)), 'no route holds a character a visitor could use to carry data');
+});
+
+test('wiring: BaseLayout gives the head the route list; the on-demand /lien-he/ page gets only the fixed routes', () => {
+  const layout = read('src/layouts/BaseLayout.astro');
+  assert.match(layout, /ga4HeadHtml\(ga4Id, /);
+  assert.match(layout, /site-paths/);
+  assert.match(read('src/pages/lien-he.astro'), /<BaseLayout[^>]*analyticsPaths="fixed"/);
 });
 
 // --- the quote form while the lead endpoint answers ---
