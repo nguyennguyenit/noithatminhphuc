@@ -149,7 +149,7 @@ test('wiring: tracking calls pass fixed literals only, the quote forms post with
   const client = read('src/lib/analytics/conversion-tracking-client.ts');
   const dialog = read('src/components/quote/QuoteDialog.astro');
   assert.doesNotMatch(dialog, /trackConversion|import [^;]*analytics/, 'one script imports the events (no shared chunk)');
-  const calls = [...client.matchAll(/trackConversion\(([^;]*?)\);/gs)].map((m) => m[1].replace(/\s+/g, ' ').trim());
+  const calls = [...client.matchAll(/\btrack(?:Conversion)?\(([^;]*?)\);/gs)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((args) => !args.startsWith('...'));
   assert.ok(calls.length >= 5, `positive control: ${calls.length} calls found`);
   for (const args of calls) {
     assert.match(args, /^(conversion|'[a-z_]+'), \{ (form_id: (formId|'(quote-form|contact-form)')|link_location: linkLocation\(link\)) \},?$/, args);
@@ -157,7 +157,7 @@ test('wiring: tracking calls pass fixed literals only, the quote forms post with
   assert.match(read('src/pages/lien-he.astro'), /<form [^>]*method="POST"[^>]*id="contact-form"/);
   assert.match(dialog, /<form method="POST"[^>]*id="quote-form"/);
   // Success is reported only from the endpoint's answer, never from the click.
-  assert.match(client, /if \(!accepted\) \{[\s\S]*?postSnapshot\(form, action, snapshot\);[\s\S]*?return;[\s\S]*?\}\s*trackConversion\('generate_lead'/);
+  assert.match(client, /if \(!accepted\) \{[\s\S]*?postSnapshot\(form, action, snapshot\);[\s\S]*?return;[\s\S]*?\}\s*track\('generate_lead'/);
 });
 
 test('fetch only reaches the lead origin the CSP allows; every other endpoint keeps the classic post', () => {

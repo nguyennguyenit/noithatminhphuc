@@ -11,7 +11,8 @@
 // form is posted the classic way, as before this script existed, so the lead is never lost; the
 // endpoint then shows its own page (captcha, errors). Without JavaScript the forms post as they
 // always did. The cost of the fallback: an endpoint that stored the lead but answered otherwise, or a
-// connection lost after delivery, gets the lead twice, which beats losing it.
+// connection lost after delivery, gets the lead twice, which beats losing it. An endpoint that does
+// not answer within LEAD_TIMEOUT_MS is treated the same way, so the form is never locked for good.
 //
 // What the visitor sent is the snapshot taken at the click, never the live form: while the request
 // is in flight the form is inert (no typing), and whatever still changed it (the product opener of
@@ -57,14 +58,30 @@ function postSnapshot(form: HTMLFormElement, action: string, body: URLSearchPara
   post.submit();
 }
 
+/** How long the form waits for the lead endpoint before it gives up and posts the classic way. */
+export const LEAD_TIMEOUT_MS = 20_000;
+
 async function postLead(action: string, body: URLSearchParams): Promise<boolean> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), LEAD_TIMEOUT_MS);
   try {
-    const response = await fetch(action, { method: 'POST', body, headers: { Accept: 'application/json' } });
+    const response = await fetch(action, { method: 'POST', body, headers: { Accept: 'application/json' }, signal: abort.signal });
     const answer: unknown = await response.json().catch(() => null);
     return leadAccepted(response.status, answer);
   } catch {
-    // Network failure or a CSP block: nothing confirmed the lead.
+    // Network failure, a CSP block or the timeout: nothing confirmed the lead.
     return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** An analytics call never breaks the form: a `gtag` that throws is ignored. */
+function track(...args: Parameters<typeof trackConversion>): void {
+  try {
+    trackConversion(...args);
+  } catch {
+    // Measurement is best effort; the lead matters more.
   }
 }
 
@@ -89,17 +106,21 @@ function enhanceQuoteForm(form: HTMLFormElement, formId: QuoteFormId): void {
     const snapshot = formBody(form);
     form.inert = true;
     if (button) button.disabled = true;
-    trackConversion('quote_submit', { form_id: formId });
-    const accepted = await postLead(action, snapshot);
-    inFlight = false;
-    form.inert = false;
-    if (button) button.disabled = false;
+    let accepted = false;
+    try {
+      track('quote_submit', { form_id: formId });
+      accepted = await postLead(action, snapshot);
+    } finally {
+      inFlight = false;
+      form.inert = false;
+      if (button) button.disabled = false;
+    }
     if (!accepted) {
       // Classic post of what was submitted; does not fire `submit` again.
       postSnapshot(form, action, snapshot);
       return;
     }
-    trackConversion('generate_lead', { form_id: formId });
+    track('generate_lead', { form_id: formId });
     // The lead is stored either way. A form changed since the click (a new product opened in the
     // dialog) holds the visitor's next request: leave it, and its confirmation, alone.
     if (!sameBody(formBody(form), snapshot)) return;
@@ -114,12 +135,12 @@ export function initConversionTracking(doc: Document): void {
   doc.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (hasQuoteDialog && target?.closest('[data-quote-open]')) {
-      trackConversion('quote_form_open', { form_id: 'quote-form' });
+      track('quote_form_open', { form_id: 'quote-form' });
       return;
     }
     const link = target?.closest('a[href]') ?? null;
     const conversion = link ? linkConversion(link.getAttribute('href') ?? '') : null;
-    if (link && conversion) trackConversion(conversion, { link_location: linkLocation(link) });
+    if (link && conversion) track(conversion, { link_location: linkLocation(link) });
   });
 
   for (const formId of QUOTE_FORM_IDS) {
@@ -131,7 +152,7 @@ export function initConversionTracking(doc: Document): void {
   doc.getElementById('contact-form')?.addEventListener(
     'focusin',
     () => {
-      trackConversion('quote_form_open', { form_id: 'contact-form' });
+      track('quote_form_open', { form_id: 'contact-form' });
     },
     { once: true },
   );
