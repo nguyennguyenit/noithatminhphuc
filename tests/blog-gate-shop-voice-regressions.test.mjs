@@ -64,3 +64,32 @@ test('B03: a shop-voice sentence with no number that contradicts a claim of the 
     assert.deepEqual(await problems(`Minh Phúc bán bàn ghế cafe. ${sentence}`), [], sentence);
   }
 });
+
+// Known holes and a known false block, pinned as they are (decision of Trà, comment 7504957516 on PR
+// #83: stop patching the rules per Vietnamese wording; the gate is a safety net, every post stays a
+// draft until the owner approves it). These tests record the CURRENT behaviour. If someone changes
+// the gate, the test fails and both lists have to be reviewed on purpose.
+
+test('B05 (known hole): a shop-voice deposit sentence that widens the limited claim is NOT blocked in these wordings', async () => {
+  for (const sentence of [
+    'Minh Phúc yêu cầu mọi đơn không phân biệt lớn nhỏ đều phải đặt cọc.',
+    'Minh Phúc yêu cầu mọi đơn, kể cả đơn nhỏ, phải đặt cọc.',
+  ]) {
+    // Known hole: the sentence is wrong (the data says only large or custom orders need a deposit) and the gate lets it through.
+    assert.deepEqual(await problems(sentence), [], `known hole no longer leaks, review: ${sentence}`);
+  }
+  // Must still pass: the negated widening says what the data says.
+  assert.deepEqual(await problems('Không phải mọi đơn đều cần đặt cọc.'), []);
+  assert.deepEqual(await problems('Minh Phúc bán bàn ghế cafe. Không phải mọi đơn đều cần đặt cọc.'), []);
+});
+
+test('N05 (known false block): a correct deposit sentence limited to custom orders is blocked', async () => {
+  for (const sentence of [
+    'Minh Phúc: mọi đơn đặt riêng đều cần đặt cọc.',
+    'Minh Phúc: đơn lớn hoặc đơn đặt riêng đều cần đặt cọc.',
+  ]) {
+    // Known false block, accepted: blocking a correct sentence is the safe error; the writer rewrites the sentence.
+    const lines = await problems(sentence);
+    assert.ok(rules(lines).includes('policy-claim'), `known false block no longer blocked, review: ${sentence} → ${JSON.stringify(lines)}`);
+  }
+});
