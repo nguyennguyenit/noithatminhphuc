@@ -18,8 +18,8 @@
 // - a promise the shared matcher rejects (`findFabricated`: "miễn phí", "trọn đời", "24/7", ...);
 // - what the shop says it does not have, written without a negation ("Shop có showroom");
 // - a period, hours, a share, a sum or a distance on a policy that src/data/shop-policy.json does
-//   not write, or a price that is neither a catalog price nor named a market reference price
-//   (policy-claims.ts).
+//   not write, or a price that is not a catalog price ("tham khảo" or "thị trường" exempts
+//   nothing; policy-claims.ts).
 // Everything else is trade knowledge and is not compared with the shop's policy: market prices,
 // another seller's warranty, the opening hours of the reader's café, payback sums, materials,
 // styles. A post is free to teach; it may not invent what Minh Phúc promises.
@@ -299,8 +299,8 @@ export function checkPublishedPost(
           return at < 0 ? context : around(block, at, at + match.length);
         };
         for (const match of matcher.findFabricated(said)) add({ rule: 'fabricated', match, text: block });
-        for (const m of findClaimMentions(said, claims, prices, SHOP_NAME)) add({ rule: 'policy-claim', match: m.match, text: shown(m.match, m.context), claim: m.claim });
-        for (const v of findForeignServiceValues(said, claims, prices, SHOP_NAME)) add({ rule: 'policy-number', match: v.match, text: shown(v.match, v.context), claim: v.service });
+        for (const m of findClaimMentions(said, claims, prices)) add({ rule: 'policy-claim', match: m.match, text: shown(m.match, m.context), claim: m.claim });
+        for (const v of findForeignServiceValues(said, claims, prices)) add({ rule: 'policy-number', match: v.match, text: shown(v.match, v.context), claim: v.service });
       });
       // A fabricated phrase cut between blocks: the blocks joined with a space.
       for (const [joined, voiceOf] of [[normal.join(' '), 'anywhere'], [shop.join(' '), 'shop']] as const) {
@@ -325,7 +325,7 @@ export function checkPublishedPost(
 /** One line per issue: `<file>: <rule> "<match>" in: <text>`, then the data claim it contradicts, the service word of the sentence or the service the shop does not offer. */
 export function formatGateIssues(issues: GateIssue[]): string[] {
   return issues.map((i) => {
-    const about = i.rule === 'policy-number' ? ` (service word "${i.claim}"; no claim of src/data/shop-policy.json on that service writes it, nor a catalog price; a market price needs "tham khảo" or "thị trường" in its sentence)`
+    const about = i.rule === 'policy-number' ? ` (service word "${i.claim}"; no claim of src/data/shop-policy.json on that service writes it, nor a catalog price; "tham khảo" or "thị trường" does not exempt a price)`
       : i.rule === 'policy-not-offered' ? ` (src/data/shop-policy.json notOffered: "${i.claim}")`
       : i.claim ? ` (src/data/shop-policy.json: "${i.claim}")` : '';
     return `${i.file}: ${i.rule} "${i.match}" in: ${i.text}${about}`;

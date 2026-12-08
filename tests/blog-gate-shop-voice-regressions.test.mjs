@@ -38,9 +38,10 @@ const rules = (lines) => lines.map(ruleOf);
 test('B01: a price called "tham khảo" is blocked in a later sentence of a shop-voice paragraph, which does not name the shop itself', async () => {
   const blocked = await problems('Minh Phúc bán bàn ghế cafe. Giá bán tại đây chỉ 99.000đ, mức tham khảo.', { models: [] });
   assert.ok(rules(blocked).includes('policy-number'), JSON.stringify(blocked));
-  // The same sentence as trade knowledge, and a market price in shop voice that says whose it is, pass.
+  // "Tham khảo" does not exempt a price in shop voice, even in a sentence about no one; as trade knowledge the same sentence passes.
+  assert.ok(rules(await problems('Minh Phúc bán bàn ghế cafe. Bộ bàn ghế mini giá tham khảo 400.000–900.000 đồng.', { models: [] })).includes('policy-number'));
   assert.deepEqual(await problems('Nhiều nơi bán ghi: Giá bán chỉ 99.000đ, mức tham khảo.', { models: [] }), []);
-  assert.deepEqual(await problems('Minh Phúc bán bàn ghế cafe. Bộ bàn ghế mini giá tham khảo 400.000–900.000 đồng.', { models: [] }), []);
+  assert.deepEqual(await problems('Bộ bàn ghế mini giá tham khảo 400.000–900.000 đồng.', { models: [] }), []);
 });
 
 test('B02: a fee or a refund called "tham khảo" is a policy number, not a market price', async () => {

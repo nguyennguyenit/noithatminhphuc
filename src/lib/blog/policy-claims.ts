@@ -60,9 +60,8 @@
 //    block outside stated claims, its words in one sentence, is blocked (`policy-not-offered`).
 // Prices (3 and 4): a sum equal to a catalog price the caller passes is no foreign value when the
 // word "giá" stands in its clause and the sentence has no word of a delivery, an installation, a
-// deposit or a fee. A market reference price passes too: a sum in đồng whose sentence says "tham
-// khảo" or "thị trường", has no delivery, installation or deposit word, and does not name the shop
-// (the caller passes the shop's name): a price the shop gives as its own is a catalog price.
+// deposit or a fee. No other word makes a sum pass: "tham khảo" or "thị trường" next to a price or
+// a fee does not exempt it (a market price belongs in text that does not speak for the shop).
 // Not covered: a policy sentence with no number and no negated claim ("Đổi trả dễ dàng.", "Mọi đơn
 // đều cần đặt cọc."), a negation of what the shop does offer ("Shop không ship toàn quốc."),
 // and a phrase cut between two blocks.
@@ -313,29 +312,10 @@ function isCatalogPrice(read: ReadBlock, j: number, prices: readonly number[]): 
   return !NOT_PRODUCT_WORDS.some((words) => tokens.some((_, i) => words.every((w, k) => sentence[i + k] === sentence[j] && tokens[i + k]?.word === w)));
 }
 
-/** Words that name a sum as a market price, not the shop's (see the header, market reference prices). */
-const REFERENCE_WORDS: readonly string[][] = ['tham khảo', 'thị trường'].map((w) => w.split(' '));
-/** Words of a delivery, an installation or a deposit: a sentence with one gives no reference price. */
-const NOT_REFERENCE_WORDS: readonly string[][] = ['vận chuyển', 'giao', 'ship', 'lắp đặt', 'cọc', 'cước'].map((w) => w.split(' '));
-
-/** The text of the sentence of token `j`, without its end mark. */
-function sentenceText({ tokens, sentence, shown }: ReadBlock, j: number): string {
-  return shown.slice(tokens[sentence.indexOf(sentence[j])].start, tokens[sentence.lastIndexOf(sentence[j])].end);
-}
-
-/** Whether token `j` is a sum in đồng whose sentence names it as a market reference price, is about no delivery, installation or deposit, and does not name the shop (`shop`). */
-function isReferencePrice(read: ReadBlock, j: number, shop?: RegExp): boolean {
-  const { tokens, sentence } = read;
-  const v = tokens[j].value;
-  if (v?.kind !== 'amount' || v.amount.unit !== 'đồng') return false;
-  const inSentence = (words: readonly string[]) => tokens.some((_, i) => words.every((w, k) => sentence[i + k] === sentence[j] && tokens[i + k]?.word === w));
-  return REFERENCE_WORDS.some(inSentence) && !NOT_REFERENCE_WORDS.some(inSentence) && !shop?.test(sentenceText(read, j));
-}
-
-/** In one block of text: what a claim denies written without a negation, and numbers next to a claim's anchor that the data does not write (see the header, 2 and 3); `prices` are the catalog's prices in đồng, `shop` matches the shop's name (a sentence with it gives no market reference price). */
-export function findClaimMentions(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = [], shop?: RegExp): ClaimMention[] {
+/** In one block of text: what a claim denies written without a negation, and numbers next to a claim's anchor that the data does not write (see the header, 2 and 3); `prices` are the catalog's prices in đồng. */
+export function findClaimMentions(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ClaimMention[] {
   const read = readBlock(block, claims);
-  const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices) || isReferencePrice(read, j, shop);
+  const allowed = (j: number) => inData(read.tokens[j].value!, read.data) || isCatalogPrice(read, j, prices);
   const out: ClaimMention[] = [];
   for (const claim of claims) {
     const hit = firstAffirmedDenial(read, claim) ?? firstForeignNumber(read, claim, allowed);
@@ -355,7 +335,7 @@ export function findClaimMentions(block: string, claims: readonly PolicyClaim[],
 export function findBareTerms(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ClaimMention[] {
   const read = readBlock(block, claims);
   const { tokens, stated, clause, sentence, shown } = read;
-  const foreign = (j: number) => tokens[j].value !== undefined && !stated[j] && !inData(tokens[j].value!, read.data) && !isCatalogPrice(read, j, prices) && !isReferencePrice(read, j);
+  const foreign = (j: number) => tokens[j].value !== undefined && !stated[j] && !inData(tokens[j].value!, read.data) && !isCatalogPrice(read, j, prices);
   /** The first foreign number of the clause of token `i`; -1 when it has none. */
   const numberOf = (i: number) => tokens.findIndex((_, j) => clause[j] === clause[i] && foreign(j));
   const out: ClaimMention[] = [];
@@ -377,10 +357,9 @@ export function findBareTerms(block: string, claims: readonly PolicyClaim[], pri
 
 /**
  * Values of a sentence holding a shop service word that neither the claims write nor the catalog
- * prices (see the header, 4): every one, in text order, outside stated claims. `shop` as in
- * findClaimMentions.
+ * prices (see the header, 4): every one, in text order, outside stated claims.
  */
-export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = [], shop?: RegExp): ForeignValue[] {
+export function findForeignServiceValues(block: string, claims: readonly PolicyClaim[], prices: readonly number[] = []): ForeignValue[] {
   const read = readBlock(block, claims);
   const { tokens, stated, sentence, clause, shown } = read;
   const serviceIn = new Map<number, string>();
@@ -398,7 +377,7 @@ export function findForeignServiceValues(block: string, claims: readonly PolicyC
   tokens.forEach((t, j) => {
     const service = serviceIn.get(sentence[j]);
     if (!t.value || stated[j] || service === undefined) return;
-    if (isCatalogPrice(read, j, prices) || isReferencePrice(read, j, shop)) return;
+    if (isCatalogPrice(read, j, prices)) return;
     // The service words of the value's clause.
     const scope = hits.filter((h) => clause[h.at] === clause[j]).map((h) => h.words);
     if (claims.some((c) => claimGives(c, t.value!, scope))) return;

@@ -165,7 +165,7 @@ test('what the shop says it does not have is blocked without a negation, and pas
   assert.ok((await problems('Minh Phúc không chỉ có showroom mà còn có xưởng.')).some((l) => ruleOf(l) === 'policy-claim'));
 });
 
-test('in shop voice a price passes when it is a catalog price of the build or a market reference price', async () => {
+test('in shop voice a price passes only when it is a catalog price of the build; "tham khảo" and "thị trường" exempt nothing', async () => {
   const price = MODELS[0].priceFrom;
   const written = price.toLocaleString('de-DE');
   assert.ok(MODELS.length > 0 && price > 0, 'positive control: the snapshot has priced models');
@@ -181,14 +181,11 @@ test('in shop voice a price passes when it is a catalog price of the build or a 
   }
   // The same real price is blocked when the catalog does not have it.
   assert.ok((await problems(shop(`Giá từ ${written} đồng.`), { models: [] })).some((l) => ruleOf(l) === 'policy-number'));
-  // A market reference price: any sum, as long as the sentence says so and is about no delivery, installation or deposit.
-  for (const sentence of ['Bộ bàn ghế mini giá tham khảo 400.000–900.000 đồng.', 'Giá thị trường của ghế xếp khoảng 250.000đ.']) {
-    await assertShopPasses(sentence, { models: [] });
-  }
-  for (const sentence of ['Phí ship tham khảo 200.000đ.', 'Tiền cọc thị trường 1 triệu.', 'Giá tham khảo, đổi trả 30 ngày.']) {
+  // A market price is trade knowledge: it passes there (assertShopOnly) and is blocked in shop voice, whatever the sentence calls it.
+  for (const sentence of ['Bộ bàn ghế mini giá tham khảo 400.000–900.000 đồng.', 'Giá thị trường của ghế xếp khoảng 250.000đ.', 'Phí ship tham khảo 200.000đ.', 'Tiền cọc thị trường 1 triệu.', 'Giá tham khảo, đổi trả 30 ngày.']) {
     await assertShopOnly(sentence, 'policy-number');
   }
-  // A price the shop gives as its own is no market reference, whatever the sentence calls it.
+  // A price the shop gives as its own is a catalog price or nothing, whatever the sentence calls it.
   assert.ok((await problems('Minh Phúc bán ghế giá tham khảo 99.000đ.', { models: [] })).some((l) => ruleOf(l) === 'policy-number'));
 });
 
