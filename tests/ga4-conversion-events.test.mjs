@@ -369,9 +369,10 @@ test('the route list: every page file of src/pages, every category, policy topic
   const { policyTopics } = await import('../src/lib/shop-policy/shop-policy.ts');
   const pagesDir = join(ROOT, 'src/pages');
   // Pages with no [param] in their file name: /x.astro -> /x/, x/index.astro -> /x/, index.astro -> /.
+  // 404.astro is no route: it answers any unknown path, and an unknown path is never reported.
   const plain = srcFiles(pagesDir)
     .map((path) => relative(pagesDir, path).split(sep).join('/'))
-    .filter((rel) => rel.endsWith('.astro') && !/[[\]]/.test(rel))
+    .filter((rel) => rel.endsWith('.astro') && !/[[\]]/.test(rel) && rel !== '404.astro')
     .map((rel) => rel.replace(/\.astro$/, '').replace(/(^|\/)index$/, ''))
     .map((route) => (route ? `/${route}/` : '/'));
   const fixed = staticSitePaths();
