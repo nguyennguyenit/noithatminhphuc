@@ -183,8 +183,8 @@ const KNOWN_PATHS = [
 const OTHER_PATH = '/(khac)';
 
 /** Runs the head's inline GA4 script as a browser would and returns what it pushed to the dataLayer. */
-function runGa4Head({ href, referrer, paths = KNOWN_PATHS }) {
-  const inline = ga4HeadHtml(GA4_ID, paths).match(/<script>([\s\S]*?)<\/script>/)[1];
+function runGa4Head({ href, referrer, paths = KNOWN_PATHS, dynamic = [] }) {
+  const inline = ga4HeadHtml(GA4_ID, dynamic.length ? { exact: paths, dynamic } : paths).match(/<script>([\s\S]*?)<\/script>/)[1];
   const context = vm.createContext({ URL, URLSearchParams, Date, location: new URL(href), document: { referrer } });
   context.window = context;
   vm.runInContext(inline, context);
@@ -291,6 +291,41 @@ test('page_referrer from another site whose host name holds 7 digits or more (a 
   }
 });
 
+/** The route patterns of src/pages for the pages that depend on data, with the concrete paths that exist in this build. */
+const DYNAMIC_ROUTES = [
+  { pattern: '/san-pham/[category]/[slug]/', paths: ['/san-pham/ghe-cafe/ghe-go-cao-su/', '/san-pham/ban-cafe/ban-go/'] },
+  { pattern: '/blog/[slug]/', paths: ['/blog/bai-co-that/'] },
+];
+/** What the /lien-he/ page (the Worker) knows exactly: the fixed routes only, no product or post. */
+const WORKER_EXACT = KNOWN_PATHS.filter((p) => !DYNAMIC_ROUTES.some((d) => d.paths.includes(p)));
+const refOf = (referrer, dynamic = DYNAMIC_ROUTES) => configuredPage(runGa4Head({ href: `${SITE_ORIGIN}/lien-he/`, referrer, paths: WORKER_EXACT, dynamic })).referrer;
+
+test('page_referrer from this site, a product or blog page that exists: reported as the route pattern of src/pages, never the slug and never /(khac)', () => {
+  for (const [path, want] of [
+    ['/san-pham/ghe-cafe/ghe-go-cao-su/', '/san-pham/[category]/[slug]/'],
+    ['/san-pham/ban-cafe/ban-go/', '/san-pham/[category]/[slug]/'],
+    ['/san-pham/ghe-cafe/ghe-go-cao-su', '/san-pham/[category]/[slug]/'],
+    ['/san-pham/ghe-cafe/ghe-go-cao-su/?utm_source=zalo&phone=0912345678#x', '/san-pham/[category]/[slug]/'],
+    ['/blog/bai-co-that/', '/blog/[slug]/'],
+  ]) {
+    assert.equal(refOf(`${SITE_ORIGIN}${path}`), `${SITE_ORIGIN}${want}`, path);
+  }
+  // The fixed routes keep their own path.
+  assert.equal(refOf(`${SITE_ORIGIN}/blog/`), `${SITE_ORIGIN}/blog/`);
+  assert.equal(refOf(`${SITE_ORIGIN}/san-pham/ghe-cafe/`), `${SITE_ORIGIN}/san-pham/ghe-cafe/`);
+});
+
+test('page_referrer from this site, a product or blog path that is not a page: /(khac)', () => {
+  for (const path of ['/san-pham/ghe-cafe/khong-co/', '/san-pham/khong-co/ghe-go-cao-su/', '/blog/khong-co/', '/blog/khach-0912345678/', '/san-pham/ghe-cafe/0912345678/', '/blog/a@b.com/']) {
+    assert.equal(refOf(`${SITE_ORIGIN}${path}`), `${SITE_ORIGIN}${OTHER_PATH}`, path);
+  }
+});
+
+test('page_location of a product or blog page stays its own path (only the referrer is reported as the pattern)', () => {
+  const page = configuredPage(runGa4Head({ href: `${SITE_ORIGIN}/san-pham/ghe-cafe/ghe-go-cao-su/`, referrer: '', dynamic: DYNAMIC_ROUTES }));
+  assert.equal(page.location, `${SITE_ORIGIN}/san-pham/ghe-cafe/ghe-go-cao-su/`);
+});
+
 test('page_referrer from the site itself: a known route without the query, anything else /(khac)', () => {
   assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog/bai-co-that/?phone=0912345678#x`).referrer, `${SITE_ORIGIN}/blog/bai-co-that/`);
   assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog`).referrer, `${SITE_ORIGIN}/blog/`);
@@ -352,11 +387,11 @@ test('the route list: every page file of src/pages, every category, policy topic
 
 test('wiring: prerendered pages get the route list of the build; the on-demand /lien-he/ page only the fixed routes and no catalog code', () => {
   const layout = read('src/layouts/BaseLayout.astro');
-  assert.match(layout, /resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\) \? await builtSitePaths\(\) : \[\]/);
+  assert.match(layout, /resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\) \? await builtSiteRoutes\(\) : \{ exact: \[\], dynamic: \[\] \}/);
   assert.match(layout, /<BaseDocument \{\.\.\.Astro\.props\} ga4Paths=\{ga4Paths\}>/);
   for (const slot of ['head', 'header', 'footer']) assert.match(layout, new RegExp(`<slot name="${slot}" slot="${slot}" />`), slot);
   const contact = read('src/pages/lien-he.astro');
-  assert.match(contact, /<BaseDocument\s+ga4Paths=\{staticSitePaths\(\)\}/);
+  assert.match(contact, /<BaseDocument\s+ga4Paths=\{workerSiteRoutes\(\)\}/);
   assert.doesNotMatch(contact, /layouts\/BaseLayout|site-paths-build|build-catalog|load-posts/, 'the Worker page must not pull the catalog or the blog');
 });
 
