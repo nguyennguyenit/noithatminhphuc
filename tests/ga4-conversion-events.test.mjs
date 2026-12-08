@@ -280,6 +280,17 @@ test('page_referrer from another site: the host only, never a path, a query, a h
   }
 });
 
+test('page_referrer from another site whose host name holds 7 digits or more (a phone number): sent as (khac), same rule as utm_*', () => {
+  for (const host of ['0912345678.example.org', '0912-345-678.example.org', 'shop.84912345678.vn', 'a1b2c3d4e5f6g7.example.com']) {
+    const layer = runGa4Head({ href: `${SITE_ORIGIN}/`, referrer: `https://${host}/x?y=1` });
+    assert.equal(configuredPage(layer).referrer, '(khac)', host);
+    assert.ok(!JSON.stringify(layer).includes(host), `${host} never reaches the dataLayer`);
+  }
+  for (const [host, want] of [['a123456.example.org', 'https://a123456.example.org/'], ['www.google.com', 'https://www.google.com/'], ['zalo.me', 'https://zalo.me/']]) {
+    assert.equal(pageAt('/', `https://${host}/x`).referrer, want, `${host}: 6 digits or fewer keeps the host`);
+  }
+});
+
 test('page_referrer from the site itself: a known route without the query, anything else /(khac)', () => {
   assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog/bai-co-that/?phone=0912345678#x`).referrer, `${SITE_ORIGIN}/blog/bai-co-that/`);
   assert.equal(pageAt('/lien-he/', `${SITE_ORIGIN}/blog`).referrer, `${SITE_ORIGIN}/blog/`);
