@@ -18,8 +18,8 @@ export const POS_IMAGE_PREFIX = 'https://content.pancake.vn/';
 
 /** Characters that end a candidate in an HTML `srcset` (comma, ASCII whitespace) or are controls. */
 const SRCSET_BREAKING = /[\u0000-\u0020\u007f,]/;
-/** Path characters kept as they are in a URL path and harmless in `srcset` (RFC 3986 unreserved + sub-delims without , ( ) ' plus `%`). */
-const SAFE_PATH_SEGMENT = /^[A-Za-z0-9._~%!$&*+;=:@-]+$/;
+/** Path characters kept as they are in a URL path and harmless in `srcset` (RFC 3986 unreserved + sub-delims without , ( ) ' & ; plus `%`). */
+const SAFE_PATH_SEGMENT = /^[A-Za-z0-9._~%!$*+=:@-]+$/;
 /** Origin of POS photos: the only image host the CSP allows. */
 const POS_IMAGE_ORIGIN = new URL(POS_IMAGE_PREFIX).origin;
 
