@@ -64,7 +64,7 @@ PUBLIC_GA4_ID=G-XXXXXXXXXX
 
 ### 3. Events
 
-The tag (`src/lib/analytics/ga4-tag.ts`) sends the default page views, with `page_location` and `page_referrer` set from a cleaned URL (origin and path, plus `utm_*` values that look like plain words; any other query parameter and the fragment are dropped), so a link that carries a phone number or an email in its query never reaches GA4. The site adds five events (`src/lib/analytics/conversion-events.ts`); each carries only the parameter below, with one of the fixed values listed there, never what a visitor typed (name, phone, email, message, quantity, product):
+The tag (`src/lib/analytics/ga4-tag.ts`) sends the default page views, with `page_location` and `page_referrer` set from an allowlist, not a filter: `page_location` is the origin plus the path only when it is a route of the site (`src/lib/analytics/site-paths.ts`: fixed pages, categories, policy pages, every product and published post of the build; any other path is sent as `/(khac)`), plus `utm_source`, `utm_medium` and `utm_campaign` only when the value matches `^[a-z0-9_-]{1,40}$` and holds fewer than 7 digits (a campaign code, never a phone number; every other query parameter, `utm_term`, `utm_content` and the fragment are dropped); `page_referrer` is only the host of another site (`https://host/`), or a route of this site without a query. So a link that carries a phone number or an email in its path or query never reaches GA4. The on-demand `/lien-he/` page knows only the fixed routes, so a product or post as its referrer is sent as `/(khac)`. The site adds five events (`src/lib/analytics/conversion-events.ts`); each carries only the parameter below, with one of the fixed values listed there, never what a visitor typed (name, phone, email, message, quantity, product):
 
 | Event | When | Parameter |
 | :-- | :-- | :-- |
@@ -85,7 +85,7 @@ When `FORMSPREE_ENDPOINT` is on `https://formspree.io`, the quote forms post wit
 ### Notes
 - Analytics only loads when `PUBLIC_GA4_ID` is set: with it unset or blank no script is injected and no request goes to Google (`tests/ga4-conversion-events.test.mjs`).
 - A value that is not a Measurement ID (`G-` then letters and digits) fails the build.
-- Page URLs carry no form data (both quote forms use `POST`), so `page_location` holds none.
+- Page URLs carry no form data (both quote forms use `POST`), and `page_location` / `page_referrer` are allowlisted besides (see above).
 
 ## Cloudflare Workers Deployment
 

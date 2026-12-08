@@ -63,9 +63,9 @@ test('without an ID the head gets no script at all; with one, gtag.js and the co
   assert.throws(() => ga4HeadHtml('G-x"y'), /PUBLIC_GA4_ID/);
 });
 
-test('BaseLayout renders the GA4 head only from ga4HeadHtml(PUBLIC_GA4_ID), and no other source loads Google', () => {
-  const layout = read('src/layouts/BaseLayout.astro');
-  assert.match(layout, /resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\)/);
+test('the document renders the GA4 head only from ga4HeadHtml(PUBLIC_GA4_ID), and no other source loads Google', () => {
+  const layout = read('src/layouts/BaseDocument.astro');
+  assert.match(layout, /ga4HeadHtml\(resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\), ga4Paths\)/);
   assert.match(layout, /\{ga4Head && <Fragment set:html=\{ga4Head\} \/>\}/);
   // gtag.js, the dataLayer and direct gtag() calls live only in the two analytics modules.
   const allowed = ['src/lib/analytics/ga4-tag.ts', 'src/lib/analytics/conversion-events.ts', 'src/lib/http/security-headers.ts'];
@@ -322,11 +322,14 @@ test('the route list: every page file of src/pages, every category, policy topic
   assert.ok(!all.some((p) => /[\s?#@%]/.test(p)), 'no route holds a character a visitor could use to carry data');
 });
 
-test('wiring: BaseLayout gives the head the route list; the on-demand /lien-he/ page gets only the fixed routes', () => {
+test('wiring: prerendered pages get the route list of the build; the on-demand /lien-he/ page only the fixed routes and no catalog code', () => {
   const layout = read('src/layouts/BaseLayout.astro');
-  assert.match(layout, /ga4HeadHtml\(ga4Id, /);
-  assert.match(layout, /site-paths/);
-  assert.match(read('src/pages/lien-he.astro'), /<BaseLayout[^>]*analyticsPaths="fixed"/);
+  assert.match(layout, /resolveGa4Id\(import\.meta\.env\.PUBLIC_GA4_ID\) \? await builtSitePaths\(\) : \[\]/);
+  assert.match(layout, /<BaseDocument \{\.\.\.Astro\.props\} ga4Paths=\{ga4Paths\}>/);
+  for (const slot of ['head', 'header', 'footer']) assert.match(layout, new RegExp(`<slot name="${slot}" slot="${slot}" />`), slot);
+  const contact = read('src/pages/lien-he.astro');
+  assert.match(contact, /<BaseDocument\s+ga4Paths=\{staticSitePaths\(\)\}/);
+  assert.doesNotMatch(contact, /layouts\/BaseLayout|site-paths-build|build-catalog|load-posts/, 'the Worker page must not pull the catalog or the blog');
 });
 
 // --- the quote form while the lead endpoint answers ---

@@ -4,7 +4,8 @@
 // uses the build variable, so production sets both (src/lib/lead-endpoint.ts).
 export const prerender = false;
 
-import BaseLayout from '@layouts/BaseLayout.astro';
+import BaseDocument from '@layouts/BaseDocument.astro';
+import { staticSitePaths } from '@lib/analytics/site-paths';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
@@ -29,7 +30,8 @@ const steps = [
 ];
 ---
 
-<BaseLayout
+<BaseDocument
+  ga4Paths={staticSitePaths()}
   title="Liên hệ & nhận báo giá"
   description={`Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo ${contact.hotline}.`}
 >
@@ -146,7 +148,7 @@ const steps = [
   </section>
 
   <Footer slot="footer" />
-</BaseLayout>
+</BaseDocument>
 
 <script>
   // UX convenience only, not server-side validation: native `required` accepts
