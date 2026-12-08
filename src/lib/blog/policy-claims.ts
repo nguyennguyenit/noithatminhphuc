@@ -506,14 +506,19 @@ function firstWidenedLimit(read: ReadBlock, claim: PolicyClaim): [number, number
     const n = words.length;
     for (let i = 0; i + n <= tokens.length; i++) {
       if (!words.every((w, k) => !stated[i + k] && tokens[i + k].word === w && clause[i + k] === clause[i])) continue;
+      // The widening words of the anchor's clause; a negation before the first of them or anywhere up to the anchor denies all ("Không phải mọi đơn đều cần đặt cọc.").
+      const widening: [number, number][] = [];
       for (const universal of UNIVERSALS) {
         for (let u = 0; u + universal.length <= tokens.length; u++) {
-          if (clause[u] !== clause[i] || !universal.every((w, k) => !stated[u + k] && tokens[u + k].word === w)) continue;
-          if (negatedAt(tokens, Math.min(u, i), Math.max(u + universal.length - 1, i + n - 1))) continue;
-          if (QUESTION_MARK.test(shown.slice(tokens[sentence.lastIndexOf(sentence[i])].end))) continue;
-          return [Math.min(u, i), Math.max(u + universal.length - 1, i + n - 1)];
+          if (clause[u] === clause[i] && universal.every((w, k) => !stated[u + k] && tokens[u + k].word === w)) widening.push([u, u + universal.length - 1]);
         }
       }
+      if (widening.length === 0) continue;
+      const first = Math.min(...widening.map(([u]) => u));
+      const last = Math.max(...widening.map(([, u]) => u));
+      if (negatedAt(tokens, Math.min(first, i), Math.max(last, i + n - 1))) continue;
+      if (QUESTION_MARK.test(shown.slice(tokens[sentence.lastIndexOf(sentence[i])].end))) continue;
+      return [Math.min(first, i), Math.max(last, i + n - 1)];
     }
   }
   return undefined;

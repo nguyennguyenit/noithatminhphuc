@@ -60,7 +60,7 @@ test('B03: a shop-voice sentence with no number that contradicts a claim of the 
     // The same words as trade knowledge, and the claim in its own or in a consistent wording, pass.
     assert.deepEqual(await problems(`Nhiều nơi bán ghi: ${sentence}`), [], `trade knowledge: ${sentence}`);
   }
-  for (const sentence of ['Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.', 'Đơn nhỏ không cần đặt cọc.', 'Đơn nhỏ không cần đặt cọc, đơn đặt riêng thì có.']) {
+  for (const sentence of ['Chỉ đơn lớn hoặc đơn đặt riêng mới cần đặt cọc.', 'Đơn nhỏ không cần đặt cọc.', 'Đơn nhỏ không cần đặt cọc, đơn đặt riêng thì có.', 'Không phải mọi đơn đều cần đặt cọc.', 'Minh Phúc có cần đặt cọc cho mọi đơn không?']) {
     assert.deepEqual(await problems(`Minh Phúc bán bàn ghế cafe. ${sentence}`), [], sentence);
   }
 });
