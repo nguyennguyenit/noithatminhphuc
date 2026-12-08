@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+import { blogFrontmatter } from './src/lib/analytics/blog-frontmatter-plugin.ts';
 import cloudflare from '@astrojs/cloudflare';
 import { resolveSiteUrl } from './src/lib/seo/site-url.ts';
 import { contentLastmod } from './src/lib/seo/sitemap-lastmod.ts';
@@ -62,6 +63,6 @@ export default defineConfig({
     }),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [tailwindcss(), blogFrontmatter()],
   },
 });

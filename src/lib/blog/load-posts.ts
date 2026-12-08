@@ -32,3 +32,17 @@ export async function getPublishedPosts(): Promise<PublishedPost<BlogEntry>[]> {
   const onDisk = entries.filter((entry) => entry.filePath && existsSync(path.join(process.cwd(), entry.filePath)));
   return selectPublishedPosts(onDisk, { models, matcher });
 }
+
+let publishedSlugs: Promise<string[]> | null = null;
+
+/**
+ * The slug of every published post, for the route list the GA4 head reports (analytics/site-paths.ts).
+ * Every page asks for it, so a build reads the posts once; the dev server (not memoized, like
+ * getPublishedPosts) reads them each time.
+ */
+export function getPublishedSlugs(): Promise<string[]> {
+  const read = async () => (await getPublishedPosts()).map(({ entry }) => entry.data.slug);
+  if (!import.meta.env.PROD) return read();
+  publishedSlugs ??= read();
+  return publishedSlugs;
+}

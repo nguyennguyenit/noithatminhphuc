@@ -1,5 +1,5 @@
 // `lastmod` of a sitemap URL: the date the page itself says its content last changed, read from the
-// built HTML in astro.config.mjs. Only an article states one (src/layouts/BaseLayout.astro writes
+// built HTML in astro.config.mjs. Only an article states one (src/layouts/BaseDocument.astro writes
 // article:modified_time from a blog post's `updatedAt` and article:published_time from its
 // `publishedAt`); every other page has no dated content change, so it gets no lastmod rather than
 // the build date, which would claim a change on every rebuild.
