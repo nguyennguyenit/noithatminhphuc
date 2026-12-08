@@ -4,7 +4,8 @@
 // uses the build variable, so production sets both (src/lib/lead-endpoint.ts).
 export const prerender = false;
 
-import BaseLayout from '@layouts/BaseLayout.astro';
+import BaseDocument from '@layouts/BaseDocument.astro';
+import { workerSiteRoutes } from '@lib/analytics/site-paths-worker';
 import Header from '@components/layout/Header.astro';
 import Footer from '@components/layout/Footer.astro';
 import Breadcrumb from '@components/common/Breadcrumb.astro';
@@ -29,7 +30,8 @@ const steps = [
 ];
 ---
 
-<BaseLayout
+<BaseDocument
+  ga4Paths={workerSiteRoutes()}
   title="Liên hệ & nhận báo giá"
   description={`Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo ${contact.hotline}.`}
 >
@@ -105,6 +107,7 @@ const steps = [
             <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline min-h-14">Nhắn Zalo</a>
           </div>
         </fieldset>
+        <p class="text-base font-semibold text-ink" role="status" hidden data-lead-sent>Đã nhận yêu cầu báo giá. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.</p>
       </form>
 
       <aside class="flex flex-col gap-5 rounded-xl bg-sand p-7 md:p-9">
@@ -145,7 +148,7 @@ const steps = [
   </section>
 
   <Footer slot="footer" />
-</BaseLayout>
+</BaseDocument>
 
 <script>
   // UX convenience only, not server-side validation: native `required` accepts

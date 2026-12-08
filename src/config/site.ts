@@ -1,4 +1,4 @@
-// Store facts and secondary links shown across the site, kept in one place so they are easy
+// Store facts shown across the site, kept in one place so they are easy
 // to correct. A fact the shop has not confirmed yet stays here with `confirmed: false` and is
 // not rendered (no "[cần xác nhận]" label, no unbacked claim on the live site; once rendered,
 // the text is a new line of the visible-copy ledger, tests/copy-ledger.txt, shown in the PR's
@@ -94,14 +94,6 @@ export const workshops: readonly Workshop[] = [
 export function workshopAddress(workshop: Workshop): string {
   return `${workshop.streetAddress}, ${workshop.addressLocality}, ${workshop.addressRegion}`;
 }
-
-/** Secondary links in the top utility bar and the mobile menu. */
-export const secondaryLinks = [
-  { label: 'Theo kiểu quán', href: '/theo-kieu-quan/' },
-  { label: 'Công trình', href: '/cong-trinh/' },
-  { label: 'Blog', href: '/blog/' },
-  { label: 'Liên hệ', href: '/lien-he/' },
-] as const;
 
 /** Areas offered in the quote forms. The select starts on an empty "Chọn khu vực" placeholder
  *  and is required, so no area is ever sent that the customer did not pick. */

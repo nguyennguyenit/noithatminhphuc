@@ -1,0 +1,138 @@
+---
+// Fonts, self-hosted (served from /_astro with the site's CSS, no third-party request before the
+// first paint): Be Vietnam Pro for text, Playfair Display for headings. Each file declares the
+// latin, latin-ext and vietnamese subsets by unicode-range, so a page downloads only what it uses.
+import '@fontsource/be-vietnam-pro/400.css';
+import '@fontsource/be-vietnam-pro/500.css';
+import '@fontsource/be-vietnam-pro/600.css';
+import '@fontsource/be-vietnam-pro/700.css';
+import '@fontsource/playfair-display/500.css';
+import '@fontsource/playfair-display/600.css';
+import '@fontsource/playfair-display/500-italic.css';
+import '@/styles/global.css';
+import QuoteDialog from '@components/quote/QuoteDialog.astro';
+import { canonicalUrl } from '@lib/seo/site-url';
+import { copyText, templateOf, type Copy } from '@lib/copy-text';
+import { ga4HeadHtml, resolveGa4Id } from '@lib/analytics/ga4-tag';
+import type { SiteRoutes } from '@lib/analytics/site-paths';
+import { POS_IMAGE_ORIGIN } from '@lib/catalog/pos-image';
+
+interface Props {
+  /** Copy with a catalog value (a model title, a count, a price) is built with copyText()
+   *  (src/lib/copy-text.ts): each tag that shows it carries its template, data-copy-template, for the
+   *  visible-copy ledger (tests/copy-ledger.txt). */
+  title: Copy;
+  description?: Copy;
+  /** Absolute or site-relative image for link previews. */
+  image?: string;
+  /** Keep placeholder pages (the blog before its first post, a category with no model yet) out of
+   *  search results; their links are still followed (`noindex,follow`). */
+  noindex?: boolean;
+  /** Open Graph type: `article` on a blog post (with its dates), `website` elsewhere. */
+  ogType?: 'website' | 'article';
+  /** ISO dates of an article, shown as article:published_time / article:modified_time. */
+  publishedTime?: string;
+  modifiedTime?: string;
+  /** The largest paint of the page is a POS product photo (home hero, product photo): open the
+   *  connection to the POS image host while the HTML is still parsing. */
+  preconnectPosImages?: boolean;
+  /** The routes of the site the GA4 head may report (src/lib/analytics/site-paths.ts). Prerendered pages
+   *  get them from BaseLayout (every route of the build); the on-demand /lien-he/ page passes the
+   *  fixed ones, so the Worker does not carry the catalog. */
+  ga4Paths: SiteRoutes;
+}
+
+const {
+  title,
+  description = 'Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.',
+  image = '/images/logo.png',
+  noindex = false,
+  ogType = 'website',
+  publishedTime,
+  modifiedTime,
+  preconnectPosImages = false,
+  ga4Paths,
+} = Astro.props;
+
+const siteTitle = 'Nội Thất Minh Phúc';
+const heading = String(title).trim();
+// The brand is the whole title, or already the suffix: do not append it a second time.
+const fullTitle = heading === siteTitle || heading.endsWith(` | ${siteTitle}`) ? title : copyText`${title} | ${siteTitle}`;
+const titleText = String(fullTitle);
+const titleTemplate = templateOf(fullTitle);
+const descriptionText = String(description);
+const descriptionTemplate = templateOf(description);
+const site = String(Astro.site);
+const canonical = canonicalUrl(site, Astro.url.pathname);
+const imageUrl = new URL(image, site).href;
+
+// Google Analytics 4: nothing in the head unless PUBLIC_GA4_ID is a Measurement ID (src/lib/analytics/ga4-tag.ts).
+const ga4Head = ga4HeadHtml(resolveGa4Id(import.meta.env.PUBLIC_GA4_ID), ga4Paths);
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Primary Meta Tags -->
+    <title data-copy-template={titleTemplate}>{titleText}</title>
+    <meta name="title" content={titleText} data-copy-template={titleTemplate} />
+    <meta name="description" content={descriptionText} data-copy-template={descriptionTemplate} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/images/logo.png" />
+    <link rel="apple-touch-icon" href="/images/logo.png" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content={ogType} />
+    {ogType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
+    {ogType === 'article' && modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={titleText} data-copy-template={titleTemplate} />
+    <meta property="og:description" content={descriptionText} data-copy-template={descriptionTemplate} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:locale" content="vi_VN" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content={canonical} />
+    <meta property="twitter:title" content={titleText} data-copy-template={titleTemplate} />
+    <meta property="twitter:description" content={descriptionText} data-copy-template={descriptionTemplate} />
+    <meta property="twitter:image" content={imageUrl} />
+
+    {preconnectPosImages && (
+      <>
+        <link rel="preconnect" href={POS_IMAGE_ORIGIN} />
+        <link rel="dns-prefetch" href={POS_IMAGE_ORIGIN} />
+      </>
+    )}
+
+    <!-- Slot for additional head content (JSON-LD) -->
+    <slot name="head" />
+
+    {ga4Head && <Fragment set:html={ga4Head} />}
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <slot name="header" />
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <slot name="footer" />
+    <QuoteDialog />
+  </body>
+</html>
+
+<script>
+  // GA4 events for call / Zalo clicks and the quote forms (no-op without the GA4 tag), and the quote
+  // forms sent with fetch so a lead counts only once Formspree stored it.
+  import { initConversionTracking } from '@lib/analytics/conversion-tracking-client';
+
+  initConversionTracking(document);
+</script>

@@ -7,7 +7,6 @@
 2
 3
 Blog
-Blog→
 Bàn cafe
 Bàn cafe cho quán cafe, trà sữa, quán vỉa hè: [catalog] mẫu, giá từ [catalog]. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.
 Bàn cafe giá rẻ, đẹp cho quán
@@ -51,7 +50,6 @@ Chụp mặt bằng quán, gửi kèm số chỗ ngồi dự kiến. Chúng tôi
 Câu hỏi thường gặp
 Công trình
 Công trình đang được cập nhật
-Công trình→
 Cùng danh mục
 Cất nệm ngồi khi mưa lớn để nệm bền hơn.
 Danh mục
@@ -121,16 +119,19 @@ Khác
 Khách trẻ, đi theo nhóm, hay chụp ảnh check-in. Ưu tiên ghế màu tươi, nhẹ, bàn tròn nhỏ xếp được nhiều chỗ.
 Không có showroom.
 Không gian rộng, có nắng mưa, khách ngồi thư giãn. Ưu tiên ghế thoáng, gọn, dễ cất khi trời mưa.
+Không tìm thấy trang này
 Kinh nghiệm chọn ghế, chọn bàn và tính số lượng theo mặt bằng, viết cho chủ quán cafe, trà sữa, quán vỉa hè.
 Kiểu quán 01
 Kiểu quán 02
 Kiểu quán 03
 Kiểu quán 04
 Liên hệ
+Liên hệ nhận báo giá
 Liên hệ→
 Làm cho quán, chịu được quán đông
 Lưới ghế
 Lọc nhanh:
+Lỗi 404
 Lựa chọn và giá
 Minh Phúc
 Muốn xem ảnh quán thực tế đã dùng mẫu bạn quan tâm? Nhắn Zalo 0799 169 486, chúng tôi gửi ngay.
@@ -186,6 +187,7 @@ Tư vấn 8h–21h.
 Tất cả
 Tỉnh khác
 Vì sao chủ quán chọn Minh Phúc
+Về trang chủ
 Xe quầy cafe
 Xe quầy cafe cho quán cafe, trà sữa, quán vỉa hè: [catalog] mẫu, giá từ [catalog]. Bấm “Nhận báo giá” trên mẫu bạn thích để nhận giá theo số lượng.
 Xe quầy cafe giá rẻ, đẹp cho quán
@@ -280,6 +282,8 @@ jsonld: BreadcrumbList.itemListElement[].name: Blog
 jsonld: BreadcrumbList.itemListElement[].name: Bàn cafe
 jsonld: BreadcrumbList.itemListElement[].name: Bàn ghế cafe
 jsonld: BreadcrumbList.itemListElement[].name: Bộ sưu tập
+jsonld: BreadcrumbList.itemListElement[].name: Chính sách bảo hành
+jsonld: BreadcrumbList.itemListElement[].name: Chính sách giao hàng
 jsonld: BreadcrumbList.itemListElement[].name: Công trình
 jsonld: BreadcrumbList.itemListElement[].name: Ghế cafe
 jsonld: BreadcrumbList.itemListElement[].name: Ghế xếp cafe
@@ -330,6 +334,7 @@ meta description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán tr�
 meta description: Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo 0799 169 486.
 meta description: Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc.
 meta description: Phụ kiện giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
+meta description: Trang bạn tìm không có trên Nội Thất Minh Phúc. Xem các mẫu bàn ghế cafe, liên hệ nhận báo giá hoặc về trang chủ.
 meta description: Xe quầy cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 meta description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 meta description: [catalog] (Ghế cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
@@ -344,6 +349,7 @@ meta title: Chính sách giao hàng | Nội Thất Minh Phúc
 meta title: Công trình | Nội Thất Minh Phúc
 meta title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 meta title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
+meta title: Không tìm thấy trang | Nội Thất Minh Phúc
 meta title: Liên hệ & nhận báo giá | Nội Thất Minh Phúc
 meta title: Phụ kiện giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 meta title: Theo kiểu quán | Nội Thất Minh Phúc
@@ -364,6 +370,7 @@ og:description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán trà 
 og:description: Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo 0799 169 486.
 og:description: Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc.
 og:description: Phụ kiện giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
+og:description: Trang bạn tìm không có trên Nội Thất Minh Phúc. Xem các mẫu bàn ghế cafe, liên hệ nhận báo giá hoặc về trang chủ.
 og:description: Xe quầy cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 og:description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 og:description: [catalog] (Ghế cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
@@ -379,6 +386,7 @@ og:title: Chính sách giao hàng | Nội Thất Minh Phúc
 og:title: Công trình | Nội Thất Minh Phúc
 og:title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 og:title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
+og:title: Không tìm thấy trang | Nội Thất Minh Phúc
 og:title: Liên hệ & nhận báo giá | Nội Thất Minh Phúc
 og:title: Phụ kiện giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 og:title: Theo kiểu quán | Nội Thất Minh Phúc
@@ -391,6 +399,8 @@ placeholder: Mẫu quan tâm, kiểu quán (vỉa hè, trà sữa, mini…), di�
 placeholder: Nguyễn Văn A
 placeholder: Ví dụ: 20
 placeholder: Ví dụ: 30 ghế nhựa, 8 bàn tròn
+script: #quote-dialog
+script: POST
 script: Tư vấn chọn mẫu cho quán
 script: Vui lòng nhập thông tin, không chỉ khoảng trắng
 script: [data-filter-all]
@@ -399,6 +409,7 @@ script: [data-filter-reset]
 script: [data-gallery-main]
 script: [data-gallery-thumb]
 script: [data-gallery]
+script: [data-lead-sent]
 script: [data-product-count]
 script: [data-product-item]
 script: [data-project-filter]
@@ -408,26 +419,51 @@ script: [data-quote-open]
 script: [data-quote-product-input]
 script: [data-quote-product-label]
 script: [data-sort]
+script: a[href]
+script: action
+script: application/json
 script: aria-expanded
 script: aria-pressed
+script: button[type="submit"]
 script: change
 script: click
+script: click_call
+script: click_zalo
 script: close-icon
 script: contact-form
 script: empty-state
+script: event
 script: false
+script: focusin
+script: footer
 script: form
+script: function
+script: generate_lead
+script: header
 script: hidden
+script: href
+script: https:
+script: https://formspree.io
 script: input
+script: main
 script: menu-icon
 script: mobile-menu
 script: mobile-menu-toggle
 script: newest
+script: object
 script: price-asc
 script: price-desc
 script: product-grid
 script: quote-dialog
+script: quote-form
+script: quote_dialog
+script: quote_form_open
+script: quote_submit
+script: string
+script: submit
+script: tel:
 script: true
+script: zalo.me
 title: Blog | Nội Thất Minh Phúc
 title: Bàn cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 title: Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
@@ -437,6 +473,7 @@ title: Chính sách giao hàng | Nội Thất Minh Phúc
 title: Công trình | Nội Thất Minh Phúc
 title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
+title: Không tìm thấy trang | Nội Thất Minh Phúc
 title: Liên hệ & nhận báo giá | Nội Thất Minh Phúc
 title: Phụ kiện giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 title: Theo kiểu quán | Nội Thất Minh Phúc
@@ -456,6 +493,7 @@ twitter:description: Gợi ý chọn bàn ghế cho quán cafe vỉa hè, quán 
 twitter:description: Nhận báo giá bàn ghế quán cafe từ Nội Thất Minh Phúc. Hotline/Zalo 0799 169 486.
 twitter:description: Những quán cafe, trà sữa, quán vỉa hè đã setup bàn ghế cùng Nội Thất Minh Phúc.
 twitter:description: Phụ kiện giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
+twitter:description: Trang bạn tìm không có trên Nội Thất Minh Phúc. Xem các mẫu bàn ghế cafe, liên hệ nhận báo giá hoặc về trang chủ.
 twitter:description: Xe quầy cafe giá rẻ, đẹp cho quán: [catalog] mẫu, giá từ [catalog]. Xem mẫu và nhận báo giá qua hotline, Zalo 0799 169 486.
 twitter:description: [catalog] (Bàn cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
 twitter:description: [catalog] (Ghế cafe) giá từ [catalog] tại Nội Thất Minh Phúc. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.
@@ -470,14 +508,17 @@ twitter:title: Chính sách giao hàng | Nội Thất Minh Phúc
 twitter:title: Công trình | Nội Thất Minh Phúc
 twitter:title: Ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: Ghế xếp cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
+twitter:title: Không tìm thấy trang | Nội Thất Minh Phúc
 twitter:title: Liên hệ & nhận báo giá | Nội Thất Minh Phúc
 twitter:title: Phụ kiện giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: Theo kiểu quán | Nội Thất Minh Phúc
 twitter:title: Xe quầy cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc
 twitter:title: [catalog] | Nội Thất Minh Phúc
 © [năm build] Nội Thất Minh Phúc
+Đã nhận yêu cầu báo giá. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.
 Đơn giá theo mẫu và số lượng bạn cần, thời gian có hàng.
 Đường 1A, Vĩnh Lộc B, Bình Chánh, Hồ Chí Minh
+Đường dẫn có thể đã đổi hoặc trang không còn. Bạn có thể xem các mẫu bàn ghế cafe, liên hệ để nhận báo giá hoặc về trang chủ.
 Đường liên thôn, Phượng Dực, Phú Xuyên, Hà Nội
 Được kiểm hàng rồi mới nhận.
 Đổi mới trong 7 ngày.
