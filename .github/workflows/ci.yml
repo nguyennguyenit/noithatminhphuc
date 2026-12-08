@@ -201,6 +201,9 @@ jobs:
       - name: prove
         if: steps.scope.outputs.code == 'true'
         env:
+          # Drives run on the production build served by `wrangler dev`, not `astro dev`:
+          # no per-page compile while crawling, and _headers/_redirects as deployed.
+          VERIFY_SERVE: build
           VERIFY_STATE_DIR: ${{ runner.temp }}/verify-state
           VERIFY_EVIDENCE_DIR: ${{ runner.temp }}/verify-evidence
         run: node "$VERIFY_SKILL_DIR/bin/verify.mjs" prove
