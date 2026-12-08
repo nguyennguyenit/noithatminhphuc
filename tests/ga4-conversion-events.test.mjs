@@ -249,6 +249,23 @@ test('utm_* never carries a phone number, with or without separators', () => {
   assert.equal(pageAt('/?utm_campaign=tet-2027-01').location, `${SITE_ORIGIN}/?utm_campaign=tet-2027-01`);
 });
 
+test('utm_* digit threshold (Trà, 7 digits and up): exactly 6 digits is kept, exactly 7 digits is dropped', () => {
+  for (const value of ['ma123456', 'tet-2027-01', '123456', 'a1-b2-c3-d4_e5_f6']) {
+    assert.equal(value.replace(/\D/g, '').length, 6, `${value} has 6 digits`);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      assert.equal(pageAt(`/?${key}=${value}`).location, `${SITE_ORIGIN}/?${key}=${value}`, `kept: ${key}=${value}`);
+    }
+  }
+  for (const value of ['ma1234567', '1234567', 'a1-b2-c3-d4_e5_f6_7']) {
+    assert.equal(value.replace(/\D/g, '').length, 7, `${value} has exactly 7 digits`);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      const layer = runGa4Head({ href: `${SITE_ORIGIN}/?${key}=${value}`, referrer: `https://ext.com/x?${key}=${value}` });
+      assert.equal(configuredPage(layer).location, `${SITE_ORIGIN}/`, `dropped: ${key}=${value}`);
+      assert.equal(configuredPage(layer).referrer, 'https://ext.com/', 'referrer keeps only the host');
+    }
+  }
+});
+
 test('page_referrer from another site: the host only, never a path, a query, a hash, a port or credentials', () => {
   for (const [referrer, want] of [
     ['https://ext.com/path/0912345678?email=a@b.com#f', 'https://ext.com/'],
