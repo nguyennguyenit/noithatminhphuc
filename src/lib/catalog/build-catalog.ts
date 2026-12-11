@@ -13,6 +13,7 @@ import { groupCatalog, isOnSale } from './group.ts';
 import { checkCatalog } from './guard.ts';
 import { resolveSoftBaseline } from './live-baseline.ts';
 import { buildSnapshot, parseSnapshot, serializeSnapshot } from './snapshot.ts';
+import { withStudioImages } from './studio-images.ts';
 import { loadCatalog } from './source.ts';
 import { CATEGORY_ORDER } from './taxonomy.ts';
 import type { CategorySlug, PublicModel } from './types.ts';
@@ -64,6 +65,9 @@ export async function buildCatalog(env: Record<string, string | undefined>): Pro
     variationCount: catalog.variations.filter(isOnSale).length,
     models: grouped.models,
   });
-  const byCategory = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, grouped.models.filter((m) => m.category === c)])) as Record<CategorySlug, PublicModel[]>;
-  return { models: grouped.models, byCategory, publicCatalogText, buildInfo };
+  // Pages show the studio photo of a model when it has one (studio-images.ts); the guard above
+  // checked the POS photos.
+  const models = grouped.models.map(withStudioImages);
+  const byCategory = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, models.filter((m) => m.category === c)])) as Record<CategorySlug, PublicModel[]>;
+  return { models, byCategory, publicCatalogText, buildInfo };
 }

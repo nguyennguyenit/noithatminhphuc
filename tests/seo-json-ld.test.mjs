@@ -29,6 +29,9 @@ test('Product has exactly the allowed keys and one Offer priced as a number', ()
   assert.equal(p.name, 'Ghế Camping');
   assert.equal(p.url, `${SITE}/san-pham/ghe-cafe/ghe-camping/`);
   assert.deepEqual(p.image, model.images);
+  // A studio photo is a site path; schema.org gets it as an absolute URL.
+  const studio = JSON.parse(jsonLd(productJsonLd({ ...model, images: ['/images/products/ghe-camping-1.webp'] }, { site: SITE, categoryName: 'Ghế cafe' })));
+  assert.deepEqual(studio.image, [`${SITE}/images/products/ghe-camping-1.webp`]);
   assert.deepEqual(Object.keys(p.offers).sort(), ['@type', 'itemCondition', 'price', 'priceCurrency', 'url']);
   assert.equal(p.offers['@type'], 'Offer');
   assert.equal(p.offers.price, 155000);

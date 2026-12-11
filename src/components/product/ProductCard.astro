@@ -1,11 +1,11 @@
 ---
-// Product card: first POS image, model title, "Từ X đ" price and a "Nhận báo giá" button
+// Product card: first product photo (studio or POS), model title, "Từ X đ" price and a "Nhận báo giá" button
 // that opens the shared quote dialog for this model.
 import { productPath } from '@lib/catalog/public-urls';
 import type { PublicModel } from '@lib/catalog/types';
 import { formatPriceFrom } from '@lib/utils';
 import { catalog, copyAttribute } from '@lib/copy-text';
-import { posImageSrcset } from '@lib/catalog/pos-image';
+import { productImageSrcset } from '@lib/catalog/studio-images';
 
 interface Props {
   model: PublicModel;
@@ -20,7 +20,7 @@ const { model } = Astro.props;
       {model.images[0] ? (
         <img
           src={model.images[0]}
-          srcset={posImageSrcset(model.images[0])}
+          srcset={productImageSrcset(model.images[0])}
           sizes="(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw"
           {...copyAttribute('alt', catalog(model.title))}
           class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"

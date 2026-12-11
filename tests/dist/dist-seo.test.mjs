@@ -9,6 +9,7 @@ import { parsePost } from '../helpers/blog-fixtures.mjs';
 import { parse } from 'node-html-parser';
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
+import { studioImagesFor } from '../../src/lib/catalog/studio-images.ts';
 import { REPO, SITE, assertFreshBuild, builtPages, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, staticFiles } from './dist-helpers.mjs';
 
 assertFreshBuild();
@@ -112,7 +113,11 @@ test('each product page has exactly one Product with one Offer at the displayed 
     assert.equal(p.url, url);
     assert.equal(p.offers.url, url);
     assert.equal(root.querySelector('link[rel="canonical"]').getAttribute('href'), url);
-    assert.ok(Array.isArray(p.image) && p.image.length >= 1 && p.image.every((i) => i.startsWith('https://content.pancake.vn/')), f);
+    // Studio photos (src/lib/catalog/studio-images.ts) as absolute www URLs when the model has them, else POS photos.
+    const studio = studioImagesFor(key.split('/').pop()).map((src) => `${SITE}${src}`);
+    assert.ok(Array.isArray(p.image) && p.image.length >= 1, f);
+    if (studio.length) assert.deepEqual(p.image, studio, f);
+    else assert.ok(p.image.every((i) => i.startsWith('https://content.pancake.vn/')), f);
     const money = p.description.match(/\d{1,3}(\.\d{3})+/g) ?? [];
     for (const m of money) assert.equal(Number(m.replace(/\./g, '')), price, `${f}: description amount ${m}`);
   }

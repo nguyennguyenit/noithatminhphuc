@@ -6,7 +6,7 @@ import { getBuiltCatalog } from '@lib/catalog/build-catalog';
 import { MENU_CATEGORIES } from '@lib/navigation';
 import { formatPrice } from '@lib/utils';
 import { catalog, copyText, templateOf, type Copy } from '@lib/copy-text';
-import { posImageSrcset } from '@lib/catalog/pos-image';
+import { productImageSrcset } from '@lib/catalog/studio-images';
 
 interface Props {
   /** Heading level: h2 on the home page, h1 when the grid is the page itself. */
@@ -45,7 +45,7 @@ const categories = MENU_CATEGORIES.map((cat) => {
             {cat.image ? (
               <img
                 src={cat.image}
-                srcset={posImageSrcset(cat.image)}
+                srcset={productImageSrcset(cat.image)}
                 sizes="(min-width: 1280px) 240px, (min-width: 768px) 33vw, 50vw"
                 alt={cat.name}
                 class="aspect-[3/4] w-full rounded-lg bg-oak object-cover"
