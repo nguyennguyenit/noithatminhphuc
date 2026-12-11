@@ -18,7 +18,8 @@ import { workshops } from '@/config/site';
 import { formatPrice } from '@lib/utils';
 import { catalog, copyAttribute, copyText, templateOf } from '@lib/copy-text';
 import { keywordHeading } from '@lib/seo/titles';
-import { posImageSrcset } from '@lib/catalog/pos-image';
+import { productImageSrcset } from '@lib/catalog/studio-images';
+import { isPosImageUrl } from '@lib/catalog/guard';
 
 const { models, byCategory } = await getBuiltCatalog();
 const hero = models[0];
@@ -34,7 +35,7 @@ const stats = [
 ];
 ---
 
-<BaseLayout title={heading} description={homeDescription} preconnectPosImages={Boolean(hero?.images[0])}>
+<BaseLayout title={heading} description={homeDescription} preconnectPosImages={Boolean(hero?.images[0] && isPosImageUrl(hero.images[0]))}>
   <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(organizationJsonLd(String(Astro.site)))} />
   {workshops.map((workshop) => <script is:inline type="application/ld+json" slot="head" set:html={jsonLd(workshopJsonLd(String(Astro.site), workshop))} />)}
 
@@ -66,7 +67,7 @@ const stats = [
         <img
           src={hero.images[0]}
           {...copyAttribute('alt', catalog(hero.title))}
-          srcset={posImageSrcset(hero.images[0])}
+          srcset={productImageSrcset(hero.images[0])}
           sizes="(min-width: 1280px) 640px, (min-width: 768px) 50vw, calc(100vw - 2rem)"
           class="aspect-[4/5] w-full rounded-t-xl rounded-bl-xl rounded-br-[140px] bg-oak object-cover md:aspect-[5/6] md:rounded-br-[200px]"
           width="600"
