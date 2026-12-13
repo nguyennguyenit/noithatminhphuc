@@ -267,6 +267,15 @@ data-filter-key: ghe-cafe/nhua-duc
 data-filter-key: ghe-cafe/sat-vai-bo
 data-filter-key: phu-kien/luoi-ghe
 data-filter-key: xe-quay-cafe/xe-quay
+data-gallery-thumb: /images/products/ban-la-1.webp
+data-gallery-thumb: /images/products/ban-la-2.webp
+data-gallery-thumb: /images/products/ban-tra-chanh-1.webp
+data-gallery-thumb: /images/products/ban-tra-chanh-2.webp
+data-gallery-thumb: /images/products/ghe-inox-cao-vai-1.webp
+data-gallery-thumb: /images/products/ghe-inox-cao-vai-2.webp
+data-gallery-thumb: /images/products/ghe-kim-cuong-1.webp
+data-gallery-thumb: /images/products/ghe-kim-cuong-2.webp
+data-gallery-thumb: /images/products/ghe-kim-cuong-3.webp
 data-policy: bao-hanh
 data-policy: giao-hang
 data-quote-product: Setup bàn ghế cho quán

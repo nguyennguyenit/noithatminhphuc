@@ -51,7 +51,7 @@ export function productJsonLd(model: PublicModel, { site, categoryName }: { site
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: catalog(model.title),
-    image: model.images,
+    image: model.images.map((src) => new URL(src, site).href),
     description: copyText`${catalog(model.title)} (${categoryName}) giá từ ${catalog(formatPrice(model.priceFrom))} tại ${BRAND_NAME}. Gọi hoặc nhắn Zalo 0799 169 486 để được báo giá.`,
     url,
     offers: {

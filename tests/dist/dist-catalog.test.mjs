@@ -11,6 +11,7 @@ import { locationFor, parseRedirects, redirectFor } from '../helpers/cloudflare-
 import { blogPostSchema } from '../../src/lib/blog/schema.ts';
 import { parse } from 'node-html-parser';
 import { CATEGORIES } from '../../src/lib/catalog/taxonomy.ts';
+import { studioImagesFor } from '../../src/lib/catalog/studio-images.ts';
 import { REPO, assertFreshBuild, builtPages, existsInOutput, htmlPages, jsonLdBlocks, jsonLdNodes, page, pathOfFile, readStatic, readableText, staticFiles } from './dist-helpers.mjs';
 
 // The old outdoor category: never had a model, the shop sells no outdoor furniture; no page now.
@@ -179,7 +180,10 @@ test('images have alt and size; on product pages only the first one loads eagerl
     assert.ok(imgs.length >= 1, slug);
     assert.notEqual(imgs[0].getAttribute('loading'), 'lazy', `${slug}: first image`);
     assert.ok(imgs.slice(1).every((i) => i.getAttribute('loading') === 'lazy'), `${slug}: later images lazy`);
-    assert.ok(imgs[0].getAttribute('src').startsWith('https://content.pancake.vn/'), slug);
+    // A model with studio photos shows the first one (src/lib/catalog/studio-images.ts); the others a POS photo.
+    const src = imgs[0].getAttribute('src');
+    const studio = studioImagesFor(slug)[0];
+    assert.ok(studio ? src === studio : src.startsWith('https://content.pancake.vn/'), `${slug}: ${src}`);
   }
 });
 

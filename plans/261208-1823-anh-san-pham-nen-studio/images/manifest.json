@@ -1,0 +1,372 @@
+{
+ "concept": "Nền studio sand (radial #F7F1E8 → #E9DFD1, khớp --color-sand #EFE6DA), 1200x1200, sản phẩm vừa khung 940 px căn giữa, bóng đổ mềm, webp q84",
+ "models": {
+  "ghe-cnc": {
+   "title": "Ghế CNC",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-cnc-1.webp",
+     "source": "ghe-cnc--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/f3dc4d6795d0e5251483495566bcff8e1d237978.jpg",
+     "method": "Apple Vision"
+    }
+   ]
+  },
+  "ghe-cnc-lo-oval": {
+   "title": "Ghế CNC lỗ oval",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-cnc-lo-oval-1.webp",
+     "source": "ghe-cnc-lo-oval--1",
+     "source_url": "https://content.pancake.vn/2-2607/2026/7/14/e9e1482de253524821a0bff150956ae4c4efada2.png",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "ghe-la": {
+   "title": "Ghế lá",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-la-1.webp",
+     "source": "ghe-la--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "ghe-kim-cuong": {
+   "title": "Ghế kim cương",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-kim-cuong-1.webp",
+     "source": "ghe-kim-cuong--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/1/f5efaab83b45d08462e3d933f830a534d65782bd.jpg",
+     "method": "Apple Vision"
+    },
+    {
+     "file": "studio/ghe-kim-cuong-2.webp",
+     "source": "ghe-kim-cuong--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/8/22/02a68e62c0f301f312b553b03fddfc5a8dbaa645.jpg",
+     "method": "rmbg briaai"
+    },
+    {
+     "file": "studio/ghe-kim-cuong-3.webp",
+     "source": "ghe-kim-cuong--3",
+     "source_url": "https://content.pancake.vn/2-25/2025/8/22/1a36aff2c350a3fac7dd2591cc5f9db4a64293c4.png",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "ghe-3-manh": {
+   "title": "Ghế 3 mảnh",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-3-manh-1.webp",
+     "source": "ghe-3-manh--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg",
+     "method": "Apple Vision",
+     "note": "ảnh gốc trùng hệt ảnh của ghe-ban-luoi-vuong-chu-thap; kiểm tra lại POS"
+    }
+   ]
+  },
+  "ghe-3-manh-ong-vuong": {
+   "title": "Ghế 3 mảnh ống vuông",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-3-manh-ong-vuong-1.webp",
+     "source": "ghe-3-manh-ong-vuong--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/28/e9babf6c0c4bd8acd70114b33dd96b6656e554c8.png",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "ghe-sport": {
+   "title": "Ghế Sport",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-sport-1.webp",
+     "source": "ghe-sport--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/8/22/653d71604cd37db0c97b99e3ff2cf602e7359186.jpg",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa ghế bị cắt dở ở mép phải"
+    }
+   ]
+  },
+  "ghe-inox-cao-luoi": {
+   "title": "Ghế inox cao - lưới",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-inox-cao-luoi-1.webp",
+     "source": "ghe-inox-cao-luoi--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/33521961ffb7e55c0233a6c86f7a145741669aa9.jpg",
+     "method": "Apple Vision"
+    }
+   ]
+  },
+  "ghe-inox-cao-vai": {
+   "title": "Ghế inox cao - vải",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-inox-cao-vai-1.webp",
+     "source": "ghe-inox-cao-vai--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/c061107b096b3fed14807ed722caf07ca11adbcb.jpg",
+     "method": "rmbg briaai"
+    },
+    {
+     "file": "studio/ghe-inox-cao-vai-2.webp",
+     "source": "ghe-inox-cao-vai--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/27/44c2e694c8de6d60d9ed46992e2f3dbd59ef2c2a.png",
+     "method": "Apple Vision"
+    }
+   ]
+  },
+  "ghe-inox-thap-luoi": {
+   "title": "Ghế inox thấp - lưới",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-inox-thap-luoi-1.webp",
+     "source": "ghe-inox-thap-luoi--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/21/47cd22dc80d0062921c678e5a72c0b657c1130d8.png",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa nhãn giá và chồng ghế phía sau"
+    }
+   ]
+  },
+  "ghe-lo-xo-cao": {
+   "title": "Ghế lò xo cao",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-lo-xo-cao-1.webp",
+     "source": "ghe-lo-xo-cao--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/48f88869f77dd0267bac511591d7b4f894a95f2c.jpg",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa nền thừa; AI VẼ BÙ khung bên phải bị cắt, cần shop xác nhận"
+    }
+   ]
+  },
+  "ghe-lo-xo-cao-co-tay-tua": {
+   "title": "Ghế lò xo cao có tay tựa",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-lo-xo-cao-co-tay-tua-1.webp",
+     "source": "ghe-lo-xo-cao-co-tay-tua--1",
+     "source_url": "https://content.pancake.vn/2-2511/2025/11/25/1ddc3451803c40395a5e93353d6103bf0fab6e5d.png",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa que gỗ và kẹp dưới bàn; AI VẼ BÙ 2 chân bàn, cần shop xác nhận"
+    }
+   ]
+  },
+  "ghe-lo-xo-thap": {
+   "title": "Ghế lò xo thấp",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-lo-xo-thap-1.webp",
+     "source": "ghe-lo-xo-thap--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/310409e356cdd0d576b6354db61d747f2db55b05.jpg",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa khung bàn bị cắt dở ở mép phải"
+    }
+   ]
+  },
+  "ghe-ban-luoi": {
+   "title": "Ghế bắn lưới",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-ban-luoi-1.webp",
+     "source": "ghe-ban-luoi--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/18/ecc5dffa0253bd60903f87e26c496f6587e4188b.png",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "ghe-ban-luoi-vuong-chu-thap": {
+   "title": "Ghế bắn lưới vuông chữ thập",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-ban-luoi-vuong-chu-thap-1.webp",
+     "source": "ghe-ban-luoi-vuong-chu-thap--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/fe3ddd45ab4a7c65cd9cd256b9dda5f3fbdc9c11.jpg",
+     "method": "Apple Vision",
+     "note": "ảnh gốc trùng hệt ảnh của ghe-3-manh; kiểm tra lại POS"
+    }
+   ]
+  },
+  "ghe-camping": {
+   "title": "Ghế Camping",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-camping-1.webp",
+     "source": "ghe-camping--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/18/a4739fc50acd80e9ec348ebb69bb786322b34df7.png",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa vật tròn và mảnh đồ ở mép"
+    }
+   ]
+  },
+  "ghe-sat-vai-bo": {
+   "title": "Ghế sắt vải bố",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-sat-vai-bo-1.webp",
+     "source": "ghe-sat-vai-bo--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/04a08abfaccecc2b223f086a2961cabb8e10acb2.jpg",
+     "method": "Apple Vision",
+     "note": "ảnh gốc chỉ 300x300, phóng to nên hơi mờ"
+    }
+   ]
+  },
+  "ghe-bar-90cm": {
+   "title": "Ghế bar 90cm",
+   "category": "ghe-cafe",
+   "images": [
+    {
+     "file": "studio/ghe-bar-90cm-1.webp",
+     "source": "ghe-bar-90cm--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/8/23/97e2554ba1c1d6f25a6724a40c6d9e644e8d82d1.jpg",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "ban-tra-chanh": {
+   "title": "Bàn trà chanh",
+   "category": "ban-cafe",
+   "images": [
+    {
+     "file": "studio/ban-tra-chanh-1.webp",
+     "source": "ban-tra-chanh--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/18/30f99ce97742277f540bee5a82d48da40f14ea65.png",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa tấm ni-lông dưới chân"
+    },
+    {
+     "file": "studio/ban-tra-chanh-2.webp",
+     "source": "ban-tra-chanh--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/6bc82794b6832a8c67aa1e9a8ab99444c7c1a576.jpg",
+     "method": "Apple Vision",
+     "note": "ghế bên phải bị cắt dở từ ảnh gốc"
+    }
+   ]
+  },
+  "ban-cnc": {
+   "title": "Bàn CNC",
+   "category": "ban-cafe",
+   "images": [
+    {
+     "file": "studio/ban-cnc-1.webp",
+     "source": "ban-cnc--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/11/c6fe4b503e882a8d6ce6e9c6a74ba1d3fa55cff0.jpg",
+     "method": "Apple Vision",
+     "note": "chữ QUI PHÚC dập trên mặt bàn là của sản phẩm, giữ nguyên"
+    }
+   ]
+  },
+  "ban-cnc-canh-vuong": {
+   "title": "Bàn CNC cạnh vuông",
+   "category": "ban-cafe",
+   "images": [
+    {
+     "file": "studio/ban-cnc-canh-vuong-1.webp",
+     "source": "ban-cnc-canh-vuong--1",
+     "source_url": "https://content.pancake.vn/2-2607/2026/7/14/1db89d7b8d918897ee961476646eb21a5fa4f371.png",
+     "method": "rmbg briaai",
+     "note": "ảnh gốc chỉ 188x194, rất mờ; nên chụp lại"
+    }
+   ]
+  },
+  "ban-la": {
+   "title": "Bàn lá",
+   "category": "ban-cafe",
+   "images": [
+    {
+     "file": "studio/ban-la-1.webp",
+     "source": "ban-la--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/3/10/6d9de21c392e998f4b3dbe372ea9bbdc7e64c3c5.png",
+     "method": "rmbg briaai",
+     "note": "cùng ảnh gốc với ghe-la"
+    },
+    {
+     "file": "studio/ban-la-2.webp",
+     "source": "ghe-camping--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/18/a4739fc50acd80e9ec348ebb69bb786322b34df7.png",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa vật tròn và mảnh đồ ở mép"
+    }
+   ]
+  },
+  "ban-gia-day": {
+   "title": "Bàn giả dày",
+   "category": "ban-cafe",
+   "images": [
+    {
+     "file": "studio/ban-gia-day-1.webp",
+     "source": "ban-gia-day--2",
+     "source_url": "https://content.pancake.vn/2-25/2025/8/22/0aa68d5905796538264543119fff3daa7fb74ab9.png",
+     "method": "codex dọn đồ thừa → Apple Vision",
+     "note": "codex xóa nhãn giá và mảng mờ bên trái"
+    }
+   ]
+  },
+  "ban-da-giac": {
+   "title": "Bàn đa giác",
+   "category": "ban-cafe",
+   "images": [
+    {
+     "file": "studio/ban-da-giac-1.webp",
+     "source": "ban-da-giac--1",
+     "source_url": "https://content.pancake.vn/2-2512/2025/12/27/14396e30b8264e2a8f4a1d93f57233a8277f718a.jpg",
+     "method": "rmbg briaai"
+    }
+   ]
+  },
+  "xe-quay-cafe": {
+   "title": "Xe quầy cafe",
+   "category": "xe-quay-cafe",
+   "images": [
+    {
+     "file": "studio/xe-quay-cafe-1.webp",
+     "source": "xe-quay-cafe--1",
+     "source_url": "https://content.pancake.vn/2-25/2025/4/15/34728e88167f8d2f74411a6b905eafd1fce8abdb.jpg",
+     "method": "Apple Vision",
+     "note": "decal \"Coffee Cùng MIN\" trên xe là của mẫu xe, giữ nguyên"
+    }
+   ]
+  }
+ },
+ "excluded": {
+  "ghe-1-manh--1": "watermark Hoaphathcm.vn + hotline bên khác",
+  "ghe-ban-luoi--1": "watermark Hoaphathcm.vn + hotline bên khác",
+  "ghe-camping--1": "logo + hotline bên khác (0968…)",
+  "ghe-inox-lung-thap-vai--1": "logo LAN ANH INC",
+  "ghe-ban-nem--1": "dải SĐT bên khác (0866 510 188, 0899 511 388)",
+  "ghe-inox-thap-luoi--2": "watermark 5giay.vn",
+  "luoi-ghe-lo-xo-cao--1": "chữ ký \"Đại Nghĩa\" in đè lên sản phẩm",
+  "ghe-camping--3": "trùng hệt ghe-camping--2",
+  "ghe-camping--4": "nền lẫn nhiều mảnh, tách không sạch",
+  "ban-gia-day--1": "ảnh gốc 179x271, có chậu cây trên bàn",
+  "ban-cnc-canh-vuong--2": "cận cảnh mặt bàn, không thấy cả sản phẩm",
+  "ban-la--2": "trùng hệt ghe-camping--2 (đã dùng bản codex dọn)"
+ },
+ "missing": [
+  "ghe-1-manh",
+  "ghe-inox-lung-thap-vai",
+  "ghe-ban-nem",
+  "luoi-ghe-lo-xo-cao"
+ ]
+}

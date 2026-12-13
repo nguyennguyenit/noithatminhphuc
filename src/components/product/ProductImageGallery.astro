@@ -1,11 +1,11 @@
 ---
-// Product images from POS: the first one large (the page's largest paint: loaded eagerly at high
-// priority), the rest as thumbnails that swap into the large frame. Every photo is offered at
-// several widths (src/lib/catalog/pos-image.ts). The model title and the image numbers (how many
+// Product photos (studio photos when the model has them, else POS): the first one large (the page's
+// largest paint: loaded eagerly at high priority), the rest as thumbnails that swap into the large
+// frame. Every photo is offered at several widths (src/lib/catalog/studio-images.ts, pos-image.ts). The model title and the image numbers (how many
 // images a model has comes from POS) are catalog values in the alt and aria-label text
 // (src/lib/copy-text.ts).
 import { catalog, copyAttribute, copyText } from '@lib/copy-text';
-import { posImageSrcset } from '@lib/catalog/pos-image';
+import { productImageSrcset } from '@lib/catalog/studio-images';
 
 interface Props {
   images: string[];
@@ -23,7 +23,7 @@ const MAIN_SIZES = '(min-width: 1280px) 600px, (min-width: 1024px) 50vw, calc(10
   <div class="aspect-square rounded-2xl overflow-hidden bg-sand-100">
     <img
       src={images[0]}
-      srcset={posImageSrcset(images[0])}
+      srcset={productImageSrcset(images[0])}
       sizes={MAIN_SIZES}
       {...copyAttribute('alt', name)}
       class="w-full h-full object-cover"
@@ -45,7 +45,7 @@ const MAIN_SIZES = '(min-width: 1280px) 600px, (min-width: 1024px) 50vw, calc(10
         >
           <img
             src={src}
-            srcset={posImageSrcset(src)}
+            srcset={productImageSrcset(src)}
             sizes="(min-width: 1024px) 120px, 25vw"
             {...copyAttribute('alt', copyText`${name} - ảnh ${catalog(index + 1)}`)}
             class="w-full h-full object-cover"
