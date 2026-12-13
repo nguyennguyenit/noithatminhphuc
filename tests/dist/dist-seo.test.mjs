@@ -166,7 +166,7 @@ test('one Organization block, on the home page only, with name, url, logo, telep
     '@type': 'Organization',
     name: 'Nội Thất Minh Phúc',
     url: `${SITE}/`,
-    logo: `${SITE}/images/logo.png`,
+    logo: `${SITE}/images/logo-minh-phuc.png`,
     telephone: '+84799169486',
     areaServed: VIETNAM,
   });
