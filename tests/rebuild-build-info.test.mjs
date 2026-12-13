@@ -12,6 +12,7 @@ import {
   parseSnapshotMeta,
   resolveBuildInfoUrl,
 } from '../src/lib/catalog/build-info.ts';
+import { PRODUCTION_SITE } from '../src/lib/seo/site-url.ts';
 import { resolveSoftBaseline } from '../src/lib/catalog/live-baseline.ts';
 import { CatalogConfigError } from '../src/lib/catalog/errors.ts';
 import { groupCatalog } from '../src/lib/catalog/group.ts';
@@ -101,7 +102,7 @@ test('snapshot meta: fetchedAt must be an ISO timestamp, otherwise snapshot-inva
 });
 
 test('build-info URL: the www constant, or an http loopback stand-in; anything else is a configuration error', () => {
-  assert.equal(LIVE_BUILD_INFO_URL, 'https://www.noithatminhphuc.com/build-info.json');
+  assert.equal(LIVE_BUILD_INFO_URL, `${PRODUCTION_SITE}/build-info.json`);
   assert.equal(resolveBuildInfoUrl(undefined), LIVE_BUILD_INFO_URL);
   assert.equal(resolveBuildInfoUrl(''), LIVE_BUILD_INFO_URL);
   assert.equal(resolveBuildInfoUrl(LIVE_BUILD_INFO_URL), LIVE_BUILD_INFO_URL);
