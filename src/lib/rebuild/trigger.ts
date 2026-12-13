@@ -11,6 +11,7 @@
 // only after a network error, a timeout or a 5xx; a 4xx such as 429 is final).
 // Acceptance: reports/fable-acceptance-dot3.md D5.
 import { setTimeout as delay } from 'node:timers/promises';
+import { isLoopbackHostname } from '../http/loopback.ts';
 
 export type DeployHookErrorCode = 'hook-not-configured' | 'hook-url-invalid' | 'hook-http' | 'hook-redirect' | 'hook-timeout' | 'hook-network';
 
@@ -53,7 +54,6 @@ const CLOUDFLARE_PREFIX: Record<CloudflareProduct, string> = {
   workers: '/client/v4/workers/builds/deploy_hooks/',
   pages: '/client/v4/pages/webhooks/deploy_hooks/',
 };
-const LOOPBACK_HOSTS: Record<string, true> = { '127.0.0.1': true, localhost: true, '[::1]': true };
 const MAX_CALLS = 2;
 
 /** The configured hook URL: DEPLOY_HOOK_URL, or VERCEL_DEPLOY_HOOK_URL when that is empty. */
@@ -105,7 +105,7 @@ export function parseDeployHook(raw: string | undefined): DeployHook {
   }
   // An empty fragment ("…#") leaves url.hash empty but keeps the "#" in href.
   if (url.username || url.password || url.hash || url.href.includes('#')) throw invalid();
-  if (url.protocol === 'http:' && Object.hasOwn(LOOPBACK_HOSTS, url.hostname)) return brand({ kind: 'loopback', url: url.href });
+  if (url.protocol === 'http:' && isLoopbackHostname(url.hostname)) return brand({ kind: 'loopback', url: url.href });
   if (url.protocol !== 'https:' || url.port !== '') throw invalid();
   if (url.origin === VERCEL_ORIGIN) {
     const ids = idsAfter(url.pathname, VERCEL_PREFIX, 2);

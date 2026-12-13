@@ -10,7 +10,7 @@
 // must be https; plain http is allowed only on loopback (local mock, verification harness).
 // Returns null when unset or rejected; callers then disable the form instead of posting nowhere.
 
-const LOOPBACK_HOSTS: Record<string, true> = { localhost: true, '127.0.0.1': true, '[::1]': true };
+import { isLoopbackHostname } from './http/loopback.ts';
 
 export function resolveLeadEndpoint(raw: string | undefined, { isDev }: { isDev: boolean }): string | null {
   let url: URL;
@@ -20,7 +20,7 @@ export function resolveLeadEndpoint(raw: string | undefined, { isDev }: { isDev:
     return null;
   }
   if (url.protocol === 'https:') return url.href;
-  if (url.protocol === 'http:' && (isDev || Object.hasOwn(LOOPBACK_HOSTS, url.hostname))) return url.href;
+  if (url.protocol === 'http:' && (isDev || isLoopbackHostname(url.hostname))) return url.href;
   return null;
 }
 

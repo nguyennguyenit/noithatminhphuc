@@ -11,6 +11,7 @@
 import { createHash } from 'node:crypto';
 import { CatalogConfigError } from './errors.ts';
 import { MIN_PRICE_VND } from './guard.ts';
+import { isLoopbackHostname } from '../http/loopback.ts';
 
 export const BUILD_INFO_SCHEMA_VERSION = 1;
 export const LIVE_BUILD_INFO_URL = 'https://www.noithatminhphuc.com/build-info.json';
@@ -99,8 +100,6 @@ export function parseSnapshotMeta(text: string): string {
   return fetchedAt;
 }
 
-const LOOPBACK_HOSTS: Record<string, true> = { '127.0.0.1': true, localhost: true, '[::1]': true };
-
 /** BUILD_INFO_URL (test seam): unset means the live www file; otherwise only that URL or http loopback. */
 export function resolveBuildInfoUrl(raw: string | undefined): string {
   const value = (raw ?? '').trim();
@@ -112,7 +111,7 @@ export function resolveBuildInfoUrl(raw: string | undefined): string {
   } catch {
     throw reject();
   }
-  if (url.protocol !== 'http:' || !Object.hasOwn(LOOPBACK_HOSTS, url.hostname) || url.username || url.password) throw reject();
+  if (url.protocol !== 'http:' || !isLoopbackHostname(url.hostname) || url.username || url.password) throw reject();
   return url.href;
 }
 

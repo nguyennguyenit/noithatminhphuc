@@ -22,11 +22,11 @@ import { groupCatalog } from '../src/lib/catalog/group.ts';
 import { checkCatalog } from '../src/lib/catalog/guard.ts';
 import { normalizeName } from '../src/lib/catalog/normalize.ts';
 import { buildSnapshot, parseSnapshot, serializeSnapshot } from '../src/lib/catalog/snapshot.ts';
+import { isLoopbackHostname } from '../src/lib/http/loopback.ts';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT = path.join(REPO, 'src/data/catalog-snapshot.json');
 const PRODUCTION_ORIGIN = 'https://www.noithatminhphuc.com';
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 const PR_NOTE = 'PR này làm đỏ `tests/catalog-snapshot-real.test.mjs` và có thể `tests/dist` (hằng số viết tay 01/12). Người duyệt cập nhật hằng số hoặc đóng PR.';
@@ -60,7 +60,7 @@ function checkOrigin(text) {
     throw usage('--origin is not a URL');
   }
   const plain = url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
-  const ok = plain && (url.origin === PRODUCTION_ORIGIN || (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname)));
+  const ok = plain && (url.origin === PRODUCTION_ORIGIN || (url.protocol === 'http:' && isLoopbackHostname(url.hostname)));
   if (!ok) throw usage(`--origin must be ${PRODUCTION_ORIGIN} or an http loopback origin`);
   return url.origin;
 }
