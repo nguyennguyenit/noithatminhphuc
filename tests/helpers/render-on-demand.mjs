@@ -59,10 +59,24 @@ async function startWorker(root, dir) {
     assets: { binding: repo.assets.binding, directory: path.join(root, STATIC_DIR) },
   }));
   // Both ports free and per run: two test files render at once (pnpm test:dist runs files in
-  // parallel), and wrangler's default inspector port 9229 would collide.
+  // parallel), and wrangler's default inspector port 9229 would collide. freePort() then close
+  // is a TOCTOU; wrangler also reloads and rebinds. Retry on EADDRINUSE with a new pair.
+  let lastErr;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      return await spawnWorker(root, dir, bin);
+    } catch (err) {
+      lastErr = err;
+      if (!/Address already in use/u.test(String(err?.message))) throw err;
+    }
+  }
+  throw lastErr;
+}
+
+async function spawnWorker(root, dir, bin) {
   const port = await freePort();
   const inspectorPort = await freePort();
-  const child = spawn(process.execPath, [bin, 'dev', '--config', config, '--local', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort), '--persist-to', path.join(dir, 'state'), '--show-interactive-dev-session=false'], {
+  const child = spawn(process.execPath, [bin, 'dev', '--config', path.join(dir, 'wrangler.json'), '--local', '--ip', '127.0.0.1', '--port', String(port), '--inspector-port', String(inspectorPort), '--persist-to', path.join(dir, 'state'), '--show-interactive-dev-session=false'], {
     cwd: dir,
     env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false', WRANGLER_LOG_PATH: path.join(dir, 'logs'), FORCE_COLOR: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
