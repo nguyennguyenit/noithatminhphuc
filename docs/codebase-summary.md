@@ -29,7 +29,7 @@ Sanity.io was removed in PR #5 (`ph/bg-02-catalog-cutover`). There is no Sanity 
 - `src/data/`: Committed catalog snapshot (`catalog-snapshot.json`, public fields only).
 - `src/styles/`: Global styles.
 - `src/worker.ts`: Cloudflare Worker entry (adapter handler plus Cron Triggers).
-- `public/`: `robots.txt`, `_headers`, `_redirects`, `images/logo.png`.
+- `public/`: `robots.txt`, `_headers`, `_redirects`, `images/logo-minh-phuc.png` (favicon, logo JSON-LD), `images/og-noi-that-minh-phuc.jpg` (ảnh xem trước mặc định 1200×630).
 
 ## Catalog
 

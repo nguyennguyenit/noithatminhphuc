@@ -45,7 +45,7 @@ interface Props {
 const {
   title,
   description = 'Bàn ghế cafe Minh Phúc cho quán cafe, trà sữa, quán vỉa hè: ghế cafe, bàn cafe, xe quầy cafe và phụ kiện, giá từng mẫu. Nhận báo giá qua hotline, Zalo 0799 169 486.',
-  image = '/images/logo.png',
+  image = '/images/og-noi-that-minh-phuc.jpg',
   noindex = false,
   ogType = 'website',
   publishedTime,
@@ -85,8 +85,8 @@ const ga4Head = ga4HeadHtml(resolveGa4Id(import.meta.env.PUBLIC_GA4_ID), ga4Path
     {noindex && <meta name="robots" content="noindex,follow" />}
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="/images/logo.png" />
-    <link rel="apple-touch-icon" href="/images/logo.png" />
+    <link rel="icon" type="image/png" href="/images/logo-minh-phuc.png" />
+    <link rel="apple-touch-icon" href="/images/logo-minh-phuc.png" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content={ogType} />

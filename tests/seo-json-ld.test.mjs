@@ -80,7 +80,7 @@ test('Organization carries only name, url, logo, telephone and areaServed Việt
     '@type': 'Organization',
     name: 'Nội Thất Minh Phúc',
     url: `${SITE}/`,
-    logo: `${SITE}/images/logo.png`,
+    logo: `${SITE}/images/logo-minh-phuc.png`,
     telephone: '+84799169486',
     areaServed: { '@type': 'Country', name: 'Việt Nam' },
   });

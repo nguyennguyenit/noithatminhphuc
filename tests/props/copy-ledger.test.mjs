@@ -201,7 +201,7 @@ test('the page title, meta title and description, og:* and twitter:* meta are co
   const title = 'Ghế cafe | Nội Thất Minh Phúc';
   const description = 'Ghế cafe Minh Phúc. Hotline 0799 169 486.';
   const html = `<html><head><title>${title}</title>${meta('title', title, 'name')}${meta('description', description, 'name')}${meta('generator', 'Astro v5.16.6', 'name')}${meta('viewport', 'width=device-width', 'name')}`
-    + `${meta('og:type', 'website')}${meta('og:url', 'https://www.noithatminhphuc.com/san-pham/')}${meta('og:title', title)}${meta('og:description', description)}${meta('og:image', 'https://www.noithatminhphuc.com/images/logo.png')}${meta('og:locale', 'vi_VN')}`
+    + `${meta('og:type', 'website')}${meta('og:url', 'https://www.noithatminhphuc.com/san-pham/')}${meta('og:title', title)}${meta('og:description', description)}${meta('og:image', 'https://www.noithatminhphuc.com/images/og-noi-that-minh-phuc.jpg')}${meta('og:locale', 'vi_VN')}`
     + `${meta('twitter:card', 'summary_large_image')}${meta('twitter:title', title)}${meta('twitter:description', description, 'name')}${meta('twitter:image', 'https://content.pancake.vn/a.jpg')}</head><body></body></html>`;
   assert.deepEqual(copyLedger([html]), [
     `meta description: ${description}`, `meta title: ${title}`, `og:description: ${description}`, 'og:locale: vi_VN', `og:title: ${title}`, 'og:type: website',
