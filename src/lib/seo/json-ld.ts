@@ -113,7 +113,7 @@ function organizationNode(site: string) {
     '@type': 'Organization',
     name: BRAND_NAME,
     url: canonicalUrl(site, '/'),
-    logo: new URL('/images/logo.png', site).href,
+    logo: new URL('/images/logo-minh-phuc.png', site).href,
     telephone: PHONE_E164,
     areaServed: AREA_SERVED,
   } satisfies Organization;
