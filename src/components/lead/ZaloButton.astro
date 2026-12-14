@@ -1,0 +1,21 @@
+---
+// Link that opens a Zalo chat with the shop (0799169486) in a new tab.
+interface Props {
+  label?: string;
+  class?: string;
+}
+
+const { label = 'Chat Zalo 0799 169 486', class: className = '' } = Astro.props;
+---
+
+<a
+  href="https://zalo.me/0799169486"
+  target="_blank"
+  rel="noopener noreferrer"
+  class:list={[
+    'inline-flex items-center justify-center gap-2 bg-[#0068ff] hover:bg-[#0054cc] text-white font-medium px-5 py-3 rounded-lg transition-colors',
+    className,
+  ]}
+>
+  {label}
+</a>
