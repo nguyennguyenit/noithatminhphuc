@@ -38,8 +38,9 @@ node $V/bin/verify.mjs launch
   - `CATALOG_SOURCE=snapshot`, `PANCAKE_POS_BASE_URL=http://127.0.0.1:4378/pos`, `PANCAKE_POS_SHOP_API_KEY=KEY-CANARY-HARNESS` (a canary, never a real key);
   - `DEPLOY_ENV`, `VERCEL_ENV` and `PUBLIC_SITE_URL` removed; `ASTRO_TELEMETRY_DISABLED=1`, `BROWSER=none`.
 - No `.env` is needed.
+- `VERIFY_SERVE=build` (CI sets it) serves the production build instead: `pnpm exec astro build` with the same pinned environment (log `<run>/logs/serve-build.log`; a failed build is a launch error, exit 2), then `pnpm exec wrangler dev --local --ip 127.0.0.1 --port 4377 --env-file <run>/wrangler-runtime.env` (the production Worker, log `<run>/logs/wrangler-dev.log`, ready line `Ready on`). The env file holds only the pinned runtime variables above, and passing it stops wrangler from loading a `.dev.vars` or `.env`. Every page is a prebuilt file, so drives do not wait on per-page compiles (the home-navigation crawl took 171.7s, then 90s with 6 pages at a time, under `astro dev` in CI), and `_headers`, `_redirects` and the 404 page are served as deployed. cleanup also removes `.wrangler/` when launch created it. The default, `dev`, keeps instant reloads while editing.
 - Ready means all of these hold:
-  - the log `<run>/logs/astro-dev.log` contains `watching for file changes`;
+  - the log `<run>/logs/astro-dev.log` contains `watching for file changes` (`build`: `<run>/logs/wrangler-dev.log` contains `Ready on`);
   - the listener on 4377 is a descendant of the PID we spawned;
   - the mock answers `/__health`;
   - `GET /` returns 200 with `<title>Bàn ghế cafe giá rẻ, đẹp cho quán | Nội Thất Minh Phúc</title>` (`SITE_TITLE` in `lib/config.mjs`), which proves the catalog snapshot loaded and passed the guard.
@@ -139,7 +140,7 @@ To add a feature, write `drives/<id>.mjs` exporting `run({ browser, dir, netlog,
 
 ## Stand-in limits
 
-The browser proof runs against `astro dev` on a Mac, not the deployment. `static-build` adds the production build output (`dist/` without the Worker bundle `dist/_worker.js`, see `tests/helpers/build-output.mjs`: pages, sitemap, JSON-LD, the Worker's on-demand routes) and checks `public/_redirects` and `public/_headers` (Cloudflare syntax: redirects, CSP and other headers) as configuration. These stay unverified until a run against a deployment covers them:
+The browser proof runs against `astro dev` on a Mac (in CI: the production build under `wrangler dev`, `VERIFY_SERVE=build`; its local runtime may lag the deployed one, wrangler warns when `compatibility_date` is newer than it supports), not the deployment. `static-build` adds the production build output (`dist/` without the Worker bundle `dist/_worker.js`, see `tests/helpers/build-output.mjs`: pages, sitemap, JSON-LD, the Worker's on-demand routes) and checks `public/_redirects` and `public/_headers` (Cloudflare syntax: redirects, CSP and other headers) as configuration. These stay unverified until a run against a deployment covers them:
 
 - redirects and response headers/CSP as the host serves them (`public/_redirects`, `public/_headers`; `vercel.json` mirrors them while the site is on Vercel);
 - a production build reading live POS (needs the key, Production only);
