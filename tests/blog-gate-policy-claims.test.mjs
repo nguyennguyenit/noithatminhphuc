@@ -503,7 +503,7 @@ function selectionProblems(entries) {
 
 test('the posts on "vĩnh viễn" in a technical sentence pass the gate once published', async () => {
   const entries = await publishedRepoPosts();
-  for (const slug of ['mieng-ni-lot-chan-ghe-bao-ve-san', 've-sinh-ghe-nhua-pp-quan-cafe']) {
+  for (const slug of ['ve-sinh-bao-quan-ban-ghe-quan-cafe']) {
     const entry = entries.find((e) => e.data.slug === slug);
     assert.ok(entry, `positive control: ${slug} is in the repo`);
     assert.deepEqual(selectionProblems([entry]), [], slug);
