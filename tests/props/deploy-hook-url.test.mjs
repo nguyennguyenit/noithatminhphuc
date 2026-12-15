@@ -14,12 +14,12 @@
 import { test } from 'node:test';
 import fc from 'fast-check';
 import { requestRebuild } from '../../src/lib/rebuild/pos-webhook.ts';
+import { isLoopbackHostname } from '../../src/lib/http/loopback.ts';
 import { captureConsole } from '../helpers/loopback-server.mjs';
 import { propertyOptions } from '../helpers/fast-check-options.mjs';
 
 const VERCEL_PREFIX = '/v1/integrations/deploy/';
 const CLOUDFLARE_PREFIXES = ['/client/v4/workers/builds/deploy_hooks/', '/client/v4/pages/webhooks/deploy_hooks/'];
-const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const HISTORY = [
   'https://evil.example/x',
@@ -42,7 +42,7 @@ function safeSegment(segment) {
 /** Why a fetched URL breaks the invariant, or null when it holds. */
 function violation(called) {
   const url = new URL(called);
-  if (url.protocol === 'http:' && LOOPBACK.has(url.hostname)) return null; // the test stand-in
+  if (url.protocol === 'http:' && isLoopbackHostname(url.hostname)) return null; // the test stand-in
   if (url.protocol !== 'https:') return `protocol ${url.protocol}`;
   if (url.port !== '') return `port ${url.port}`;
   if (url.username || url.password) return 'credentials';

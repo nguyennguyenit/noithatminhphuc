@@ -5,10 +5,9 @@
 // http loopback origin, so it can never point search engines at another host.
 
 import { isProductionBuild } from '../deploy-env.ts';
+import { isLoopbackHostname } from '../http/loopback.ts';
 
 export const PRODUCTION_SITE = 'https://www.noithatminhphuc.com';
-
-const LOOPBACK_HOSTS: Record<string, true> = { '127.0.0.1': true, localhost: true, '[::1]': true };
 
 export function resolveSiteUrl(env: Record<string, string | undefined>): string {
   const raw = env.PUBLIC_SITE_URL?.trim();
@@ -19,7 +18,7 @@ export function resolveSiteUrl(env: Record<string, string | undefined>): string 
   } catch {
     throw new Error('PUBLIC_SITE_URL must be an http loopback origin such as http://127.0.0.1:4380');
   }
-  if (url.protocol !== 'http:' || !Object.hasOwn(LOOPBACK_HOSTS, url.hostname)) {
+  if (url.protocol !== 'http:' || !isLoopbackHostname(url.hostname)) {
     throw new Error('PUBLIC_SITE_URL must be an http loopback origin such as http://127.0.0.1:4380');
   }
   return url.origin;

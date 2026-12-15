@@ -38,6 +38,8 @@ export function copyCatalogCli() {
   mkdirSync(path.join(dir, 'src/lib'), { recursive: true });
   cpSync(path.join(REPO, 'scripts/catalog.mjs'), path.join(dir, 'scripts/catalog.mjs'));
   cpSync(path.join(REPO, 'src/lib/catalog'), path.join(dir, 'src/lib/catalog'), { recursive: true });
+  mkdirSync(path.join(dir, 'src/lib/http'), { recursive: true });
+  cpSync(path.join(REPO, 'src/lib/http/loopback.ts'), path.join(dir, 'src/lib/http/loopback.ts'));
   cpSync(path.join(REPO, 'src/lib/deploy-env.ts'), path.join(dir, 'src/lib/deploy-env.ts'));
   writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n');
   return dir;

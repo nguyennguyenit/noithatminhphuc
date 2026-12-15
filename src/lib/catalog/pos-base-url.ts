@@ -4,10 +4,9 @@
 //   - a test/harness mock: http on 127.0.0.1, localhost or [::1], any port and path.
 // Neither may carry userinfo, query or hash. Errors never echo the raw value.
 import { CatalogConfigError } from './errors.ts';
+import { isLoopbackHostname } from '../http/loopback.ts';
 
 export const POS_DEFAULT_BASE_URL = 'https://pos.pages.fm/api/v1';
-
-const LOOPBACK_HOSTS: Record<string, true> = { '127.0.0.1': true, localhost: true, '[::1]': true };
 
 export function resolvePosBaseUrl(raw: string | undefined): string {
   const value = (raw ?? '').trim();
@@ -23,6 +22,6 @@ export function resolvePosBaseUrl(raw: string | undefined): string {
   if (url.protocol === 'https:' && url.hostname === 'pos.pages.fm' && url.port === '' && /^\/api\/v1\/?$/.test(url.pathname)) {
     return POS_DEFAULT_BASE_URL;
   }
-  if (url.protocol === 'http:' && Object.hasOwn(LOOPBACK_HOSTS, url.hostname)) return url.href.replace(/\/+$/, '');
+  if (url.protocol === 'http:' && isLoopbackHostname(url.hostname)) return url.href.replace(/\/+$/, '');
   throw reject();
 }

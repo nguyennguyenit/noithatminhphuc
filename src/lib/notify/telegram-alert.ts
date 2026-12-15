@@ -4,6 +4,7 @@
 // never a URL, a response body or a `cause`. One attempt, 5 s timeout; success only on HTTP 200
 // with `ok: true`. Plain text (no parse_mode), at most 4096 characters (Telegram's limit).
 // Acceptance: reports/fable-acceptance-dot3.md D8. Reused by the lead outbox later (phase 08).
+import { isLoopbackHostname } from '../http/loopback.ts';
 
 export const TELEGRAM_API_BASE = 'https://api.telegram.org';
 export const TELEGRAM_MAX_TEXT = 4096;
@@ -22,8 +23,6 @@ export class TelegramAlertError extends Error {
   }
 }
 
-const LOOPBACK_HOSTS: Record<string, true> = { '127.0.0.1': true, localhost: true, '[::1]': true };
-
 export function resolveTelegramApiBase(raw: string | undefined): string {
   const value = (raw ?? '').trim();
   if (!value) return TELEGRAM_API_BASE;
@@ -33,7 +32,7 @@ export function resolveTelegramApiBase(raw: string | undefined): string {
   } catch {
     throw new TelegramAlertError('alert-config');
   }
-  if (url.protocol !== 'http:' || !Object.hasOwn(LOOPBACK_HOSTS, url.hostname) || url.username || url.password || url.search || url.hash) {
+  if (url.protocol !== 'http:' || !isLoopbackHostname(url.hostname) || url.username || url.password || url.search || url.hash) {
     throw new TelegramAlertError('alert-config');
   }
   return url.origin;
