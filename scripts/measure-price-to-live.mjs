@@ -45,7 +45,8 @@ function parseArgs(argv) {
   } catch {
     throw new UsageError('--url is not a valid URL');
   }
-  const production = url.origin === PRODUCTION_SITE;
+  // Origin alone is not enough: blob:https://www.noithatminhphuc.com/… has this origin.
+  const production = url.protocol === 'https:' && url.origin === PRODUCTION_SITE;
   const loopback = url.protocol === 'http:' && isLoopbackHostname(url.hostname);
   if (!production && !loopback) throw new UsageError(`--url must be ${PRODUCTION_SITE}/… or http on loopback`);
   if (!/^[1-9]\d{0,14}$/.test(raw.expect)) throw new UsageError('--expect-price must be a positive integer');
