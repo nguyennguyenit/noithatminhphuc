@@ -200,6 +200,7 @@ test('usage errors exit 2 and make no request', async () => {
         ['--url', 'https://example.com/', '--expect-price', '1500000', '--t0', 'now'],
         ['--url', 'http://www.noithatminhphuc.com/', '--expect-price', '1500000', '--t0', 'now'],
         ['--url', 'https://www.noithatminhphuc.com/', '--expect-price', '1500000', '--t0', 'now', '--interval', '1'],
+        ['--url', 'blob:https://www.noithatminhphuc.com/review-proof', '--expect-price', '1500000', '--t0', 'now'],
         ['--url', u, '--expect-price', '1500000', '--t0', 'now', '--bogus', '1'],
       ];
       for (const args of cases) {
@@ -207,6 +208,7 @@ test('usage errors exit 2 and make no request', async () => {
         assert.equal(r.code, 2, `${args.join(' ')} -> ${r.code}`);
         assert.equal(r.stdout, '');
         noCanary(r);
+        if (String(args[1]).startsWith('blob:')) assert.match(r.stderr, /--url must be/);
       }
       assert.equal(s.requests.length, 0);
     },

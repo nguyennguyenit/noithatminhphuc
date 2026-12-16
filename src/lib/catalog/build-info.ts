@@ -12,9 +12,10 @@ import { createHash } from 'node:crypto';
 import { CatalogConfigError } from './errors.ts';
 import { MIN_PRICE_VND } from './guard.ts';
 import { isLoopbackHostname } from '../http/loopback.ts';
+import { PRODUCTION_SITE } from '../seo/site-url.ts';
 
 export const BUILD_INFO_SCHEMA_VERSION = 1;
-export const LIVE_BUILD_INFO_URL = 'https://www.noithatminhphuc.com/build-info.json';
+export const LIVE_BUILD_INFO_URL = `${PRODUCTION_SITE}/build-info.json`;
 export const BUILD_INFO_MAX_BYTES = 256 * 1024;
 
 export type CatalogSourceName = 'live' | 'snapshot';

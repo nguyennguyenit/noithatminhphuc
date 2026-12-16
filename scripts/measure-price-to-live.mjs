@@ -19,8 +19,8 @@
 // Exit codes: 0 new price seen · 1 timed out · 2 usage error (no request is made).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { isLoopbackHostname } from '../src/lib/http/loopback.ts';
+import { PRODUCTION_SITE } from '../src/lib/seo/site-url.ts';
 
-const PROD_HOST = 'www.noithatminhphuc.com';
 const REQUEST_TIMEOUT_MS = 10_000;
 
 class UsageError extends Error {}
@@ -45,9 +45,10 @@ function parseArgs(argv) {
   } catch {
     throw new UsageError('--url is not a valid URL');
   }
-  const production = url.protocol === 'https:' && url.hostname === PROD_HOST && !url.port;
+  // Origin alone is not enough: blob:https://www.noithatminhphuc.com/… has this origin.
+  const production = url.protocol === 'https:' && url.origin === PRODUCTION_SITE;
   const loopback = url.protocol === 'http:' && isLoopbackHostname(url.hostname);
-  if (!production && !loopback) throw new UsageError(`--url must be https://${PROD_HOST}/… or http on loopback`);
+  if (!production && !loopback) throw new UsageError(`--url must be ${PRODUCTION_SITE}/… or http on loopback`);
   if (!/^[1-9]\d{0,14}$/.test(raw.expect)) throw new UsageError('--expect-price must be a positive integer');
   const num = (name, v, dflt) => {
     if (v === undefined) return dflt;
