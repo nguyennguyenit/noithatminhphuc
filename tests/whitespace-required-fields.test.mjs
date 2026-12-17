@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { flagWhitespaceOnlyRequired, initConversionTracking } from '../src/lib/analytics/conversion-tracking-client.ts';
 
-class HTMLInputElementStub {
+class TextControlStub {
   constructor({ required = true, value = '' } = {}) {
     this.required = required;
     this.value = value;
@@ -14,7 +14,8 @@ class HTMLInputElementStub {
   }
 }
 
-class HTMLTextAreaElementStub extends HTMLInputElementStub {}
+class HTMLInputElementStub extends TextControlStub {}
+class HTMLTextAreaElementStub extends TextControlStub {}
 class HTMLFormElementStub {}
 class HTMLDialogElementStub {}
 
@@ -55,6 +56,7 @@ test('whitespace-only required input and textarea are flagged; real text and opt
     assert.equal(optional.message, undefined);
 
     const area = new HTMLTextAreaElementStub({ required: true, value: '\t\n' });
+    assert.equal(area instanceof HTMLInputElement, false, 'textarea stub must not be an HTMLInputElement (or dropping the textarea branch still passes)');
     flagWhitespaceOnlyRequired(area);
     assert.equal(area.message, 'Vui lòng nhập thông tin, không chỉ khoảng trắng');
 
