@@ -149,14 +149,3 @@ const steps = [
 
   <Footer slot="footer" />
 </BaseDocument>
-
-<script>
-  // UX convenience only, not server-side validation: native `required` accepts
-  // whitespace-only input, so flag it as invalid and let the browser block the submit.
-  const form = document.getElementById('contact-form');
-  form?.addEventListener('input', (event) => {
-    const el = event.target;
-    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.required) return;
-    el.setCustomValidity(el.value.trim() ? '' : 'Vui lòng nhập thông tin, không chỉ khoảng trắng');
-  });
-</script>

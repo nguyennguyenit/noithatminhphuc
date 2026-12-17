@@ -85,6 +85,14 @@ function track(...args: Parameters<typeof trackConversion>): void {
   }
 }
 
+const WHITESPACE_ONLY_MESSAGE = 'Vui lòng nhập thông tin, không chỉ khoảng trắng';
+
+/** Native `required` accepts whitespace-only text; flag it so the browser blocks submit. UX only, not a server check. */
+export function flagWhitespaceOnlyRequired(el: EventTarget | null): void {
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) || !el.required) return;
+  el.setCustomValidity(el.value.trim() ? '' : WHITESPACE_ONLY_MESSAGE);
+}
+
 function enhanceQuoteForm(form: HTMLFormElement, formId: QuoteFormId): void {
   const action = form.getAttribute('action');
   // No endpoint: the form is rendered disabled with a hotline notice, nothing to send. An endpoint
@@ -130,6 +138,11 @@ function enhanceQuoteForm(form: HTMLFormElement, formId: QuoteFormId): void {
 }
 
 export function initConversionTracking(doc: Document): void {
+  // Independent of leadFetchAllowed: both /lien-he/ and the quote dialog need this.
+  doc.addEventListener('input', (event) => {
+    flagWhitespaceOnlyRequired(event.target);
+  });
+
   // QuoteDialog's own script opens the dialog on the same click (any `data-quote-open` element).
   const hasQuoteDialog = doc.getElementById('quote-dialog') instanceof HTMLDialogElement;
   doc.addEventListener('click', (event) => {
