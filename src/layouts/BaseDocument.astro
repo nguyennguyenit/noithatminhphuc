@@ -1,14 +1,11 @@
 ---
 // Fonts, self-hosted (served from /_astro with the site's CSS, no third-party request before the
-// first paint): Be Vietnam Pro for text, Playfair Display for headings. Each file declares the
+// first paint): Be Vietnam Pro for text and headings. Each file declares the
 // latin, latin-ext and vietnamese subsets by unicode-range, so a page downloads only what it uses.
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/700.css';
-import '@fontsource/playfair-display/500.css';
-import '@fontsource/playfair-display/600.css';
-import '@fontsource/playfair-display/500-italic.css';
 import '@/styles/global.css';
 import QuoteDialog from '@components/quote/QuoteDialog.astro';
 import { canonicalUrl } from '@lib/seo/site-url';
@@ -85,8 +82,9 @@ const ga4Head = ga4HeadHtml(resolveGa4Id(import.meta.env.PUBLIC_GA4_ID), ga4Path
     {noindex && <meta name="robots" content="noindex,follow" />}
 
     <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/images/logo-minh-phuc.png" />
-    <link rel="apple-touch-icon" href="/images/logo-minh-phuc.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content={ogType} />

@@ -1,6 +1,6 @@
 ---
-// Site header: dark utility bar, logo row with call/Zalo/quote actions, product category
-// row (the catalog categories, src/lib/navigation.ts), and a mobile menu. Store facts come from
+// Site header: thin dark utility bar, then one sticky row with the logo, the product categories
+// (the catalog categories, src/lib/navigation.ts) and call/Zalo/quote actions, and a mobile menu. Store facts come from
 // src/config/site.ts; the secondary links from src/lib/navigation.ts (the blog link only once a
 // post is published, src/lib/blog/blog-in-menus.ts).
 import Phone from 'lucide-astro/Phone';
@@ -22,10 +22,10 @@ const warranty = confirmedFact(storeFacts.warranty);
 const secondaryLinks = headerSecondaryLinks({ blog: blogInMenus });
 ---
 
-<header class="bg-cream">
+<header class="sticky top-0 z-40 bg-cream/90 backdrop-blur-md supports-[backdrop-filter]:bg-cream/80">
   <!-- Utility bar -->
-  <div class="bg-ink text-[13px] text-cream">
-    <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
+  <div class="bg-brand text-[12.5px] text-cream/90">
+    <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
       <div class="flex flex-wrap items-center gap-5">
         {warranty && <span class="hidden md:inline">Bảo hành {warranty}</span>}
         {!warranty && <span>Bàn ghế cafe cho quán, mẫu nào cũng ghi giá</span>}
@@ -35,21 +35,21 @@ const secondaryLinks = headerSecondaryLinks({ blog: blogInMenus });
           {secondaryLinks.map((link) => (
             <a
               href={link.href}
-              class:list={['text-cream no-underline hover:underline', isActive(link.href) && 'font-bold underline']}
+              class:list={['text-cream/90 no-underline hover:text-white', isActive(link.href) && 'font-semibold text-white underline underline-offset-4']}
               aria-current={isActive(link.href) ? 'page' : undefined}
             >
               {link.label}
             </a>
           ))}
         </nav>
-        <a href={contact.hotlineHref} class="font-semibold text-cream no-underline">Hotline {contact.hotline}</a>
+        <a href={contact.hotlineHref} class="font-semibold text-white no-underline">Hotline {contact.hotline}</a>
       </div>
     </div>
   </div>
 
-  <!-- Logo row -->
+  <!-- Logo row: logo, product categories (desktop), actions -->
   <div class="border-b border-line">
-    <div class="wrap flex h-16 items-center justify-between gap-6 lg:h-20">
+    <div class="wrap flex h-16 items-center justify-between gap-4 lg:h-[72px] lg:gap-8">
       <button
         type="button"
         class="inline-flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-ink lg:hidden"
@@ -64,42 +64,42 @@ const secondaryLinks = headerSecondaryLinks({ blog: blogInMenus });
 
       <Logo />
 
-      <div class="flex items-center gap-2.5">
-        <a href={contact.hotlineHref} class="inline-flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-ink" aria-label={`Gọi hotline ${contact.hotline}`}>
-          <Phone class="h-5 w-5" />
+      <!-- Product category row -->
+      <nav aria-label="Danh mục sản phẩm" class="hidden min-w-0 flex-1 lg:block">
+        <ul class="flex items-center gap-1 overflow-x-auto scrollbar-hide">
+          {MENU_LINKS.map((cat) => (
+            <li>
+              <a
+                href={cat.href}
+                class:list={[
+                  'block whitespace-nowrap rounded-pill px-3.5 py-2 text-[15px] font-medium no-underline transition-colors',
+                  isActive(cat.href) ? 'bg-brand text-white' : 'text-ink-muted hover:bg-sand hover:text-ink',
+                ]}
+                aria-current={isActive(cat.href) ? 'page' : undefined}
+              >
+                {cat.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href={contact.hotlineHref} class="inline-flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-ink transition-colors hover:border-ink" aria-label={`Gọi hotline ${contact.hotline}`}>
+          <Phone class="h-[18px] w-[18px]" />
         </a>
         <a
           href={contact.zaloHref}
           target="_blank"
           rel="noopener noreferrer"
-          class="hidden h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-[11px] font-bold text-ink no-underline sm:inline-flex"
+          class="hidden h-11 w-11 items-center justify-center rounded-pill border border-line bg-surface text-[11px] font-bold text-ink no-underline transition-colors hover:border-ink sm:inline-flex lg:hidden xl:inline-flex"
           aria-label="Nhắn Zalo"
         >Zalo</a>
-        <button type="button" class="btn btn-primary hidden md:inline-flex" data-quote-open data-quote-product="Tư vấn chọn mẫu cho quán">
+        <button type="button" class="btn btn-primary hidden min-h-11 px-5 md:inline-flex" data-quote-open data-quote-product="Tư vấn chọn mẫu cho quán">
           Nhận báo giá
         </button>
       </div>
     </div>
-
-    <!-- Product category row -->
-    <nav aria-label="Danh mục sản phẩm" class="wrap hidden lg:block">
-      <ul class="flex gap-8 overflow-x-auto scrollbar-hide">
-        {MENU_LINKS.map((cat) => (
-          <li>
-            <a
-              href={cat.href}
-              class:list={[
-                'block whitespace-nowrap border-b-2 py-3.5 text-[15px] font-semibold no-underline transition-colors',
-                isActive(cat.href) ? 'border-brand text-brand' : 'border-transparent text-ink hover:text-brand',
-              ]}
-              aria-current={isActive(cat.href) ? 'page' : undefined}
-            >
-              {cat.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
   </div>
 
   <!-- Mobile menu -->

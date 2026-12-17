@@ -11,27 +11,26 @@ const reasons = [
 ];
 ---
 
-<section class="bg-sand py-16 md:py-24">
-  <div class="wrap grid grid-cols-1 items-center gap-10 md:grid-cols-2 md:gap-16">
-    <div class="img-placeholder aspect-[3/2] rounded-t-[120px] rounded-b-xl md:aspect-square md:rounded-t-[200px]" aria-hidden="true"></div>
-    <div class="flex flex-col gap-7">
+<section class="py-16 md:py-24">
+  <div class="wrap grid grid-cols-1 gap-10 lg:grid-cols-[5fr_7fr] lg:gap-20">
+    <div class="flex flex-col gap-5 lg:sticky lg:top-32 lg:self-start">
       <span class="eyebrow">Vì sao chủ quán chọn Minh Phúc</span>
-      <h2 class="heading-display text-[30px] md:text-[48px] md:leading-[1.1]">Làm cho quán, chịu được quán đông</h2>
-      <p class="text-[17px] leading-relaxed text-ink-muted">
+      <h2 class="heading-display text-[28px] md:text-h1">Làm cho quán, chịu được quán đông</h2>
+      <p class="text-base leading-relaxed text-ink-muted md:text-[17px]">
         Quán cafe cần ghế ngồi được nhiều lượt khách mỗi ngày, lau nhanh, xếp gọn lúc đóng quán và đồng bộ khi mua số lượng. Chúng tôi chọn mẫu theo đúng nhu cầu đó.
       </p>
-      <ol class="border-t border-line-strong">
-        {reasons.map((reason, index) => (
-          <li class="flex gap-6 border-b border-line-strong py-5">
-            <span class="heading-display w-10 text-[22px] text-brand">{String(index + 1).padStart(2, '0')}</span>
-            <span class="flex flex-col gap-1">
-              <span class="font-semibold">{reason.title}</span>
-              <span class="text-[15px] text-ink-muted">{reason.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
     </div>
+    <ol class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {reasons.map((reason, index) => (
+        <li class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-6 md:p-7">
+          <span class="text-sm font-semibold tabular-nums text-brand">{String(index + 1).padStart(2, '0')}</span>
+          <span class="flex flex-col gap-1.5">
+            <span class="text-[17px] font-semibold tracking-[-0.01em]">{reason.title}</span>
+            <span class="text-[15px] leading-relaxed text-ink-muted">{reason.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   </div>
 </section>
 

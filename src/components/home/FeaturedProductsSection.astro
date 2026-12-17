@@ -13,11 +13,11 @@ const featured = models.slice(0, 8);
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div class="flex flex-col gap-3">
         <span class="eyebrow">Giá từng mẫu</span>
-        <h2 class="heading-display text-[30px] md:text-h1">Mẫu bàn ghế cafe</h2>
+        <h2 class="heading-display text-[28px] md:text-h1">Mẫu bàn ghế cafe</h2>
       </div>
-      <a href="/san-pham/" class="font-semibold no-underline">Xem tất cả →</a>
+      <a href="/san-pham/" class="section-link">Xem tất cả →</a>
     </div>
-    <div class="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-6 lg:grid-cols-4">
+    <div class="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
       {featured.map((model) => <ProductCard model={model} />)}
     </div>
   </section>

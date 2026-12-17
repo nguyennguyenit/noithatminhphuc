@@ -1,7 +1,11 @@
 01
+01 →
 02
+02 →
 03
+03 →
 04
+04 →
 0799 169 486
 1
 2
@@ -15,7 +19,6 @@ Bàn cafe→
 Bàn ghế cafe
 Bàn ghế cafe giá rẻ, đẹp cho quán
 Bàn ghế cafe→
-Bàn ghế quán cafe
 Bàn ghế quán cafe cho chủ quán cafe, trà sữa và quán vỉa hè.
 Bàn nhựa
 Bàn trà chanh
@@ -133,7 +136,6 @@ Lưới ghế
 Lọc nhanh:
 Lỗi 404
 Lựa chọn và giá
-Minh Phúc
 Muốn xem ảnh quán thực tế đã dùng mẫu bạn quan tâm? Nhắn Zalo 0799 169 486, chúng tôi gửi ngay.
 Mẫu bàn ghế cafe
 Mẫu có giá
@@ -218,6 +220,7 @@ Zalo
 [catalog] mẫu, từ [catalog]
 alt: Bàn cafe
 alt: Ghế cafe
+alt: Nội Thất Minh Phúc — Trang chủ
 alt: Phụ kiện
 alt: Xe quầy cafe
 alt: [catalog] - ảnh [catalog]
@@ -230,7 +233,6 @@ aria-label: Liên kết phụ
 aria-label: Lọc nhanh theo loại
 aria-label: Menu
 aria-label: Nhắn Zalo
-aria-label: Nội Thất Minh Phúc — Trang chủ
 aria-label: Xem ảnh [catalog] của [catalog]
 aria-label: Đóng
 css: /

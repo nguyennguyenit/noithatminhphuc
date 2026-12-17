@@ -3,108 +3,40 @@
 > **Related**: See [wireframes.md](./wireframes.md) for page layouts and component specifications.
 
 ## Brand Identity
-**Style**: Scandinavian Warm - cozy, natural, inviting
-**Target**: Vietnamese homeowners, cafe/restaurant owners
-**Personality**: Trustworthy, quality-focused, modern yet warm
-**Design Pattern**: Hero-centric + Social Proof + Feature Showcase
+**Style**: simple, modern and warm: cream page, earth-brown brand and text, honey-yellow buttons (60 / 30 / 10).
+**Target**: café, trà sữa and quán vỉa hè owners buying furniture for their shop.
+**Source of truth**: the tokens in `src/styles/global.css` (`@theme`); this page summarises them.
+
+### Logo
+- The armchair (dark brown frame, honey seat) on the left, "NỘI THẤT" (Be Vietnam Pro 600, wide letter spacing) above "MINH PHÚC" (Be Vietnam Pro 800), both in capitals: the same family as the rest of the site. The chair is the owner's picture, used as it is: do not redraw or trace it.
+- Header and footer: `src/components/layout/Logo.astro` shows `public/images/logo-minh-phuc-ngang.png` (light backgrounds) or `public/images/logo-minh-phuc-ngang-nen-toi.png` (cream chair frame and text, honey "NỘI THẤT", for the footer). Both are 585 × 144 px, shown 36 px high on mobile and 44 px on desktop.
+- Other files: `public/favicon.svg` (the chair alone, a 64 px picture inside the SVG), `public/apple-touch-icon.png` (180 px, cream background), `public/images/logo-minh-phuc.png` (square 1024 px, chair above the name, JSON-LD logo), `public/images/og-noi-that-minh-phuc.jpg` (1200 × 630 link preview).
+- Files under `/images/` are cached for a year (`public/_headers`): a changed logo needs a new file name, or returning visitors keep the old one.
 
 ## Color System
-
-### Primary Palette
-| Name | Hex | Tailwind | Usage |
-|------|-----|----------|-------|
-| Walnut | `#5D4037` | `walnut-700` | Primary CTA, headers |
-| Oak Light | `#D7CCC8` | `oak-200` | Backgrounds, cards |
-| Cream | `#FAF8F5` | `cream-50` | Page background |
-| Charcoal | `#3E3E3E` | `charcoal-800` | Body text |
-
-### Accent Colors
-| Name | Hex | Tailwind | Usage |
-|------|-----|----------|-------|
-| Sage | `#8BA888` | `sage-500` | Success, eco badges |
-| Terracotta | `#C67B5C` | `terra-500` | Sale tags, warnings |
-| Sand | `#E8E0D5` | `sand-100` | Dividers, borders |
-
-### Semantic Colors
-```css
---success: #8BA888;  /* sage */
---warning: #C67B5C;  /* terracotta */
---error: #C75050;
---info: #6B9AC4;
-```
+| Token | Hex | Usage |
+|-------|-----|-------|
+| `cream` | `#FFFDF8` | page background (the 60 %) |
+| `surface` | `#FFFFFF` | cards, alternating sections, inputs |
+| `sand` | `#F7EFE4` | soft blocks (service band, chips) |
+| `oak` | `#F3ECE2` | product image tiles, equal to the studio photo backdrop |
+| `brand` | `#59351F` | earth brown (the 30 %): eyebrows, links, active category pill, top bar |
+| `ink` / `ink-deep` | `#3B2416` / `#3E2415` | text and dark blocks / footer |
+| `ink-muted` / `ink-subtle` | `#5E4A3D` / `#705D50` | descriptions / captions |
+| `line` / `line-strong` | `#EFE6DA` / `#DFD2C2` | borders |
+| `honey` / `on-honey` | `#FFCA42` / `#3A2214` | honey yellow (the 10 %): primary buttons and highlights / text on them |
 
 ## Typography
-
-### Font Family
-**Primary**: Be Vietnam Pro (Google Fonts - full Vietnamese support)
-```css
-font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-```
-
-### Type Scale (rem)
-| Level | Size | Weight | Line Height | Usage |
-|-------|------|--------|-------------|-------|
-| Display | 3rem (48px) | 700 | 1.1 | Hero headlines |
-| H1 | 2.25rem (36px) | 600 | 1.2 | Page titles |
-| H2 | 1.75rem (28px) | 600 | 1.3 | Section headers |
-| H3 | 1.25rem (20px) | 500 | 1.4 | Card titles |
-| Body | 1rem (16px) | 400 | 1.6 | Paragraphs |
-| Small | 0.875rem (14px) | 400 | 1.5 | Captions, meta |
-| Tiny | 0.75rem (12px) | 500 | 1.4 | Badges, labels |
-
-### Vietnamese Examples
-- Hero: "Noi that dep, gia tot"
-- Subhead: "Thiet ke Bac Au, chat luong Viet Nam"
-- Body: "Ghe an go soi tu nhien, boc nem vai lanh cao cap"
-
-## Spacing System
-Base unit: 8px
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| xs | 4px | Icon gaps |
-| sm | 8px | Inline spacing |
-| md | 16px | Component padding |
-| lg | 24px | Section gaps |
-| xl | 32px | Card padding |
-| 2xl | 48px | Section margins |
-| 3xl | 64px | Page sections |
+Be Vietnam Pro only (self-hosted with `@fontsource`, 400–700). Headings (`.heading-display`): semibold, tracking −0.03em, balanced wrapping. Sizes: `text-hero` 60 px, `text-display` 52 px, `text-h1` 40 px, `text-h2` 30 px, `text-h3` 22 px; mobile headings 28–38 px.
 
 ## Components
-
-### Buttons
-```
-Primary:   bg-walnut-700 text-white hover:bg-walnut-800 px-6 py-3 rounded-lg
-Secondary: border-2 border-walnut-700 text-walnut-700 hover:bg-oak-200
-Ghost:     text-walnut-700 hover:bg-sand-100 underline-offset-4
-```
-- Min height: 48px (touch-friendly)
-- Border radius: 8px (rounded-lg)
-
-### Cards
-```
-Product:   bg-white rounded-2xl shadow-sm hover:shadow-md p-4
-           Image: aspect-[4/3] rounded-xl
-           Title: text-lg font-medium text-charcoal-800
-           Price: text-xl font-semibold text-walnut-700
-
-Category:  bg-oak-200 rounded-2xl p-6 hover:bg-sand-100
-```
-
-### Forms
-```
-Input:     border border-sand-100 rounded-lg px-4 py-3
-           focus:ring-2 focus:ring-walnut-700/20 focus:border-walnut-700
-Label:     text-sm font-medium text-charcoal-800 mb-2
-Error:     text-sm text-error mt-1
-```
-
-### Badges
-```
-Sale:      bg-terra-500 text-white text-xs font-medium px-2 py-1 rounded
-New:       bg-sage-500 text-white text-xs font-medium px-2 py-1 rounded
-Stock:     bg-sand-100 text-charcoal-800 text-xs px-2 py-1 rounded
-```
+- **Buttons** (`.btn`): 48 px high, pill. `.btn-primary` honey with dark brown text, hover a deeper honey; `.btn-outline` white with a light border, hover brand border; `.btn-light` / `.btn-outline-light` on dark blocks.
+- **Section heading row**: `.eyebrow` + heading on the left, `.section-link` ("Xem tất cả →") on the right.
+- **Product card**: square photo on `oak`, rounded 10 px, slight zoom on hover; title in `ink-muted`, price in `ink` semibold; small outline "Nhận báo giá" button.
+- **Cards** (reasons, shop types): white or cream, 1 px `line` border, radius 16 px, no shadow; hover darkens the border.
+- **Header**: sticky, thin brown utility bar, one row with logo, category pills (active = brown pill) and actions.
+- **Dark quote block**: rounded ink panel inside the page container.
+- No empty image placeholders on a page: a block without a real photo is drawn as text.
 
 ## Icons
 - **Style**: Outlined, 1.5px stroke
@@ -139,29 +71,6 @@ Stock:     bg-sand-100 text-charcoal-800 text-xs px-2 py-1 rounded
 | md | 768px | 100% |
 | lg | 1024px | 1024px |
 | xl | 1280px | 1200px |
-
-## Tailwind Config Snippet
-```js
-theme: {
-  extend: {
-    colors: {
-      walnut: { 700: '#5D4037', 800: '#4E342E' },
-      oak: { 200: '#D7CCC8' },
-      cream: { 50: '#FAF8F5' },
-      charcoal: { 800: '#3E3E3E' },
-      sage: { 500: '#8BA888' },
-      terra: { 500: '#C67B5C' },
-      sand: { 100: '#E8E0D5' },
-    },
-    fontFamily: {
-      sans: ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
-    },
-    borderRadius: {
-      '2xl': '1rem',
-    },
-  },
-}
-```
 
 ## Accessibility
 - Color contrast: WCAG AA (4.5:1 body, 3:1 large text)

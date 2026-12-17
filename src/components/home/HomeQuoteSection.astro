@@ -7,18 +7,19 @@ import { contact, shopHours } from '@/config/site';
 const hours = shopHours();
 ---
 
-<section id="bao-gia" class="bg-ink py-16 text-cream md:py-24">
-  <div class="wrap grid grid-cols-1 items-start gap-10 md:grid-cols-2 md:gap-16">
+<section id="bao-gia" class="wrap py-6 md:py-10">
+  <div class="rounded-xl bg-ink px-6 py-12 text-cream md:px-14 md:py-16">
+  <div class="grid grid-cols-1 items-center gap-10 md:grid-cols-2 md:gap-16">
     <div class="flex flex-col gap-6">
       <span class="eyebrow text-clay-light">Báo giá cho quán</span>
-      <h2 class="heading-display text-[30px] md:text-[48px] md:leading-[1.1]">Gửi mẫu và số lượng, nhận báo giá qua Zalo</h2>
+      <h2 class="heading-display text-[28px] md:text-[44px] md:leading-[1.08]">Gửi mẫu và số lượng, nhận báo giá qua Zalo</h2>
       <p class="max-w-[30em] leading-relaxed text-cream/80">Chụp mặt bằng quán, gửi kèm số chỗ ngồi dự kiến. Chúng tôi gợi ý mẫu và số lượng bàn ghế phù hợp.</p>
       <p class="flex flex-col gap-1 text-cream/80">
         {hours.map((line) => <span>{line}</span>)}
       </p>
     </div>
-    <div class="flex flex-col gap-4 rounded-xl border border-cream/20 bg-white/5 p-7 md:p-9">
-      <h3 class="heading-display text-[28px]">Nhận báo giá cho quán</h3>
+    <div class="flex flex-col gap-4 rounded-lg bg-white/[0.06] p-6 ring-1 ring-white/10 md:p-8">
+      <h3 class="heading-display text-[22px]">Nhận báo giá cho quán</h3>
       <p class="leading-relaxed text-cream/80">Cho chúng tôi biết mẫu, số lượng và khu vực. Chúng tôi gọi lại hoặc nhắn Zalo báo giá.</p>
       <button type="button" class="btn btn-light min-h-[52px]" data-quote-open data-quote-product="Setup bàn ghế cho quán">Gửi yêu cầu báo giá</button>
       <div class="grid grid-cols-2 gap-3">
@@ -26,5 +27,6 @@ const hours = shopHours();
         <a href={contact.zaloHref} target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">Nhắn Zalo</a>
       </div>
     </div>
+  </div>
   </div>
 </section>

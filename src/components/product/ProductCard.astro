@@ -14,18 +14,18 @@ interface Props {
 const { model } = Astro.props;
 ---
 
-<article class="flex flex-col gap-2.5" data-product-card>
-  <a href={productPath(model)} class="group flex flex-col gap-3 text-ink no-underline">
-    <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-oak">
+<article class="flex flex-col gap-3" data-product-card>
+  <a href={productPath(model)} class="group flex flex-col gap-1.5 text-ink no-underline">
+    <div class="relative mb-2 aspect-square overflow-hidden rounded-lg bg-oak">
       {model.images[0] ? (
         <img
           src={model.images[0]}
           srcset={productImageSrcset(model.images[0])}
           sizes="(min-width: 1280px) 300px, (min-width: 768px) 33vw, 50vw"
           {...copyAttribute('alt', catalog(model.title))}
-          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           width="480"
-          height="600"
+          height="480"
           loading="lazy"
           decoding="async"
         />
@@ -33,8 +33,8 @@ const { model } = Astro.props;
         <div class="img-placeholder h-full w-full" aria-hidden="true"></div>
       )}
     </div>
-    <h3 class="text-label font-semibold group-hover:text-brand" data-catalog>{model.title}</h3>
-    <span class="text-[15px] font-semibold text-brand" {...copyAttribute('data-price-from', catalog(model.priceFrom))} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
+    <h3 class="text-[15px] font-medium leading-snug text-ink-muted group-hover:text-ink md:text-base" data-catalog>{model.title}</h3>
+    <span class="text-base font-semibold text-ink md:text-[17px]" {...copyAttribute('data-price-from', catalog(model.priceFrom))} data-catalog>{formatPriceFrom(model.priceFrom)}</span>
   </a>
-  <button type="button" class="btn btn-outline min-h-11" data-quote-open {...copyAttribute('data-quote-product', catalog(model.title))}>Nhận báo giá</button>
+  <button type="button" class="btn btn-outline min-h-10 px-4 text-sm" data-quote-open {...copyAttribute('data-quote-product', catalog(model.title))}>Nhận báo giá</button>
 </article>

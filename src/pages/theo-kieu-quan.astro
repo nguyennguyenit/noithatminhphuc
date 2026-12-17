@@ -21,17 +21,16 @@ import { contact } from '@/config/site';
     <Breadcrumb items={[{ label: 'Theo kiểu quán', href: '/theo-kieu-quan/' }]} />
     <div class="flex max-w-3xl flex-col gap-4">
       <span class="eyebrow">Theo kiểu quán</span>
-      <h1 class="heading-display text-[32px] leading-[1.1] md:text-[60px] md:leading-[1.05]">Mỗi kiểu quán, một cách chọn bàn ghế</h1>
+      <h1 class="heading-display text-[34px] leading-[1.08] md:text-display">Mỗi kiểu quán, một cách chọn bàn ghế</h1>
       <p class="text-base leading-relaxed text-ink-muted md:text-body-lg">
         Quán vỉa hè cần gọn, quán trà sữa cần tươi, quán mini cần tiết kiệm chỗ, quán sân vườn cần chịu thời tiết. Chọn kiểu gần với quán bạn để xem gợi ý.
       </p>
     </div>
     <nav aria-label="Chọn kiểu quán">
-      <ul class="flex gap-2 overflow-x-auto scrollbar-hide md:grid md:grid-cols-4 md:gap-5">
+      <ul class="flex gap-2 overflow-x-auto scrollbar-hide md:grid md:grid-cols-4 md:gap-4">
         {shopTypes.map((shop) => (
           <li class="shrink-0">
-            <a href={`#${shop.id}`} class="flex min-h-11 items-center rounded-pill border border-line-strong bg-surface px-4 text-sm font-semibold text-ink no-underline md:flex-col md:items-start md:gap-2.5 md:rounded-lg md:border-0 md:bg-transparent md:px-0 md:text-[17px]">
-              <span class="img-placeholder hidden aspect-[4/3] w-full rounded-lg bg-[#D9C9B6] md:flex" aria-hidden="true"></span>
+            <a href={`#${shop.id}`} class="flex min-h-11 items-center rounded-pill border border-line-strong bg-surface px-4 text-sm font-semibold text-ink no-underline transition-colors hover:border-ink md:min-h-[72px] md:justify-between md:gap-3 md:rounded-lg md:border-line md:px-5 md:text-base">
               {shop.title} <span aria-hidden="true" class="hidden md:inline">↓</span>
             </a>
           </li>
@@ -41,13 +40,14 @@ import { contact } from '@/config/site';
   </section>
 
   {shopTypes.map((shop, index) => (
-    <section id={shop.id} class:list={['scroll-mt-4 py-12 md:py-[88px]', index % 2 === 0 ? 'bg-surface' : 'bg-cream']}>
-      <div class:list={['wrap flex flex-col items-center gap-8 md:gap-14', index % 2 === 0 ? 'md:flex-row' : 'md:flex-row-reverse']}>
-        <div class="img-placeholder aspect-[4/3] w-full rounded-xl md:aspect-[5/4] md:flex-1" aria-hidden="true"></div>
-        <div class="flex w-full flex-col gap-5 md:flex-1">
+    <section id={shop.id} class:list={['scroll-mt-32 border-t border-line py-12 md:py-20', index % 2 === 0 ? 'bg-surface' : 'bg-cream']}>
+      <div class="wrap grid grid-cols-1 gap-8 md:grid-cols-[5fr_7fr] md:gap-16">
+        <div class="flex flex-col gap-4">
           <span class="eyebrow">Kiểu quán {String(index + 1).padStart(2, '0')}</span>
           <h2 class="heading-display text-[28px] leading-[1.12] md:text-h1">{shop.title}</h2>
           <p class="text-[15px] leading-relaxed text-ink-muted md:text-[17px]">{shop.desc}</p>
+        </div>
+        <div class="flex w-full flex-col gap-5">
           <ul class="border-t border-line-strong">
             {shop.tips.map((tip) => (
               <li class="flex gap-3.5 border-b border-line-strong py-3.5 text-sm leading-relaxed md:text-[15px]">
