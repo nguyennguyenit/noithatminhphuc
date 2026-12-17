@@ -9,13 +9,13 @@ const icons = { shield: ShieldCheck, message: MessageSquare, phone: Phone };
 const items = serviceHighlights();
 ---
 
-<section class="border-y border-line bg-surface">
-  <ul class:list={['wrap grid grid-cols-2', items.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-2']}>
+<section class="border-y border-line bg-sand">
+  <ul class:list={['wrap grid grid-cols-1 sm:grid-cols-2', items.length >= 4 ? 'lg:grid-cols-4' : items.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2']}>
     {items.map((item) => {
       const Icon = icons[item.icon];
       return (
-        <li class="flex items-start gap-4 py-8 pr-4">
-          <Icon class="h-7 w-7 shrink-0 text-brand" aria-hidden="true" />
+        <li class="flex items-start gap-3.5 py-7 pr-4">
+          <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-surface text-brand"><Icon class="h-5 w-5" aria-hidden="true" /></span>
           <span class="flex flex-col gap-1">
             <span class="font-semibold">{item.title}</span>
             <span class="text-sm text-ink-muted">{item.text}</span>

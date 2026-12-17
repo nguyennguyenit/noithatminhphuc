@@ -194,9 +194,6 @@ importers:
       '@fontsource/be-vietnam-pro':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource/playfair-display':
-        specifier: 5.3.1
-        version: 5.3.1
       astro:
         specifier: ^5.16.6
         version: 5.16.6(@types/node@25.0.3)(@vercel/functions@2.2.13)(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.54.0)(typescript@5.9.3)(yaml@2.8.2)
@@ -692,9 +689,6 @@ packages:
 
   '@fontsource/be-vietnam-pro@5.3.1':
     resolution: {integrity: sha512-IRgg84p2LEwImHh9JfPUdBPouFkanusHC5ADv9wabs3jhjwkOmCQuihK1SIksvgTcuP31fttcKV6ghbICE5uvw==}
-
-  '@fontsource/playfair-display@5.3.1':
-    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
 
   '@img/colour@1.0.0':
     resolution: {integrity: sha512-A5P/LfWGFSl6nsckYtjw9da+19jB8hkJ6ACTGcDfEJ0aE+l2n2El7dsVM7UVHZQ9s2lmYMWlrS21YLy2IR1LUw==}
@@ -2970,8 +2964,6 @@ snapshots:
     optional: true
 
   '@fontsource/be-vietnam-pro@5.3.1': {}
-
-  '@fontsource/playfair-display@5.3.1': {}
 
   '@img/colour@1.0.0': {}
 

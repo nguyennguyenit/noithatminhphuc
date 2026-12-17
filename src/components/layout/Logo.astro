@@ -1,19 +1,19 @@
 ---
-// Brand mark: chair line icon + "Minh Phúc" + "Bàn ghế quán cafe".
+// Brand logo: the armchair (dark brown frame, honey seat) beside "NỘI THẤT" / "MINH PHÚC" in
+// Be Vietnam Pro, the site font, in capitals. The lockup is a picture:
+// public/images/logo-minh-phuc-ngang.png for light backgrounds and
+// public/images/logo-minh-phuc-ngang-nen-toi.png (cream frame and text) for dark ones.
+// The chair alone is public/favicon.svg; public/images/logo-minh-phuc.png is the square logo
+// used by the Organization JSON-LD.
 interface Props {
-  /** Light text for dark backgrounds (footer). */
+  /** Cream version for dark backgrounds (footer). */
   inverse?: boolean;
 }
 
 const { inverse = false } = Astro.props;
+const src = inverse ? '/images/logo-minh-phuc-ngang-nen-toi.png' : '/images/logo-minh-phuc-ngang.png';
 ---
 
-<a href="/" class="flex shrink-0 items-center gap-3 text-brand no-underline" aria-label="Nội Thất Minh Phúc — Trang chủ">
-  <svg class:list={['h-8 w-8 lg:h-[34px] lg:w-[34px]', inverse && 'text-clay-light']} viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 4.5h10.5c1.6 0 1.6 3.2 0 3.2H11" /><path d="M10 7.7l1.6 9.3" /><path d="M11.6 17c3.2-.7 8.2-.9 11.2 0" /><path d="M12.2 17.2L10 28" /><path d="M15.5 18v10" /><path d="M22.4 17.6l1.1 9.4" />
-  </svg>
-  <span class="flex flex-col leading-[1.1]">
-    <span class:list={['heading-display text-xl lg:text-[22px]', inverse ? 'text-cream' : 'text-ink']}>Minh Phúc</span>
-    <span class:list={['text-[10px] uppercase tracking-[0.16em] lg:text-[11px]', inverse ? 'text-cream/70' : 'text-ink-subtle']}>Bàn ghế quán cafe</span>
-  </span>
+<a href="/" class="flex shrink-0 items-center no-underline">
+  <img src={src} alt="Nội Thất Minh Phúc — Trang chủ" width="585" height="144" class="h-9 w-auto lg:h-11" loading="lazy" decoding="async" />
 </a>
